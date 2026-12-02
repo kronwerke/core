@@ -169,6 +169,7 @@ public class KronwerkeCore {
         if (Role.main()) KwCommand.register(event.getDispatcher());
         else KwCommand.registerSide(event.getDispatcher());
         de.kronwerke.core.tab.TagCommand.register(event.getDispatcher());
+        de.kronwerke.core.probe.FakePlayers.register(event.getDispatcher());
         de.kronwerke.core.camera.CameraCommand.register(event.getDispatcher());
         BypassCommand.register(event.getDispatcher());
         de.kronwerke.core.share.ShareCommand.register(event.getDispatcher());

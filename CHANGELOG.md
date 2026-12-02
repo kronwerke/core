@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.39.43 (in work)
+
+- Test tools for the tab list, none of them active on a real server or client (02.12.2026, before the tab list is redesigned):
+  - `/kwfake <count> [elsewhere]` and `/kwfake clear` (`probe/FakePlayers`) fill the tab list with test players of every rank and tag, some of them as if they were on the other servers. Only on a server started with `-Dkronwerke.fake=true`. Those here reach the client the way a real player does (an entry and the name on its rank's team, `TabList.teamFor`), those elsewhere through the path of the players another server reports (`NetworkSync.fakePlayers`).
+  - The probe has `scale <n>` for the interface size.
+  - A test client (`-Dkronwerke.probe=true`) draws heads in the tab list on a server that does not check accounts (`TabHeadsProbeMixin`), as the real server does.
+
 ## 0.39.42
 
 - The server list shows the logo (24.11.2026, asked by Samuel with the new logo: "replace the text part with our logo, not only the server icon"). A server can only send text and a 64 pixel icon, so the two halves are:

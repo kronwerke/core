@@ -72,20 +72,24 @@ public final class TabList {
 
     public static void apply(ServerPlayer player) {
         if (server == null) return;
-        String rank = autoRank(player);
         Scoreboard board = server.getScoreboard();
-        PlayerTeam team = null;
-        for (int i = 0; i < RANKS.length; i++) {
-            if (!RANKS[i].equals(rank)) continue;
-            String tag = Tags.of(player.getUUID());
-            // a hand-set tag sorts with the player's automatic rank, so the tab list keeps its order
-            team = tag == null ? board.getPlayerTeam("kw_" + (char) ('a' + i) + "_" + RANKS[i])
-                    : tagTeam(board, "kw_" + (char) ('a' + i) + "_t_" + tag, Tags.get(tag));
-        }
+        PlayerTeam team = teamFor(autoRank(player), Tags.of(player.getUUID()));
         if (team != null && board.getPlayersTeam(player.getScoreboardName()) != team) {
             board.addPlayerToTeam(player.getScoreboardName(), team);
         }
         sendHeader(player);
+    }
+
+    /** The scoreboard team of an automatic rank, or of a hand-set tag on a player of that rank. */
+    public static PlayerTeam teamFor(String rank, String tag) {
+        Scoreboard board = server.getScoreboard();
+        for (int i = 0; i < RANKS.length; i++) {
+            if (!RANKS[i].equals(rank)) continue;
+            // a hand-set tag sorts with the player's automatic rank, so the tab list keeps its order
+            return tag == null || Tags.get(tag) == null ? board.getPlayerTeam("kw_" + (char) ('a' + i) + "_" + RANKS[i])
+                    : tagTeam(board, "kw_" + (char) ('a' + i) + "_t_" + tag, Tags.get(tag));
+        }
+        return null;
     }
 
     private static PlayerTeam tagTeam(Scoreboard board, String name, Tags.Tag tag) {
@@ -177,7 +181,7 @@ public final class TabList {
                     .append(Component.literal("  ").append(state).withStyle(ChatFormatting.WHITE))
                     .append(Component.literal("\n"));
         }
-        int here = server.getPlayerList().getPlayerCount(), elsewhere = de.kronwerke.core.link.NetworkSync.remoteCount();
+        int here = server.getPlayerList().getPlayerCount() + de.kronwerke.core.probe.FakePlayers.here(), elsewhere = de.kronwerke.core.link.NetworkSync.remoteCount();
         footer.append((elsewhere > 0 ? de.kronwerke.core.Text.t("tab.online_here", "%s online, %s hier", here + elsewhere, here)
                         : de.kronwerke.core.Text.t("tab.online", "%s online", here)).withStyle(ChatFormatting.GRAY))
                 .append(Component.literal(de.kronwerke.core.link.Role.main() ? "   /kw   /kw goals" : "").withStyle(ChatFormatting.DARK_GRAY));

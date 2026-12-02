@@ -186,7 +186,7 @@ public final class NetworkSync {
                         str(m, "player")).withStyle(ChatFormatting.YELLOW), false);
             }
             case "players" -> {
-                if (flag("tablist")) setRemote(str(m, "from"), remotes(str(m, "from"), m.getAsJsonArray("list")));
+                if (flag("tablist")) setRemote(str(m, "from"), remotes(str(m, "from"), withFake(str(m, "from"), m.getAsJsonArray("list"))));
             }
             case "say" -> server.getPlayerList().broadcastSystemMessage(Component.literal("[" + str(m, "who") + "] ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal(str(m, "text")).withStyle(ChatFormatting.WHITE)), false);
@@ -406,6 +406,29 @@ public final class NetworkSync {
     }
 
     // ---- the tab list ----
+
+    /** Test players per server (de.kronwerke.core.probe.FakePlayers); empty on a real server. */
+    private static final Map<String, JsonArray> fake = new HashMap<>();
+
+    /** Test only: shows players as if the server {@code from} had reported them, until an empty list takes them away. */
+    public static void fakePlayers(String from, JsonArray list) {
+        if (list == null || list.isEmpty()) fake.remove(from);
+        else fake.put(from, list);
+        setRemote(from, remotes(from, list));
+    }
+
+    /** The other servers' names, in the launcher's order. */
+    public static List<String> peerNames() {
+        return new ArrayList<>(peers.keySet());
+    }
+
+    private static JsonArray withFake(String from, JsonArray list) {
+        JsonArray extra = fake.get(from);
+        if (extra == null) return list;
+        JsonArray all = list == null ? new JsonArray() : list.deepCopy();
+        all.addAll(extra);
+        return all;
+    }
 
     private static List<Remote> remotes(String from, JsonArray list) {
         List<Remote> out = new ArrayList<>();

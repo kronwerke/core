@@ -306,6 +306,7 @@ public final class Probe {
      * hotbar N                  select a hotbar slot (0-8)
      * close                     close the open screen the way Escape does
      * gui on|off                the HUD
+     * scale <n>                 the interface size of the video settings, 0 for automatic
      * connect HOST:PORT / disconnect
      * wait TICKS                before the next line
      * lang CODE                 the client's language (de_de), until it restarts; resources reload
@@ -431,6 +432,11 @@ public final class Probe {
             case "gui":
                 mc.options.hideGui = rest.equals("off");
                 return null;
+            case "scale":
+                // the interface size of the video settings, 0 for automatic
+                mc.options.guiScale().set(Integer.parseInt(p[0]));
+                mc.resizeDisplay();
+                return "gui=" + mc.getWindow().getGuiScaledWidth() + "x" + mc.getWindow().getGuiScaledHeight();
             case "connect": {
                 if (mc.level != null) return "still in a world: disconnect first";
                 stayOut = false;

@@ -97,6 +97,7 @@
     "RsCardMixin"
   ],
   "client": [
+    "TabHeadsProbeMixin",
     "ServerListBrandMixin",
     "ChatKeepMixin",
     "DisconnectedScreenAccessor",
