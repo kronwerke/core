@@ -292,5 +292,11 @@
   "kronwerke.hub.help_give3": "/kw undo takes a gift back for ten seconds.",
   "kronwerke.hub.help_cmds": "Commands",
   "kronwerke.hub.help_all": "Every command, in the chat",
-  "kronwerke.rs.linked": "Linked to %s"
+  "kronwerke.rs.linked": "Linked to %s",
+  "kronwerke.tab.world.overworld": "Main world",
+  "kronwerke.tab.world.mining": "Mining world",
+  "kronwerke.tab.world.nether": "Nether",
+  "kronwerke.tab.world.end": "End",
+  "kronwerke.tab.world.aether": "Aether",
+  "kronwerke.tab.world.other": "Elsewhere"
 }

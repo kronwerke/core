@@ -279,5 +279,11 @@
   "kronwerke.hub.help_give3": "/kw undo holt eine Gabe zehn Sekunden lang zurück.",
   "kronwerke.hub.help_cmds": "Befehle",
   "kronwerke.hub.help_all": "Alle Befehle im Chat",
-  "kronwerke.rs.linked": "Verbunden mit %s"
+  "kronwerke.rs.linked": "Verbunden mit %s",
+  "kronwerke.tab.world.overworld": "Hauptwelt",
+  "kronwerke.tab.world.mining": "Minenwelt",
+  "kronwerke.tab.world.nether": "Nether",
+  "kronwerke.tab.world.end": "End",
+  "kronwerke.tab.world.aether": "Aether",
+  "kronwerke.tab.world.other": "Andere Welt"
 }

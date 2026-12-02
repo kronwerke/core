@@ -250,6 +250,16 @@ public final class GoalManager {
         return true;
     }
 
+    /** The goal's place in the season, from 0: the stage it stands for. */
+    public int indexOf(Goal g) {
+        int i = 0;
+        for (Goal o : goals.values()) {
+            if (o == g) return i;
+            i++;
+        }
+        return -1;
+    }
+
     public List<Goal> activeGoals() {
         List<Goal> out = new ArrayList<>();
         for (Goal g : goals.values()) if (isActive(g)) out.add(g);

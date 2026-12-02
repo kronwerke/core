@@ -47,7 +47,20 @@ public final class NetworkSync {
     public record Peer(String name, String label, int color, String role, String host, int port, boolean bus, boolean running) {}
 
     /** A player on another server, as shown in this server's tab list. */
-    record Remote(UUID uuid, String name, String rank, int ping, String skin, String skinSig, String server) {}
+    record Remote(UUID uuid, String name, String rank, int ping, String skin, String skinSig, String server, String dim) {}
+
+    /** A player on another server for the tab list: the rank, the role of the server, the dimension there. */
+    public record RemoteTab(UUID uuid, String rank, String role, String dim) {}
+
+    /** Server thread: everyone on the other servers, as the tab list needs them. */
+    public static List<RemoteTab> remoteTab() {
+        List<RemoteTab> out = new ArrayList<>();
+        for (var e : remote.entrySet()) {
+            Peer peer = peers.get(e.getKey());
+            for (Remote r : e.getValue()) out.add(new RemoteTab(r.uuid(), r.rank(), peer == null ? "" : peer.role(), r.dim()));
+        }
+        return out;
+    }
 
     /** A player on another server of the network, with that server's label. */
     public record RemotePlayer(UUID uuid, String name, String server) {}
@@ -364,6 +377,7 @@ public final class NetworkSync {
             o.addProperty("uuid", p.getUUID().toString());
             o.addProperty("rank", TabList.rankOf(p));
             o.addProperty("ping", p.connection.latency());
+            o.addProperty("dim", p.level().dimension().location().toString());
             Property tex = p.getGameProfile().getProperties().get("textures").stream().findFirst().orElse(null);
             if (tex != null) {
                 o.addProperty("skin", tex.value());
@@ -439,7 +453,7 @@ public final class NetworkSync {
                 UUID id = UUID.fromString(str(o, "uuid"));
                 if (server.getPlayerList().getPlayer(id) != null) continue; // here already, the real entry wins
                 out.add(new Remote(id, str(o, "name"), str(o, "rank"), o.has("ping") ? o.get("ping").getAsInt() : 0,
-                        str(o, "skin"), str(o, "skinSig"), from));
+                        str(o, "skin"), str(o, "skinSig"), from, str(o, "dim")));
             } catch (IllegalArgumentException ignored) {
                 // no uuid
             }

@@ -34,6 +34,10 @@ public final class ClientSetup {
         DefaultKeys.register();
         KeyDump.register();
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ObeliskEffects.forget());
+        // the tab list and the goal's boss bar, drawn by Core
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> TabOverlay.forget());
+        NeoForge.EVENT_BUS.addListener(TabOverlay::onLayer);
+        NeoForge.EVENT_BUS.addListener(GoalBar::onBar);
         // fills the creative tabs bit by bit after joining instead of all at once when the menu opens
         // not on a move between the network's servers: the tabs are the same there, and filling
         // them again stood the game still for a second or two right at the arrival

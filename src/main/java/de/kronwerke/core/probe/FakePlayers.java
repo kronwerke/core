@@ -6,6 +6,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import de.kronwerke.core.link.NetworkSync;
+import de.kronwerke.core.link.Role;
+import de.kronwerke.core.net.TabPayloads;
 import de.kronwerke.core.mixin.PlayerInfoUpdateAccessor;
 import de.kronwerke.core.tab.TabList;
 import net.minecraft.commands.CommandSourceStack;
@@ -46,17 +48,21 @@ public final class FakePlayers {
             "Yuna", "Ambossklang", "Pfeffi", "LangerNameMit16Z", "Quarz", "Hefezopf", "Nordlicht", "Tick", "Wurzelwerk", "Kabeljau",
             "Zimt", "Bernstein", "Uhrmacher", "Flocke", "Graphit", "Lotte_", "Kranich", "ii_Sven_ii", "Morgentau", "Bit"};
 
-    /** Automatic rank and hand-set tag (or null), repeated over the names: every role, members most. */
+    /** Automatic rank and hand-set tag (or null), repeated over the names: the five ranks the server has, members most. */
     private static final String[][] ROLES = {
-            {"owner", null}, {"streamer", null}, {"member", null}, {"admin", null}, {"streamer", null}, {"member", null}, {"admin", "mod"}, {"member", "vip"},
-            {"streamer", null}, {"member", null}, {"owner", null}, {"streamer", "partner"}, {"member", null}, {"admin", "dev"}, {"streamer", null}, {"member", "og"},
-            {"admin", null}, {"streamer", "youtube"}, {"member", null}, {"admin", "helper"}, {"streamer", null}, {"member", "builder"}, {"member", null}, {"streamer", "media"},
-            {"admin", "mod"}, {"member", null}, {"streamer", null}, {"member", "omi"}, {"admin", "designer"}, {"member", null}, {"streamer", "partner"}, {"member", "vip"},
-            {"admin", null}, {"streamer", null}, {"member", "builder"}, {"admin", "helper"}, {"member", null}, {"streamer", null}, {"member", "og"}, {"member", null}};
+            {"owner", null}, {"streamer", null}, {"member", null}, {"member", null}, {"streamer", null}, {"member", null}, {"member", "partner"}, {"member", null},
+            {"streamer", null}, {"member", null}, {"owner", null}, {"member", "omi"}, {"member", null}, {"streamer", null}, {"member", null}, {"member", null},
+            {"streamer", null}, {"member", "partner"}, {"member", null}, {"member", null}, {"streamer", null}, {"member", null}, {"member", null}, {"streamer", null},
+            {"member", "omi"}, {"member", null}, {"streamer", null}, {"member", null}, {"member", null}, {"member", "partner"}, {"streamer", null}, {"member", null},
+            {"member", null}, {"streamer", null}, {"member", null}, {"member", null}, {"streamer", null}, {"member", null}, {"member", null}, {"member", null}};
+
+    /** The dimension a test player here stands in: most in the overworld, some elsewhere. */
+    private static final String[] DIMS = {"minecraft:overworld", "minecraft:overworld", "minecraft:overworld", "minecraft:overworld", "aether:the_aether",
+            "minecraft:overworld", "minecraft:overworld", "minecraft:overworld", "twilightforest:twilight_forest", "minecraft:overworld", "minecraft:overworld"};
 
     private static final int[] PINGS = {8, 14, 21, 27, 33, 38, 45, 52, 61, 74, 88, 103, 131, 164, 212, 268, 340, 512};
 
-    private record Fake(UUID uuid, String name, String rank, String tag, int ping) {}
+    private record Fake(UUID uuid, String name, String rank, String tag, int ping, String dim) {}
 
     private static final Map<UUID, Fake> here = new LinkedHashMap<>();
     private static final List<String> elsewhere = new ArrayList<>();
@@ -67,6 +73,16 @@ public final class FakePlayers {
     /** How many test players count as being on this server. */
     public static int here() {
         return here.size();
+    }
+
+    /** The test players here, as the tab list tells the clients about a player. */
+    public static List<TabPayloads.Entry> entries() {
+        List<TabPayloads.Entry> out = new ArrayList<>();
+        for (Fake f : here.values()) {
+            String rank = f.tag() != null ? f.tag() : f.rank();
+            out.add(new TabPayloads.Entry(f.uuid(), rank, TabList.where(Role.role(), f.dim()), TabList.order(rank)));
+        }
+        return out;
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
@@ -86,7 +102,7 @@ public final class FakePlayers {
     private static Fake fake(int i) {
         String name = i < NAMES.length ? NAMES[i] : NAMES[i % NAMES.length].substring(0, Math.min(12, NAMES[i % NAMES.length].length())) + "_" + i / NAMES.length;
         String[] role = ROLES[i % ROLES.length];
-        return new Fake(UUID.nameUUIDFromBytes(("kwfake:" + name).getBytes(StandardCharsets.UTF_8)), name, role[0], role[1], PINGS[(i * 7) % PINGS.length]);
+        return new Fake(UUID.nameUUIDFromBytes(("kwfake:" + name).getBytes(StandardCharsets.UTF_8)), name, role[0], role[1], PINGS[(i * 7) % PINGS.length], DIMS[i % DIMS.length]);
     }
 
     /** {@code count} test players, the last {@code away} of them spread over the other servers. */

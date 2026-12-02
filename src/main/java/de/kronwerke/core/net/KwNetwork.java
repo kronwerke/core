@@ -381,6 +381,12 @@ public final class KwNetwork {
         r.playToClient(GiftPayload.TYPE, GiftPayload.CODEC, (payload, ctx) -> {
             if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.ObeliskEffects.gift(payload));
         });
+        r.playToClient(TabPayloads.Players.TYPE, TabPayloads.Players.CODEC, (payload, ctx) -> {
+            if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.TabOverlay.players(payload));
+        });
+        r.playToClient(TabPayloads.Info.TYPE, TabPayloads.Info.CODEC, (payload, ctx) -> {
+            if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.TabOverlay.info(payload));
+        });
         r.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, KwNetwork::onAction);
         // the camera client (see camera/Camera)
         r.playToClient(de.kronwerke.core.camera.ShotPayload.TYPE, de.kronwerke.core.camera.ShotPayload.CODEC, (payload, ctx) -> {
