@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.39.43 (in work)
+## 0.39.43
 
 - The tab list is drawn by Core (02.12.2026, asked by Samuel: redraw it, not too loud, the logo with the partner's on top, the ranks in the order owner, partner, omi, twitch, member, players of all servers mixed, no ping, a small picture of the world each player is in). Not released: Samuel looks at pictures first.
   - Client (`client/TabOverlay`): a panel in the look of Core's windows. Head: the logo's lettering, an x, Tavuru's lettering (`textures/gui/brand/tavuru*.png`), below it the config's tab line. The players in columns by rank, then name: head, badge, name in the rank's colour (dark chat colours lifted so they read on the panel), and at the right the world as a small planet (`sprites/world_*.png`: overworld, mining, nether, end, aether, other). The own row is marked. Foot: the running goal with a bar in its stage's colour, how many are online and in which world, TPS, tick time and the own ping. It picks the roomiest arrangement that fits above the hearts, then one down to the hotbar with a smaller head and foot, and only then shrinks as a whole. It replaces the game's list (`RenderGuiLayerEvent.Pre`) on a server that sends the data; while a scoreboard uses the list, the game draws its own. While it is open the boss bars are not drawn.
