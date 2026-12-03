@@ -5,6 +5,8 @@ takes about a second on two cores, and what it shows is close to what the client
     python3 fast.py OUT_DIR --turn [N]              N views round the figure at rest, one sheet
     python3 fast.py OUT_DIR --still SECONDS         one frame of the greeting
     python3 fast.py OUT_DIR --clip FONT_DIR         the whole greeting with speech box and sound
+    python3 fast.py OUT_DIR --anim NAME --sheet [N] N moments of one of idles.py's movements, one sheet
+    python3 fast.py OUT_DIR --anim NAME --clip      that movement as a clip (no voice, no speech box); A+B+C joins several
 
 The stage (snow, spruces, dusk) is this script's own; in the game the world is there already.
 """
@@ -21,6 +23,7 @@ import anim
 import compose
 import figure
 import greeting
+import idles
 
 W, H, SS = 1280, 720, 2                        # the picture, and how many times finer it is drawn before it is shrunk
 LENS = 50 / 36.0                               # focal length over sensor width
@@ -58,7 +61,7 @@ class Boxes:
             rc = figure.rects(*uv[i], *figure.texels(size))
             local = np.array([quads[f] for f in FACES], dtype=float) - np.array(figure.PIVOT[bone], dtype=float)
             rect = np.array([rc[f] for f in FACES], dtype=float)
-            overlay = "eyes" if name in figure.EYES else "mouth" if name in figure.MOUTHS else None
+            overlay = figure.GROUP.get(name)
             self.items.append((bone, name, local, rect, glow, overlay))
 
     def quads(self, pose):
@@ -76,7 +79,7 @@ class Boxes:
                 n /= np.linalg.norm(n) + 1e-9
                 shade = min(1.0, 0.5 + 0.6 * max(0.0, float(n @ LIGHTS[0])) + 0.6 * max(0.0, float(n @ LIGHTS[1])))
                 if glow:
-                    shade = 1.0 + 0.6 * pose["value"].get("glow", 0.0)
+                    shade = 1.0 + (0.6 * pose["value"].get("glow", 0.0) if bone == "crystal" else 0.0)
                 out.append((to_world(q), rect[f], shade, None))
         return out, world
 
@@ -257,10 +260,10 @@ def camera_at(t, keys):
     return eye, look
 
 
-def frame(boxes, trees, tr, t, w=W, h=H):
+def frame(boxes, trees, tr, t, w=W, h=H, camera=None, ss=SS):
     pose = tr.at(t)
     quads, world = boxes.quads(pose)
-    c = Canvas(*camera_at(t, greeting.CAMERA), w, h)
+    c = Canvas(*camera_at(t, camera or greeting.CAMERA), w, h, ss)
     c.shadows(quads + trees)
     c.draw(trees, None)
     c.draw(quads, boxes.atlas)
@@ -294,8 +297,39 @@ def main():
         n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 4
         turn(boxes, n, os.path.join(out, "turn.png"))
         return
-    tr = greeting.build()
     trees = spruces()
+    if "--anim" in sys.argv:
+        name = sys.argv[sys.argv.index("--anim") + 1]
+        tr = idles.build(name.split("+")[0])
+        camera = idles.CAMERA
+        if "--sheet" in sys.argv:
+            i = sys.argv.index("--sheet")
+            n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 and sys.argv[i + 1].isdigit() else 12
+            w, h, cols = 400, 400, 6
+            t0, t1 = (float(v) for v in sys.argv[sys.argv.index("--span") + 1:][:2]) if "--span" in sys.argv else (0.0, tr.seconds)
+            sheet = Image.new("RGB", (w * cols, h * ((n + cols - 1) // cols)))
+            for k in range(n):
+                t = t0 + (t1 - t0) * k / (n - 1)
+                sheet.paste(frame(boxes, [], tr, t, w, h, camera, 1), ((k % cols) * w, (k // cols) * h))
+            sheet.save(os.path.join(out, name + "-sheet.png"))
+            return
+        # a clip: one movement, or several joined by "+" with a breath of rest between them
+        fps, shots = 24, []
+        for part in name.split("+"):
+            one = idles.build(part)
+            shots += [(one, n / fps) for n in range(int(one.seconds * fps))] + [(idles.build(part), 0.0)] * (14 if "+" in name else 0)
+        frames = os.path.join(out, "frames-" + name)
+        os.makedirs(frames, exist_ok=True)
+        began = time.time()
+        for n, (one, t) in enumerate(shots):
+            im = frame(boxes, trees, one, t, camera=camera).convert("RGBA")
+            compose.snow(im, n / fps)
+            im.convert("RGB").save(os.path.join(frames, "f_%04d.png" % (n + 1)), compress_level=1)
+        print("%d frames in %.0f s" % (len(shots), time.time() - began))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "f_%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-crf", "16", "-preset", "slow", "-movflags", "+faststart", os.path.join(out, "magierin-" + name.replace("+", "-") + ".mp4")], check=True)
+        return
+    tr = greeting.build()
     if "--still" in sys.argv:
         t = float(sys.argv[sys.argv.index("--still") + 1])
         began = time.time()
@@ -320,4 +354,5 @@ def main():
                     "-t", str(greeting.SECONDS), "-movflags", "+faststart", os.path.join(out, "magierin-begruessung.mp4")], check=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

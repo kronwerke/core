@@ -19,7 +19,7 @@ import net.minecraft.server.packs.resources.Resource;
 
 /**
  * What a villager is made of, read from assets/kronwerke/npc/&lt;kind&gt;: the model (bones and
- * boxes), its animations (angles per bone, twenty samples a second) and its lines. The files
+ * boxes), its animations (angles, shifts and sizes per bone, twenty samples a second) and its lines. The files
  * are written by tools/npc/export.py from the same data the previews are drawn from; this
  * class only reads them. Everything is read when first asked for and forgotten when the
  * resources reload.
@@ -29,7 +29,10 @@ public final class NpcAssets {
     public record Bone(String name, int parent, float[] pivot, float[] rest, float[][] sway, float[] upright) {
     }
 
-    /** A box: its corner and size in the model's units and where each of its six faces lies on the texture (front, back, right, left, top, bottom). */
+    /**
+     * A box: its corner and size in the model's units and where each of its six faces lies on the texture (front, back, right, left, top, bottom).
+     * A box with a group is drawn only while an animation names it for that group: the eyes and mouths that take turns, and what she conjures.
+     */
     public record Cube(int bone, String name, float[] from, float[] size, float[][] uv, boolean glow, String group) {
     }
 
@@ -39,7 +42,8 @@ public final class NpcAssets {
     public record Shown(float time, String name) {
     }
 
-    public record Anim(float seconds, float rate, Map<Integer, float[][]> rots, Map<Integer, float[][]> moves, Map<String, List<Shown>> shown, Map<String, float[]> values) {
+    public record Anim(float seconds, float rate, Map<Integer, float[][]> rots, Map<Integer, float[][]> moves, Map<Integer, float[][]> sizes, Map<String, List<Shown>> shown,
+            Map<String, float[]> values) {
         /** A sampled track at a moment, between its two nearest samples. */
         public static void sample(float[][] track, float at, float[] out) {
             float f = Math.max(0, Math.min(track.length - 1, at));
@@ -58,7 +62,7 @@ public final class NpcAssets {
             return v[i] + (v[j] - v[i]) * (f - i);
         }
 
-        /** Which of a group lies over the face at a moment, or null. */
+        /** Which box of a group is to be seen at a moment, or null. */
         public String shown(String group, float seconds) {
             List<Shown> list = shown.get(group);
             String now = null;
@@ -157,9 +161,10 @@ public final class NpcAssets {
     }
 
     private static Anim anim(Model m, JsonObject o) {
-        Map<Integer, float[][]> rots = new HashMap<>(), moves = new HashMap<>();
+        Map<Integer, float[][]> rots = new HashMap<>(), moves = new HashMap<>(), sizes = new HashMap<>();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("bones").entrySet()) if (m.index.containsKey(e.getKey())) rots.put(m.index.get(e.getKey()), rows(e.getValue()));
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("moves").entrySet()) if (m.index.containsKey(e.getKey())) moves.put(m.index.get(e.getKey()), rows(e.getValue()));
+        if (o.has("sizes")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("sizes").entrySet()) if (m.index.containsKey(e.getKey())) sizes.put(m.index.get(e.getKey()), rows(e.getValue()));
         Map<String, List<Shown>> shown = new HashMap<>();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("shown").entrySet()) {
             List<Shown> list = new ArrayList<>();
@@ -171,7 +176,7 @@ public final class NpcAssets {
         }
         Map<String, float[]> values = new HashMap<>();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("values").entrySet()) values.put(e.getKey(), floats(e.getValue()));
-        return new Anim(o.get("seconds").getAsFloat(), o.get("rate").getAsFloat(), rots, moves, shown, values);
+        return new Anim(o.get("seconds").getAsFloat(), o.get("rate").getAsFloat(), rots, moves, sizes, shown, values);
     }
 
     private static Lines lines(JsonObject o) {

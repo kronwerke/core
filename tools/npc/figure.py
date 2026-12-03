@@ -304,6 +304,9 @@ MOUTHS = {
     "mouth_o": ["bbbbbb", "bbLLbb", "bbMMbb", "bbccbb"],
     "mouth_grin": ["LbbbbL", "bLWWLb", "bbLLbb", "bbbbbb"],
     "mouth_pout": ["bbbbbb", "bbLLbb", "bbccbb", "bbbbbb"],
+    "mouth_chew": ["bbbbbr", "bLLLbr", "bbbbcb", "bbbbbb"],          # shut, a cheek full, to one side
+    "mouth_chew2": ["rbbbbb", "rbLLLb", "bcbbbb", "bbbbbb"],         # and to the other
+    "mouth_smile": ["bbbbbb", "LbbbbL", "bLLLLb", "bbbbbb"],
 }
 FRINGE = [
     "gHHHgHHHHHHHgHHHHh",
@@ -541,6 +544,83 @@ def crystal(face, w, h):
     return px
 
 
+# what she conjures: a hole in the air and what comes out of it
+V = [rgb(c) for c in ('#f3deff', '#c690ff', '#8d52e4', '#4b2599', '#1d0d47')]     # the portal's violet, light to deep
+DOUGH = [rgb(c) for c in ('#f0c078', '#d99c52', '#b47636')]
+ICING = [rgb(c) for c in ('#ffc4dd', '#ff8fc0', '#e0629c')]
+
+
+def swirl(arms, twist, hole, edge):
+    """A round face of spiral arms; `hole` leaves the space between the arms open, `edge` rings it with sparks."""
+    def paint(face, w, h):
+        px = grid(w, h, CLEAR)
+        if face not in ('front', 'back'):
+            return px
+        c = (w - 1) / 2
+        for y in range(h):
+            for x in range(w):
+                dx, dy = x - c, y - c
+                r = math.hypot(dx, dy) / (w / 2)
+                if r > 1.0:
+                    continue
+                a = math.atan2(dy, dx if face == 'front' else -dx)
+                k = (a * arms / (2 * math.pi) + r * twist) % 1.0
+                if edge and r > 0.86:
+                    px[y][x] = V[0] if rnd(x, y, 5, 3) == 0 else V[1]
+                elif r < 0.2 and not hole:
+                    px[y][x] = V[4]
+                elif k < 0.3:
+                    px[y][x] = V[1] if r > 0.55 else V[2]
+                elif k < 0.5:
+                    px[y][x] = V[2] if r > 0.55 else V[3]
+                elif not hole:
+                    px[y][x] = V[3] if r > 0.6 else V[4]
+        if not hole:
+            px[int(c)][int(c)] = V[0]                  # a star far inside
+        return px
+    return paint
+
+
+def donut(rows):
+    """A ring of dough under pink icing, seen on its flat sides; `rows` of it are left (the far end is bitten off)."""
+    def paint(face, w, h):
+        if face in ('front', 'back'):
+            px = grid(w, h, CLEAR)
+            for y in range(h):
+                for x in range(w):
+                    dx, dy = x - (w - 1) / 2, y - 3.5      # the whole ring is eight pixels high
+                    r = math.hypot(dx, dy)
+                    if r > 4.2 or r < 1.0:
+                        continue
+                    if face == 'front':                    # the underside; the icing looks at whoever she holds it up to
+                        px[y][x] = DOUGH[1] if r < 3.4 else DOUGH[2]
+                    elif r > 3.5:
+                        px[y][x] = DOUGH[0]
+                    else:
+                        k = rnd(x, y, 9, 9)
+                        px[y][x] = I[1] if k == 0 else G[0] if k == 1 else F[0] if k == 2 else ICING[0] if dy < -1 else ICING[1]
+            if rows < 8:                                   # teeth marks along the far end
+                for x in range(w):
+                    if x % 3 == 1:
+                        px[h - 1][x] = CLEAR
+            return px
+        px = grid(w, h, DOUGH[1])
+        if face in ('left', 'right'):
+            for y in range(h):
+                px[y][w - 1 if face == 'right' else 0] = ICING[2]
+            px[0] = [CLEAR] * w
+            if rows == 8:
+                px[h - 1] = [CLEAR] * w
+        else:
+            for x in range(w):
+                px[0][x] = ICING[2]
+            px = [[CLEAR if x in (0, w - 1) else c for x, c in enumerate(row)] for row in px]
+            if face == 'bottom' and rows < 8:
+                px = grid(w, h, DOUGH[0])
+        return px
+    return paint
+
+
 # ------------------------------------------------------------------------------------------
 # the figure: bones (name, parent, pivot, rotation at rest) and boxes (bone, name, corner, size, painter, glow)
 
@@ -561,6 +641,10 @@ BONES = [
     ("fore_l", "arm_l", (5.5, 18, 0), None),
     ("staff", "fore_r", (-5.5, 13.2, 0), None),
     ("crystal", "staff", (-5.5, 37.6, 0), (0, 45, 0)),
+    # what she conjures: the hole in the air to her left faces her, what she takes from it lies in her left hand
+    ("portal", "root", (10.5, 22.5, -6), (0, 40, 0)),
+    ("portal_in", "portal", (10.5, 22.5, -6), None),
+    ("donut", "fore_l", (5.5, 12, -0.6), None),
 ]
 HAT_UP = 1                                     # the hat sits a little above the head, so its tilt never cuts into it
 BONES = [(n, p, (v[0], v[1] + HAT_UP, v[2]) if n.startswith("hat") else v, r) for n, p, v, r in BONES]
@@ -607,6 +691,19 @@ for _name in EYES:
     BOXES.append(("head", _name, (-3.5, 27, -4.05), (7, 2, 0.05), strip(EYES, _name), 0))
 for _name in MOUTHS:
     BOXES.append(("head", _name, (-1.5, 24.5, -4.05), (3, 2, 0.05), strip(MOUTHS, _name), 0))
+
+# what she conjures: shown only while an animation says so
+BOXES += [
+    ("portal", "portal", (6, 18, -6.2), (9, 9, 0.4), swirl(3, 1.6, False, True), 1),
+    ("portal_in", "portal_in", (7.5, 19.5, -6.45), (6, 6, 0.9), swirl(4, -2.2, True, False), 1),
+    ("donut", "donut_full", (3.5, 8.3, -1.35), (4, 4, 1.5), donut(8), 0),
+    ("donut", "donut_bite1", (3.5, 9.3, -1.35), (4, 3, 1.5), donut(6), 0),
+    ("donut", "donut_bite2", (3.5, 10.3, -1.35), (4, 2, 1.5), donut(4), 0),
+]
+# which boxes are one of several that take turns (eyes, mouths) or lie hidden until called: box -> its group
+GROUP = {n: "eyes" for n in EYES}
+GROUP.update({n: "mouth" for n in MOUTHS})
+GROUP.update({"portal": "portal", "portal_in": "portal_in", "donut_full": "donut", "donut_bite1": "donut", "donut_bite2": "donut"})
 
 BOXES = [(b, n, (c[0], c[1] + HAT_UP, c[2]) if b.startswith("hat") else c, sz, pt, g) for b, n, c, sz, pt, g in BOXES]
 ATLAS = 256

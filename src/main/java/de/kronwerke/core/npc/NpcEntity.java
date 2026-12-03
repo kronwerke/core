@@ -23,6 +23,10 @@ import net.minecraft.world.level.Level;
  *
  * What plays is "line:&lt;name&gt;" (a spoken line with its movement) or "anim:&lt;name&gt;"; empty
  * means the figure stands at rest.
+ *
+ * Left alone it does things by itself, but only while somebody is within 32 blocks to see
+ * them: a small moment every now and then, and every few minutes a big number if somebody
+ * stands within 12 blocks. Never the same twice in a row.
  */
 public class NpcEntity extends Entity {
     private static final EntityDataAccessor<String> KIND = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.STRING);
@@ -35,6 +39,14 @@ public class NpcEntity extends Entity {
 
     /** Where the head has turned to on this client, in degrees; the renderer eases it towards whoever looks. */
     public float lookTurn, lookNod;
+    /** The renderer's memory on this client: what it drew last, what before that, and the game time of the change. */
+    public String drawnAct = "", fromAct = "";
+    public int drawnStart, fromStart, changed;
+
+    private static final int SEEN = 32, CLOSE = 12;                 // blocks: somebody is there to see her; somebody stands before her
+    private long busyUntil, nextSmall, nextBig;                     // game time; the server's
+    private boolean alone = true;
+    private String lastIdle = "";
 
     public NpcEntity(EntityType<? extends NpcEntity> type, Level level) {
         super(type, level);
@@ -70,6 +82,36 @@ public class NpcEntity extends Entity {
     public void act(String act) {
         entityData.set(ACT, act);
         entityData.set(ACT_START, (int) level().getGameTime());
+        busyUntil = level().getGameTime() + NpcActs.ticks(kind(), act);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || tickCount % 10 != 0) return;
+        long now = level().getGameTime();
+        Player near = level().getNearestPlayer(this, SEEN);
+        if (near == null) {
+            alone = true;
+            return;
+        }
+        if (alone) {                                                // somebody has come: not at once, and the big number not for a while
+            alone = false;
+            nextSmall = Math.max(nextSmall, now + 60 + random.nextInt(120));
+            nextBig = Math.max(nextBig, now + 500 + random.nextInt(700));
+        }
+        if (now < busyUntil) return;
+        boolean big = now >= nextBig && near.distanceToSqr(this) < CLOSE * CLOSE;
+        if (!big && now < nextSmall) return;
+        NpcActs.Idle idle = NpcActs.pick(kind(), big, lastIdle, random);
+        if (idle == null) {
+            nextSmall = now + 200;
+            return;
+        }
+        lastIdle = idle.name();
+        act("anim:" + idle.name());
+        nextSmall = busyUntil + 160 + random.nextInt(240);
+        if (big) nextBig = busyUntil + 2400 + random.nextInt(2400);
     }
 
     /** Seconds since the act began, on this side's clock. */
@@ -85,7 +127,8 @@ public class NpcEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!level().isClientSide && hand == InteractionHand.MAIN_HAND) act("line:greeting");
+        // a click starts her line, also in the middle of something she does by herself; a line that runs is not started again
+        if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(act().startsWith("line:") && level().getGameTime() < busyUntil)) act("line:greeting");
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 

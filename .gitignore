@@ -6,3 +6,4 @@ runs/
 *.iml
 .vscode/
 src/generated/
+__pycache__/

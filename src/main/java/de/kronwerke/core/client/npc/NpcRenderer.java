@@ -23,7 +23,8 @@ import net.minecraft.world.phys.Vec3;
  * Draws a villager: every box of its model, placed by its bones. A bone's turn is the sum of
  * its rest, the animation that plays, what never stops swaying, and for the head a look at
  * whoever stands near. The sums and the order of the turns are those of tools/npc/anim.py, so
- * a preview drawn there and the figure here stand the same.
+ * a preview drawn there and the figure here stand the same. When one animation gives way to
+ * another, the figure eases from where it was into the new one instead of jumping.
  *
  * The model's units are a sixteenth of a block, x to the figure's left, y up, z to its back.
  */
@@ -34,7 +35,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             {{0, 1, 0}, {1, 1, 0}, {1, 0, 0}, {0, 0, 0}}, {{1, 1, 1}, {0, 1, 1}, {0, 0, 1}, {1, 0, 1}},
             {{0, 1, 1}, {0, 1, 0}, {0, 0, 0}, {0, 0, 1}}, {{1, 1, 0}, {1, 1, 1}, {1, 0, 1}, {1, 0, 0}},
             {{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}}, {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}}};
-    private static final float BLEND = 0.3f;        // seconds over which an animation eases in from rest and out to it
+    private static final float BLEND = 0.3f;        // seconds over which the figure eases into an animation and out of it to rest
 
     public NpcRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -58,49 +59,84 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         return turn.mul(lean).mul(nod);
     }
 
+    /** The animation an act stands for, or null. */
+    private static NpcAssets.Anim animOf(String kind, String act) {
+        if (act.startsWith("line:")) {
+            NpcAssets.Lines lines = NpcAssets.lines(kind);
+            NpcAssets.Line line = lines == null ? null : lines.lines().get(act.substring(5));
+            return line == null ? null : NpcAssets.anim(kind, line.animation());
+        }
+        return act.startsWith("anim:") ? NpcAssets.anim(kind, act.substring(5)) : null;
+    }
+
+    /** A bone as an animation has it at a moment, eased out to rest over the animation's end: angles, shift and size. */
+    private static void sample(NpcAssets.Anim anim, float at, int bone, float[] rest, float[] a, float[] move, float[] size) {
+        a[0] = rest[0];
+        a[1] = rest[1];
+        a[2] = rest[2];
+        move[0] = move[1] = move[2] = 0;
+        size[0] = size[1] = size[2] = 1;
+        if (anim == null) return;
+        float weight = Mth.clamp((anim.seconds() - at) / BLEND, 0, 1);
+        float[][] track = anim.rots().get(bone);
+        if (track != null) {
+            NpcAssets.Anim.sample(track, at * anim.rate(), a);
+            for (int c = 0; c < 3; c++) a[c] = rest[c] + (a[c] - rest[c]) * weight;
+        }
+        track = anim.moves().get(bone);
+        if (track != null) {
+            NpcAssets.Anim.sample(track, at * anim.rate(), move);
+            for (int c = 0; c < 3; c++) move[c] *= weight;
+        }
+        track = anim.sizes().get(bone);
+        if (track != null) {
+            NpcAssets.Anim.sample(track, at * anim.rate(), size);
+            for (int c = 0; c < 3; c++) size[c] = 1 + (size[c] - 1) * weight;
+        }
+    }
+
     @Override
     public void render(NpcEntity entity, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         NpcAssets.Model model = NpcAssets.model(entity.kind());
         if (model == null) return;
-        // what plays, and how far into it we are
-        NpcAssets.Anim rest = NpcAssets.anim(entity.kind(), "rest");
-        NpcAssets.Anim anim = null;
-        String act = entity.act();
-        float at = entity.actSeconds(partialTick);
-        if (act.startsWith("line:")) {
-            NpcAssets.Lines lines = NpcAssets.lines(entity.kind());
-            NpcAssets.Line line = lines == null ? null : lines.lines().get(act.substring(5));
-            if (line != null) anim = NpcAssets.anim(entity.kind(), line.animation());
-        } else if (act.startsWith("anim:")) {
-            anim = NpcAssets.anim(entity.kind(), act.substring(5));
+        // what plays and how far into it we are; and what played before, to ease out of it
+        String kind = entity.kind();
+        int now = (int) entity.level().getGameTime();
+        if (!entity.act().equals(entity.drawnAct) || entity.actStart() != entity.drawnStart) {
+            entity.fromAct = entity.drawnAct;
+            entity.fromStart = entity.drawnStart;
+            entity.drawnAct = entity.act();
+            entity.drawnStart = entity.actStart();
+            entity.changed = now;
         }
+        NpcAssets.Anim rest = NpcAssets.anim(kind, "rest");
+        NpcAssets.Anim anim = animOf(kind, entity.drawnAct);
+        float at = entity.actSeconds(partialTick);
         if (anim != null && (at < 0 || at > anim.seconds())) anim = null;
-        float weight = anim == null ? 0 : Mth.clamp(Math.min(at, anim.seconds() - at) / BLEND, 0, 1);
+        NpcAssets.Anim from = animOf(kind, entity.fromAct);
+        float fromAt = (now - entity.fromStart + partialTick) / 20f;
+        if (from != null && (fromAt < 0 || fromAt > from.seconds())) from = null;
+        float cross = Mth.clamp((now - entity.changed + partialTick) / 20f / BLEND, 0, 1);
+        cross = cross * cross * (3 - 2 * cross);
+        if (cross >= 1) from = null;
         float clock = (entity.tickCount + partialTick) / 20f;
         look(entity, anim != null);
 
         int n = model.bones().size();
         Matrix3f[] turn = new Matrix3f[n];
         Vector3f[] origin = new Vector3f[n];
-        float[] a = new float[3], r = new float[3], move = new float[3];
+        float[] a = new float[3], r = new float[3], move = new float[3], size = new float[3], a0 = new float[3], move0 = new float[3], size0 = new float[3];
         for (int i = 0; i < n; i++) {
             NpcAssets.Bone bone = model.bones().get(i);
             r[0] = r[1] = r[2] = 0;
             if (rest != null && rest.rots().containsKey(i)) NpcAssets.Anim.sample(rest.rots().get(i), 0, r);
-            a[0] = r[0];
-            a[1] = r[1];
-            a[2] = r[2];
-            move[0] = move[1] = move[2] = 0;
-            if (anim != null) {
-                float[][] track = anim.rots().get(i);
-                if (track != null) {
-                    NpcAssets.Anim.sample(track, at * anim.rate(), a);
-                    for (int c = 0; c < 3; c++) a[c] = r[c] + (a[c] - r[c]) * weight;
-                }
-                float[][] moved = anim.moves().get(i);
-                if (moved != null) {
-                    NpcAssets.Anim.sample(moved, at * anim.rate(), move);
-                    for (int c = 0; c < 3; c++) move[c] *= weight;
+            sample(anim, at, i, r, a, move, size);
+            if (cross < 1) {
+                sample(from, fromAt, i, r, a0, move0, size0);
+                for (int c = 0; c < 3; c++) {
+                    a[c] = a0[c] + (a[c] - a0[c]) * cross;
+                    move[c] = move0[c] + (move[c] - move0[c]) * cross;
+                    size[c] = size0[c] + (size[c] - size0[c]) * cross;
                 }
             }
             if (bone.sway() != null) {
@@ -113,7 +149,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
                 a[0] += entity.lookNod;
                 a[1] += entity.lookTurn;
             }
-            Matrix3f local = rot(bone.rest()[0] + a[0], bone.rest()[1] + a[1], bone.rest()[2] + a[2]);
+            Matrix3f local = rot(bone.rest()[0] + a[0], bone.rest()[1] + a[1], bone.rest()[2] + a[2]).scale(size[0], size[1], size[2]);
             if (bone.parent() < 0) {
                 turn[i] = local;
                 origin[i] = new Vector3f(bone.pivot()[0] + move[0], bone.pivot()[1] + move[1], bone.pivot()[2] + move[2]);
@@ -129,28 +165,29 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             }
         }
 
-        String eyes = anim == null ? blink(entity, clock) : anim.shown("eyes", at);
-        String mouth = anim == null ? null : anim.shown("mouth", at);
+        String blink = anim == null ? blink(entity, clock) : null;
 
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
         pose.scale(1 / 16f, 1 / 16f, -1 / 16f);
         PoseStack.Pose last = pose.last();
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture()));
-        float size = model.textureSize();
+        float sheet = model.textureSize();
         Vector3f p = new Vector3f(), normal = new Vector3f();
         for (NpcAssets.Cube cube : model.cubes()) {
-            if (cube.group() != null && !cube.name().equals(cube.group().equals("eyes") ? eyes : mouth)) continue;
+            if (cube.group() != null && !cube.name().equals(anim != null ? anim.shown(cube.group(), at) : cube.group().equals("eyes") ? blink : null)) continue;
             NpcAssets.Bone bone = model.bones().get(cube.bone());
             int lit = cube.glow() ? LightTexture.FULL_BRIGHT : light;
             for (int f = 0; f < 6; f++) {
                 float[] uv = cube.uv()[f];
                 turn[cube.bone()].transform(normal.set(NORMALS[f][0], NORMALS[f][1], NORMALS[f][2]));
+                if (normal.lengthSquared() < 1e-8f) continue;        // a bone drawn at no size
+                normal.normalize();
                 for (int k = 0; k < 4; k++) {
                     int[] c = CORNERS[f][k];
                     p.set(cube.from()[0] + c[0] * cube.size()[0] - bone.pivot()[0], cube.from()[1] + c[1] * cube.size()[1] - bone.pivot()[1], cube.from()[2] + c[2] * cube.size()[2] - bone.pivot()[2]);
                     turn[cube.bone()].transform(p).add(origin[cube.bone()]);
-                    float u = (uv[0] + (k == 1 || k == 2 ? uv[2] : 0)) / size, v = (uv[1] + (k >= 2 ? uv[3] : 0)) / size;
+                    float u = (uv[0] + (k == 1 || k == 2 ? uv[2] : 0)) / sheet, v = (uv[1] + (k >= 2 ? uv[3] : 0)) / sheet;
                     out.addVertex(last, p.x, p.y, p.z).setColor(0xFFFFFFFF).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lit).setNormal(last, normal.x, normal.y, normal.z);
                 }
             }

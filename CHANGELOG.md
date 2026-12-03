@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.0
+
+- The sorceress does things by herself (03.12.2026, asked by Samuel: many idle animations, magic and funny ones, the donut from a portal for certain). The server chooses, so everybody near sees the same (`npc/NpcEntity.tick`, `NpcActs`): only while a player is within 32 blocks, a small moment every 8 to 20 seconds after the last, a big number every two to four minutes and only if somebody stands within 12 blocks, never the same twice in a row, chosen by weight. What she may do and how long everything takes is `assets/kronwerke/npc/<kind>/acts.json`, written by `export.py` and read by the server from the mod's own file.
+- The first ten: the donut from a hole in the air (big: she looks whether anyone watches, opens the hole, rummages in it up to the elbow, pulls out a donut and eats it in three bites), looking round, straightening the hat, warming her hand with her breath, a yawn, a snowflake on the tongue, a stretch, humming, a sneeze that sets the crystal off, and blowing the fallen tip of her hat back up (`tools/npc/idles.py`).
+- Props: a box can belong to a group and is then drawn only while an animation names it, as the eyes and mouths already were (the hole, its inner whirl, the donut whole and bitten twice). Three more mouths (chewing to either side, a smile).
+- A bone can be drawn larger or smaller along its own axes (`sizes` of an animation; `Tracks.size`): the hole pops open and shut, and her forearm shortens while it is "inside", so nothing sticks out behind the hole from any side.
+- One animation gives way to another without a jump: the renderer eases from the pose it drew last into the new animation over 0.3 seconds. A right click in the middle of something she does by herself starts her line; a line that runs is not started again by further clicks.
+- `tools/npc`: `anim.reach` works out the arm's angles that bring a hand to a place (the hole, the mouth, the hat's brim); `fast.py --anim NAME --sheet` draws a movement as a sheet of moments, `--anim A+B --clip` as a clip; a bone a movement leaves alone stands in the previews as at rest, as in the game.
+- Seen in the local test client: the donut from the hole in six moments as in the preview, and a small moment starting by itself.
+
 ## 0.40.2
 
 - Tab list: the world's picture behind one's own name was missing in the whole pack (03.12.2026, seen by Samuel and then with the test player on the real server; never in the Core-only client). ImmediatelyFast batches the interface's drawing and draws filled rectangles after the sprites of the interface's sheet, so the highlight of the own row lay over the picture. The highlight is a sprite of the same sheet now (`tab_self`), and a row's contents are drawn a step in front of it.

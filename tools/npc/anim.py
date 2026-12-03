@@ -2,8 +2,8 @@
 
 An animation is written as keys (a time and angles) on the figure's bones, plus what lies
 over the face when. `Tracks.at(t)` gives the pose, `place(figure, pose)` every bone's place in
-the world. Nothing here knows about drawing; the same poses are meant to be written out as
-GeckoLib keys later, sampled, so the game shows what the previews show.
+the world. Nothing here knows about drawing; export.py writes the same poses out, sampled, and
+the game's renderer adds them up the same way, so the game shows what the previews show.
 
 Angles are in degrees, away from the bone's rest: x nods forward (for a hanging arm: back),
 y turns to her left, z leans to her left.
@@ -50,7 +50,7 @@ def curve(keys, t):
 class Tracks:
     def __init__(self, seconds):
         self.seconds = seconds
-        self.rots, self.moves, self.waves, self.shows, self.values = {}, {}, [], {}, {}
+        self.rots, self.moves, self.sizes, self.waves, self.shows, self.values = {}, {}, {}, [], {}, {}
 
     def key(self, bone, t, x=0.0, y=0.0, z=0.0):
         self.rots.setdefault(bone, []).append((t, (x, y, z)))
@@ -62,6 +62,10 @@ class Tracks:
 
     def move(self, bone, t, dx=0.0, dy=0.0, dz=0.0):
         self.moves.setdefault(bone, []).append((t, (dx, dy, dz)))
+
+    def size(self, bone, t, sx=1.0, sy=None, sz=None):
+        """How large a bone and all that hangs on it is drawn, along its own axes (one number: all three)."""
+        self.sizes.setdefault(bone, []).append((t, (sx, sx if sy is None else sy, sx if sz is None else sz)))
 
     def wave(self, bone, fn):
         """Something that never stops (breath, cloth): fn(t) gives angles laid on top of the keys."""
@@ -75,7 +79,7 @@ class Tracks:
         self.values[name] = list(rows)
 
     def at(self, t):
-        pose = {"time": t, "rot": {}, "move": {}, "shown": set(), "value": {}}
+        pose = {"time": t, "rot": {}, "move": {}, "size": {}, "shown": set(), "value": {}}
         for bone, keys in self.rots.items():
             keys.sort(key=lambda k: k[0])
             pose["rot"][bone] = [curve([(k[0], k[1][i]) for k in keys], t) for i in range(3)]
@@ -86,6 +90,9 @@ class Tracks:
         for bone, keys in self.moves.items():
             keys.sort(key=lambda k: k[0])
             pose["move"][bone] = [curve([(k[0], k[1][i]) for k in keys], t) for i in range(3)]
+        for bone, keys in self.sizes.items():
+            keys.sort(key=lambda k: k[0])
+            pose["size"][bone] = [curve([(k[0], k[1][i]) for k in keys], t) for i in range(3)]
         for times in self.shows.values():
             now = None
             for at, which in times:
@@ -106,7 +113,7 @@ def place(figure, pose):
         a = list(pose["rot"].get(name, (0, 0, 0)))
         for axis, (offset, swing, speed, phase) in getattr(figure, "SWAY", {}).get(name, {}).items():
             a["xyz".index(axis)] += offset + swing * math.sin(pose.get("time", 0.0) * speed + phase)
-        local = rot(r[0] + a[0], r[1] + a[1], r[2] + a[2])
+        local = rot(r[0] + a[0], r[1] + a[1], r[2] + a[2]) * np.array(pose.get("size", {}).get(name, (1, 1, 1)), dtype=float)
         shift = np.array(pose["move"].get(name, (0, 0, 0)), dtype=float)
         if parent is None:
             world[name] = (local, np.array(pivot, dtype=float) + shift)
@@ -118,3 +125,38 @@ def place(figure, pose):
         else:
             world[name] = (pr @ local, origin)
     return world
+
+
+def tip(figure, pose, bone, point):
+    """Where a point of the model (given as it lies at rest) is in the world when its bone is posed."""
+    r, o = place(figure, pose)[bone]
+    return o + r @ (np.array(point, dtype=float) - np.array(figure.PIVOT[bone], dtype=float))
+
+
+def reach(figure, pose, bone, point, target, free, start=None, keep=0.002):
+    """Angles for the bones in `free` ({bone: "xyz" axes that may turn}) that bring `point` of `bone` to `target`.
+
+    Starts from `start` ({bone: (x, y, z)}) or from the pose and stays near it where the target
+    leaves a choice. Returns {bone: (x, y, z)}.
+    """
+    from scipy.optimize import minimize
+    names = [(b, "xyz".index(ax)) for b, axes in free.items() for ax in axes]
+    base = {b: list((start or {}).get(b, pose["rot"].get(b, (0, 0, 0)))) for b in free}
+    x0 = np.array([base[b][i] for b, i in names], dtype=float)
+    target = np.array(target, dtype=float)
+
+    def posed(x):
+        p = dict(pose)
+        p["rot"] = dict(pose["rot"])
+        for b in free:
+            p["rot"][b] = list(base[b])
+        for (b, i), v in zip(names, x):
+            p["rot"][b][i] = v
+        return p
+
+    def cost(x):
+        d = tip(figure, posed(x), bone, point) - target
+        return float(d @ d) + keep * float((x - x0) @ (x - x0)) / len(x)
+
+    best = minimize(cost, x0, method="Powell", options={"xtol": 0.01, "ftol": 1e-7})
+    return {b: tuple(round(v, 1) for v in posed(best.x)["rot"][b]) for b in free}
