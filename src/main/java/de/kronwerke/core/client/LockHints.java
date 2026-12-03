@@ -123,7 +123,7 @@ public final class LockHints {
     // ---- floating over the block ----
 
     private static void drawWorld(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || WORLD.isEmpty()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || WORLD.isEmpty() || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.LOCK_HINTS)) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = System.currentTimeMillis();

@@ -90,7 +90,7 @@ public final class TabOverlay {
     public static void onLayer(RenderGuiLayerEvent.Pre e) {
         boolean list = e.getName().equals(VanillaGuiLayers.TAB_LIST);
         if (!list && !e.getName().equals(VanillaGuiLayers.BOSS_OVERLAY)) return;
-        if (!showing()) return;
+        if (!showing() || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.TAB)) return;
         e.setCanceled(true);
         if (list) render(e.getGuiGraphics());
     }

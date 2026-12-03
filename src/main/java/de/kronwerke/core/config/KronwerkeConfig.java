@@ -7,6 +7,7 @@ public final class KronwerkeConfig {
 
     public static final ModConfigSpec.IntValue DEFAULT_SLOTS;
     public static final ModConfigSpec.ConfigValue<String> WORLD_EDGE;
+    public static final ModConfigSpec.ConfigValue<String> CLIENT_OFF;
     public static final ModConfigSpec.BooleanValue WINTER;
     public static final ModConfigSpec.ConfigValue<String> WINTER_ZONE;
     public static final ModConfigSpec.DoubleValue WINTER_SNOWFALL;
@@ -89,8 +90,15 @@ public final class KronwerkeConfig {
         b.push("world");
         WORLD_EDGE = b.comment("Where the overworld ends: minX,minZ,maxX,maxZ in blocks, snapped to chunk borders. Empty: no edge.",
                         "Chunks outside are generated empty, and whoever walks out is held there and comes back at the spawn.",
-                        "Set it before the world is generated out there; chunks that exist are not emptied.")
+                        "Chunks out there are neither read from the world's files nor written to them: ground generated before is not shown and stays on the disk.")
                 .define("edge", "");
+        b.pop();
+
+        b.push("client");
+        CLIENT_OFF = b.comment("What the players' games are told to leave off, as names with commas between them. For the day one of these misbehaves:",
+                        "the server says so, and nobody has to install anything. Names: " + String.join(", ", de.kronwerke.core.net.Switches.ALL) + ".",
+                        "Read again when this file changes; players who are on are told at once.")
+                .define("off", "");
         b.pop();
 
         b.push("winter");

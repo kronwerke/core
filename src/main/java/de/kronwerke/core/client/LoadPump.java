@@ -162,7 +162,7 @@ public final class LoadPump {
 
     /** JEI's start begins (on the game's thread). */
     public static void begin() {
-        if (!on || broken || active || inFrame || !RenderSystem.isOnRenderThread()) return;
+        if (!on || broken || active || inFrame || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.LOAD_PICTURES) || !RenderSystem.isOnRenderThread()) return;
         thread = Thread.currentThread();
         began = last = System.nanoTime();
         next = began + EVERY_NS;

@@ -23,7 +23,7 @@ public final class PauseScale {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (e.getNewScreen() instanceof PauseScreen) set(mc, 0);
+            if (e.getNewScreen() instanceof PauseScreen && de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.PAUSE_SIZE)) set(mc, 0);
             else if (mc.screen instanceof PauseScreen) set(mc, mc.options.guiScale().get());
         });
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
@@ -41,7 +41,7 @@ public final class PauseScale {
      * back at half its size (seen on 03.12.2026 with the button that moves the menu).
      */
     public static boolean keeps() {
-        return !leaving && Minecraft.getInstance().screen instanceof PauseScreen;
+        return !leaving && de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.PAUSE_SIZE) && Minecraft.getInstance().screen instanceof PauseScreen;
     }
 
     /** Sets the interface to the size an option's value stands for; 0 is the largest that fits. */

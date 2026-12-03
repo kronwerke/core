@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.2
+
+- Switches a server holds for its players' games (asked by Samuel on 03.12.2026: as much as possible is set on the server, so an emergency needs a server setting and not a new pack on every computer). `client.off` in the server's config (or `kronwerke/overrides.properties`) names what the games are to leave off: `edge.picture`, `edge.trip`, `winter`, `tab`, `goalbar`, `obelisk.effects`, `lockhints`, `loadpictures`, `pausesize` (`net/Switches`). Every player is told on joining and everybody again when the list changes, without a restart. Turning a thing off takes no rule away: without the edge's picture the world still ends there and still gives back who walks out, without the tab list's drawing the game's own list shows. Seen in the Core-only test network with a player on: the nothing behind the edge and the winter's grey sky went when the server's list named them and came back when it no longer did; a name that is no switch is said in the log.
+
 ## 0.41.1
 
 - The camera client waits longer between its tries to come back while the server keeps refusing it (30 seconds, doubling up to ten minutes), and stops for good when the server does not take its sign in: in November a camera whose sign in had run out knocked every 30 seconds for two weeks and left 123 errors in the server's log. Built, not run against a refusing server.

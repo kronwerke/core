@@ -82,7 +82,9 @@ public class KronwerkeCore {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> de.kronwerke.core.worldgen.RegionOrder.apply());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> de.kronwerke.core.worldgen.WorldEdge.refresh());
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading e) -> de.kronwerke.core.worldgen.WorldEdge.refresh());
+        modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Reloading e) -> de.kronwerke.core.net.Switches.reloaded());
         de.kronwerke.core.edge.EdgeWatch.register();
+        de.kronwerke.core.net.Switches.register();
         de.kronwerke.core.winter.Winter.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, de.kronwerke.core.lock.MachineLocks::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);

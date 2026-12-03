@@ -59,7 +59,7 @@ public final class EdgeFx {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        WorldEdge.Box box = WorldEdge.seen(mc.level.dimension());
+        WorldEdge.Box box = de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_PICTURE) ? WorldEdge.seen(mc.level.dimension()) : null;
         if (box == null) {
             trip(event);
             return;

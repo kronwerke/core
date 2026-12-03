@@ -59,7 +59,7 @@ public final class GoalBar {
     public static void onBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
         LerpingBossEvent bar = e.getBossEvent();
         String goal = goalOf(bar.getName());
-        if (goal == null) return;
+        if (goal == null || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.GOAL_BAR)) return;
         e.setCanceled(true);
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = e.getGuiGraphics();

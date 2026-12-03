@@ -47,6 +47,19 @@ public final class KwNetwork {
         }
     }
 
+    /** What the server tells its players' games to leave off (Switches), names with commas between them. */
+    public record SwitchesPayload(String off) implements CustomPacketPayload {
+        public static final Type<SwitchesPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "switches"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SwitchesPayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, SwitchesPayload::off,
+                SwitchesPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** The winter as the server has it today: the square of steady snowfall (centre, half its side), how strong it is, and below which biome temperature rain is drawn as snow. */
     public record WinterPayload(int x, int z, int half, float strength, float warmest) implements CustomPacketPayload {
         public static final Type<WinterPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "winter"));
@@ -420,6 +433,7 @@ public final class KwNetwork {
         r.playToClient(WinterPayload.TYPE, WinterPayload.CODEC, (payload, ctx) -> {
             if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.WinterFx.told(payload));
         });
+        r.playToClient(SwitchesPayload.TYPE, SwitchesPayload.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> Switches.told(payload.off())));
         r.playToClient(EdgePayload.TYPE, EdgePayload.CODEC, (payload, ctx) -> {
             if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.EdgeTrip.told(payload));
         });

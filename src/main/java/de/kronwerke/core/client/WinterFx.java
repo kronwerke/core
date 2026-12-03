@@ -35,7 +35,7 @@ public final class WinterFx {
     /** The rain level the picture is drawn with: never less than the zone's snowfall where the eye is. */
     public static float rain(Level level, float real) {
         Winter.State s = state;
-        if (s.strength() <= 0f || level.dimension() != Level.OVERWORLD) return real;
+        if (s.strength() <= 0f || level.dimension() != Level.OVERWORLD || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.WINTER)) return real;
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isSameThread() || mc.gameRenderer == null) return real;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
@@ -47,6 +47,6 @@ public final class WinterFx {
     /** True where rain is to be drawn as snow. */
     public static boolean snows(Biome biome) {
         Winter.State s = state;
-        return s.warmest() > 0.15f && biome.getBaseTemperature() < s.warmest() && Minecraft.getInstance().isSameThread();
+        return s.warmest() > 0.15f && biome.getBaseTemperature() < s.warmest() && de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.WINTER) && Minecraft.getInstance().isSameThread();
     }
 }

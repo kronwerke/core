@@ -36,6 +36,7 @@ public final class ClientSetup {
         DefaultKeys.register();
         KeyDump.register();
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ObeliskEffects.forget());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> de.kronwerke.core.net.Switches.told(""));
         // the tab list and the goal's boss bar, drawn by Core
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> TabOverlay.forget());
         NeoForge.EVENT_BUS.addListener(TabOverlay::onLayer);

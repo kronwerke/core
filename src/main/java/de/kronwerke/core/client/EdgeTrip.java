@@ -69,12 +69,14 @@ public final class EdgeTrip {
 
     /** How far in, eased: 0 at the edge, 1 where the world takes the player back. */
     static float deep(float partial) {
+        if (!de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) return 0f;     // the way in is still counted and the world still gives back, only nothing of it is drawn
         float k = Mth.clamp(depth(partial) / EdgeWatch.DEEP, 0f, 1f);
         return k * k * (3 - 2 * k);
     }
 
     /** The two seconds after the return: 1 at once, 0 when it is over. */
     static float flash(float partial) {
+        if (!de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) return 0f;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || backAt == Long.MIN_VALUE) return 0f;
         float since = mc.level.getGameTime() - backAt + partial;
@@ -95,6 +97,7 @@ public final class EdgeTrip {
 
     /** How far the eye is from the body, for the camera. */
     public static Vec3 away(float partial) {
+        if (!de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) return Vec3.ZERO;
         float d = depth(partial);
         return d <= 0.001f ? Vec3.ZERO : new Vec3(outX * d * STRETCH, 0, outZ * d * STRETCH);
     }

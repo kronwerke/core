@@ -237,6 +237,7 @@ public final class ObeliskEffects {
     }
 
     private static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (!de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.OBELISK)) return;
         long left = shakeUntil - System.currentTimeMillis();
         if (left <= 0) {
             shakeStrength = 0;
@@ -317,6 +318,7 @@ public final class ObeliskEffects {
     }
 
     private static void onRenderStage(RenderLevelStageEvent event) {
+        if (!de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.OBELISK)) return;
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             // a shader pack paints its own sky over anything drawn with the sky, so then the galaxy
             // comes first after the world, while the depth buffer still holds the world
