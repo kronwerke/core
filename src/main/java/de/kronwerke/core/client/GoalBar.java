@@ -1,9 +1,7 @@
 package de.kronwerke.core.client;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.network.chat.Component;
@@ -18,8 +16,8 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
  * The goal's boss bar as a picture of its own: a gold crown with points of ice on a forged
  * bar, wings of ice at its ends, crystals on top and icicles below (tools/textures/hud.py
  * holds every pixel). The bar fills in the colour of the goal's stage, a light runs over the
- * filling and the ice glints now and then. Below it stand the stage, the goal's name and how
- * far it is.
+ * filling and the ice glints now and then. It carries no words: the stage, the goal's name
+ * and how far it is stand in the tab list (TabOverlay).
  *
  * The picture is drawn at half the interface's size, on whole screen pixels: it has the
  * detail of a large picture and takes about the room of an ordinary boss bar.
@@ -31,12 +29,12 @@ public final class GoalBar {
     private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/hud/goalbar.png");
     private static final ResourceLocation FILL = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/hud/goalbar_fill.png");
     // the numbers of tools/textures/hud.py
-    private static final int W = 300, H = 58, WIN_Y = 25, WIN_H = 5;
-    private static final int[][] SEG = {{47, 123}, {177, 253}};
-    private static final int FILL_W = 152, FILL_H = 35, EMPTY_ROW = 6, HELD_ROW = 5;
+    private static final int W = 320, H = 60, WIN_Y = 27, WIN_H = 5;
+    private static final int[][] SEG = {{54, 131}, {189, 266}};
+    private static final int FILL_W = 154, FILL_H = 35, EMPTY_ROW = 6, HELD_ROW = 5;
     /** Where the ice glints now and then: x, y, how long one round takes in ms, where in the round it starts. */
-    private static final int[][] GLINTS = {{150, 28, 4100, 0}, {150, 46, 5300, 1700}, {149, 2, 7300, 5200}, {2, 23, 4700, 2600}, {297, 23, 5900, 800},
-            {12, 44, 6700, 4000}, {287, 44, 6100, 3100}, {136, 28, 8300, 6000}, {164, 28, 7900, 2200}};
+    private static final int[][] GLINTS = {{160, 28, 4100, 0}, {160, 52, 5300, 1700}, {159, 2, 7300, 5200}, {1, 21, 4700, 2600}, {318, 21, 5900, 800},
+            {11, 52, 6700, 4000}, {308, 52, 6100, 3100}, {146, 28, 8300, 6000}, {174, 28, 7900, 2200}, {121, 9, 9100, 7000}, {198, 9, 8700, 4500}};
 
     private GoalBar() {
     }
@@ -65,7 +63,6 @@ public final class GoalBar {
         e.setCanceled(true);
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = e.getGuiGraphics();
-        Font font = mc.font;
         double guiScale = mc.getWindow().getGuiScale();
         float s = pixel(guiScale);
         int mid = e.getX() + 91, top = e.getY() - 10;
@@ -116,11 +113,8 @@ public final class GoalBar {
         }
         g.pose().popPose();
 
-        // the stage, the name and the state, as the server words them
-        int below = top + Mth.ceil(H * s) + 2;
-        MutableComponent title = stage(stage).withStyle(ChatFormatting.GOLD).append(bar.getName());
-        g.drawString(font, title, mid - font.width(title) / 2, below, 0xFFFFFFFF, true);
-        e.setIncrement(Mth.ceil(H * s) + 2 + 12);
+        // no words here: the goal's name and how far it is stand in the tab list
+        e.setIncrement(Mth.ceil(H * s) + 4);
     }
 
     /** One ring of a glint: the middle pixel (0) or the four pixels at that distance from it. */
