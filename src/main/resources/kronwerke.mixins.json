@@ -98,6 +98,7 @@
   ],
   "client": [
     "TabHeadsProbeMixin",
+    "PauseScaleMixin",
     "ServerListBrandMixin",
     "ChatKeepMixin",
     "DisconnectedScreenAccessor",

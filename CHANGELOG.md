@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.1
+
+- The pause menu keeps its size (03.12.2026, asked by Samuel: with a small interface the menu's column was far too small, everything else may shrink). While it is open the interface is drawn at the largest size that fits the window, the size the option's "Auto" gives; the screens it opens and the game itself follow the player's choice again (`client/PauseScale`, `PauseScaleMixin` for a window resized meanwhile). The pack ships interface size 2, so this is what every new player saw.
+
 ## 0.40.0
 
 - The villagers of the spawn, first piece: one entity type `kronwerke:npc` whose kind names the figure (`npc/NpcEntity`), drawn by Core itself from a model of bones and boxes (`client/npc/NpcRenderer`, `NpcAssets`). A figure stands where it is put, cannot be hurt or pushed, looks at whoever stands near, blinks, sways and breathes, and plays what the server names: `line:<name>` (a spoken line with its movement) or `anim:<name>`. Everybody near sees and hears the same.
