@@ -301,5 +301,9 @@
   "kronwerke.tab.world.other": "Elsewhere",
   "kronwerke.goal.stage": "Stage %s: ",
   "entity.kronwerke.npc": "Villager of the spawn",
-  "kronwerke.npc.sorceress": "Sorceress"
+  "kronwerke.npc.sorceress": "Sorceress",
+  "kronwerke.pack.behind": "Your pack is on version %2$s, the server runs %1$s.\n\nStart the game again: it updates itself while it starts.",
+  "kronwerke.update.button": "Update to %s",
+  "kronwerke.update.title": "Update Kronwerke?",
+  "kronwerke.update.text": "The game closes. At its next start the pack updates itself to version %s."
 }

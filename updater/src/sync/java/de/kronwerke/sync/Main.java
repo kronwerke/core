@@ -32,8 +32,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *     java -cp sync.jar de.kronwerke.sync.Main GAME_FOLDER
  *
  * kronwerke/updater/installed.json says what the folder holds: the pack's version and every
- * file of it with its hash. The server's status page names the version the server runs; that
- * version's release carries the same list (client-manifest.json). What the new list no longer
+ * file of it with its hash. A freshly imported pack has no such file yet; it names its version
+ * in kronwerke/pack.json, and the list of that version is taken over from its release. The
+ * server's status page names the version the server runs; that version's release carries the
+ * list to go to (client-manifest.json). What the new list no longer
  * names is deleted, what is new or changed is fetched, checked against its hash and put in
  * place. A file the pack did not change is left as the player has it, so settings survive.
  *
@@ -77,8 +79,17 @@ public final class Main {
             Path dir = game.resolve("kronwerke").resolve("updater");
             Path installed = dir.resolve("installed.json");
             if (!Files.isRegularFile(installed)) {
-                log("no installed.json: this folder is not kept by the sync");
-                return;
+                // a fresh import of the pack: it says which version it is, and that version's release has its list
+                String fresh = packVersion(game);
+                if (fresh.isEmpty()) {
+                    log("no installed.json and no kronwerke/pack.json: this folder is not kept by the sync");
+                    return;
+                }
+                String list = text(String.format(MANIFEST, fresh), 20);
+                if (!pack(list).version().equals(fresh)) throw new IOException("the list for " + fresh + " names another version");
+                Files.createDirectories(dir);
+                Files.writeString(installed, list);
+                log("took over the folder as " + fresh);
             }
             Pack have = pack(Files.readString(installed));
             String want = wanted(dir);
@@ -140,6 +151,16 @@ public final class Main {
             if (window != null) window.close();
         }
         System.exit(code);
+    }
+
+    /** What kronwerke/pack.json, a file of the pack, says the folder holds. */
+    private static String packVersion(Path game) {
+        try {
+            Path file = game.resolve("kronwerke").resolve("pack.json");
+            return Files.isRegularFile(file) ? Json.string(Json.object(Json.parse(Files.readString(file))).get("version")) : "";
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** The version to go to: a pinned one, or the one the server says it runs. */

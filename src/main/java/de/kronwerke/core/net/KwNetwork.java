@@ -359,6 +359,7 @@ public final class KwNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("3").optional();
+        de.kronwerke.core.pack.PackGate.register(r);
         // the join queue's place, while the connection is still in its configuration phase
         r.configurationToClient(de.kronwerke.core.queue.QueuePayload.TYPE, de.kronwerke.core.queue.QueuePayload.CODEC, (payload, ctx) -> {
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {

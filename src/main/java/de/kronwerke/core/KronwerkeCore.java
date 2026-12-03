@@ -53,6 +53,7 @@ public class KronwerkeCore {
         de.kronwerke.core.npc.NpcEntities.register(modBus);
         modBus.addListener(de.kronwerke.core.net.KwNetwork::register);
         // the join queue holds new connections in their configuration phase while the network is full
+        modBus.addListener(de.kronwerke.core.pack.PackGate::onTasks);       // before the queue: nobody waits in line with the wrong pack
         modBus.addListener(de.kronwerke.core.queue.JoinQueue::onTasks);
         // settings changed on the server win over the pack's config file, also after a pack update
         modBus.addListener((net.neoforged.fml.event.config.ModConfigEvent.Loading e) -> {

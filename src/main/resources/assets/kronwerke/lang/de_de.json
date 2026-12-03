@@ -288,5 +288,9 @@
   "kronwerke.tab.world.other": "Andere Welt",
   "kronwerke.goal.stage": "Stufe %s: ",
   "entity.kronwerke.npc": "Dorfbewohner",
-  "kronwerke.npc.sorceress": "Magierin"
+  "kronwerke.npc.sorceress": "Magierin",
+  "kronwerke.pack.behind": "Dein Pack ist auf Version %2$s, der Server läuft mit %1$s.\n\nStarte das Spiel neu: Es aktualisiert sich beim Start von selbst.",
+  "kronwerke.update.button": "Update auf %s",
+  "kronwerke.update.title": "Kronwerke aktualisieren?",
+  "kronwerke.update.text": "Das Spiel wird beendet. Beim nächsten Start aktualisiert sich das Pack von selbst auf Version %s."
 }
