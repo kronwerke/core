@@ -94,7 +94,9 @@
     "WaystoneContextMixin",
     "WaystoneTravelMixin",
     "RsTransmitterMixin",
-    "RsCardMixin"
+    "RsCardMixin",
+    "SoulElytraCooldownMixin",
+    "StalkerQuietMixin"
   ],
   "client": [
     "TabHeadsProbeMixin",

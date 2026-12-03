@@ -73,6 +73,7 @@ public class KronwerkeCore {
         });
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> de.kronwerke.core.worldgen.RegionOrder.apply());
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, de.kronwerke.core.lock.MachineLocks::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
@@ -180,6 +181,16 @@ public class KronwerkeCore {
     }
 
     private void onServerStarted(ServerStartedEvent event) {
+        // for a test server only: load the classes named here, so a mixin into a class that is otherwise loaded late shows in an exported class
+        for (String name : System.getProperty("kronwerke.touch", "").split(",")) {
+            if (name.isBlank()) continue;
+            try {
+                Class.forName(name.strip());
+                LOGGER.info("Touched {}", name.strip());
+            } catch (Throwable e) {
+                LOGGER.warn("Could not touch {}", name.strip(), e);
+            }
+        }
         de.kronwerke.core.world.HouseRules.onServerStarted(event.getServer());
         TabList.init(event.getServer());
         de.kronwerke.core.queue.JoinQueue.start(event.getServer());
