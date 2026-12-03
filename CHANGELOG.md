@@ -2,6 +2,7 @@
 
 ## 0.41.1
 
+- The camera client waits longer between its tries to come back while the server keeps refusing it (30 seconds, doubling up to ten minutes), and stops for good when the server does not take its sign in: in November a camera whose sign in had run out knocked every 30 seconds for two weeks and left 123 errors in the server's log. Built, not run against a refusing server.
 - The pause menu keeps its size also when FancyMenu builds the screen again (`PauseScaleWindowMixin` on the window's own size calculation): the pack's new button that moves the menu to the middle brought it back at half its size until it was opened again. Seen in the menu test client: moved to the middle and back, the size stayed, and the options opened from it came at the player's own size.
 - The title screen's update button stands left of the pack's join button. At the top right it lay over the logo.
 - The quiet list is set up before any mod is built, from Core's mixin plugin (`mixin/CorePlugin`), because some of what it keeps quiet is written that early. Two more rules of Core's own: the error about `Button$OnPress` at every server start (Cable Tiers lists a mixin for a client screen's button for both sides; a server skips it) and Power Grid's "Native backend failed" (its Java solver takes over). The console of a server with the whole pack was read from the first line to "Done" for this, not only the log files: Almost Unified writes its errors to the console and to a log of its own, so they never stood in `latest.log` (they are fixed in the pack).

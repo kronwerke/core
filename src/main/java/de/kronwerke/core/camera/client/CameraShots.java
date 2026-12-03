@@ -221,17 +221,42 @@ public final class CameraShots {
         if (all.size() != before) com.gabinx.chapters.stage.ClientStageCache.set(all);
     }
 
-    /** Back onto the server after a restart or a kick, every 30 seconds. */
+    private static int refused;
+    private static boolean gaveUp;
+
+    /**
+     * Back onto the server after a restart or a kick: after 30 seconds, then after ever longer
+     * waits (up to ten minutes) while the server keeps saying no. A server that does not take
+     * this account's sign in at all is not asked again: in November a camera with a sign in that
+     * had run out knocked every 30 seconds for two weeks, 123 errors in the server's log.
+     */
     private static void reconnect(Minecraft mc) {
-        boolean out = mc.level == null && (mc.screen instanceof TitleScreen || mc.screen instanceof DisconnectedScreen);
-        if (!out) {
+        if (mc.level != null) {
             offlineSince = 0;
+            refused = 0;
+            gaveUp = false;
             return;
+        }
+        if (gaveUp || !(mc.screen instanceof TitleScreen || mc.screen instanceof DisconnectedScreen)) {
+            if (!gaveUp) offlineSince = 0;
+            return;
+        }
+        if (mc.screen instanceof DisconnectedScreen d && offlineSince == 0) {
+            net.minecraft.network.chat.Component reason = ((de.kronwerke.core.mixin.DisconnectedScreenAccessor) d).kronwerke$details().reason();
+            // the text as shown, and the keys it is made of (the text is in the game's language)
+            String why = reason.getString(), keys = reason.toString();
+            refused++;
+            if (keys.contains("invalidSession") || keys.contains("unverified_username") || why.toLowerCase(java.util.Locale.ROOT).contains("invalid session")) {
+                gaveUp = true;
+                KronwerkeCore.LOGGER.error("Camera: the server does not take this account's sign in ({}). Not trying again; the camera needs a new sign in.", why);
+                return;
+            }
         }
         long now = System.currentTimeMillis();
         if (offlineSince == 0) offlineSince = now;
-        if (now - offlineSince < 30_000) return;
-        offlineSince = now;
+        long wait = Math.min(600_000L, 30_000L << Math.min(5, Math.max(0, refused - 1)));
+        if (now - offlineSince < wait) return;
+        offlineSince = 0;
         String addr = System.getProperty("kronwerke.camera.server", "127.0.0.1:25565");
         ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(addr), new ServerData("Kronwerke", addr, ServerData.Type.OTHER), false, null);
     }
