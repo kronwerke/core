@@ -1,0 +1,45 @@
+// The pack's updater: two small jars without dependencies.
+//
+// kronwerke-starter.jar lies in the game's mods folder. NeoForge loads it as an early service,
+// before it looks for mods, and it starts the sync as a process of its own. It is meant never
+// to change: the game holds its file open while it runs.
+//
+// kronwerke-sync.jar lies in kronwerke/updater/ of the game folder and does the work: it asks
+// which pack version the server runs and brings the game folder to it. It is a file of the
+// pack like any other and so updates itself.
+plugins { id 'java' }
+
+repositories {
+    mavenLocal()
+    maven { url = 'https://maven.neoforged.net/releases' }
+    mavenCentral()
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    starter
+    sync
+}
+
+dependencies {
+    starterCompileOnly('cpw.mods:modlauncher:11.0.5') { transitive = false }
+    starterCompileOnly('net.sf.jopt-simple:jopt-simple:5.0.4') { transitive = false }
+}
+
+tasks.register('starterJar', Jar) {
+    archiveBaseName = 'kronwerke-starter'
+    archiveVersion = project.starter_version
+    from sourceSets.starter.output
+    manifest { attributes('Automatic-Module-Name': 'de.kronwerke.starter', 'Implementation-Version': project.starter_version) }
+}
+
+tasks.register('syncJar', Jar) {
+    archiveBaseName = 'kronwerke-sync'
+    archiveVersion = project.sync_version
+    from sourceSets.sync.output
+    manifest { attributes('Main-Class': 'de.kronwerke.sync.Main', 'Implementation-Version': project.sync_version) }
+}
+
+jar.enabled = false
+assemble.dependsOn starterJar, syncJar
