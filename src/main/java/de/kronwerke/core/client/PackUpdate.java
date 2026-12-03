@@ -43,7 +43,10 @@ public final class PackUpdate {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post e) -> {
             if (!(e.getScreen() instanceof TitleScreen screen) || PackVersion.get().isEmpty()) return;
             ask();
-            button = Button.builder(Component.empty(), b -> confirm(screen)).bounds(screen.width - 158, 8, 150, 20).build();
+            // left of the pack's big join button (the title layout of the pack: a column 148 wide, 164 from the right
+            // edge, the join button at 78 and 32 high): a game that is behind is not let in, so the update stands
+            // next to the way in. At the top right it lay over the logo.
+            button = Button.builder(Component.empty(), b -> confirm(screen)).bounds(screen.width - 164 - 4 - 150, 84, 150, 20).build();
             button.visible = false;
             e.addListener(button);
         });

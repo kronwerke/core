@@ -32,10 +32,27 @@ public final class PauseScale {
         });
     }
 
+    private static boolean leaving;
+
+    /**
+     * True while the pause menu is up and not on its way out: whoever works out the interface's
+     * size then gets the largest that fits (mixin/PauseScaleWindowMixin). FancyMenu does so on
+     * its own when a layout's button asks for the screen to be built again, and the menu came
+     * back at half its size (seen on 03.12.2026 with the button that moves the menu).
+     */
+    public static boolean keeps() {
+        return !leaving && Minecraft.getInstance().screen instanceof PauseScreen;
+    }
+
     /** Sets the interface to the size an option's value stands for; 0 is the largest that fits. */
     private static void set(Minecraft mc, int option) {
         Window window = mc.getWindow();
-        int scale = window.calculateScale(option, mc.isEnforceUnicode());
-        if (scale != (int) window.getGuiScale()) window.setGuiScale(scale);
+        leaving = option != 0;
+        try {
+            int scale = window.calculateScale(option, mc.isEnforceUnicode());
+            if (scale != (int) window.getGuiScale()) window.setGuiScale(scale);
+        } finally {
+            leaving = false;
+        }
     }
 }
