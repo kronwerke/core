@@ -38,6 +38,8 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> TabOverlay.forget());
         NeoForge.EVENT_BUS.addListener(TabOverlay::onLayer);
         NeoForge.EVENT_BUS.addListener(GoalBar::onBar);
+        // the villagers of the spawn: their figures, voices and speech box
+        de.kronwerke.core.client.npc.NpcSpeech.register(modBus);
         // fills the creative tabs bit by bit after joining instead of all at once when the menu opens
         // not on a move between the network's servers: the tabs are the same there, and filling
         // them again stood the game still for a second or two right at the arrival

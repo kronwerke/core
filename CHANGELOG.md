@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.40.0
+
+- The villagers of the spawn, first piece: one entity type `kronwerke:npc` whose kind names the figure (`npc/NpcEntity`), drawn by Core itself from a model of bones and boxes (`client/npc/NpcRenderer`, `NpcAssets`). A figure stands where it is put, cannot be hurt or pushed, looks at whoever stands near, blinks, sways and breathes, and plays what the server names: `line:<name>` (a spoken line with its movement) or `anim:<name>`. Everybody near sees and hears the same.
+- A spoken line: the voice comes from where the figure stands (sound category Voice), and a box at the foot of the screen shows who speaks and the line word by word as it is said (`client/npc/NpcSpeech`).
+- The first figure is the sorceress (`assets/kronwerke/npc/sorceress`): model, texture, a rest pose, a greeting of twelve seconds with its line and voice. Right click plays the greeting.
+- `/kwnpc spawn <kind>`, `/kwnpc act <line:name|anim:name>`, `/kwnpc remove` (permission 2).
+- `tools/npc`: the figure as data (`figure.py`), movement as keys per bone (`anim.py`, `greeting.py`), a drawer that shows a figure the way the game does and renders clips with speech box and sound (`fast.py`, `compose.py`), a Blender view of the same model (`blender_view.py`), and `export.py`, which writes model, sampled animations, lines and voice into the resources. Preview and game add up a bone's turn the same way, so they stand the same.
+- Seen in the local test client: the figure at rest, the look at the player, the greeting with the speech box. Not heard: the voice (the test client has no sound device).
+
 ## 0.39.45
 
 - `/kwseeds map <seed> <x> <z> [half] [step]` writes the generator's own ground heights and the biomes of the square around a place to `kronwerke/seedscan/map-<seed>.txt`, so a candidate for the spawn can be drawn as a map before any world is generated. Same gate as the scan (`-Dkronwerke.seedscan=true`).

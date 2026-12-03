@@ -50,6 +50,7 @@ public class KronwerkeCore {
         de.kronwerke.core.portal.PortalBlocks.register(modBus);
         de.kronwerke.core.obelisk.KwParticles.register(modBus);
         de.kronwerke.core.obelisk.KwSounds.register(modBus);
+        de.kronwerke.core.npc.NpcEntities.register(modBus);
         modBus.addListener(de.kronwerke.core.net.KwNetwork::register);
         // the join queue holds new connections in their configuration phase while the network is full
         modBus.addListener(de.kronwerke.core.queue.JoinQueue::onTasks);
@@ -171,6 +172,7 @@ public class KronwerkeCore {
         de.kronwerke.core.tab.TagCommand.register(event.getDispatcher());
         de.kronwerke.core.probe.FakePlayers.register(event.getDispatcher());
         de.kronwerke.core.probe.SeedScan.register(event.getDispatcher());
+        de.kronwerke.core.npc.NpcCommand.register(event.getDispatcher());
         de.kronwerke.core.camera.CameraCommand.register(event.getDispatcher());
         BypassCommand.register(event.getDispatcher());
         de.kronwerke.core.share.ShareCommand.register(event.getDispatcher());

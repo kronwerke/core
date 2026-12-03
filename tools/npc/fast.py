@@ -1,0 +1,323 @@
+"""Draws the figure the way the game draws an entity: flat faces, the texture's pixels sharp,
+one brightness per face from the game's two entity lights. No ray tracing, no noise: a frame
+takes about a second on two cores, and what it shows is close to what the client will show.
+
+    python3 fast.py OUT_DIR --turn [N]              N views round the figure at rest, one sheet
+    python3 fast.py OUT_DIR --still SECONDS         one frame of the greeting
+    python3 fast.py OUT_DIR --clip FONT_DIR         the whole greeting with speech box and sound
+
+The stage (snow, spruces, dusk) is this script's own; in the game the world is there already.
+"""
+import math
+import os
+import subprocess
+import sys
+import time
+
+import numpy as np
+from PIL import Image
+
+import anim
+import compose
+import figure
+import greeting
+
+W, H, SS = 1280, 720, 2                        # the picture, and how many times finer it is drawn before it is shrunk
+LENS = 50 / 36.0                               # focal length over sensor width
+SUN = np.array([-0.42, -0.5, 0.76])            # towards the light, for shadows on the ground (x right, y away, z up)
+SUN /= np.linalg.norm(SUN)
+# the game's entity lighting: two lights and a floor of brightness (model axes)
+LIGHTS = [np.array(v) / np.linalg.norm(v) for v in ((0.2, 1.0, -0.7), (-0.2, 1.0, 0.7))]
+FACES = ("front", "back", "right", "left", "top", "bottom")
+
+
+def to_world(p):
+    """Model units (x left, y up, z back) to stage metres (x right, y away, z up)."""
+    return np.stack([p[..., 0], p[..., 2], p[..., 1]], axis=-1) / 16.0
+
+
+class Boxes:
+    """The figure's boxes as corners and texture rectangles, ready to be placed pose by pose."""
+
+    def __init__(self, atlas_path):
+        uv = figure.layout()
+        figure.paint_atlas(uv, atlas_path)
+        self.atlas = np.asarray(Image.open(atlas_path).convert("RGBA"), dtype=np.float32)
+        self.items = []
+        for i, (bone, name, corner, size, _, glow) in enumerate(figure.BOXES):
+            x0, y0, z0 = corner
+            x1, y1, z1 = x0 + size[0], y0 + size[1], z0 + size[2]
+            quads = {   # as seen from outside, from the top left corner clockwise
+                'front': [(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)],
+                'back': [(x1, y1, z1), (x0, y1, z1), (x0, y0, z1), (x1, y0, z1)],
+                'right': [(x0, y1, z1), (x0, y1, z0), (x0, y0, z0), (x0, y0, z1)],
+                'left': [(x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)],
+                'top': [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)],
+                'bottom': [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+            }
+            rc = figure.rects(*uv[i], *figure.texels(size))
+            local = np.array([quads[f] for f in FACES], dtype=float) - np.array(figure.PIVOT[bone], dtype=float)
+            rect = np.array([rc[f] for f in FACES], dtype=float)
+            overlay = "eyes" if name in figure.EYES else "mouth" if name in figure.MOUTHS else None
+            self.items.append((bone, name, local, rect, glow, overlay))
+
+    def quads(self, pose):
+        """Every face in the world for a pose: corners (4x3, stage metres), texture rectangle, brightness."""
+        world = anim.place(figure, pose)
+        out = []
+        for bone, name, local, rect, glow, overlay in self.items:
+            if overlay and name not in pose["shown"]:
+                continue
+            r, o = world[bone]
+            pts = local @ r.T + o                                  # 6 faces x 4 corners x 3
+            for f in range(6):
+                q = pts[f]
+                n = np.cross(q[1] - q[0], q[3] - q[0])
+                n /= np.linalg.norm(n) + 1e-9
+                shade = min(1.0, 0.5 + 0.6 * max(0.0, float(n @ LIGHTS[0])) + 0.6 * max(0.0, float(n @ LIGHTS[1])))
+                if glow:
+                    shade = 1.0 + 0.6 * pose["value"].get("glow", 0.0)
+                out.append((to_world(q), rect[f], shade, None))
+        return out, world
+
+
+def spruces():
+    """The stage's trees as plain boxes: (corners 4x3, colour)."""
+    out = []
+    wood, green, dark, snow = (74, 51, 34), (31, 74, 58), (22, 58, 48), (238, 245, 255)
+    def block(x, y, z, w, h, d, k, col):
+        x0, y0, z0, x1, y1, z1 = x * k, y * k, z * k, (x + w) * k, (y + h) * k, (z + d) * k
+        quads = [[(x0, y1, z0), (x1, y1, z0), (x1, y0, z0), (x0, y0, z0)], [(x1, y1, z1), (x0, y1, z1), (x0, y0, z1), (x1, y0, z1)],
+                 [(x0, y1, z1), (x0, y1, z0), (x0, y0, z0), (x0, y0, z1)], [(x1, y1, z0), (x1, y1, z1), (x1, y0, z1), (x1, y0, z0)],
+                 [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)]]
+        for q, lum in zip(quads, (0.8, 0.62, 0.7, 0.58, 1.0)):
+            p = np.array(q, dtype=float)
+            out.append((np.stack([p[:, 0], p[:, 2], p[:, 1]], axis=-1), None, lum, col))
+    for x, z, k in ((-52, 34, .24), (60, 40, .24), (-36, 62, .26), (30, 70, .28), (-10, 100, .3), (78, 86, .26), (-90, 80, .28), (48, 126, .32), (-58, 134, .32),
+                    (112, 112, .3), (-128, 118, .3), (8, 176, .34), (-22, 150, .3), (140, 160, .34), (-150, 170, .34)):
+        block(x - 1, 0, z - 1, 2, 5, 2, k, wood)
+        y = 4
+        for i, w in enumerate((12, 10, 8, 6, 4, 2)):
+            block(x - w / 2, y, z - w / 2, w, 3, w, k, green if i % 2 == 0 else dark)
+            block(x - w / 2, y + 3, z - w / 2, w, 1, w, k, snow)
+            y += 3 if w > 4 else 4
+        block(x - 0.5, y, z - 0.5, 1, 2, 1, k, snow)
+    return out
+
+
+SNOW_TONES = np.array([(242, 247, 255), (234, 242, 253), (224, 235, 249), (251, 253, 255)], dtype=np.float32)
+SNOW = SNOW_TONES[np.array([[(0 if k > 3 and k != 8 else 3 if k == 0 else 2 if k == 1 else 1) for k in [(((x * 73856093) ^ (y * 19349663) ^ 6442450944) >> 3) % 11 for x in range(32)]] for y in range(32)])]
+SKY = (np.array([0.0, 0.09, 0.32, 1.0]), np.array([(150, 172, 206), (84, 112, 170), (36, 48, 100), (30, 40, 90)], dtype=np.float32))
+FOG = np.array((176, 192, 220), dtype=np.float32)
+
+
+class Canvas:
+    def __init__(self, eye, look, w=W, h=H, ss=SS, plain=None):
+        self.w, self.h = w * ss, h * ss
+        self.ss = ss
+        self.eye = np.array(eye, dtype=float)
+        f = np.array(look, dtype=float) - self.eye
+        self.f = f / np.linalg.norm(f)
+        r = np.cross(self.f, (0, 0, 1.0))
+        self.r = r / np.linalg.norm(r)
+        self.u = np.cross(self.r, self.f)
+        self.focal = LENS * self.w
+        self.plain = plain
+        self.backdrop()
+
+    def backdrop(self):
+        """Sky and ground for every pixel, and how far away the ground is."""
+        xs = (np.arange(self.w, dtype=np.float32) + 0.5 - self.w / 2) / self.focal
+        ys = (self.h / 2 - np.arange(self.h, dtype=np.float32) - 0.5) / self.focal
+        dz = self.f[2] + xs[None, :] * self.r[2] + ys[:, None] * self.u[2]
+        dx = self.f[0] + xs[None, :] * self.r[0] + ys[:, None] * self.u[0]
+        dy = self.f[1] + xs[None, :] * self.r[1] + ys[:, None] * self.u[1]
+        length = np.sqrt(dx * dx + dy * dy + dz * dz)
+        if self.plain is not None:
+            floor, wall = self.plain
+            self.rgb = np.where((dz < 0)[..., None], np.array(floor, dtype=np.float32), np.array(wall, dtype=np.float32)) * np.ones((self.h, self.w, 1), dtype=np.float32)
+            self.depth = np.where(dz < 0, -self.eye[2] / np.minimum(dz, -1e-6), 1e9).astype(np.float32)
+            self.ground = dz < 0
+            return
+        elev = np.clip(dz / length, 0, 1)
+        stops, cols = SKY
+        sky = np.stack([np.interp(elev, stops, cols[:, c]) for c in range(3)], axis=-1).astype(np.float32)
+        t = -self.eye[2] / np.minimum(dz, -1e-6)
+        gx, gy = self.eye[0] + t * dx, self.eye[1] + t * dy
+        tex = SNOW[np.floor(gy * 16).astype(np.int64) % 32, np.floor(gx * 16).astype(np.int64) % 32]
+        haze = (1 - np.exp(-np.clip(t, 0, 400) / 70.0))[..., None]
+        ground = tex * (1 - haze) + FOG * haze
+        self.ground = dz < 0
+        self.rgb = np.where(self.ground[..., None], ground, sky).astype(np.float32)
+        self.depth = np.where(self.ground, t, 1e9).astype(np.float32)
+
+    def project(self, pts):
+        d = pts - self.eye
+        z = d @ self.f
+        return np.stack([self.w / 2 + self.focal * (d @ self.r) / z, self.h / 2 - self.focal * (d @ self.u) / z, z], axis=-1)
+
+    def shadows(self, quads):
+        """What the faces cast on the ground, as seen from the light: one flat shade, no soft edge."""
+        mask = np.zeros((self.h, self.w), dtype=bool)
+        for q, _, _, _ in quads:
+            flat = q - SUN * (q[:, 2:3] / SUN[2])
+            p = self.project(flat)
+            if (p[:, 2] <= 0.1).any():
+                continue
+            for a, b, c in ((0, 1, 2), (0, 2, 3)):
+                self.fill(mask, p[[a, b, c], :2])
+        on = mask & self.ground
+        self.rgb[on] = self.rgb[on] * np.array((0.70, 0.76, 0.90), dtype=np.float32)
+
+    def fill(self, mask, tri):
+        x0, x1 = max(0, int(math.floor(tri[:, 0].min()))), min(self.w - 1, int(math.ceil(tri[:, 0].max())))
+        y0, y1 = max(0, int(math.floor(tri[:, 1].min()))), min(self.h - 1, int(math.ceil(tri[:, 1].max())))
+        if x1 < x0 or y1 < y0:
+            return
+        px, py = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        (ax, ay), (bx, by), (cx, cy) = tri
+        area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        if abs(area) < 1e-9:
+            return
+        w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area
+        w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area
+        mask[y0:y1 + 1, x0:x1 + 1] |= (w0 >= 0) & (w1 >= 0) & (1 - w0 - w1 >= 0)
+
+    def draw(self, quads, atlas):
+        for q, rect, shade, colour in quads:
+            p = self.project(q)
+            if (p[:, 2] <= 0.1).any():
+                continue
+            if rect is not None:
+                rx, ry, rw, rh = rect
+                uv = np.array([(rx, ry), (rx + rw, ry), (rx + rw, ry + rh), (rx, ry + rh)])
+            for a, b, c in ((0, 1, 2), (0, 2, 3)):
+                tri = p[[a, b, c]]
+                x0, x1 = max(0, int(math.floor(tri[:, 0].min()))), min(self.w - 1, int(math.ceil(tri[:, 0].max())))
+                y0, y1 = max(0, int(math.floor(tri[:, 1].min()))), min(self.h - 1, int(math.ceil(tri[:, 1].max())))
+                if x1 < x0 or y1 < y0:
+                    continue
+                px, py = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                (ax, ay, az), (bx, by, bz), (cx, cy, cz) = tri
+                area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+                if abs(area) < 1e-9:
+                    continue
+                w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area
+                w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area
+                w2 = 1 - w0 - w1
+                inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+                if not inside.any():
+                    continue
+                iz = w0 / az + w1 / bz + w2 / cz
+                z = 1 / iz
+                view = self.depth[y0:y1 + 1, x0:x1 + 1]
+                ok = inside & (z < view)
+                if rect is not None:
+                    (ua, va), (ub, vb), (uc, vc) = uv[[a, b, c]]
+                    tu = (w0 * ua / az + w1 * ub / bz + w2 * uc / cz) * z
+                    tv = (w0 * va / az + w1 * vb / bz + w2 * vc / cz) * z
+                    tu = np.clip(tu, rx, rx + rw - 1e-3).astype(np.int64)
+                    tv = np.clip(tv, ry, ry + rh - 1e-3).astype(np.int64)
+                    texel = atlas[tv, tu]
+                    ok &= texel[..., 3] > 127
+                    col = texel[..., :3] * shade
+                else:
+                    col = np.array(colour, dtype=np.float32) * shade
+                    haze = (1 - np.exp(-np.clip(z, 0, 400) / 170.0))[..., None]
+                    col = col * (1 - haze) + FOG * haze
+                if not ok.any():
+                    continue
+                self.rgb[y0:y1 + 1, x0:x1 + 1][ok] = (col[ok] if col.ndim == 3 else col)
+                view[ok] = z[ok]
+
+    def glow(self, at, strength):
+        """Light round the crystal, laid over the picture."""
+        if strength <= 0.01:
+            return
+        p = self.project(at[None, :])[0]
+        if p[2] <= 0.1:
+            return
+        rad = self.focal * 0.55 / p[2]
+        x0, x1, y0, y1 = max(0, int(p[0] - rad)), min(self.w, int(p[0] + rad)), max(0, int(p[1] - rad)), min(self.h, int(p[1] + rad))
+        if x1 <= x0 or y1 <= y0:
+            return
+        px, py = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        d = np.sqrt((px - p[0]) ** 2 + (py - p[1]) ** 2) / rad
+        k = (np.clip(1 - d, 0, 1) ** 2 * 0.75 * strength)[..., None]
+        self.rgb[y0:y1, x0:x1] += (np.array((150, 225, 255), dtype=np.float32) - self.rgb[y0:y1, x0:x1] * 0.3) * k
+
+    def image(self):
+        a = np.clip(self.rgb, 0, 255).reshape(self.h // self.ss, self.ss, self.w // self.ss, self.ss, 3).mean(axis=(1, 3))
+        return Image.fromarray(a.astype(np.uint8), "RGB")
+
+
+def camera_at(t, keys):
+    eye = [anim.curve([(k[0], k[1][i]) for k in keys], t) for i in range(3)]
+    look = [anim.curve([(k[0], k[2][i]) for k in keys], t) for i in range(3)]
+    return eye, look
+
+
+def frame(boxes, trees, tr, t, w=W, h=H):
+    pose = tr.at(t)
+    quads, world = boxes.quads(pose)
+    c = Canvas(*camera_at(t, greeting.CAMERA), w, h)
+    c.shadows(quads + trees)
+    c.draw(trees, None)
+    c.draw(quads, boxes.atlas)
+    r, o = world["crystal"]
+    c.glow(to_world(o), pose["value"].get("glow", 0.0))
+    return c.image()
+
+
+def turn(boxes, n, out):
+    tr = greeting.rest()
+    quads, _ = boxes.quads(tr.at(0))
+    w, h = 420, 620
+    sheet = Image.new("RGB", (w * n, h))
+    for i in range(n):
+        a = math.radians(360 * i / n)
+        c = Canvas((7.6 * math.sin(a), -7.6 * math.cos(a), 1.9), (0, 0, 1.42), w, h, plain=((39, 49, 95), (58, 70, 124)))
+        c.focal = 70 / 36.0 * 1.72 * c.w
+        c.backdrop()
+        c.shadows(quads)
+        c.draw(quads, boxes.atlas)
+        sheet.paste(c.image(), (i * w, 0))
+    sheet.save(out)
+
+
+def main():
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    boxes = Boxes(os.path.join(out, "sorceress.png"))
+    if "--turn" in sys.argv:
+        i = sys.argv.index("--turn")
+        n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 4
+        turn(boxes, n, os.path.join(out, "turn.png"))
+        return
+    tr = greeting.build()
+    trees = spruces()
+    if "--still" in sys.argv:
+        t = float(sys.argv[sys.argv.index("--still") + 1])
+        began = time.time()
+        frame(boxes, trees, tr, t).save(os.path.join(out, "still_%05.2f.png" % t))
+        print("%.2f s" % (time.time() - began))
+        return
+    letters = compose.Letters(sys.argv[sys.argv.index("--clip") + 1])
+    fps = 24
+    frames = os.path.join(out, "final")
+    os.makedirs(frames, exist_ok=True)
+    began = time.time()
+    for n in range(int(greeting.SECONDS * fps)):
+        t = n / fps
+        im = frame(boxes, trees, tr, t).convert("RGBA")
+        compose.snow(im, t)
+        compose.speech_box(im, letters, t, greeting.NAME, greeting.TEXT, greeting.WORDS, greeting.PAGES, greeting.LEAD)
+        im.convert("RGB").save(os.path.join(frames, "f_%04d.png" % (n + 1)), compress_level=1)
+    print("%d frames in %.0f s" % (int(greeting.SECONDS * fps), time.time() - began))
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "f_%04d.png"), "-itsoffset", str(greeting.LEAD),
+                    "-i", os.path.join(here, greeting.AUDIO), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-preset", "slow", "-c:a", "aac", "-b:a", "160k",
+                    "-t", str(greeting.SECONDS), "-movflags", "+faststart", os.path.join(out, "magierin-begruessung.mp4")], check=True)
+
+
+main()
