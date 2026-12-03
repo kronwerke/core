@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.40.4
+
+- The server's log is no longer flooded when somebody boosts with a Soul Elytra worn in the elytra slot (03.12.2026, Samuel: errors flooding the console; each was two screens of trace). Elytra Slot 9.0.2, the last version for 1.21.1, reads the cooldown as a plain number on Deeper and Darker's config class; Deeper and Darker 1.4.1 keeps it as a config value on the config's instance, so the server threw `NoSuchFieldError` on every boost and the boost did nothing. `SoulElytraCooldownMixin` sends Elytra Slot's three reads to `compat/SoulElytra`, which reads the value where it is now (600 ticks if it cannot).
+- Born in Chaos no longer tells players "You feel like something is chasing you..." and no longer plays the distant roar with it (asked by Samuel; the mod that does this, "I Do Not Feel Like Something Is Chasing Me", exists for Forge 1.20.1 only). `StalkerQuietMixin` leaves both out of the mod's procedure; the stalker itself and the warning before the minibosses stay.
+- For a test server: `-Dkronwerke.touch=<class,class>` loads the named classes when the server has started, so that a mixin into a class that is otherwise loaded late can be looked at in the exported classes.
+
 ## 0.40.3
 
 - The biomes of a world no longer depend on the order in which the mods happened to set up (03.12.2026: Samuel had the main world made again with the same seed and stood in a different world; the hills were the same, the biomes were not). TerraBlender gives every region a place in the order of its registration, the place decides where the region's biomes lie, and the mods register side by side. The logs of main show it: the start of 13:36 had `biomesoplenty:overworld_primary`, `_secondary`, `_rare` on the places 1 to 3 and `ars_nouveau:overworld` on 4, every start from 14:04 on had Ars Nouveau on 1 and Biomes O' Plenty on 2 to 4. Until now any restart could change the biomes of chunks made after it.
