@@ -11,8 +11,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -26,7 +32,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * the body stays where it is. Walking back out counts it down again. At DEEP the player is
  * back at the spawn; so is anybody who stays out there too long.
  *
- * Spectators pass freely.
+ * Spectators pass freely. Out there nothing hurts a player. Animals and monsters that end up
+ * past the edge are set back onto the last ground of the world, so nobody loses a horse to
+ * it; things (items, boats, arrows) fall, as into any void.
  */
 public final class EdgeWatch {
     /** The depth at which the world gives the player back. */
@@ -53,6 +61,37 @@ public final class EdgeWatch {
             if (e.getEntity() instanceof ServerPlayer p) PacketDistributor.sendToPlayer(p, new KwNetwork.EdgePayload(WorldEdge.text(), 0));
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> TRIPS.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && TRIPS.containsKey(p.getUUID())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(EdgeWatch::onLevelTick);
+    }
+
+    /** Once a second: what lives and is past the edge comes back onto the rim. */
+    private static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 20 != 0) return;
+        WorldEdge.Box box = WorldEdge.of(level.dimension());
+        if (box == null) return;
+        java.util.List<LivingEntity> out = null;
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof LivingEntity living && !(e instanceof Player) && !box.holds(e.getX(), e.getZ())) {
+                if (out == null) out = new java.util.ArrayList<>();
+                out.add(living);
+            }
+        }
+        if (out == null) return;
+        for (LivingEntity e : out) {
+            double x = Mth.clamp(e.getX(), box.minX() + 1.5, box.maxX() - 1.5), z = Mth.clamp(e.getZ(), box.minZ() + 1.5, box.maxZ() - 1.5);
+            if (!level.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)) continue;
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
+            if (e.isPassenger()) e.stopRiding();
+            // what flies keeps its height; what walks stands on the ground, not above a drop
+            boolean flies = e.isNoGravity() || e instanceof net.minecraft.world.entity.FlyingMob || e instanceof net.minecraft.world.entity.animal.FlyingAnimal
+                    || e instanceof net.minecraft.world.entity.Mob m && m.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
+            e.teleportTo(x, flies ? Math.max(e.getY(), ground) : ground, z);
+            e.setDeltaMovement(0, 0, 0);
+            e.resetFallDistance();
+        }
     }
 
     private static void onTick(PlayerTickEvent.Post event) {
