@@ -13,11 +13,59 @@ import java.util.UUID;
 /**
  * Persistent storage for streamer slot allowances and the players they invited.
  * Lives in the overworld's data folder as kronwerke_slots.dat.
+ *
+ * A dedicated server keeps a copy outside the world, kronwerke/slots.dat in its own folder,
+ * written with every save. A world that has no slot data yet starts from that copy: on
+ * 03.12.2026 the main world was replaced and every streamer's list of invited players was
+ * empty until somebody noticed. Places and invitations belong to the server, not to a world.
  */
 public class SlotData extends SavedData {
     public static final String NAME = "kronwerke_slots";
 
-    public static final Factory<SlotData> FACTORY = new Factory<>(SlotData::new, SlotData::load, null);
+    public static final Factory<SlotData> FACTORY = new Factory<>(SlotData::fresh, SlotData::load, null);
+
+    private static final java.nio.file.Path COPY = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("kronwerke").resolve("slots.dat");
+
+    private static boolean keepsCopy() {
+        return net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.DEDICATED_SERVER;
+    }
+
+    /** What a world without slot data starts with: the server's copy if there is one. */
+    static SlotData fresh() {
+        if (keepsCopy() && java.nio.file.Files.isRegularFile(COPY)) {
+            try {
+                CompoundTag root = net.minecraft.nbt.NbtIo.readCompressed(COPY, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                SlotData data = load(root.getCompound("data"), null);
+                data.setDirty();
+                int invited = 0;
+                for (StreamerEntry e : data.streamers.values()) invited += e.invited.size();
+                de.kronwerke.core.KronwerkeCore.LOGGER.info("This world had no slot data: {} places with {} invited players taken over from {}", data.streamers.size(), invited, COPY);
+                return data;
+            } catch (java.io.IOException | RuntimeException e) {
+                de.kronwerke.core.KronwerkeCore.LOGGER.error("The server's copy of the slot data ({}) could not be read; this world starts without places and invitations", COPY, e);
+            }
+        }
+        return new SlotData();
+    }
+
+    /** With every save of the world's file the copy outside the world is written too. */
+    @Override
+    public void save(java.io.File file, HolderLookup.Provider registries) {
+        if (isDirty() && keepsCopy()) {
+            try {
+                CompoundTag root = new CompoundTag();
+                root.put("data", save(new CompoundTag(), registries));
+                net.minecraft.nbt.NbtUtils.addCurrentDataVersion(root);
+                java.nio.file.Files.createDirectories(COPY.getParent());
+                java.nio.file.Path tmp = COPY.resolveSibling("slots.dat.tmp");
+                net.minecraft.nbt.NbtIo.writeCompressed(root, tmp);
+                java.nio.file.Files.move(tmp, COPY, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.io.IOException | RuntimeException e) {
+                de.kronwerke.core.KronwerkeCore.LOGGER.warn("The copy of the slot data outside the world ({}) could not be written", COPY, e);
+            }
+        }
+        super.save(file, registries);
+    }
 
     /** streamer uuid -> entry */
     private final Map<UUID, StreamerEntry> streamers = new LinkedHashMap<>();
