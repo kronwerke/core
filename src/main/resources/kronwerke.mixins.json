@@ -124,6 +124,7 @@
     "PatchouliPumpMixin",
     "QuestFileDropMixin",
     "StaleHolderIdMixin",
+    "EdgeCameraMixin",
     "CameraGlfwMixin",
     "CameraHideMixin",
     "CameraSignMixin",

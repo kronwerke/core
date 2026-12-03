@@ -52,18 +52,25 @@ public final class EdgeFx {
             }
         });
         NeoForge.EVENT_BUS.addListener(EdgeFx::onStage);
+        EdgeTrip.register();
     }
 
     private static void onStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || shader == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        WorldEdge.Box box = WorldEdge.of(mc.level.dimension());
-        if (box == null) return;
+        WorldEdge.Box box = WorldEdge.seen(mc.level.dimension());
+        if (box == null) {
+            trip(event);
+            return;
+        }
         Vec3 cam = event.getCamera().getPosition();
         float reach = mc.options.getEffectiveRenderDistance() * 16f;
         boolean inside = box.holds(cam.x, cam.z);
-        if (inside && Math.min(Math.min(cam.x - box.minX(), box.maxX() - cam.x), Math.min(cam.z - box.minZ(), box.maxZ() - cam.z)) > reach) return;
+        if (inside && Math.min(Math.min(cam.x - box.minX(), box.maxX() - cam.x), Math.min(cam.z - box.minZ(), box.maxZ() - cam.z)) > reach) {
+            trip(event);
+            return;
+        }
 
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         // x and z in a frame wrapped at 4096 blocks: small numbers for the shader, and the same blocks at the same places
@@ -121,6 +128,50 @@ public final class EdgeFx {
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+        trip(event);
+    }
+
+    // ---- the picture of the way in ----
+
+    private static final ResourceLocation TRIP = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "shaders/post/trip.json");
+    private static net.minecraft.client.renderer.PostChain trip;
+    private static boolean tripFailed;
+    private static int tripW, tripH;
+
+    /** Resource reloads drop the chain, so it is read again with the new shaders. */
+    public static void onReload() {
+        if (trip != null) trip.close();
+        trip = null;
+        tripFailed = false;
+    }
+
+    /** Over the whole picture, last: after a post pass the depth buffer is no longer the world's. */
+    private static void trip(RenderLevelStageEvent event) {
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float strength = EdgeTrip.deep(partial), flash = EdgeTrip.flash(partial);
+        if (strength <= 0.004f && flash <= 0.004f) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (trip == null && !tripFailed) {
+            try {
+                trip = new net.minecraft.client.renderer.PostChain(mc.getTextureManager(), mc.getResourceManager(), mc.getMainRenderTarget(), TRIP);
+                tripW = tripH = 0;
+            } catch (Exception e) {
+                KronwerkeCore.LOGGER.warn("The post shader {} did not load, the way past the edge goes without it", TRIP, e);
+                tripFailed = true;
+            }
+        }
+        if (trip == null) return;
+        if (tripW != mc.getWindow().getWidth() || tripH != mc.getWindow().getHeight()) {
+            tripW = mc.getWindow().getWidth();
+            tripH = mc.getWindow().getHeight();
+            trip.resize(tripW, tripH);
+        }
+        trip.setUniform("Strength", strength);
+        trip.setUniform("Time", EdgeTrip.seconds(partial));
+        trip.setUniform("Flash", flash);
+        trip.setUniform("Calm", EdgeTrip.calm() ? 1f : 0f);
+        trip.process(partial);
+        mc.getMainRenderTarget().bindWrite(false);
     }
 
     private static void wallX(BufferBuilder b, float x, float z0, float z1, float reach) {

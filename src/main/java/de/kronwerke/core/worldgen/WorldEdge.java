@@ -12,8 +12,10 @@ import net.minecraft.world.level.Level;
  * from one block to the next, with its inside cut open, and what lies beyond is drawn by the
  * client (client/EdgeFx).
  *
- * The box is in blocks, lies on chunk borders, and holds for the overworld. For now it comes
- * from -Dkronwerke.edge=minX,minZ,maxX,maxZ on both sides.
+ * The box is in blocks, lies on chunk borders, and holds for the overworld. The server has it
+ * from its config (world.edge, "minX,minZ,maxX,maxZ"; -Dkronwerke.edge wins, for test set-ups)
+ * and tells every client that joins (edge/EdgeWatch), so nothing about it is installed on a
+ * player's side.
  */
 public final class WorldEdge {
     /** minX and minZ are the first blocks of the world, maxX and maxZ the first that are not. */
@@ -21,9 +23,23 @@ public final class WorldEdge {
         public boolean holds(double x, double z) {
             return x >= minX && x < maxX && z >= minZ && z < maxZ;
         }
+
+        /** How far outside a place lies, in blocks; 0 inside. */
+        public double over(double x, double z) {
+            double dx = x < minX ? minX - x : (x > maxX ? x - maxX : 0), dz = z < minZ ? minZ - z : (z > maxZ ? z - maxZ : 0);
+            return Math.sqrt(dx * dx + dz * dz);
+        }
+
+        public String text() {
+            return minX + "," + minZ + "," + maxX + "," + maxZ;
+        }
     }
 
-    private static final Box BOX = read(System.getProperty("kronwerke.edge"));
+    private static final String FORCED = System.getProperty("kronwerke.edge");
+    /** The server's box, read when a server starts and when its config changes: generation asks for every block. */
+    private static volatile Box box = read(FORCED);
+    /** What the server said, on a client. */
+    private static volatile Box told;
 
     private WorldEdge() {
     }
@@ -43,9 +59,34 @@ public final class WorldEdge {
         }
     }
 
-    /** The edge of this dimension, or null where the world has none. */
+    /** The server's box as text, empty without one; this is what a client is told. */
+    public static String text() {
+        if (FORCED != null && !FORCED.isBlank()) return FORCED;
+        try {
+            return de.kronwerke.core.config.KronwerkeConfig.WORLD_EDGE.get();
+        } catch (IllegalStateException e) {
+            return "";      // asked before the config is there
+        }
+    }
+
+    /** Reads the server's box again. */
+    public static void refresh() {
+        box = read(text());
+    }
+
+    /** The edge of this dimension as the server has it, or null where the world has none. */
     public static Box of(ResourceKey<Level> dimension) {
-        return dimension == Level.OVERWORLD ? BOX : null;
+        return dimension == Level.OVERWORLD ? box : null;
+    }
+
+    /** On a client: the edge the server told about. */
+    public static Box seen(ResourceKey<Level> dimension) {
+        return dimension == Level.OVERWORLD ? told : null;
+    }
+
+    /** On a client: the server's word, or nothing when it has no edge or the player left. */
+    public static void told(String text) {
+        told = read(text);
     }
 
     /** True for a block that lies outside the world. */

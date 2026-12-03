@@ -296,6 +296,7 @@ public final class ObeliskEffects {
     /** Resource reloads drop the chain, so it is read again with the new shaders. */
     public static void onReload() {
         RiteFx.onReload();
+        EdgeFx.onReload();
         if (chain != null) chain.close();
         if (veil != null) veil.close();
         chain = null;

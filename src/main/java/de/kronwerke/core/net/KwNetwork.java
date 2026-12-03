@@ -33,6 +33,33 @@ public final class KwNetwork {
     private KwNetwork() {
     }
 
+    /** The edge of the world as the server has it (minX,minZ,maxX,maxZ or empty), and what just happened: 0 nothing, 1 the player was brought back from beyond it. */
+    public record EdgePayload(String box, int event) implements CustomPacketPayload {
+        public static final Type<EdgePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "edge"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, EdgePayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, EdgePayload::box,
+                ByteBufCodecs.VAR_INT, EdgePayload::event,
+                EdgePayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** How deep the player has walked past the edge of the world, counted by the client. */
+    public record EdgeDepthPayload(float depth) implements CustomPacketPayload {
+        public static final Type<EdgeDepthPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "edge_depth"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, EdgeDepthPayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.FLOAT, EdgeDepthPayload::depth,
+                EdgeDepthPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** The sky torn open for everyone: when it started (game time), how long it stays, which tier was reached. */
     public record SkyPayload(long start, int duration, int tier, double x, double y, double z) implements CustomPacketPayload {
         public static final Type<SkyPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "sky"));
@@ -373,6 +400,12 @@ public final class KwNetwork {
         r.playToClient(AdminPayload.TYPE, AdminPayload.CODEC, (payload, ctx) -> {
             if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.AdminScreen.receive(payload));
         });
+        r.playToClient(EdgePayload.TYPE, EdgePayload.CODEC, (payload, ctx) -> {
+            if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.EdgeTrip.told(payload));
+        });
+        r.playToServer(EdgeDepthPayload.TYPE, EdgeDepthPayload.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) de.kronwerke.core.edge.EdgeWatch.depth(sp, payload.depth());
+        }));
         r.playToClient(SkyPayload.TYPE, SkyPayload.CODEC, (payload, ctx) -> {
             if (FMLEnvironment.dist.isClient()) ctx.enqueueWork(() -> de.kronwerke.core.client.ObeliskEffects.sky(payload));
         });

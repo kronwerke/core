@@ -6,6 +6,7 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.IntValue DEFAULT_SLOTS;
+    public static final ModConfigSpec.ConfigValue<String> WORLD_EDGE;
     public static final ModConfigSpec.BooleanValue ENFORCE_WHITELIST;
     public static final ModConfigSpec.BooleanValue STREAMERS_MANAGE_OWN_SLOTS;
     public static final ModConfigSpec.BooleanValue SHOW_GOAL_BOSSBAR;
@@ -78,6 +79,13 @@ public final class KronwerkeConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        b.push("world");
+        WORLD_EDGE = b.comment("Where the overworld ends: minX,minZ,maxX,maxZ in blocks, snapped to chunk borders. Empty: no edge.",
+                        "Chunks outside are generated empty, and whoever walks out is held there and comes back at the spawn.",
+                        "Set it before the world is generated out there; chunks that exist are not emptied.")
+                .define("edge", "");
+        b.pop();
 
         b.push("slots");
         DEFAULT_SLOTS = b.comment("How many whitelist slots a streamer gets by default. Bonus slots are added on top per streamer.")
