@@ -285,5 +285,6 @@
   "kronwerke.tab.world.nether": "Nether",
   "kronwerke.tab.world.end": "End",
   "kronwerke.tab.world.aether": "Aether",
-  "kronwerke.tab.world.other": "Andere Welt"
+  "kronwerke.tab.world.other": "Andere Welt",
+  "kronwerke.goal.stage": "Stufe %s: "
 }

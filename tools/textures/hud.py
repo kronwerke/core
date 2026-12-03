@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""The pixel art of the HUD, drawn by hand: every sprite below is a map of characters, one
-character per pixel, and a palette. Nothing here is generated from shapes or noise.
+"""The pixel art of the HUD. Every sprite below is a map of characters, one character per
+pixel, and a palette; the picture is exactly what the maps say, nothing is computed here.
 
-    goalbar.png        the goal's boss bar: an ice crown on a steel bar with crystal ends, a shield for the per cent
+    goalbar.png        the goal's boss bar: a gold crown with points of ice on a forged bar,
+                       wings of ice at its ends, crystals on top, icicles below
     goalbar_fill.png   what fills the bar's two windows: one row per stage, one for a goal
                        that waits for its event, and the empty bar
     world_*.png        the small worlds of the tab list
-    tavuru*.png        the partner's lettering (only with a source file, see below)
+    tavuru*.png, elchi*.png   the partner's lettering and the studio's logo (only with their
+                       source files, see below)
 
-    hud.py                    writes the textures
-    hud.py sheet.png          also writes a picture to look at them
-    hud.py sheet.png LOGO     also rebuilds the partner's lettering from LOGO
+    hud.py                           writes the textures
+    hud.py sheet.png                 also writes a picture to look at them
+    hud.py sheet.png TAVURU ELCHI    also rebuilds the two logos from their source pictures
+
+The bar is drawn at half the size of the interface: one of its pixels is half an interface
+pixel (client/GoalBar), so it has the detail of a large picture and the size of a boss bar.
 
 Same input, same files.
 """
@@ -30,67 +35,15 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-# One palette for everything on the bar: night steel, ice, gold. Light to dark in each ramp.
+# One palette for the whole bar. It is dark on purpose: forged iron close to black, and two
+# things that shine on it, the ice and the gold.
 PAL = {
-    '0': '#0a0c1c',                                                    # the outline
-    '1': '#171d3a', '2': '#262f58', '3': '#3b4a80', '4': '#5c70ad', '5': '#93a8dc',   # steel, dark to light
-    'a': '#ffffff', 'b': '#dcf5ff', 'c': '#a5e2fb', 'd': '#62c0ef', 'e': '#3190da', 'f': '#1d59ad', 'g': '#132c6e',   # ice
-    'p': '#fff3b8', 'q': '#f7d15c', 'r': '#dc9c2c', 's': '#a0661a', 't': '#633b12',   # gold
+    '0': '#05060f',                                                                    # the outline
+    '1': '#0d1024', '2': '#171c3a', '3': '#232b54', '4': '#344074', '5': '#4d5c9c', '6': '#8ea2e0',   # iron, dark to light
+    'a': '#ffffff', 'b': '#c9f4ff', 'c': '#7fe0ff', 'd': '#2fb4f0', 'e': '#1a6fc4', 'f': '#123c86', 'g': '#0c2358',   # ice, light to deep
+    'p': '#fff2b0', 'q': '#f5cb52', 'r': '#d2942a', 's': '#8e5a16', 't': '#4f300c',   # gold
 }
 PAL = {k: rgb(v) for k, v in PAL.items()}
-OUT = '0'
-
-# for the half of a sprite that lies in the shade: every colour one step down its ramp
-SHADE = dict(zip("abcdefpqrs12345", "bcdefgqrstt1234"))
-
-
-class Sprite:
-    """A grid of palette characters; '.' is empty."""
-
-    def __init__(self, rows):
-        w = max(len(r) for r in rows)
-        self.g = [list(r.ljust(w, '.')) for r in rows]
-
-    @property
-    def w(self):
-        return len(self.g[0])
-
-    @property
-    def h(self):
-        return len(self.g)
-
-    def mirror_x(self, shared=True):
-        """The left half given: adds its mirror image on the right. shared: the last column is the middle one."""
-        self.g = [r + (r[-2::-1] if shared else r[::-1]) for r in self.g]
-        return self
-
-    def mirror_y(self, shade=True):
-        """The upper half given, the last row is the middle one: adds the lower half, one step darker."""
-        low = [[SHADE.get(ch, ch) if shade else ch for ch in r] for r in self.g[-2::-1]]
-        self.g = self.g + low
-        return self
-
-    def flip_x(self):
-        s = Sprite(["."])
-        s.g = [r[::-1] for r in self.g]
-        return s
-
-    def outline(self, ch=OUT):
-        """A dark line around the sprite, one pixel, where it borders on nothing."""
-        h, w = self.h, self.w
-        g = [['.'] * (w + 2)] + [['.'] + r + ['.'] for r in self.g] + [['.'] * (w + 2)]
-        out = [r[:] for r in g]
-        for y in range(h + 2):
-            for x in range(w + 2):
-                if g[y][x] != '.':
-                    continue
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    yy, xx = y + dy, x + dx
-                    if 0 <= yy < h + 2 and 0 <= xx < w + 2 and g[yy][xx] not in '.':
-                        out[y][x] = ch
-                        break
-        self.g = out
-        return self
 
 
 class Art:
@@ -98,16 +51,12 @@ class Art:
         self.w, self.h = w, h
         self.px = np.zeros((h, w, 4), np.uint8)
 
-    def put(self, s, x, y, pal=PAL):
-        for j, row in enumerate(s.g):
-            for i, ch in enumerate(row):
-                if ch == '.':
-                    continue
-                if 0 <= x + i < self.w and 0 <= y + j < self.h:
+    def put(self, rows, x, y, pal=PAL, flip=False):
+        """Sets a map's pixels; '.' leaves what is there. flip mirrors it left to right."""
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row[::-1] if flip else row):
+                if ch != '.' and 0 <= x + i < self.w and 0 <= y + j < self.h:
                     self.px[y + j, x + i] = (*pal[ch], 255)
-
-    def row(self, x0, x1, y, ch):
-        self.px[y, x0:x1] = (*PAL[ch], 255)
 
     def clear(self, x0, y0, x1, y1):
         self.px[y0:y1, x0:x1] = 0
@@ -118,192 +67,208 @@ class Art:
 
 
 # ---------------------------------------------------------------------------------------------
-# The crown of the logo: five points of ice, a band, three blue stones. Left half, the last
-# column is the middle one. 45 by 26.
+# The left wing: a forged bone and blades of ice hanging from it, deep blue at the root and
+# white at the tip. 44 by 52; the right wing is its mirror image.
+#
+# The crown: five points of ice in front of a dark wheel, a gold band with three stones,
+# an iron plate below and a stone hanging from it. 56 by 58, lit from the left.
+#
+# The left half of the bar between wing and crown: forged iron with a window, gold clamps at
+# both ends, crystals on top that rise towards the crown, icicles below. 82 by 58; the right
+# half is its mirror image.
+WING = [
+    "..00555555500000000.........................",
+    ".05544444465555555500000....................",
+    ".0443333333444444465555500..................",
+    ".011111111333333333444445500................",
+    "..0000000011111333333333445500..............",
+    "....0ffg0f0000011111333333645500............",
+    "...0fffg0eefg0f0000011133333445500..........",
+    "...0effg0eeff0gg0fff000113333344550.........",
+    "...0eefg0ecff0gg0ffggg00011333334450........",
+    "..0eeeff0dce0fgg0eeggg0g0001333333650.......",
+    "..0eeeff0dce0ggg0eeff0ggg0001133333450......",
+    "..0eecff0cc0fgg0eecff0gg0fff00113333450.....",
+    ".0ddccf00ad0egg0ddcf0fgg0fffgg0013333450....",
+    ".0ddcee00a0efff0dcee0ggg0efggg0g013333450...",
+    ".0dccee000eefff0dce0fggg0eeff0fgg013333450..",
+    ".0dcee00eeefff00cce0fgg0eeeff0ggg0013333450.",
+    ".0dce0.0eeccff00ad0eggg0decf0fgg0ff013333650",
+    ".0aad0.0eecfff00a0eefff0dcce0fgg0fff01333345",
+    ".0ad0.0ddecff0..0eeefff0dcee0ggg0efgg0133334",
+    "0ca0..0ddccff0.0eeeffff0dce0fggg0eeff0013333",
+    "0aa0..0ddcee0..0eeefff00aa0ffgg0eeeff0f01333",
+    "0a0..0ddccee0..0eecfff00ad0eeff0decf0ffg0133",
+    ".0...0ddcee0..0eeecff0.0a0eefff0dcce0ffgg013",
+    ".....0ddcee0..0eeccff0..0eeefff0dcee0fggg001",
+    ".....0dcce0...0ddcfff0..0eeefff0dce0ffggg0.0",
+    ".....0ccee0..0dddcee0..0eeeefff0aa0fffggg0..",
+    ".....0cad0...0ddccee0..0eeecff00ad0eefggg0..",
+    "....0cadd0...0ddceee0..0eeccff00a00eeefff0..",
+    "....0cad0....0ddcee0...0eecfff0.0.0eeeff0...",
+    "....0aa0....0ddccee0...0ddcef0....0eefff0...",
+    "....0ad0....0ddcee0...0dddcee0....0eefff0...",
+    "....0a0.....0ddcee0...0ddceee0...0eeccff0...",
+    "...0aa0.....0ccce0....0ddcee0....0eeccff0...",
+    "...0a0......0cadd0....0ddcee0....0ddcff0....",
+    "....0.......0cad0.....0dccee0....0ddcee0....",
+    "...........0caad0....0ddcee0.....0ddcee0....",
+    "...........0cad0.....0ddcee0.....0ddcee0....",
+    "...........0ca0......0ccce0......0dcce0.....",
+    "...........0aa0......0caad0......0dcce0.....",
+    "...........0a0.......0cad0.......0dcee0.....",
+    "...........0a0.......0cad0.......0cce0......",
+    "..........0a0........0aa0........0cad0......",
+    "..........0a0........0ad0........0cad0......",
+    "...........0.........0ad0........0aa0.......",
+    "....................0ba0.........0aa0.......",
+    "....................0aa0.........0ad0.......",
+    "....................0a0..........0a0........",
+    "....................0a0..........0a0........",
+    ".....................0...........0a0........",
+    "..................................0.........",
+    "............................................",
+    "............................................",
+]
+
 CROWN = [
-    "......................a",
-    ".....................ba",
-    ".....................ba",
-    "...a................bba",
-    "...ab...............cba",
-    "...abc..............cba",
-    "....abc............bcba",
-    "....abcd......a....bcba",
-    "....abbd......a....bcba",
-    ".....abcd....abc...bcba",
-    ".....abcd....abd..bccba",
-    ".....abbcd..abbcd.bccba",
-    ".....abbcd..abccd.bccba",
-    "......abbcd.abccd.bccba",
-    "......abccdabbccdbcccba",
-    "......abccdabcccdbcccbg",
-    "......abccdbbcccdbcccgc",
-    ".....aaaaaaaaaaaaaaagcb",
-    "......bbbbbgbbbbbbbgdca",
-    "......ccccgdgcccccgddcb",
-    "......cccgdcegccccgeddc",
-    "......cccgdeegccccgeedd",
-    "......ccccgegccccccgeed",
-    "......dddddgddddddddgfe",
-    "......eeeeeeeeeeeeeeegf",
-    ".....fffffffffffffffffg",
+    "..........................0a20..........................",
+    "..........................0ac0..........................",
+    "...0...........000.......0aac20.......000...........0...",
+    "..0a0.........03330......0aac20......02220.........0c0..",
+    "..0ac0........033330....00aacc00....022220........0ac0..",
+    "..0ac0.........03330.0004aaacc44000.02220.........0ac0..",
+    "..0aac0........0333304444aaacc44444022220........0acc0..",
+    "..0aac0........0333444433aaaddd3344442220........0acc0..",
+    "...0acc0.......0a4444333aaaaddd33334444c0.......0aac0...",
+    "...0add0......0aac433332bbbbddd2233334ac0.......0aad0...",
+    "...0bbdd0.....0aac332222bbbbdddd222233acc0.....0bbdd0...",
+    "...0bbdd3000.04aac32222bbbbbdddd222223acc40.0002bbdd0...",
+    "...0bbddd33304aaacc2222bbbbbdddd22222aacc440222bbbdd0...",
+    "...0bbbdd33344aaadd2222bbbbbeeeee2222aaddd44222bbddd0...",
+    "...0bbbddd3344bbbddd222bbbbbeeeee222bbbddd4422bbbddd0...",
+    "...0bbbeee344bbbbddd22bbbbbbeeeee222bbbddd3442bbbeee0...",
+    "...0bbbbeee44bbbbddd22bbbbbbeeeeee22bbbdddd44bbbeeee0...",
+    "...0bbbbeee43bbbbeeee2cccccceeeeee2bbbbeeee34bbbeeee0...",
+    "....0ccceeefbbbbbeeefccccccceeeeee2bbbbeeee3cccceee0....",
+    "....0ccceeefccccceeefccccccceeeeeeefccceeeeefccceee0....",
+    "....0cccceefccccceeefccccccceeeeeeefccceeeeefcceeee0....",
+    "...0pppppppppppppppppppppppppppppppppppppppppppppppp0...",
+    "...0qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq0...",
+    "...0qqqqqqqqqqqqqqqqqqqqqqqttqqqqqqqqqqqqqqqqqrrrrrr0...",
+    "...0qqqqrrrrrrrrrrrrrrrrrrtbctrrrrrrrrrrrrrrrrssssss0...",
+    "...0sssssssssttsssssssssstbbcctssssssssssttsssssssss0...",
+    "...0qqqqrrrrtbctrrrrrrrrtbbaccctrrrrrrrrtbctrrssssss0...",
+    "...0qqqqrrrtbacctrrrrrrtbbbbcccctrrrrrrtbacctrssssss0...",
+    "....0qqqprtbbbccctrrrptbbbbbccccctrprrtbbbccctsspss0....",
+    "....0qqqsrrtddeeetrrrsrtddddeeeeetrsrrrtddeeetsssss0....",
+    "....0qqqrrrrtdeetrrrrrrrtdddeeeetrrrrrrrtdeetrsssss0....",
+    "....0tttttttttetttttttttttddeeetttttttttttetttttttt0....",
+    "....0ssssssssstssssssssssstdeetssssssssssstssssssss0....",
+    "....0sssssssssssssssssssssstetsssssssssssssssssssss0....",
+    "....0tttttttttttttttttttttttttttttttttttttttttttttt0....",
+    ".....0022221111111111111111111111111111111112222200.....",
+    "......02200044444444444444444444444444444440000220......",
+    ".......00...0422222222222222222222222222240....00.......",
+    ".............04222222222222222222222222240..............",
+    "..............0422222222222gg222222222240...............",
+    "...............04222222222gbcg22222222420...............",
+    "...............02422222222gbccg2222224220...............",
+    "...............0224222222gbbccg2222242220...............",
+    "..............0222242222gbbbcccg2224022220..............",
+    "..............0222003333gbbaccccg330.02220..............",
+    "...............000..000gbbabccccg00...000...............",
+    "......................0gbbbbcccccg0.....................",
+    ".....................0gbbbbbcccccg0.....................",
+    "......................0gddddeeeeeg0.....................",
+    "......................0gddddeeeeg0......................",
+    ".......................0gdddeeeeg0......................",
+    ".......................0gdddeeeg0.......................",
+    "........................0gddeeeg0.......................",
+    "........................0gddeeg0........................",
+    ".........................0gdeeg0........................",
+    "..........................0geg0.........................",
+    "..........................0geg0.........................",
+    "...........................0g0..........................",
 ]
 
-# An end piece, the left one: a gold spear point on the bar's middle line, a gold collar where
-# the bar begins, and ice crystals fanning out behind it. Upper half, the last row is the
-# middle line. 34 by 41.
-END = [
-    "...................a..............",
-    "............a......ba.............",
-    "...........aba.....bad............",
-    "............c.......bad...........",
-    "..cba...............bbad..........",
-    "....dcba.............bbad.........",
-    "......edcbba.........bbadd........",
-    "........edccbbbaa.....bbadd.......",
-    ".........eddcccbbbbaa.cbbadd......",
-    "...a.......eddccccbbbbacbbadd.....",
-    "..aba........eddcccbbbacbbadde....",
-    "...c...........eddccbbbabbadde....",
-    ".................edccbbabbaddepppq",
-    "..................eddccbabaddepqrs",
-    ".........bba........edccbbaddepqrs",
-    "...........cbbbaa.....edccbbdepqrs",
-    "..............dccccbbba.edccdepqrs",
-    "...................eedddccdccepqrs",
-    "..............................pqrs",
-    ".........qqqqqqqqqqqqqqqqqqqqqpqrs",
-    ".ppppppppppppppppppppppppppppppqrs",
+HALF = [
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    ".....................................................................0............",
+    "....................................................................0c0...........",
+    "....................................................................0c0...........",
+    "...........0...................................................0...0acc0..........",
+    "..........0c0........................0........................0c0..0add0...0......",
+    "..........0c0.......................0c0.......................0c0..0bdd0..0c0.....",
+    ".......0.0acc0.....................0ac0...................0..0acc00bbddd00ac0.....",
+    "......0c00bdd0.0.................0.0add0.0...............0c0.0bdd00bbeee00add0....",
+    ".....0acc0bee00c0...............0c00bdd00c0.............0acc00bee00bbeee00bdd0....",
+    ".....0bdfcceefad00.............0ad0bbee0ad00...........00bdd0cceefccceeefbbee0....",
+    "....eccefcceefbeece...........ecbefcceefbeece.........eccceefcceefccceeefcceeee...",
+    "0000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "qpp5555555555555555555555555555555555555555555555555555555555555555555555555555ppq",
+    "qpq4444446444444444444644444444444464444444444446444444444444644444444444464444qpq",
+    "qqq3333333333333333333333333333333333333333333333333333333333333333333333333333qqq",
+    "rqq0000000000000000000000000000000000000000000000000000000000000000000000000000qqr",
+    "rqr............................................................................rqr",
+    "rrr............................................................................rrr",
+    "rrr............................................................................rrr",
+    "rrr............................................................................rrr",
+    "srr............................................................................rrs",
+    "srs0000000000000000000000000000000000000000000000000000000000000000000000000000srs",
+    "sss3333333333333333333333333333333333333333333333333333333333333333333333333333sss",
+    "sss2222221222222222222122222222222212222222222221222222222222122222222222212222sss",
+    "tst1111111111111111111111111111111111111111111111111111111111111111111111111111tst",
+    "0000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "..0e00ef0e00ef0e00e0eef00e00e00ef0e00ef00e00ef0e0eef00e00ef00e00ef00e00ef00e0.....",
+    "..0d00ef0a00ef0d00d0eef00d00a00ef0d00ef00d00ef0a0eef00d00ef00d00ef00d00ef00d0.....",
+    "..0a00de00.0de0c00a0def00d0.0.0de0a00ef00c00de000def00d00de00a00ef00d00de00c0.....",
+    "...0.0ce0..0de0a0.00dde00c0...0de00.0de00a00ce0.0def00c00de0.0.0de00c00de00a0.....",
+    ".....0c0...0de00...0dde00a0...0ce0..0de0.0.0c0..0dde00a00ce0...0de00a00ce0.0......",
+    ".....0a0...0ce0.....0de0.0....0c0...0ce0...0a0...0de0.0.0c0....0de0.0.0c0.........",
+    "......0....0c0......0de0......0a0...0c0.....0....0de0...0a0....0ce0...0a0.........",
+    "...........0a0......0ce0.......0....0c0..........0de0...0a0....0c0.....0..........",
+    "...........0a0......0c0.............0a0..........0ce0....0.....0c0................",
+    "............0.......0c0.............0a0..........0c0...........0a0................",
+    "....................0a0..............0...........0c0...........0a0................",
+    "....................0a0..........................0c0............0.................",
+    ".....................0...........................0a0..............................",
+    ".................................................0a0..............................",
+    "..................................................0...............................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
+    "..................................................................................",
 ]
-
-# A ridge of ice on the bar that rises towards the crown. The left one; 22 by 8.
-RIDGE = [
-    "..................a...",
-    "..................ba..",
-    ".............a....bad.",
-    "........a....ba..bbad.",
-    "........ba...bad.cbadd",
-    "....a...bad.bbad.cbadd",
-    ".a..ba.bbad.cbaddcbade",
-    "bbabbadcbaddcbadecbdde",
-]
-
-# The shield under the crown that carries the goal's per cent: steel in a gold rim, a stone
-# at its point. Left half, 35 by 15.
-SHIELD = [
-    "qqqqqqqqqqqqqqqqqq",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    "r11111111111111111",
-    ".rr111111111111111",
-    "..rrr111111111111b",
-    "....rrrrr1111111dc",
-    "........rrrrrr1edc",
-    ".............rrrfe",
-    ".................f",
-]
-
-# Snow lying on the bar, three sizes.
-SNOW = {
-    'small': ["..aaa..",
-              ".aaaab.",
-              "aaabbbc"],
-    'mid': ["....aaa.....",
-            "..aaaaaa.aa.",
-            ".aaaaabaaaab",
-            "aabaabbbabbc"],
-    'large': [".......aaa........",
-              ".....aaaaaa..aa...",
-              "..aaaaaaaabaaaaa..",
-              ".aaabaaaabbaaabab.",
-              "aabbbaabbbbabbbbbc"],
-}
-
-# Icicles hanging from the bar.
-ICE = {
-    'one': ["b", "c", "d"],
-    'two': ["bc", "c.", "d.", "e."],
-    'three': ["bcb", "bc.", "cd.", "c..", "d..", "d..", "e.."],
-    'five': ["bcbcb", "bc.c.", "cd.d.", "c..e.", "d....", "d....", "e....", "e....", "f...."],
-    'four': ["cb.b", "c..c", "d..c", "d..d", "e...", "e..."],
-}
 
 # what the game needs to know to draw the bar; client/GoalBar.java carries the same numbers
-BAR_W, BAR_H = 272, 46
-CX = BAR_W // 2
-TRACK_Y = 18                 # the bar's top outline; it is 11 rows: outline, 2 steel, 5 window, 2 steel, outline
-WIN_Y0, WIN_Y1 = TRACK_Y + 3, TRACK_Y + 8
-SEG = [(36, 116), (156, 236)]    # the two windows, left and right of the crown
-
-# a gold clamp where a half of the bar ends at the crown, as tall as the bar
-CLAMP = ["000",
-         "ppq",
-         "pqr",
-         "qqr",
-         "qrr",
-         "qrs",
-         "qrs",
-         "rrs",
-         "rss",
-         "sst",
-         "000"]
+BAR_W, BAR_H = 300, 58
+CY = 27                           # the row in the middle of the bar's window
+WIN_Y0, WIN_Y1 = CY - 2, CY + 3
+SEG = [(47, 123), (177, 253)]     # the two windows, left and right of the crown
 
 
 def goalbar():
     art = Art(BAR_W, BAR_H)
-    mid = TRACK_Y + 5
-
-    # the bar: two halves between the end pieces and the crown
-    for x0, x1 in ((34, 120), (152, 238)):
-        for dy, ch in enumerate("053.....210"):
-            if ch != '.':
-                art.row(x0, x1, TRACK_Y + dy, ch)
+    art.put(HALF, 44, 0)
+    art.put(HALF, 174, 0, flip=True)
+    art.put(WING, 0, CY - 26)
+    art.put(WING, BAR_W - 44, CY - 26, flip=True)
+    art.put(CROWN, 122, 0)
     for a, b in SEG:
         art.clear(a, WIN_Y0, b, WIN_Y1)
-        for y in range(WIN_Y0, WIN_Y1):
-            art.px[y, a - 1] = (*PAL['0'], 255)
-            art.px[y, b] = (*PAL['0'], 255)
-        # where the bar's plates meet: a seam every twenty pixels
-        for x in range(a + 19, b - 4, 20):
-            for dy, ch in ((1, '3'), (2, '1'), (8, '0'), (9, '0')):
-                art.px[TRACK_Y + dy, x] = (*PAL[ch], 255)
-            art.px[TRACK_Y + 1, x + 1] = (*PAL['a'], 255)
-    clamp = Sprite(CLAMP)
-    art.put(clamp, 117, TRACK_Y)
-    art.put(clamp.flip_x(), BAR_W - 117 - 3, TRACK_Y)
-
-    # the end pieces
-    end = Sprite(END).mirror_y().outline()
-    art.put(end, 0, mid - 21)
-    art.put(end.flip_x(), BAR_W - end.w, mid - 21)
-
-    # winter on the bar: snow on top, icicles below, the same on both halves
-    snow = {k: Sprite(v).outline() for k, v in SNOW.items()}
-    ice = {k: Sprite(v).outline() for k, v in ICE.items()}
-    top = TRACK_Y + 1
-    for name, x in (('mid', 38), ('small', 57), ('large', 70)):
-        s = snow[name]
-        art.put(s, x, top - s.h + 1)
-        art.put(s.flip_x(), BAR_W - x - s.w, top - s.h + 1)
-    ridge = Sprite(RIDGE).outline()
-    art.put(ridge, 94, top - ridge.h + 2)
-    art.put(ridge.flip_x(), BAR_W - 94 - ridge.w, top - ridge.h + 2)
-    low = TRACK_Y + 10
-    for name, x in (('two', 37), ('five', 44), ('one', 54), ('three', 60), ('one', 68), ('four', 74), ('two', 84), ('one', 91), ('five', 96), ('three', 106), ('one', 112)):
-        s = ice[name]
-        art.put(s, x, low - 1)
-        art.put(s.flip_x(), BAR_W - x - s.w, low - 1)
-
-    # the crown in the middle, its band on the bar, and under it the shield for the per cent
-    shield = Sprite(SHIELD).mirror_x().outline()
-    art.put(shield, CX - shield.w // 2, TRACK_Y + 9)
-    crown = Sprite(CROWN).mirror_x().outline()
-    art.put(crown, CX - crown.w // 2, mid - 21 - 1)
     return art
 
 
@@ -329,7 +294,7 @@ GRAIN = ["LLLLLLLL",
          "MMMMMDMM",
          "DMMMMMMD",
          "DDDDDDDD"]
-EMPTY = ('#0e1126', '#141936', '#0a0c1c')
+EMPTY = ('#0a0c1c', '#11152c', '#05060f')
 
 
 def fills():
@@ -377,51 +342,70 @@ def worlds():
     out = {}
     for name, (rows, pal) in WORLDS.items():
         art = Art(8, 8)
-        art.put(Sprite(rows), 0, 0, {k: rgb(v) for k, v in pal.items()})
+        art.put(rows, 0, 0, {k: rgb(v) for k, v in pal.items()})
         out[name] = art
     return out
 
 
-def partner(src):
-    """The partner's white lettering in two sizes, drawn smaller than its file with smoothing."""
-    im = Image.open(src).convert("RGBA")
-    im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
-    for name, h in (("tavuru.png", 48), ("tavuru_small.png", 24)):
-        w = round(im.width * h / im.height)
-        a = np.array(im.resize((w, h), Image.LANCZOS))
+def smooth(im, name, h, white):
+    """A logo that is drawn smaller than its file, with smoothing: one size of it."""
+    w = round(im.width * h / im.height)
+    a = np.array(im.resize((w, h), Image.LANCZOS))
+    if white:
         a[..., :3] = 255          # white everywhere, so the smoothing has no dark rim to pull in
-        p = os.path.join(GUI, "brand", name)
-        Image.fromarray(a, "RGBA").save(p, optimize=True)
-        with open(p + ".mcmeta", "w") as f:
-            json.dump({"texture": {"blur": True, "clamp": True}}, f, indent=2)
+    else:
+        # the colour of the nearest solid pixel under the clear ones, for the same reason
+        solid = a[..., 3] > 0
+        for _ in range(6):
+            grow = np.zeros_like(solid)
+            acc = np.zeros(a.shape[:2] + (3,), np.float64)
+            cnt = np.zeros(a.shape[:2], np.float64)
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                sh = np.roll(solid, (dy, dx), (0, 1))
+                acc += np.roll(a[..., :3], (dy, dx), (0, 1)) * sh[..., None]
+                cnt += sh
+            grow = ~solid & (cnt > 0)
+            a[grow, :3] = (acc[grow] / cnt[grow][:, None]).astype(np.uint8)
+            solid |= grow
+    p = os.path.join(GUI, "brand", name)
+    Image.fromarray(a, "RGBA").save(p, optimize=True)
+    with open(p + ".mcmeta", "w") as f:
+        json.dump({"texture": {"blur": True, "clamp": True}}, f, indent=2)
+    print(name, w, h)
+
+
+def logos(tavuru, elchi):
+    for src, name, sizes, white in ((tavuru, "tavuru", (48, 24), True), (elchi, "elchi", (48, 24), False)):
+        im = Image.open(src).convert("RGBA")
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox())
+        smooth(im, name + ".png", sizes[0], white)
+        smooth(im, name + "_small.png", sizes[1], white)
 
 
 def sheet(path, bar, fill, planets):
-    """The bar as the game shows it, half full, on a night sky and on a day sky, four times its size."""
-    k = 5
-    w, h = BAR_W + 16, BAR_H + 14
-    im = Image.new("RGBA", (w * k, (h * 2 + 24) * k), (0, 0, 0, 255))
-    for n, sky in enumerate(((18, 20, 44), (126, 170, 236))):
+    """The bar as the game shows it, on a night sky, a day sky and a forest, four times its size."""
+    k = 4
+    w, h = BAR_W + 16, BAR_H + 12
+    im = Image.new("RGBA", (w * k, h * 3 * k + 20 * k), (0, 0, 0, 255))
+    fh = len(GRAIN)
+    fim = fill.image()
+    for n, (sky, stage, part) in enumerate((((16, 18, 40), 1, 0.62), ((126, 170, 236), 2, 0.35), ((70, 96, 62), 4, 0.9))):
         tile = Image.new("RGBA", (w, h), (*sky, 255))
         ox, oy = 8, 6
-        stage = 1 if n == 0 else 2
-        fh = len(GRAIN)
-        total = fill.w
-        done = int(total * (0.62 if n == 0 else 0.3))
-        fim = fill.image()
-        for i, (a, b) in enumerate(SEG):
-            off = 0 if i == 0 else SEG[0][1] - SEG[0][0]
+        done = int(fill.w * part)
+        off = 0
+        for a, b in SEG:
             seg = b - a
             tile.alpha_composite(fim.crop((off, len(FILLS) * fh, off + seg, len(FILLS) * fh + fh)), (ox + a, oy + WIN_Y0))
             got = max(0, min(seg, done - off))
             if got:
                 tile.alpha_composite(fim.crop((off, stage * fh, off + got, stage * fh + fh)), (ox + a, oy + WIN_Y0))
+            off += seg
         tile.alpha_composite(bar.image(), (ox, oy))
         im.alpha_composite(tile.resize((w * k, h * k), Image.NEAREST), (0, n * h * k))
     x = 8 * k
-    y = 2 * h * k + 4 * k
     for name, art in planets.items():
-        im.alpha_composite(art.image(k * 2), (x, y))
+        im.alpha_composite(art.image(k * 2), (x, h * 3 * k + 2 * k))
         x += 8 * k * 2 + 4 * k
     im.convert("RGB").save(path)
 
@@ -434,7 +418,7 @@ if __name__ == "__main__":
     planets = worlds()
     for name, art in planets.items():
         write(art, "sprites", "world_" + name + ".png")
-    if len(sys.argv) > 2:
-        partner(sys.argv[2])
+    if len(sys.argv) > 3:
+        logos(sys.argv[2], sys.argv[3])
     if len(sys.argv) > 1:
         sheet(sys.argv[1], bar, fill, planets)

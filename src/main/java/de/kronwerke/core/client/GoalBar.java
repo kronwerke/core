@@ -1,6 +1,6 @@
 package de.kronwerke.core.client;
 
-import de.kronwerke.core.client.ui.Ui;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,10 +15,14 @@ import net.minecraft.world.BossEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 
 /**
- * The goal's boss bar as a picture of its own: the ice crown of the logo on a steel bar with
- * crystal ends, snow and icicles (tools/textures/hud.py draws it). The bar fills in the
- * colour of the goal's stage, the shield under the crown carries the per cent, and the
- * goal's name stands below for a while whenever something changed.
+ * The goal's boss bar as a picture of its own: a gold crown with points of ice on a forged
+ * bar, wings of ice at its ends, crystals on top and icicles below (tools/textures/hud.py
+ * holds every pixel). The bar fills in the colour of the goal's stage, a light runs over the
+ * filling and the ice glints now and then. Below it stand the stage, the goal's name and how
+ * far it is.
+ *
+ * The picture is drawn at half the interface's size, on whole screen pixels: it has the
+ * detail of a large picture and takes about the room of an ordinary boss bar.
  *
  * The server still sends an ordinary boss bar; a bar is taken for the goal's by its name,
  * which is the translation key of a goal's title. Every other boss bar stays as it is.
@@ -27,21 +31,14 @@ public final class GoalBar {
     private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/hud/goalbar.png");
     private static final ResourceLocation FILL = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/hud/goalbar_fill.png");
     // the numbers of tools/textures/hud.py
-    private static final int W = 272, H = 46, WIN_Y = 21, WIN_H = 5;
-    private static final int[][] SEG = {{36, 116}, {156, 236}};
-    private static final int FILL_W = 160, FILL_H = 35, EMPTY_ROW = 6, HELD_ROW = 5;
-    /** Where the art glints now and then: x, y, how long one round takes in ms, where in the round it starts. */
-    private static final int[][] GLINTS = {{136, 21, 4100, 0}, {117, 6, 5300, 1700}, {155, 6, 6100, 3900}, {20, 4, 4700, 2600}, {251, 4, 5900, 800}, {136, 2, 7300, 5200}};
-    private static final long NAME_FOR = 9000, NAME_FADE = 1200;
-
-    private static String shown = "";
-    private static long shownAt;
+    private static final int W = 300, H = 58, WIN_Y = 25, WIN_H = 5;
+    private static final int[][] SEG = {{47, 123}, {177, 253}};
+    private static final int FILL_W = 152, FILL_H = 35, EMPTY_ROW = 6, HELD_ROW = 5;
+    /** Where the ice glints now and then: x, y, how long one round takes in ms, where in the round it starts. */
+    private static final int[][] GLINTS = {{150, 28, 4100, 0}, {150, 46, 5300, 1700}, {149, 2, 7300, 5200}, {2, 23, 4700, 2600}, {297, 23, 5900, 800},
+            {12, 44, 6700, 4000}, {287, 44, 6100, 3100}, {136, 28, 8300, 6000}, {164, 28, 7900, 2200}};
 
     private GoalBar() {
-    }
-
-    public static void forget() {
-        shown = "";
     }
 
     private static String goalOf(Component name) {
@@ -49,6 +46,16 @@ public final class GoalBar {
             return t.getKey().substring("kronwerke.goal.".length(), t.getKey().length() - ".title".length());
         }
         return null;
+    }
+
+    /** "Stufe 2: " before a goal's name, or nothing while the server has not said which stage it is. */
+    public static MutableComponent stage(int stage) {
+        return stage < 0 ? Component.empty() : Component.translatableWithFallback("kronwerke.goal.stage", "Stufe %s: ", stage + 1);
+    }
+
+    /** How large one pixel of the picture is, in interface pixels: half of one, on whole screen pixels. */
+    private static float pixel(double guiScale) {
+        return (float) (Math.max(1, Math.floor(guiScale / 2.0 + 0.5)) / guiScale);
     }
 
     public static void onBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
@@ -59,79 +66,73 @@ public final class GoalBar {
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = e.getGuiGraphics();
         Font font = mc.font;
-        int x = e.getX() + 91 - W / 2, y = e.getY() - 10;
+        double guiScale = mc.getWindow().getGuiScale();
+        float s = pixel(guiScale);
+        int mid = e.getX() + 91, top = e.getY() - 10;
         boolean held = bar.getColor() == BossEvent.BossBarColor.PURPLE;
         int stage = TabOverlay.stageOf(goal);
         int row = held ? HELD_ROW : stage >= 0 && stage < 5 ? stage : 1;
         float progress = Mth.clamp(bar.getProgress(), 0f, 1f);
         long now = Util.getMillis();
 
+        g.pose().pushPose();
+        // the left edge on a whole screen pixel, so every pixel of the picture is the same size
+        g.pose().translate(Math.round((mid - W * s / 2f) * guiScale) / guiScale, top, 0);
+        g.pose().scale(s, s, 1f);
+
         // the filling behind the picture's two windows
-        int total = FILL_W, done = Math.round(total * progress), off = 0;
+        int done = Math.round(FILL_W * progress), off = 0;
         for (int[] seg : SEG) {
             int len = seg[1] - seg[0];
-            g.blit(FILL, x + seg[0], y + WIN_Y, len, WIN_H, off, EMPTY_ROW * WIN_H, len, WIN_H, FILL_W, FILL_H);
+            g.blit(FILL, seg[0], WIN_Y, len, WIN_H, off, EMPTY_ROW * WIN_H, len, WIN_H, FILL_W, FILL_H);
             int got = Mth.clamp(done - off, 0, len);
             if (got > 0) {
-                g.blit(FILL, x + seg[0], y + WIN_Y, got, WIN_H, off, row * WIN_H, got, WIN_H, FILL_W, FILL_H);
-                // a light runs over what is filled, and its front edge glows
+                g.blit(FILL, seg[0], WIN_Y, got, WIN_H, off, row * WIN_H, got, WIN_H, FILL_W, FILL_H);
                 if (!held) {
-                    int at = (int) ((now % 3600) * (total + 40) / 3600) - 20 - off;
+                    // a light runs over what is filled
+                    int at = (int) ((now % 3600) * (FILL_W + 40) / 3600) - 20 - off;
                     for (int i = 0; i < 6; i++) {
                         int sx = at + i - (i / 2);
-                        if (sx >= 0 && sx < got) g.fill(x + seg[0] + sx, y + WIN_Y + (i % 2 == 0 ? 0 : 2), x + seg[0] + sx + 1, y + WIN_Y + (i % 2 == 0 ? 3 : WIN_H), 0x50FFFFFF);
+                        if (sx >= 0 && sx < got) g.fill(seg[0] + sx, WIN_Y + (i % 2 == 0 ? 0 : 2), seg[0] + sx + 1, WIN_Y + (i % 2 == 0 ? 3 : WIN_H), 0x50FFFFFF);
                     }
                 }
-                // the last filled pixel of the bar is in this window
-                if (done < total && done - off <= len) g.fill(x + seg[0] + got - 1, y + WIN_Y, x + seg[0] + got, y + WIN_Y + WIN_H, 0xB0FFFFFF);
+                // the last filled pixel of the bar glows
+                if (done < FILL_W && done - off <= len) g.fill(seg[0] + got - 1, WIN_Y, seg[0] + got, WIN_Y + WIN_H, 0xB0FFFFFF);
             }
             off += len;
         }
-        g.blit(ART, x, y, W, H, 0f, 0f, W, H, W, H);
+        g.blit(ART, 0, 0, W, H, 0f, 0f, W, H, W, H);
 
         // glints on the ice
-        for (int[] s : GLINTS) {
-            float t = ((now + s[3]) % s[2]) / 700f;
+        for (int[] p : GLINTS) {
+            float t = ((now + p[3]) % p[2]) / 700f;
             if (t >= 1f) continue;
             float a = Mth.sin(t * Mth.PI);
-            int core = ((int) (a * 255) << 24) | 0xFFFFFF, arm = ((int) (a * 150) << 24) | 0xFFFFFF;
-            int gx = x + s[0], gy = y + s[1];
-            if ((core >>> 24) < 8) continue;
-            g.fill(gx, gy, gx + 1, gy + 1, core);
-            if ((arm >>> 24) >= 8) {
-                g.fill(gx - 1, gy, gx, gy + 1, arm);
-                g.fill(gx + 1, gy, gx + 2, gy + 1, arm);
-                g.fill(gx, gy - 1, gx + 1, gy, arm);
-                g.fill(gx, gy + 1, gx + 1, gy + 2, arm);
-            }
-            if (a > 0.8f) {
-                g.fill(gx - 2, gy, gx - 1, gy + 1, arm);
-                g.fill(gx + 2, gy, gx + 3, gy + 1, arm);
-                g.fill(gx, gy - 2, gx + 1, gy - 1, arm);
-                g.fill(gx, gy + 2, gx + 1, gy + 3, arm);
-            }
+            int core = (int) (a * 255), arm = (int) (a * 150);
+            if (core < 8) continue;
+            plus(g, p[0], p[1], 0, core);
+            if (arm >= 8) plus(g, p[0], p[1], 1, arm);
+            if (a > 0.8f) plus(g, p[0], p[1], 2, arm);
         }
+        g.pose().popPose();
 
-        // the per cent on the shield
-        String percent = Math.round(progress * 100) + "%";
-        g.drawString(font, percent, x + W / 2 - font.width(percent) / 2 + 1, y + 29, held ? Ui.PURPLE : Ui.TEXT, true);
+        // the stage, the name and the state, as the server words them
+        int below = top + Mth.ceil(H * s) + 2;
+        MutableComponent title = stage(stage).withStyle(ChatFormatting.GOLD).append(bar.getName());
+        g.drawString(font, title, mid - font.width(title) / 2, below, 0xFFFFFFFF, true);
+        e.setIncrement(Mth.ceil(H * s) + 2 + 12);
+    }
 
-        // the name below: always while the goal waits for its event, else for a while after a change
-        Component name = bar.getName();
-        MutableComponent title = MutableComponent.create(name.getContents()).withStyle(name.getStyle());
-        String state = name.getSiblings().isEmpty() ? "" : name.getSiblings().get(0).getString().trim();
-        boolean plain = state.isEmpty() || state.matches("\\d+%");
-        if (!plain) title.append(Component.literal("  ")).append(name.getSiblings().get(0).copy());
-        String key = goal + "|" + state;
-        if (!key.equals(shown)) {
-            shown = key;
-            shownAt = now;
+    /** One ring of a glint: the middle pixel (0) or the four pixels at that distance from it. */
+    private static void plus(GuiGraphics g, int x, int y, int r, int alpha) {
+        int c = (alpha << 24) | 0xFFFFFF;
+        if (r == 0) {
+            g.fill(x, y, x + 1, y + 1, c);
+            return;
         }
-        long age = now - shownAt;
-        float alpha = !plain ? 1f : age < NAME_FOR ? 1f : age < NAME_FOR + NAME_FADE ? 1f - (age - NAME_FOR) / (float) NAME_FADE : 0f;
-        int a = (int) (alpha * 255);
-        if (a >= 8) g.drawString(font, title, x + W / 2 - font.width(title) / 2, y + H + 1, (a << 24) | 0xFFFFFF, true);
-
-        e.setIncrement(H + 12);
+        g.fill(x - r, y, x - r + 1, y + 1, c);
+        g.fill(x + r, y, x + r + 1, y + 1, c);
+        g.fill(x, y - r, x + 1, y - r + 1, c);
+        g.fill(x, y + r, x + 1, y + r + 1, c);
     }
 }

@@ -21,6 +21,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.DisplaySlot;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
@@ -29,7 +30,8 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 /**
  * The tab list, drawn by Core in the look of its windows: the logo and the partner's on top,
  * the players by rank with their head, badge and name and the world they are in, and below
- * the running goal, who is where, and how the server is doing.
+ * who is where and the running goal. The server's ticks per second and the studio's logo
+ * sit in the head's corners.
  *
  * It takes the place of the game's own list on a server that sends what it needs
  * (net/TabPayloads). Elsewhere, and while a scoreboard uses the list, the game draws its own.
@@ -39,6 +41,10 @@ public final class TabOverlay {
     private static final ResourceLocation TAVURU = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/brand/tavuru.png");
     private static final ResourceLocation TAVURU_SMALL = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/brand/tavuru_small.png");
     private static final int TV_W = 341, TV_H = 48, TVS_W = 170, TVS_H = 24;
+    private static final ResourceLocation ELCHI = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/brand/elchi.png");
+    private static final ResourceLocation ELCHI_SMALL = ResourceLocation.fromNamespaceAndPath("kronwerke", "textures/gui/brand/elchi_small.png");
+    private static final int EL_W = 63, EL_H = 48, ELS_W = 32, ELS_H = 24;
+    private static final String STUDIO = "Elchi Studios";
     /** The worlds in the order the foot counts them, with their German names for clients without a translation. */
     private static final String[] WORLDS = {"overworld", "mining", "nether", "end", "aether", "other"};
     private static final String[] WORLD_NAMES = {"Hauptwelt", "Minenwelt", "Nether", "End", "Aether", "Andere Welt"};
@@ -67,7 +73,6 @@ public final class TabOverlay {
     public static void forget() {
         ENTRIES.clear();
         info = null;
-        GoalBar.forget();
     }
 
     /** The stage of a goal for its colour, or -1 when the server did not say. */
@@ -122,8 +127,8 @@ public final class TabOverlay {
         }
         list += (cols - 1) * GAP;
         int w = Math.max(list, Math.max(headW, footW)) + 2 * PAD;
-        int headH = compact ? 13 : 30;
-        int footH = compact ? (goal ? 16 : 0) + 9 : (goal ? 21 : 0) + 21;
+        int headH = compact ? 13 : 18;
+        int footH = 9 + (goal ? compact ? 18 : 21 : 0);
         int h = 2 * PAD + headH + 5 + perCol * ROW + 7 + footH;
         return new Layout(cols, perCol, compact, nameW, fixed, w, h, headH, footH);
     }
@@ -140,9 +145,10 @@ public final class TabOverlay {
 
         int sw = g.guiWidth(), sh = g.guiHeight();
         boolean goal = !info.goal().isEmpty();
-        int headW = Brand.width(14) + 17 + Math.round(9 * TV_W / (float) TV_H);
-        Component[] foot = footLines(mc, font, rows);
-        int footW = Math.max(font.width(foot[0]), font.width(foot[2]));
+        // the head holds the two logos in the middle and a small block in each corner
+        int headW = Brand.width(14) + 17 + Math.round(9 * TV_W / (float) TV_H) + 2 * (Mth.ceil(font.width(STUDIO) * small(mc.getWindow().getGuiScale())) + 8);
+        Component[] foot = footLines(rows);
+        int footW = font.width(foot[0]);
 
         // the roomiest picture that fits: first above the hearts, then down to the hotbar; few columns first
         Layout l = null;
@@ -179,17 +185,25 @@ public final class TabOverlay {
         Ui.panel(g, 0, 0, w, h);
         double px = mc.getWindow().getGuiScale() * scale;
 
-        // the head: the logo, a small x, the partner's lettering; below it the server's own line
+        // the head: the logo, a small x and the partner's lettering in the middle; the server's
+        // ticks per second in the left corner, the studio in the right one
         int logoH = l.compact() ? 12 : 14, tvH = l.compact() ? 8 : 9;
         int logoW = Brand.width(logoH), tvW = Math.round(tvH * TV_W / (float) TV_H);
         int x = (w - (logoW + 17 + tvW)) / 2, y = PAD;
-        Brand.draw(g, x, y, logoH, px, 1f);
-        g.drawString(font, "x", x + logoW + 6, y + (logoH - 8) / 2, Ui.MUTED, false);
-        partner(g, x + logoW + 17, y + (logoH - tvH) / 2 + 1, tvW, tvH, px);
-        if (!l.compact() && !info.line().isEmpty()) {
-            String line = Ui.fit(font, info.line(), w - 2 * PAD);
-            g.drawString(font, line, (w - font.width(line)) / 2, y + logoH + 5, Ui.MUTED, false);
-        }
+        Brand.draw(g, x, y + (l.headH() - logoH) / 2, logoH, px, 1f);
+        g.drawString(font, "x", x + logoW + 6, y + (l.headH() - 8) / 2, Ui.MUTED, false);
+        partner(g, x + logoW + 17, y + (l.headH() - tvH) / 2 + 1, tvW, tvH, px);
+        float tiny = small(px);
+        int big = l.compact() ? 8 : 12, small = Mth.ceil(8 * tiny);
+        int top = y + Math.max(0, (l.headH() - big - 1 - small) / 2);
+        String tps = String.format(java.util.Locale.ROOT, "%.1f", info.tps());
+        // each corner block is as wide as its widest line and sits against the panel's edge
+        int tpsW = Math.max(font.width(tps), Mth.ceil(font.width("TPS") * tiny)), studioW = Mth.ceil(font.width(STUDIO) * tiny);
+        g.drawString(font, tps, PAD + (tpsW - font.width(tps)) / 2, top + (big - 8), 0xFF000000 | grade(info.tps() >= 19.5f, info.tps() >= 17f), false);
+        tiny(g, font, "TPS", PAD + tpsW / 2f, top + big + 1, tiny, Ui.MUTED);
+        int elW = Math.round(big * EL_W / (float) EL_H);
+        studio(g, w - PAD - studioW / 2 - elW / 2, top, elW, big, px);
+        tiny(g, font, STUDIO, w - PAD - studioW / 2f, top + big + 1, tiny, Ui.MUTED);
         y += l.headH() + 2;
         Ui.ornament(g, PAD, y, w - PAD);
         y += 3;
@@ -225,25 +239,41 @@ public final class TabOverlay {
         Ui.rule(g, PAD, y, w - PAD);
         y += 4;
 
-        // the foot: the goal, who is where, how the server is doing
+        // the foot: who is where, right under the players, and then the running goal with its bar
+        boolean named = !l.compact() && font.width(foot[0]) <= w - 2 * PAD;
+        worlds(g, font, rows, named ? foot[0] : foot[1], w, y, named);
         if (!info.goal().isEmpty()) {
-            MutableComponent title = Component.translatableWithFallback("kronwerke.goal." + info.goal() + ".title", info.title());
+            y += l.compact() ? 12 : 13;
+            MutableComponent title = GoalBar.stage(info.stage()).append(Component.translatableWithFallback("kronwerke.goal." + info.goal() + ".title", info.title()));
             Component state = info.held() ? Component.translatableWithFallback("kronwerke.goal.state.held", "wartet auf das Event")
                     : Component.literal(info.percent() < 0 ? "" : info.percent() + "%");
             int stateW = font.width(state);
             g.drawString(font, Ui.fit(font, title, w - 2 * PAD - stateW - 6), PAD, y, Ui.GOLD, false);
             g.drawString(font, state, w - PAD - stateW, y, info.held() ? Ui.PURPLE : Ui.TEXT, false);
             int colour = info.held() ? Ui.PURPLE : info.stage() >= 0 && info.stage() < Ui.STAGE.length ? Ui.STAGE[info.stage()] : Ui.GOLD;
-            int barH = l.compact() ? 5 : 7;
-            Ui.bar(g, PAD, y + 10, w - PAD, barH, Math.max(0, info.percent()), colour, !info.held());
-            y += l.compact() ? 16 : 21;
+            Ui.bar(g, PAD, y + 10, w - PAD, l.compact() ? 5 : 7, Math.max(0, info.percent()), colour, !info.held());
         }
-        if (l.compact()) {
-            worlds(g, font, rows, foot[1], w, y, false);
-        } else {
-            worlds(g, font, rows, foot[0], w, y, font.width(foot[0]) <= w - 2 * PAD);
-            g.drawString(font, foot[2], (w - font.width(foot[2])) / 2, y + 12, 0xFFFFFFFF, false);
-        }
+    }
+
+    /** The size of small print: half the font's, on whole screen pixels. */
+    private static float small(double px) {
+        return (float) (Math.max(1, Math.floor(px / 2.0 + 0.5)) / px);
+    }
+
+    /** Small print, centred on x. */
+    private static void tiny(GuiGraphics g, Font font, String text, float x, int y, float scale, int colour) {
+        g.pose().pushPose();
+        g.pose().translate(x - font.width(text) * scale / 2f, y, 0f);
+        g.pose().scale(scale, scale, 1f);
+        g.drawString(font, text, 0, 0, colour, false);
+        g.pose().popPose();
+    }
+
+    private static void studio(GuiGraphics g, int x, int y, int w, int h, double px) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        if (w * px <= ELS_W) g.blit(ELCHI_SMALL, x, y, w, h, 0f, 0f, ELS_W, ELS_H, ELS_W, ELS_H);
+        else g.blit(ELCHI, x, y, w, h, 0f, 0f, EL_W, EL_H, EL_W, EL_H);
     }
 
     private static void partner(GuiGraphics g, int x, int y, int w, int h, double px) {
@@ -263,11 +293,10 @@ public final class TabOverlay {
     }
 
     /**
-     * The foot's lines as text, to measure them: who is where with the worlds' names, the same
-     * without names, and the server's state. The worlds' pictures are drawn in the gaps
-     * the lines leave for them (see worlds()).
+     * Who is where as text, to measure it: with the worlds' names, and without. The worlds'
+     * pictures are drawn in the gaps the line leaves for them (see worlds()).
      */
-    private static Component[] footLines(Minecraft mc, Font font, List<Row> rows) {
+    private static Component[] footLines(List<Row> rows) {
         int[] n = counts(rows);
         MutableComponent named = Component.translatableWithFallback("kronwerke.tab.online", "%s online", rows.size()).withColor(rgb(Ui.TEXT));
         MutableComponent bare = named.copy();
@@ -277,17 +306,7 @@ public final class TabOverlay {
                     .append(Component.literal(" " + n[i]).withColor(rgb(Ui.TEXT)));
             bare.append(Component.literal(BEFORE + SLOT + n[i]).withColor(rgb(Ui.TEXT)));
         }
-        PlayerInfo me = mc.player.connection.getPlayerInfo(mc.player.getUUID());
-        int ping = me == null ? 0 : me.getLatency();
-        float tps = info.tps(), mspt = info.mspt();
-        MutableComponent state = Component.literal("TPS ").withColor(rgb(Ui.MUTED))
-                .append(Component.literal(String.format(java.util.Locale.ROOT, "%.1f", tps)).withColor(grade(tps >= 19.5f, tps >= 17f)))
-                .append(Component.literal("   Tick ").withColor(rgb(Ui.MUTED)))
-                .append(Component.literal(String.format(java.util.Locale.ROOT, "%.0f ms", mspt)).withColor(grade(mspt <= 40f, mspt <= 50f)))
-                .append(Component.literal("   Ping ").withColor(rgb(Ui.MUTED)))
-                .append(Component.literal(ping + " ms").withColor(grade(ping <= 80, ping <= 200)))
-                .append(Component.literal("   /kw").withColor(rgb(Ui.DIM)));
-        return new Component[]{named, bare, state};
+        return new Component[]{named, bare};
     }
 
     private static int grade(boolean good, boolean fair) {
