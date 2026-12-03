@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * at the rim loses the leaves that would hang outside, so the cut stays clean.
  */
 @Mixin(WorldGenRegion.class)
-public abstract class EdgeRegionMixin {
+public abstract class EdgeRegionMixin implements de.kronwerke.core.worldgen.EdgeHook {
     @Shadow
     @Final
     private ServerLevel level;

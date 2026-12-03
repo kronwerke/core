@@ -25,7 +25,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  * outwards later finds the world as it was generated, not holes.
  */
 @Mixin(ChunkMap.class)
-public abstract class EdgeStoreMixin {
+public abstract class EdgeStoreMixin implements de.kronwerke.core.worldgen.EdgeHook {
     @Shadow
     @Final
     ServerLevel level;

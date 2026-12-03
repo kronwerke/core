@@ -2,6 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "de.kronwerke.core.mixin",
+  "plugin": "de.kronwerke.core.mixin.CorePlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CameraLabelsMixin",

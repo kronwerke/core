@@ -46,7 +46,11 @@ public class KronwerkeCore {
             de.kronwerke.core.client.ClientSetup.register(container, modBus);
         }
         quietRcon();
-        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.DEDICATED_SERVER) de.kronwerke.core.logging.Quiet.install();
+        try {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.DEDICATED_SERVER) de.kronwerke.core.logging.Quiet.install();
+        } catch (RuntimeException | LinkageError e) {
+            LOGGER.warn("The quiet list could not be set up; every line is logged as before", e);
+        }
         de.kronwerke.core.obelisk.ObeliskBlocks.register(modBus);
         de.kronwerke.core.portal.PortalBlocks.register(modBus);
         de.kronwerke.core.obelisk.KwParticles.register(modBus);

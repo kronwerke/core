@@ -72,6 +72,18 @@ public final class WorldEdge {
     /** Reads the server's box again. */
     public static void refresh() {
         box = read(text());
+        if (box != null) check();
+    }
+
+    /** With an edge set, everything it is built into has to be in place. */
+    private static void check() {
+        for (Class<?> c : new Class<?>[] {net.minecraft.world.level.chunk.status.ChunkStatusTasks.class, net.minecraft.server.level.WorldGenRegion.class,
+                net.minecraft.server.level.ChunkMap.class}) {
+            if (!EdgeHook.class.isAssignableFrom(c)) {
+                KronwerkeCore.LOGGER.error("The world has an edge ({}), but {} could not be changed for it: out there chunks are made, read or kept as anywhere. Another mod stands in the way; the edge must not go live like this.",
+                        box.text(), c.getSimpleName());
+            }
+        }
     }
 
     /** The edge of this dimension as the server has it, or null where the world has none. */

@@ -21,7 +21,7 @@ import net.minecraft.world.level.chunk.status.WorldGenContext;
  * chunk is a whole chunk of nothing.
  */
 @Mixin(ChunkStatusTasks.class)
-public abstract class EdgeGenMixin {
+public abstract class EdgeGenMixin implements de.kronwerke.core.worldgen.EdgeHook {
     @Inject(method = {"generateStructureStarts", "generateNoise", "generateSurface", "generateCarvers", "generateFeatures", "generateSpawn"},
             at = @At("HEAD"), cancellable = true)
     private static void kronwerke$nothingBeyond(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
