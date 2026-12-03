@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.45
+
+- `/kwseeds map <seed> <x> <z> [half] [step]` writes the generator's own ground heights and the biomes of the square around a place to `kronwerke/seedscan/map-<seed>.txt`, so a candidate for the spawn can be drawn as a map before any world is generated. Same gate as the scan (`-Dkronwerke.seedscan=true`).
+
 ## 0.39.44
 
 - A tool to find a place for the spawn (03.12.2026, Samuel wants a plateau of about 200 by 200 blocks): `/kwseeds <first> <count> [radius] [threads]` (`probe/SeedScan`), only on a server started with `-Dkronwerke.seedscan=true`. It looks through seeds without generating a world: it reads the ground's height off the terrain's shape (`initial_density_without_jaggedness`, halved down in nine steps, 0.3 ms a point against 13 to 17 ms for the generator's own column on the local machine), coarsely over the search area and finely where that is level and high, and has the generator confirm a hit on 25 points. Hits go to `kronwerke/seedscan/<first>-<count>.csv`. `/kwseeds check <seed>` compares the quick height with the generator's.

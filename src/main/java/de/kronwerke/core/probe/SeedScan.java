@@ -46,6 +46,10 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
  * {@code -Dkronwerke.seedscan=true}; without it the command does not exist. The hits go to
  * {@code kronwerke/seedscan/<first>-<count>.csv}, best first. A hit is a candidate, not a
  * verdict: what stands on the plateau (trees, a village, a lake) only a generated world shows.
+ *
+ * {@code /kwseeds map <seed> <x> <z> [half] [step]} writes the generator's own heights and
+ * the biomes of the square around a place to {@code kronwerke/seedscan/map-<seed>.txt}, for
+ * drawing a map of a candidate (tools/seeds/map.py).
  */
 public final class SeedScan {
     public static final boolean ON = Boolean.getBoolean("kronwerke.seedscan");
@@ -67,6 +71,12 @@ public final class SeedScan {
         if (!ON) return;
         d.register(Commands.literal("kwseeds").requires(s -> s.hasPermission(4))
                 .then(Commands.literal("check").then(Commands.argument("seed", LongArgumentType.longArg()).executes(c -> check(c.getSource(), LongArgumentType.getLong(c, "seed")))))
+                .then(Commands.literal("map").then(Commands.argument("seed", LongArgumentType.longArg())
+                        .then(Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("z", IntegerArgumentType.integer())
+                                .executes(c -> map(c.getSource(), LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"), 320, 4))
+                                .then(Commands.argument("half", IntegerArgumentType.integer(64, 4096)).then(Commands.argument("step", IntegerArgumentType.integer(1, 64))
+                                        .executes(c -> map(c.getSource(), LongArgumentType.getLong(c, "seed"), IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"),
+                                                IntegerArgumentType.getInteger(c, "half"), IntegerArgumentType.getInteger(c, "step")))))))))
                 .then(Commands.argument("first", LongArgumentType.longArg())
                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 10_000_000))
                                 .executes(c -> start(c.getSource(), LongArgumentType.getLong(c, "first"), IntegerArgumentType.getInteger(c, "count"), 512, 0))
@@ -174,6 +184,77 @@ public final class SeedScan {
         KronwerkeCore.LOGGER.info(line);
         source.sendSuccess(() -> Component.literal(line), false);
         return 1;
+    }
+
+    /**
+     * The land around a place as the generator makes it: the height of the ground (below 63 it
+     * lies under water) and the biome, on a grid. The file's first line is
+     * "seed x z half step n", then n rows of heights, the biomes' names on one line and n rows
+     * of indexes into them; rows run north to south.
+     */
+    private static int map(CommandSourceStack source, long seed, int x, int z, int half, int step) {
+        MinecraftServer server = source.getServer();
+        ServerLevel level = server.overworld();
+        if (!(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator gen)) return 0;
+        RandomState state = RandomState.create(gen.generatorSettings().value(), server.registryAccess().lookupOrThrow(Registries.NOISE), seed);
+        int n = half * 2 / step + 1;
+        int[][] ground = new int[n][n], biome = new int[n][n];
+        List<String> names = Collections.synchronizedList(new ArrayList<>());
+        Path out = server.getServerDirectory().resolve("kronwerke").resolve("seedscan").resolve("map-" + seed + ".txt");
+        int threads = Math.max(1, Runtime.getRuntime().availableProcessors());
+        ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "kw-seedmap");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            return t;
+        });
+        AtomicInteger left = new AtomicInteger(n);
+        long began = System.nanoTime();
+        for (int row = 0; row < n; row++) {
+            int j = row;
+            pool.execute(() -> {
+                try {
+                    int bz = z - half + j * step;
+                    for (int i = 0; i < n; i++) {
+                        int bx = x - half + i * step;
+                        ground[j][i] = gen.getBaseHeight(bx, bz, Heightmap.Types.OCEAN_FLOOR_WG, level, state);
+                        Holder<Biome> b = gen.getBiomeSource().getNoiseBiome(bx >> 2, Math.max(ground[j][i], SEA) >> 2, bz >> 2, state.sampler());
+                        String name = b.unwrapKey().map(key -> key.location().toString()).orElse("?");
+                        synchronized (names) {
+                            int at = names.indexOf(name);
+                            if (at < 0) {
+                                names.add(name);
+                                at = names.size() - 1;
+                            }
+                            biome[j][i] = at;
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    KronwerkeCore.LOGGER.warn("seedscan: map row {} of seed {} failed", j, seed, e);
+                }
+                if (left.decrementAndGet() > 0) return;
+                StringBuilder sb = new StringBuilder().append(seed).append(' ').append(x).append(' ').append(z).append(' ').append(half).append(' ').append(step).append(' ').append(n).append('\n');
+                for (int[] r : ground) {
+                    for (int i = 0; i < n; i++) sb.append(i == 0 ? "" : " ").append(r[i]);
+                    sb.append('\n');
+                }
+                sb.append(String.join(" ", names)).append('\n');
+                for (int[] r : biome) {
+                    for (int i = 0; i < n; i++) sb.append(i == 0 ? "" : " ").append(r[i]);
+                    sb.append('\n');
+                }
+                try {
+                    Files.createDirectories(out.getParent());
+                    Files.writeString(out, sb.toString(), StandardCharsets.UTF_8);
+                    KronwerkeCore.LOGGER.info("seedscan: map of seed {} at {} {} written to {} in {} s", seed, x, z, out, String.format("%.0f", (System.nanoTime() - began) / 1e9));
+                } catch (IOException e) {
+                    KronwerkeCore.LOGGER.warn("seedscan: cannot write {}", out, e);
+                }
+            });
+        }
+        pool.shutdown();
+        source.sendSuccess(() -> Component.literal("Mapping seed " + seed + " around " + x + " " + z + ": " + n + " by " + n + " points on " + threads + " threads"), false);
+        return n;
     }
 
     private static void write(Path out, List<Hit> hits) {
