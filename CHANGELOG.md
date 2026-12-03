@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.3
+
+- The biomes of a world no longer depend on the order in which the mods happened to set up (03.12.2026: Samuel had the main world made again with the same seed and stood in a different world; the hills were the same, the biomes were not). TerraBlender gives every region a place in the order of its registration, the place decides where the region's biomes lie, and the mods register side by side. The logs of main show it: the start of 13:36 had `biomesoplenty:overworld_primary`, `_secondary`, `_rare` on the places 1 to 3 and `ars_nouveau:overworld` on 4, every start from 14:04 on had Ars Nouveau on 1 and Biomes O' Plenty on 2 to 4. Until now any restart could change the biomes of chunks made after it.
+- `worldgen/RegionOrder` puts the regions into one fixed order when a server is about to start, before TerraBlender reads them: the order of the start of 13:36 (the world Samuel chose the spawn in), regions it does not name after them by name. The order is written to the log, with the order the regions came in when it differed.
+
 ## 0.40.2
 
 - Tab list: the world's picture behind one's own name was missing in the whole pack (03.12.2026, seen by Samuel and then with the test player on the real server; never in the Core-only client). ImmediatelyFast batches the interface's drawing and draws filled rectangles after the sprites of the interface's sheet, so the highlight of the own row lay over the picture. The highlight is a sprite of the same sheet now (`tab_self`), and a row's contents are drawn a step in front of it.
