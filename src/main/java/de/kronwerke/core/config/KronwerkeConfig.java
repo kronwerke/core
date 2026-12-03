@@ -7,6 +7,12 @@ public final class KronwerkeConfig {
 
     public static final ModConfigSpec.IntValue DEFAULT_SLOTS;
     public static final ModConfigSpec.ConfigValue<String> WORLD_EDGE;
+    public static final ModConfigSpec.BooleanValue WINTER;
+    public static final ModConfigSpec.ConfigValue<String> WINTER_ZONE;
+    public static final ModConfigSpec.DoubleValue WINTER_SNOWFALL;
+    public static final ModConfigSpec.BooleanValue WINTER_RAIN_AS_SNOW;
+    public static final ModConfigSpec.ConfigValue<String> WINTER_FULL_UNTIL;
+    public static final ModConfigSpec.IntValue WINTER_FADE_DAYS;
     public static final ModConfigSpec.BooleanValue ENFORCE_WHITELIST;
     public static final ModConfigSpec.BooleanValue STREAMERS_MANAGE_OWN_SLOTS;
     public static final ModConfigSpec.BooleanValue SHOW_GOAL_BOSSBAR;
@@ -85,6 +91,21 @@ public final class KronwerkeConfig {
                         "Chunks outside are generated empty, and whoever walks out is held there and comes back at the spawn.",
                         "Set it before the world is generated out there; chunks that exist are not emptied.")
                 .define("edge", "");
+        b.pop();
+
+        b.push("winter");
+        WINTER = b.comment("The winter of the season, drawn by the clients; nothing of it changes the world (no snow is laid, no water freezes).")
+                .define("enabled", false);
+        WINTER_ZONE = b.comment("The square in which it always snows: x,z,size in blocks (centre and side). Empty: no such square.")
+                .define("zone", "");
+        WINTER_SNOWFALL = b.comment("How strong the steady snowfall in the square is, 0 to 1 (1 is the game's heaviest rain, with its dark sky).")
+                .defineInRange("snowfall", 0.55, 0.0, 1.0);
+        WINTER_RAIN_AS_SNOW = b.comment("Rain falls as snow everywhere it would rain. Biomes without rain stay dry.")
+                .define("rainAsSnow", true);
+        WINTER_FULL_UNTIL = b.comment("The last day of full winter, like 2026-12-31 (the server's calendar). Empty: the winter does not end.")
+                .define("fullUntil", "");
+        WINTER_FADE_DAYS = b.comment("Over how many days after that the winter leaves: the snowfall thins out and rain turns to snow only in ever colder biomes.")
+                .defineInRange("fadeDays", 14, 0, 365);
         b.pop();
 
         b.push("slots");

@@ -125,6 +125,8 @@
     "QuestFileDropMixin",
     "StaleHolderIdMixin",
     "EdgeCameraMixin",
+    "WinterBiomeMixin",
+    "WinterRainMixin",
     "CameraGlfwMixin",
     "CameraHideMixin",
     "CameraSignMixin",
