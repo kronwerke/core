@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.2
+
+- Tab list: the world's picture behind one's own name was missing in the whole pack (03.12.2026, seen by Samuel and then with the test player on the real server; never in the Core-only client). ImmediatelyFast batches the interface's drawing and draws filled rectangles after the sprites of the interface's sheet, so the highlight of the own row lay over the picture. The highlight is a sprite of the same sheet now (`tab_self`), and a row's contents are drawn a step in front of it.
+- A villager is named by its kind where the game names an entity (Jade showed `entity.kronwerke.npc`): `kronwerke.npc.<kind>`, and the type itself has a name.
+
 ## 0.40.1
 
 - The pause menu keeps its size (03.12.2026, asked by Samuel: with a small interface the menu's column was far too small, everything else may shrink). While it is open the interface is drawn at the largest size that fits the window, the size the option's "Auto" gives; the screens it opens and the game itself follow the player's choice again (`client/PauseScale`, `PauseScaleMixin` for a window resized meanwhile). The pack ships interface size 2, so this is what every new player saw.

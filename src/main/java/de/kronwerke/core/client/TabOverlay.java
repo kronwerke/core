@@ -223,15 +223,22 @@ public final class TabOverlay {
                 Row row = rows.get(i);
                 int ry = y + r * ROW;
                 if (row.self()) {
-                    g.fill(cx - 2, ry, cx + colW + 2, ry + ROW - 1, Ui.HOVER);
+                    // a sprite, not a filled rectangle: a mod that batches the interface's drawing (ImmediatelyFast) draws
+                    // rectangles after the sprites of this sheet, and the world's picture of the own row lay under it
+                    g.blitSprite(Ui.sprite("tab_self"), cx - 2, ry, colW + 4, ROW - 1);
                     g.fill(cx - 2, ry, cx - 1, ry + ROW - 1, Ui.GOLD);
                 }
+                // a step towards the viewer: a mod that batches the interface's drawing (ImmediatelyFast) may draw the
+                // own row's highlight after the world's picture, and without the step the highlight covered it
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 1);
                 PlayerFaceRenderer.draw(g, row.player().getSkin(), cx, ry, HEAD);
                 g.drawString(font, row.badge(), cx + HEAD + 2, ry, 0xFFFFFFFF, true);
                 int nx = cx + HEAD + 2 + font.width(row.badge());
                 int room = cx + colW - ICON - 3 - nx;
                 g.drawString(font, Ui.fit(font, row.name(), room), nx, ry, row.colour(), true);
                 if (!row.where().isEmpty()) g.blitSprite(Ui.sprite("world_" + row.where()), cx + colW - ICON, ry, ICON, ICON);
+                g.pose().popPose();
             }
             cx += colW + GAP;
         }

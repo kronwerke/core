@@ -7,6 +7,7 @@ pixel, and a palette; the picture is exactly what the maps say, nothing is compu
     goalbar_fill.png   what fills the bar's two windows: one row per stage, one for a goal
                        that waits for its event, and the empty bar
     world_*.png        the small worlds of the tab list
+    tab_self.png       the highlight under one's own row there
     tavuru*.png, elchi*.png   the partner's lettering and the studio's logo (only with their
                        source files, see below)
 
@@ -431,6 +432,11 @@ if __name__ == "__main__":
     planets = worlds()
     for name, art in planets.items():
         write(art, "sprites", "world_" + name + ".png")
+    # the highlight under one's own row of the tab list: a sprite and not a filled rectangle, so a mod that batches
+    # the interface's drawing keeps it under the world's picture, which is drawn after it from the same sheet
+    from PIL import Image
+    p = os.path.join(GUI, "sprites", "tab_self.png")
+    Image.new("RGBA", (8, 8), (0x2d, 0x25, 0x38, 255)).save(p, optimize=True)
     if len(sys.argv) > 3:
         logos(sys.argv[2], sys.argv[3])
     if len(sys.argv) > 1:

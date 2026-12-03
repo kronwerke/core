@@ -299,5 +299,7 @@
   "kronwerke.tab.world.end": "End",
   "kronwerke.tab.world.aether": "Aether",
   "kronwerke.tab.world.other": "Elsewhere",
-  "kronwerke.goal.stage": "Stage %s: "
+  "kronwerke.goal.stage": "Stage %s: ",
+  "entity.kronwerke.npc": "Villager of the spawn",
+  "kronwerke.npc.sorceress": "Sorceress"
 }

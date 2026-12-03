@@ -286,5 +286,7 @@
   "kronwerke.tab.world.end": "End",
   "kronwerke.tab.world.aether": "Aether",
   "kronwerke.tab.world.other": "Andere Welt",
-  "kronwerke.goal.stage": "Stufe %s: "
+  "kronwerke.goal.stage": "Stufe %s: ",
+  "entity.kronwerke.npc": "Dorfbewohner",
+  "kronwerke.npc.sorceress": "Magierin"
 }

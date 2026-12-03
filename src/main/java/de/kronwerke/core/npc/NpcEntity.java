@@ -3,6 +3,7 @@ package de.kronwerke.core.npc;
 import java.util.function.Consumer;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -86,6 +87,12 @@ public class NpcEntity extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (!level().isClientSide && hand == InteractionHand.MAIN_HAND) act("line:greeting");
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** What the figure is called where the game names an entity: by its kind, not by the one type they all share. */
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable("kronwerke.npc." + kind());
     }
 
     @Override
