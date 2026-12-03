@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.3
+
+- The nothing behind the world's edge has a voice: a tone that sinks for ever (seven voices an octave apart that slide down and trade places, so it never arrives), louder and lower the deeper a player walks in, and a short fall onto one point with a soft thump when the world gives the player back. Both are written in `tools/sounds/synth.py` (`edge_void`, `edge_back`) and are the client's own sounds, no registered sound events. They go with the switch `edge.trip`. Recorded from the test client's sound output during a walk in: the voice grows with the way, the return sound sits where the player comes back, then silence. Nobody has heard them yet.
+
 ## 0.41.2
 
 - Switches a server holds for its players' games (asked by Samuel on 03.12.2026: as much as possible is set on the server, so an emergency needs a server setting and not a new pack on every computer). `client.off` in the server's config (or `kronwerke/overrides.properties`) names what the games are to leave off: `edge.picture`, `edge.trip`, `winter`, `tab`, `goalbar`, `obelisk.effects`, `lockhints`, `loadpictures`, `pausesize` (`net/Switches`). Every player is told on joining and everybody again when the list changes, without a restart. Turning a thing off takes no rule away: without the edge's picture the world still ends there and still gives back who walks out, without the tab list's drawing the game's own list shows. Seen in the Core-only test network with a player on: the nothing behind the edge and the winter's grey sky went when the server's list named them and came back when it no longer did; a name that is no switch is said in the log.

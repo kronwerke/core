@@ -9,10 +9,13 @@
   vortex    the twenty seconds of the pull: a storm that winds up around a rising drone
   implode   the last two seconds before the burst: everything drawn in, then silence
   boom      the burst itself: a sub-bass drop, a crack and a long ringing tail
+  edge_void the nothing behind the world's edge: a tone that sinks for ever, looped
+  edge_back the world giving somebody back: a fall onto one point and a soft thump
 
 Everything is additive synthesis with numpy, no samples, so the same script makes the
 same files. ffmpeg turns the wav into ogg.
 """
+import math
 import os
 import subprocess
 
@@ -203,6 +206,62 @@ def boom():
     return normalize(out, 0.95)
 
 
+def loopable(x, fade):
+    """The same sound shortened by fade samples, its end folded over its beginning: a loop without a cut."""
+    n = len(x) - fade
+    out = x[:n].copy()
+    ramp = np.linspace(0.0, 1.0, fade)
+    out[:fade] = out[:fade] * ramp + x[n:] * (1 - ramp)
+    return out
+
+
+def void():
+    """The nothing behind the world's edge, as it sounds to somebody walking into it: a tone
+    that sinks for ever (seven voices an octave apart, each sliding down one octave per loop and
+    fading in at the top as it fades out at the bottom), two slowly beating fifths over it and
+    a far wind. Eight seconds, looped; the game sets volume and pitch by how deep the player is."""
+    length = 8.0
+    tt = t(length)
+    voices = 7
+    # the lowest voice starts at f0; f0 * length / ln 2 is a whole number, so every voice ends in the phase the one below starts in
+    f0 = 318 * math.log(2) / length
+    out = np.zeros_like(tt)
+    for k in range(voices):
+        place = (k - tt / length) / (voices - 1)            # 1 at the top, 0 and below at the bottom
+        amp = np.exp(-((place - 0.45) ** 2) / (2 * 0.19 ** 2))
+        phase = 2 * np.pi * f0 * 2 ** k * (length / math.log(2)) * (1 - 2 ** (-tt / length))
+        out += amp * np.sin(phase)
+    out *= 0.5
+    for freq, beat, amp in ((82.5, 0.375, 0.10), (123.75, 0.25, 0.07)):
+        out += amp * np.sin(2 * np.pi * freq * tt) * (0.55 + 0.45 * np.sin(2 * np.pi * beat * tt))
+    rng = np.random.default_rng(11)
+    fade = int(RATE * 1.0)
+    wind = lowpass(rng.normal(0, 1, len(tt) + fade), 300)
+    wind = loopable(wind, fade)
+    out += 0.22 * wind * (0.6 + 0.4 * np.sin(2 * np.pi * tt / length))
+    return normalize(out, 0.6)
+
+
+def back():
+    """The world giving somebody back: everything falls onto one point, a soft thump, a short breath of air."""
+    tt = t(1.8)
+    rng = np.random.default_rng(13)
+    # the fall: a tone and a band of noise dropping fast over the first 0.35 s
+    fall = np.clip(tt / 0.35, 0, 1)
+    freq = 900 * 2 ** (-4.2 * fall)
+    tone = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.clip(1 - fall, 0, 1) ** 0.5 * (tt < 0.36)
+    hiss = lowpass(rng.normal(0, 1, len(tt)), 2500) * np.clip(1 - fall, 0, 1) ** 2 * 0.5
+    # the point: a low thump at 0.35 s
+    since = np.clip(tt - 0.35, 0, None)
+    thump = np.sin(2 * np.pi * (52 * since + 40 * (1 - np.exp(-since * 18)) / 18)) * np.exp(-since * 7) * (tt >= 0.35)
+    # the air after it
+    air = lowpass(rng.normal(0, 1, len(tt)), 900) * np.exp(-since * 3.2) * (tt >= 0.35) * 0.35
+    bell = 0.12 * np.sin(2 * np.pi * 660 * since) * np.exp(-since * 5) * (tt >= 0.35)
+    out = 0.6 * tone + hiss + 1.0 * thump + air + bell
+    out *= env(len(tt), 0.004, 0.25)
+    return normalize(out, 0.8)
+
+
 def write(name, data):
     os.makedirs(OUT, exist_ok=True)
     wav = os.path.join(OUT, name + ".wav")
@@ -227,4 +286,6 @@ if __name__ == "__main__":
     write("vortex", vortex())
     write("implode", implode())
     write("boom", boom())
+    write("edge_void", void())
+    write("edge_back", back())
     print("ok", os.path.abspath(OUT))

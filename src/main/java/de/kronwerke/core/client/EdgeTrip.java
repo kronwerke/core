@@ -58,6 +58,12 @@ public final class EdgeTrip {
         if (payload.event() == 1) {
             Minecraft mc = Minecraft.getInstance();
             backAt = mc.level == null ? Long.MIN_VALUE : mc.level.getGameTime();
+            if (voice != null) voice.end();
+            if (de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) {
+                mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(BACK.getLocation(), net.minecraft.sounds.SoundSource.AMBIENT,
+                        0.9f, 1f, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(), false, 0,
+                        net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+            }
             depth = lastDepth = 0;
             beyond = false;
         }
@@ -102,10 +108,62 @@ public final class EdgeTrip {
         return d <= 0.001f ? Vec3.ZERO : new Vec3(outX * d * STRETCH, 0, outZ * d * STRETCH);
     }
 
+    // The sounds are the client's own (sounds.json); they are no registered sound events, so a server knows nothing of them.
+    private static final net.minecraft.sounds.SoundEvent VOID = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(de.kronwerke.core.KronwerkeCore.MOD_ID, "edge.void"));
+    private static final net.minecraft.sounds.SoundEvent BACK = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(de.kronwerke.core.KronwerkeCore.MOD_ID, "edge.back"));
+    private static Voice voice;
+    private static int waited;
+
+    /** The nothing's voice: a tone that sinks for ever, louder and lower the deeper the player is, gone when the player is out. */
+    private static final class Voice extends net.minecraft.client.resources.sounds.AbstractTickableSoundInstance {
+        Voice() {
+            super(VOID, net.minecraft.sounds.SoundSource.AMBIENT, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom());
+            this.looping = true;
+            this.delay = 0;
+            this.relative = true;
+            this.attenuation = Attenuation.NONE;
+            this.volume = 0.001f;
+        }
+
+        @Override
+        public void tick() {
+            float k = Mth.clamp(depth / EdgeWatch.DEEP, 0f, 1f);
+            if (depth <= 0.01f || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) {
+                stop();
+                return;
+            }
+            // a step in is heard at once; from there it grows with the way
+            this.volume = Math.max(0.001f, 0.1f + 0.6f * k);
+            this.pitch = 1f - 0.28f * k;
+        }
+
+        void end() {
+            stop();
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true;
+        }
+    }
+
+    private static void sound(Minecraft mc) {
+        if (depth <= 0.01f || !de.kronwerke.core.net.Switches.on(de.kronwerke.core.net.Switches.EDGE_TRIP)) return;
+        if (voice != null && !voice.isStopped() && (mc.getSoundManager().isActive(voice) || ++waited < 60)) return;
+        // none yet, or the last one ended, or the sound engine never took it up (no device, everything muted): one try every three seconds, not one a tick
+        if (voice != null) voice.end();
+        waited = 0;
+        voice = new Voice();
+        mc.getSoundManager().play(voice);
+    }
+
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         lastDepth = depth;
+        if (p != null && mc.level != null && !mc.isPaused()) sound(mc);
         if (p == null || mc.level == null || mc.isPaused()) return;
         WorldEdge.Box box = WorldEdge.seen(mc.level.dimension());
         if (box == null || p.isSpectator() || box.holds(p.getX(), p.getZ())) {
