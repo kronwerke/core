@@ -20,6 +20,7 @@ public final class ClientSetup {
         });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> LanguageScreen.showIfNeeded());
         ObeliskEffects.register(modBus);
+        EdgeFx.register(modBus);
         // the rank icons' resource pack, always on (see RanksPack)
         modBus.addListener(RanksPack::onFind);
         TravelOverlay.register();

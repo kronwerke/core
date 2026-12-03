@@ -29,6 +29,8 @@
     "CuriosEmptyMobMixin",
     "CuriosTickEmptyMobMixin",
     "DraconicArmorTickMixin",
+    "EdgeGenMixin",
+    "EdgeRegionMixin",
     "EnchantHasCacheMixin",
     "EndPortalCrossingMixin",
     "EntityCrossingMixin",

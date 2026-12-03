@@ -291,6 +291,7 @@ public final class Probe {
      * inv                       the player's inventory
      * chat [n]                  the last chat lines
      * shot NAME [width]         a picture of the frame as the player sees it
+     * reload                    read the resource packs again, as F3+T does
      * icons LIST [size] [dir]   every item id in probe/LIST drawn as in an inventory, to probe/icons (see IconExport)
      * entities LIST [size] [dir] the mobs of probe/LIST cut out, to probe/entities (see EntityExport; needs a world)
      * say TEXT / cmd COMMAND    chat, or a command without the slash
@@ -333,6 +334,9 @@ public final class Probe {
                 List<String> all = new ArrayList<>(chat);
                 return String.join("\n", all.subList(Math.max(0, all.size() - n), all.size()));
             }
+            case "reload":
+                mc.reloadResourcePacks();
+                return null;
             case "shot":
                 return shot(mc, p[0], p.length > 1 ? Integer.parseInt(p[1]) : 854);
             case "icons": {
