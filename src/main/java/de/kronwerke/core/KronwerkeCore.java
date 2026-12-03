@@ -46,6 +46,7 @@ public class KronwerkeCore {
             de.kronwerke.core.client.ClientSetup.register(container, modBus);
         }
         quietRcon();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.DEDICATED_SERVER) de.kronwerke.core.logging.Quiet.install();
         de.kronwerke.core.obelisk.ObeliskBlocks.register(modBus);
         de.kronwerke.core.portal.PortalBlocks.register(modBus);
         de.kronwerke.core.obelisk.KwParticles.register(modBus);
@@ -215,6 +216,7 @@ public class KronwerkeCore {
     }
 
     private void onServerStopping(ServerStoppingEvent event) {
+        de.kronwerke.core.logging.Quiet.report();
         de.kronwerke.core.portal.Travel.onStopping();
         de.kronwerke.core.share.Share.stop();
         NetworkSync.stop();
