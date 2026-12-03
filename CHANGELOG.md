@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.39.44 (in work)
+## 0.39.44
 
 - A tool to find a place for the spawn (03.12.2026, Samuel wants a plateau of about 200 by 200 blocks): `/kwseeds <first> <count> [radius] [threads]` (`probe/SeedScan`), only on a server started with `-Dkronwerke.seedscan=true`. It looks through seeds without generating a world: it reads the ground's height off the terrain's shape (`initial_density_without_jaggedness`, halved down in nine steps, 0.3 ms a point against 13 to 17 ms for the generator's own column on the local machine), coarsely over the search area and finely where that is level and high, and has the generator confirm a hit on 25 points. Hits go to `kronwerke/seedscan/<first>-<count>.csv`. `/kwseeds check <seed>` compares the quick height with the generator's.
   - Measured on the full-pack test server, two threads: about 200 seeds a minute for one square kilometre around the origin each; 3 plateaus in 1000 seeds. The quick height is a steady 8 to 12 blocks lower than the generator's on level land and far off on rugged land, which is why the generator confirms.
