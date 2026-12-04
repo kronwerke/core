@@ -81,6 +81,8 @@ def main():
     for k, (ch, name) in enumerate((('goals', 'ziele'), ('ranks', 'rangliste'), ('journal', 'tagebuch'), ('options', 'optionen'), ('help', 'hilfe'))):
         save('b-buch-%d-%s.png' % (k + 1, name), book(f, ch, 'de'), 'B Buch: %s' % name.capitalize())
     save('b-buch-ziele-englisch.png', book(f, 'goals', 'en'), 'B Buch: Ziele auf Englisch')
+    crowns(f, os.path.join(out, 'kronen.png'))
+    print('kronen.png')
     sheets.write(sheets.works_parts(), os.path.join(out, 'bauteile-a'), os.path.join(out, 'bauteile-a-schaltwerk.png'), 'Richtung A, Schaltwerk: die Bauteile', f)
     sheets.write(sheets.book_parts(), os.path.join(out, 'bauteile-b'), os.path.join(out, 'bauteile-b-buch.png'), 'Tagebuch und Richtung B, Buch: die Bauteile', f)
     print('sheets')
@@ -100,6 +102,89 @@ def main():
                  '5  sie legt sich links ab', '6  die Rangliste'])
         print('motion')
     overview(out, shots)
+
+
+def crowns(f, path):
+    """The logo's crown and every crown drawn after it, each at one pixel a pixel and enlarged, and
+    the places they sit in, as the game shows them at GUI scale 3."""
+    import numpy as np
+    from PIL import Image
+    import book as B
+    import crown as C
+    import works as Wk
+    from kit import Pix
+    from pal import PAPER, INK_RED, BRASS
+    from sources import BRAND
+    bg, label, head = (27, 22, 32), (200, 190, 175, 255), (249, 200, 96, 255)
+    W, Z = 1900, 12
+    sheet = Image.new('RGBA', (W, 1560), bg + (255,))
+    words = Pix(W // 2, sheet.height // 2)
+    words.text(f, 'Die Krone des Logos, von Hand auf jede Größe gebracht', 12, 8, (242, 237, 227, 255), shadow=True)
+
+    def put(im, x, y, text=None):
+        sheet.alpha_composite(im.convert('RGBA'), (x, y))
+        if text:
+            words.text(f, text, x // 2, (y + im.height + 8) // 2, label)
+
+    def heading(text, y):
+        words.text(f, text, 12, y // 2, head, shadow=True)
+
+    def on(ground, pix, pad=2):
+        p = Pix(pix.w + 2 * pad, pix.h + 2 * pad, ground)
+        p.blit(pix, pad, pad)
+        return p
+
+    # the logo: the server icon (the crown as the logo has it) and the lettering whose gold it stands on
+    heading('Das Logo: textures/gui/brand/server_icon.png (64x64) und wordmark_small.png', 60)
+    icon = Image.open(os.path.join(BRAND, 'server_icon.png')).convert('RGBA')
+    night = Image.new('RGBA', (64, 64), (16, 14, 24, 255))
+    night.alpha_composite(icon)
+    put(night, 24, 100, '1x')
+    put(night.resize((256, 256), Image.NEAREST), 120, 100, '4x')
+    word = Image.open(os.path.join(BRAND, 'wordmark_small.png')).convert('RGBA')
+    wn = Image.new('RGBA', word.size, (16, 14, 24, 255))
+    wn.alpha_composite(word)
+    put(wn, 420, 100, 'die Schrift: KRON in Gold, WERKE in Eis')
+
+    # every crown, at 1x on its ground and enlarged
+    heading('Jede Krone von Hand gesetzt, 1x und %dx' % Z, 420)
+    plate = Pix(40, 21)
+    plate.nine(Wk.nameplate(40), 0, 0, 40, 21, 6)
+    on_plate = plate.copy()
+    on_plate.blit(C.ice(), 3, 21 - 5 - 13 + 1)
+    tab = Pix(1, 1)
+    tab.a = B.top_tab(22, False, ('#9a7a3a', '#7a5f2b', '#57431e'), h=17).a
+    tab.blit(C.ink(BRASS[1]), 6, 4)
+    items = [('Namensschild (A), 17x13, Eis auf Gold', on_plate, C.ice(), (229, 180, 81, 255)),
+             ('Vignette des leeren Tagebuchs, 15x11, Tinte', on((PAPER[1]), C.emblem()), C.emblem(), PAPER[1]),
+             ('Siegel, 19x19, Wachs', on(PAPER[1], C.seal()), C.seal(), PAPER[1]),
+             ('Reiter Rangliste (B), 9x9, Tinte', on(PAPER[1], C.ink(INK_RED)), C.ink(INK_RED), PAPER[1]),
+             ('dieselbe auf dem Leder des Reiters', tab, C.ink(BRASS[1]), (122, 95, 43, 255))]
+    x = 24
+    for name, small, big, ground in items:
+        put(small.image(1), x, 470)
+        e = on(ground, big, 1).image(Z)
+        put(e, x, 470 + small.h + 16, name)
+        x += max(e.width, f.width(name) * 2) + 28
+
+    # in place, at GUI scale 3 as the game draws them
+    heading('An ihrem Platz, wie das Spiel sie bei GUI-Größe 3 zeigt', 830)
+    s = 3
+    a = works(f, 'goals', 'de')
+    put(a.crop((104 * s, 50 * s, 330 * s, 84 * s)), 24, 870, 'A: Kopf des Schaltwerks')
+    ac = works(f, 'goals', 'de', 384, 240, True)
+    put(ac.crop((18 * s, 20 * s, 130 * s, 54 * s)), 740, 870, 'A im kleinsten Fenster (384x240)')
+    b1 = book(f, 'goals', 'de')
+    put(b1.crop((96 * s, 26 * s, 330 * s, 54 * s)), 24, 1030, 'B: Reiter, Rangliste nicht offen')
+    b2 = book(f, 'ranks', 'de')
+    put(b2.crop((96 * s, 26 * s, 330 * s, 54 * s)), 740, 1030, 'B: Rangliste offen')
+    j = journal(f, 'sorceress', 'first_light', 'de')
+    put(j.crop((318 * s, 54 * s, 560 * s, 96 * s)), 24, 1190, 'Tagebuch: abgeschlossen, das Siegel')
+    e = journal(f, None, None, 'de')
+    put(e.crop((165 * s, 125 * s, 250 * s, 210 * s)), 800, 1190, 'Tagebuch: noch niemand, die Vignette')
+    lab = words.image(2)
+    sheet.alpha_composite(lab)
+    sheet.convert('RGB').save(path, optimize=True)
 
 
 def overview(out, shots):

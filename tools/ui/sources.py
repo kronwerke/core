@@ -29,6 +29,7 @@ KW = os.environ.get('KW_HOME', os.path.dirname(os.path.dirname(os.path.dirname(o
 ICONS = os.environ.get('KW_ICONS', os.path.join(KW, 'renders', 'big'))
 NPC = os.environ.get('KW_NPC', os.path.join(KW, 'core-village', 'npc'))
 WORLD = os.environ.get('KW_WORLD_PICTURE', os.path.join(KW, 'renders', 'im-spiel', 'alle-neun.png'))
+BRAND = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'src', 'main', 'resources', 'assets', 'kronwerke', 'textures', 'gui', 'brand')
 PACK_ITEMS = os.environ.get('KW_PACK', os.path.join(KW, 'pack')) + '/kubejs/assets/kronwerke/textures/item'
 
 _icon_cache = {}
