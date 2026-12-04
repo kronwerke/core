@@ -7,6 +7,7 @@ import numpy as np
 import book as B
 import bookview as V
 import bookhub as BH
+import crown as Crown
 import data as D
 import sources
 import works as Wk
@@ -88,19 +89,8 @@ def header(sc, f, ui, g, page, lang, lever_pos):
 
 
 def crown_mark(ui, cx, base):
-    """A small crown of ice with a gold band, after the season's logo."""
-    ui.rect(cx - 6, base - 3, cx + 7, base, DARK)
-    ui.rect(cx - 5, base - 2, cx + 6, base, K[2])
-    ui.hline(cx - 5, cx + 6, base - 2, K[0])
-    pts = [(cx - 6, base - 3), (cx - 7, base - 10), (cx - 3, base - 6), (cx, base - 12), (cx + 3, base - 6), (cx + 7, base - 10), (cx + 6, base - 3)]
-    ui.poly([(px_ - 0, py_ - 0) for px_, py_ in pts], DARK)
-    inner = [(cx - 5, base - 3), (cx - 6, base - 8), (cx - 3, base - 5), (cx, base - 10), (cx + 3, base - 5), (cx + 6, base - 8), (cx + 5, base - 3)]
-    ui.poly(inner, ICE[3])
-    ui.poly([(cx - 1, base - 3), (cx, base - 9), (cx + 2, base - 3)], ICE[1])
-    ui.px(cx - 5, base - 7, ICE[0])
-    ui.px(cx, base - 9, ICE[0])
-    for gx in (cx - 3, cx + 1, cx + 4):
-        ui.px(gx, base - 2, STAGE[4] if gx == cx + 1 else STAGE[2])
+    """The logo's ice crown (crown.py), standing on the gold of the plate with its foot at base."""
+    ui.blit(Crown.ice(), cx - 8, base - 13)
 
 
 def rail(sc, f, ui, g, lang, hover):
