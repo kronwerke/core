@@ -39,6 +39,12 @@ TABLE_DIMS = {
     "minecraft:archaeology/trail_ruins_rare": "minecraft:overworld",
 }
 
+# Structures whose pieces are built by code (no structure file names their blocks): what stands in them.
+CODE_STRUCTURES = {
+    "malum:weeping_well": ["malum:void_conduit", "malum:primordial_soup", "malum:weeping_well_center", "malum:weeping_well_side",
+                           "malum:weeping_well_corner", "malum:weeping_well_column", "malum:weeping_well_flagstone"],
+}
+
 RULES = [
     # --- entering a dimension ---
     ("travel:minecraft:the_nether", "travel", [], ["minecraft:obsidian", "minecraft:flint_and_steel|minecraft:fire_charge"], [NETHER],
@@ -166,6 +172,13 @@ RULES = [
      [MOB + "minecraft:cow|" + MOB + "minecraft:sheep|" + MOB + "minecraft:pig|" + MOB + "minecraft:chicken", "naturesaura:aura_bottle"],
      ["naturesaura:birth_spirit"],
      "animals bred where there is an excess of aura leave spirits of birthing (the mod's book); the bottle stands for having aura to spare"),
+    # Industrial Foregoing's machines that make fluids by code (the mod's book)
+    ("mechanic:if_slaughter", "mechanic", [], ["industrialforegoing:mob_slaughter_factory", MOB + "minecraft:cow|" + MOB + "minecraft:zombie"],
+     [FLUID + "industrialforegoing:meat", FLUID + "industrialforegoing:pink_slime"], "the slaughter factory grinds mobs into meat and some pink slime"),
+    ("mechanic:if_sewer", "mechanic", [], ["industrialforegoing:sewer", MOB + "minecraft:cow|" + MOB + "minecraft:pig"],
+     [FLUID + "industrialforegoing:sewage"], "the sewer collects sewage from the animals above it"),
+    ("mechanic:if_plant_gatherer", "mechanic", [], ["industrialforegoing:plant_gatherer", BLOCK + "minecraft:wheat"],
+     [FLUID + "industrialforegoing:sludge"], "the plant gatherer leaves sludge when it harvests"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [

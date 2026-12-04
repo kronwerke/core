@@ -26,6 +26,8 @@ Kinds of rules made here
     loot        fishing, bartering, gifts, archaeology, and loot tables whose use is not known (soft)
     ritual      a ritual of Forbidden Arcanus' Hephaestus forge (data files, no recipes: Core holds
                 none of them back); the essences it burns are not followed
+    mechanic    also: Hostile Neural Networks' data models (learning, simulating, fabricating), read
+                from their data files
     trade       a villager's offer
     quest       a quest of the quest book: its item tasks and earlier quests in, its rewards out (soft)
     mechanic    a game rule that is no recipe, written down by hand in mechanics.py
@@ -79,6 +81,7 @@ class World:
         self.loot_rules()
         self.trade_rules()
         self.ritual_rules()
+        self.data_model_rules()
         self.quest_rules()
         self.bee_rules()
         self.mechanic_rules()
@@ -346,6 +349,12 @@ class World:
             outs = [BLOCK + b for b in sorted(box["blocks"] - skip_blocks)] + [MOB + m for m in sorted(box["mobs"])] + sorted(box["items"])
             note = "stands in structures" + (" taken to be there by their name" if guessed else "" if dims else " whose place is not known")
             self.add("structures:" + name + ("?" if guessed else ""), "structure", tools=tools, outs=outs, soft=guessed or not dims, note=note)
+        for sid, blocks in mechanics.CODE_STRUCTURES.items():
+            dims = self.structure_dims(sid)
+            outs = [BLOCK + b for b in blocks if b in self.blocks]
+            if sid in self.wg.get("structures", {}) and outs:
+                self.add("structures:" + sid, "structure", tools=[g(*[DIM + d for d in sorted(dims)])] if dims else [], outs=outs,
+                         soft=not dims, note="stands in the structure %s, which is built by code (mechanics.CODE_STRUCTURES)" % sid)
         for t in table_seen:
             self.loot_users[t].add("structure")
             drops = self.loot(t)
@@ -461,6 +470,33 @@ class World:
         if isinstance(j, dict) and isinstance(j.get("tag"), str):
             return set(self.f.tag("minecraft:item", j["tag"]))
         return None
+
+    # ---- Hostile Neural Networks ----
+
+    def data_model_rules(self):
+        """A data model learns a mob from kills; the simulation chamber turns it and a matrix into predictions, the fabricator predictions into drops."""
+        need = ["hostilenetworks:blank_data_model", "hostilenetworks:deep_learner", "hostilenetworks:sim_chamber",
+                "hostilenetworks:prediction_matrix", "hostilenetworks:loot_fabricator"]
+        if not all(n in self.items for n in need):
+            return
+        for d in self.f.data_files:
+            m = re.search(r"^[^:]+:data_models/(.+)\.json$", d["file"])
+            j = d.get("json")
+            if not m or not isinstance(j, dict) or j.get("entity") not in self.f.entities:
+                continue
+            e = j["entity"]
+            model, pred = "hostilenetworks:data_model[%s]" % e, "hostilenetworks:prediction[%s]" % e
+            self.add("hnn_learn:" + e, "mechanic", ins=[g("hostilenetworks:blank_data_model")], tools=[g("hostilenetworks:deep_learner"), g(MOB + e)],
+                     outs=[model], note="a data model in a deep learner learns from killing the mob")
+            outs = [pred]
+            base = j.get("base_drop") or {}
+            if base.get("id") in self.items:
+                outs.append(Out(base["id"], base.get("count", 1), 1.0))
+            self.add("hnn_simulate:" + e, "mechanic", ins=[g("hostilenetworks:prediction_matrix")], tools=[g("hostilenetworks:sim_chamber"), g(model)],
+                     outs=outs, note="the simulation chamber runs the data model")
+            drops = [Out(x["id"], x.get("count", 1), 1.0) for x in j.get("fabricator_drops") or [] if isinstance(x, dict) and x.get("id") in self.items]
+            self.add("hnn_fabricate:" + e, "mechanic", ins=[g(pred)], tools=[g("hostilenetworks:loot_fabricator")], outs=drops,
+                     note="the loot fabricator makes one of the mob's drops from its prediction")
 
     # ---- trades and quests ----
 
