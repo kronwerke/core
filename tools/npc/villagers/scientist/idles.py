@@ -6,9 +6,15 @@ movement does not touch stays as it stands at rest (villagers.act).
 
 He stands bent with his hands behind his back, so nearly everything he does starts by bringing a
 hand round from there (out to the side first, past the coat) and ends by putting it back.
-Where a hand has to meet something (the lens, the jar, his mouth, the other hand) its angles are
-solved for the place (anim.reach) in the pose of that moment, so they meet whatever the head and
-the body do meanwhile.
+Where a hand has to meet something (the lens, the jar, his mouth, the other hand, the net on his
+back) its angles are solved for the place in the pose of that moment, so they meet whatever the
+head and the body do meanwhile: anim.reach for one point, solve() here for a hand that has to be
+in a place and turned a way (two or three points at once). Solving takes a while, so a movement
+that does it is built once per run (once()).
+
+What he takes up and lets go lives on bones of its own (the tubes, the notebook, the pencil, the
+net): a bone drawn at no size is gone from where it lives, and a box shown in his hand meanwhile
+(a group) is what he holds. The change happens where the two lie on each other.
 """
 import math
 
@@ -306,7 +312,6 @@ ERASER = ("hand_r", (-5.5, 14.25, -1.75))
 
 
 ELBOW_R = ("fore_r", (-5.5, 20.0, -0.5))
-ELBOW_L = ("fore_l", (5.5, 20.0, -0.5))
 
 
 def hold_book(tr, t, at=(1.0, 22.0, -9.0)):
@@ -2032,6 +2037,8 @@ def book_kick():
     return tr
 
 
+# small moments come every 8 to 20 seconds, so the plain ones weigh most; the big numbers every few minutes, and
+# the longest and the coarsest of them (the chase, the taste) least, so they stay a surprise
 ACTS = {
     "lens_peek": (lens_peek, "small", 3),
     "jar_whistle": (jar_whistle, "small", 3),
@@ -2045,23 +2052,23 @@ ACTS = {
     "scarf_toss": (scarf_toss, "small", 2),
     "hum": (hum, "small", 3),
     "lens_lost": (lens_lost, "small", 2),
-    "back_crack": (back_crack, "small", 2),
+    "back_crack": (back_crack, "small", 1),
     "tuft_smooth": (tuft_smooth, "small", 2),
     "sniffle": (sniffle, "small", 2),
     "snow_nose": (snow_nose, "small", 2),
-    "measure": (measure, "small", 2),
+    "measure": (measure, "small", 1),
     "pocket_check": (pocket_check, "small", 2),
     "air_math": (air_math, "small", 2),
     "listen": (listen, "small", 2),
     "peer_ground": (peer_ground, "small", 2),
-    "boom": (boom, "big", 3),
+    "boom": (boom, "big", 2),
     "net_miss": (net_miss, "big", 3),
-    "critter_chase": (critter_chase, "big", 2),
+    "critter_chase": (critter_chase, "big", 1),
     "page_chase": (page_chase, "big", 2),
     "pounce": (pounce, "big", 2),
     "spark": (spark, "big", 2),
     "eureka": (eureka, "big", 3),
     "jar_dance": (jar_dance, "big", 2),
-    "taste": (taste, "big", 2),
+    "taste": (taste, "big", 1),
     "book_kick": (book_kick, "big", 2),
 }
