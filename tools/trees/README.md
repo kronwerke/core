@@ -6,12 +6,12 @@ in the way, and a report on the whole pack. Everything comes from a dump that a 
 writes after KubeJS, Almost Unified and Core's stage locks have done their work, so the tool
 sees the recipes as players get them, the held back ones included.
 
-Python 3.10 or later, nothing to install, no network. The first run on a dump takes about half
-a minute and leaves a cache next to the dump; later runs take a few seconds.
+Python 3.10 or later, nothing to install, no network. The first run on a dump takes under a minute
+and leaves a cache next to the dump; later runs take a few seconds.
 
 ## Making a dump
 
-On a server with Core (0.43.0 or later):
+On a server with a Core that has the dump (this branch, `lock/Facts.java`):
 
 - in game or on the console: `/kw admin dumpfacts`. It writes to `kronwerke-dump/facts` in the
   server's folder, a slice every tick, and says when it is done (about two minutes with the
@@ -25,13 +25,12 @@ memory to spare for them):
 
     python3 tools/trees --dump <folder> structures <server folder>
 
-In this sandbox: take the Minecraft lock, put the jar of this branch into
-`/home/claude/kw/srv/mods` in place of the one there, start with
-`JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Dkronwerke.dumpfacts=/home/claude/kw/trees/<dump>"` and
-`java @user_jvm_args.txt @libraries/net/neoforged/neoforge/21.1.252/unix_args.txt nogui` in
-that folder, put the old jar back when it has stopped, release the lock, then run the
-structures step above with `/home/claude/kw/srv` as the server folder. The server needs its
-4.5 GB heap; the dump keeps the peak below that by working in slices.
+On a test server with the whole pack, without touching its config: put the jar of this
+branch into `mods` in place of Core's, start the server in its folder with
+`JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Dkronwerke.dumpfacts=<folder>" java @user_jvm_args.txt
+@libraries/net/neoforged/neoforge/21.1.252/unix_args.txt nogui`, put the old jar back once it
+has stopped by itself, then run the structures step. The server needs its 4.5 GB heap; the
+dump keeps the peak below that by working in slices.
 
 What the dump holds (one folder, JSON):
 
