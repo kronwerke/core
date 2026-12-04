@@ -388,8 +388,8 @@ def scribble():
     put(tr, 5.6, under_a)
     put(tr, 5.8, under_b)                              # and a line under it
     put(tr, 6.0, write_at(tr, 6.0, 0.9, 1.2, 1.5))
-    put(tr, 6.75, OUT_R)
-    put(tr, 7.25, BACK_R)
+    put(tr, 6.95, OUT_R)
+    put(tr, 7.5, BACK_R)
     put(tr, tr.seconds, BACK_R)
     tr.show("eyes", blinks([0.5, 2.5]) + [(3.7, "eyes_right"), (4.75, None), (5.95, "eyes_happy"), (6.4, None)] + blinks([7.2]))
     mouth = [(0, None)]
@@ -571,6 +571,9 @@ def polish_lens():
     put(tr, 1.5, grab)
     tr.keys("scarf", [(0, 0, 0, 0), (1.5, 0, 0, 0)])
     tr.keys("scarf_tip", [(0, 0, 0, 0), (1.5, 0, 0, 0)])
+    for b in ("scarf", "scarf_tip"):                   # its full length until he pulls it out
+        tr.size(b, 0, 1)
+        tr.size(b, 1.5, 1)
     keys = []
     for i in range(12):                                # three rounds on the glass
         t = 1.9 + i * 0.12
@@ -698,8 +701,9 @@ def scarf_toss():
     # the scarf: up with his hand, over the shoulder, a moment there, then it slips and swings down
     tr.keys("scarf", [(0, 0, 0, 0), (1.15, 0, 0, 0), (1.35, -80, 0, 34), (1.55, -170, 0, 58), (1.75, -205, 0, 52), (2.6, -205, 0, 52), (2.85, -190, 0, 52),
                       (3.05, -150, 0, 44), (3.25, -60, 0, 16), (3.45, 20, 0, -6), (3.75, -14, 0, 4), (4.05, 8, 0, -2), (4.4, -3, 0, 0), (4.8, 0, 0, 0), (tr.seconds, 0, 0, 0)])
-    tr.keys("scarf_tip", [(0, 0, 0, 0), (1.15, 0, 0, 0), (1.35, 30, 0, 0), (1.55, 10, 0, 0), (1.75, -20, 0, 0), (2.0, 30, 0, 0), (2.6, 34, 0, 0), (3.05, 60, 0, 0),
-                          (3.25, 40, 0, 0), (3.45, -30, 0, 0), (3.75, 20, 0, 0), (4.05, -10, 0, 0), (4.4, 4, 0, 0), (4.8, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    tr.keys("scarf_tip", [(0, 0, 0, 0), (1.15, 0, 0, 0), (1.35, 30, 0, 0), (1.55, 10, 0, 0), (1.75, -60, 0, 0), (2.0, -95, 0, 0), (2.3, -74, 0, 0), (2.6, -82, 0, 0),
+                          (2.85, -60, 0, 0), (3.05, -20, 0, 0), (3.25, 30, 0, 0), (3.45, -30, 0, 0), (3.75, 20, 0, 0), (4.05, -10, 0, 0), (4.4, 4, 0, 0), (4.8, 0, 0, 0),
+                          (tr.seconds, 0, 0, 0)])        # its end flops down behind his shoulder, and is dragged back over by the rest
     tr.show("eyes", blinks([0.3]) + [(1.6, "eyes_happy"), (2.6, None), (3.1, "eyes_wide"), (3.6, "eyes_half"), (4.5, None)] + blinks([5.0]))
     tr.show("mouth", [(0, None), (1.6, "mouth_grin"), (2.6, None), (3.1, "mouth_o"), (3.6, "mouth_pout"), (4.6, None)])
     return tr
@@ -753,7 +757,7 @@ def hum():
 def lens_lost():
     """He pushes his lens up to rub his eye, then wants it and cannot find it: pockets, the snow, the strap.
     He scratches his head, and there it is."""
-    tr = begin(9.0)
+    tr = begin(9.5)
     put(tr, 0, {"hand_r": ZERO, "hand_l": ZERO})
     rim = lambda t: reach(tr, t, PINCH_R, ahead(where(tr, t, LENS_RIM), -0.4, -0.6, 0.2), {"arm_r": (-120, 0, 10), "fore_r": (-60, 0, 0)}, (0, 0, 18))
     put(tr, 0, BACK_R)
@@ -793,15 +797,15 @@ def lens_lost():
     put(tr, 7.7, feel)
     put(tr, 8.0, reach(tr, 8.0, PINCH_R, ahead(where(tr, 8.0, LENS_RIM), -0.4, -0.6, 0.2), {"arm_r": (-150, 0, 20), "fore_r": (-70, 0, 0)}, (0, 0, 18)))
     put(tr, 8.45, rim(8.45))
-    put(tr, 8.7, OUT_R)
-    put(tr, 8.95, BACK_R)
+    put(tr, 8.85, OUT_R)
+    put(tr, 9.3, BACK_R)
     put(tr, tr.seconds, BACK_R)
     tr.keys("head", [(0, *HEAD), (0.7, 4, -4, 3), (1.2, 2, -4, 6), (2.2, 2, -4, 6), (2.6, 24, -10, 0), (3.2, 24, 10, 0), (3.7, 20, -6, 6), (4.2, 26, 20, 0),
                      (4.7, 26, -24, 0), (5.3, 10, 0, -4), (6.2, 4, -6, 8), (6.6, -6, 0, 0), (7.0, -10, 0, 0), (7.6, -8, -4, 6), (8.4, 4, -6, 4), (8.8, *HEAD), (tr.seconds, *HEAD)])
     tr.keys("body", [(0, 0, 0, 0), (2.4, 0, 0, 0), (2.8, 8, 0, 0), (3.4, 8, 0, 0), (4.2, 12, 8, 0), (4.7, 12, -8, 0), (5.3, 2, 0, 0), (6.6, -3, 0, 0), (7.6, 0, 0, 0), (tr.seconds, 0, 0, 0)])
     tr.show("eyes", [(0, None), (1.4, "eyes_shut"), (2.2, None), (2.4, "eyes_wide"), (2.9, None), (4.2, "eyes_left"), (4.7, "eyes_right"), (5.3, "eyes_half"), (6.5, "eyes_wide"),
-                     (7.3, None)] + blinks([7.5]) + [(8.4, "eyes_happy"), (8.9, None)])
-    tr.show("mouth", [(0, None), (1.5, "mouth_pout"), (2.2, None), (2.5, "mouth_o"), (3.3, "mouth_pout"), (5.3, None), (6.6, "mouth_o"), (7.2, "mouth_grin"), (8.8, None)])
+                     (7.3, None)] + blinks([7.5]) + [(8.4, "eyes_happy"), (9.1, None)])
+    tr.show("mouth", [(0, None), (1.5, "mouth_pout"), (2.2, None), (2.5, "mouth_o"), (3.3, "mouth_pout"), (5.3, None), (6.6, "mouth_o"), (7.2, "mouth_grin"), (9.1, None)])
     return tr
 
 
