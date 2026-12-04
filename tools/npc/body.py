@@ -49,6 +49,16 @@ POSTURE = {
 }
 
 
+def joint(upper, lower, rows=2):
+    """A painter for the lower half of a limb that repeats, on its uppermost rows, the lowest rows of the upper half: where the two overlap."""
+    def paint(face, w, h):
+        px = lower(face, w, h)
+        if face not in ('top', 'bottom'):
+            px[:rows] = upper(face, w, h)[-rows:]
+        return px
+    return paint
+
+
 class Body:
     """One build of the shared skeleton.
 
@@ -142,12 +152,19 @@ class Body:
     def head(self, paint):
         return self._box("head", "head", paint)
 
-    def arms(self, upper, fore):
-        """Both arms: `upper` paints the upper arm, `fore` the forearm with the hand at its lower end."""
+    def arms(self, upper, fore, joined=True):
+        """Both arms: `upper` paints the upper arm, `fore` the forearm with the hand at its lower end.
+
+        The two halves of a limb lie in each other for half a unit either way at the joint, so no gap opens
+        when it bends. `joined` gives the lower half the upper one's pixels there, so the two never show
+        through each other; the sorceress, painted before this was done, is the one figure without it.
+        """
+        fore = joint(upper, fore) if joined else fore
         return [self._box("arm_r", "arm_r", upper), self._box("fore_r", "fore_r", fore), self._box("arm_l", "arm_l", upper), self._box("fore_l", "fore_l", fore)]
 
     def legs(self, thigh, shin):
-        """Both legs: `thigh` paints the upper leg, `shin` the lower with the foot at its lower end."""
+        """Both legs: `thigh` paints the upper leg, `shin` the lower with the foot at its lower end; joined at the knee as the arms are at the elbow."""
+        shin = joint(thigh, shin)
         return [self._box("leg_r", "leg_r", thigh), self._box("shin_r", "shin_r", shin), self._box("leg_l", "leg_l", thigh), self._box("shin_l", "shin_l", shin)]
 
     def over(self, own, name, paint, out, rows=None, glow=0):

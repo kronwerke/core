@@ -11,7 +11,7 @@ body.py) and its movements, and names in its `__init__.py` what the tools ask fo
 """
 import importlib
 
-KINDS = ("sorceress",)
+KINDS = ("sorceress", "mechanic")
 
 
 def load(kind):

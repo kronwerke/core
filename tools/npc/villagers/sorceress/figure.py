@@ -538,7 +538,7 @@ FIGURE = Figure(
         box("hat_mid", "cone1", (-3, 0, -3), (6, 4, 6), cone(1)),
         box("hat_tip", "cone2", (-2, 0, -2.5), (4, 3, 4), cone(2)),
         box("hat_tip", "cone3", (-1, 3, -1.5), (2, 3, 2), cone(3)),
-        BODY.arms(sleeve, arm),
+        BODY.arms(sleeve, arm, joined=False),
         BODY.over("arm", "shoulder", shoulder, out=((0.6, 0), 0.6), rows=(-0.4, 3.2)),
         BODY.over("fore", "cuff", cuff, out=0.5, rows=(1, 5)),
         box("staff", "shaft", (-0.5, -14.2, -0.5), (1, 35, 1), shaft),

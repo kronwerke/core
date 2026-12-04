@@ -304,9 +304,19 @@ def turn(boxes, tr, n, out):
     sheet.save(out)
 
 
+def height(boxes, pose):
+    """How high the figure stands in a pose, in metres."""
+    return max(q[:, 2].max() for q, _, _, _ in boxes.quads(pose)[0])
+
+
+def fit(metres, fill=0.86):
+    """The zoom at which something that high fills that much of a view's height."""
+    return fill / (70 / 36.0 * 1.72 * 420 / 620 / 7.6 * metres)
+
+
 def close_up(boxes, pose, angle=0, size=620, plain=DARK):
     """The head, filling the picture."""
-    return view(boxes, pose, angle, size, size, plain, look=(boxes.figure.PIVOT["head"][1] + 4.5) / 16.0, zoom=3.3)
+    return view(boxes, pose, angle, size, size, plain, look=(boxes.figure.PIVOT["head"][1] + 4.8) / 16.0, zoom=2.9)
 
 
 def label(im, text, x, y, letters=None, colour=(236, 238, 245, 255)):
@@ -323,9 +333,10 @@ def card(boxes, villager, out, letters=None):
     """The figure's sheet: front, from its left, back, three-quarter, and the face."""
     pose = villager.rest().at(0)
     w, h, foot = 420, 620, 56
+    tall = height(boxes, pose)
     sheet = Image.new("RGB", (w * 4 + h, h + foot), DARK[0])
     for i, (angle, name) in enumerate(((0, "front"), (90, "side"), (180, "back"), (-35, "three-quarter"))):
-        sheet.paste(view(boxes, pose, angle, plain=DARK), (i * w, 0))
+        sheet.paste(view(boxes, pose, angle, plain=DARK, look=tall / 2, zoom=fit(tall)), (i * w, 0))
         label(sheet, name, i * w + w // 2, h + 14, letters, (150, 154, 170, 255))
     sheet.paste(close_up(boxes, pose, -12), (w * 4, 0))
     label(sheet, villager.NAME, w * 4 + h // 2, h + 14, letters)
@@ -352,10 +363,11 @@ def lineup(kinds, out_dir, out, letters=None):
     """Several villagers at rest, side by side at one scale, seen from the front right."""
     w, h, foot = 520, 700, 64
     sheet = Image.new("RGB", (w * len(kinds), h + foot), DARK[0])
-    for i, kind in enumerate(kinds):
-        v = villagers.load(kind)
-        boxes = Boxes(v.FIGURE, os.path.join(out_dir, kind + ".png"))
-        sheet.paste(view(boxes, v.rest().at(0), -30, w, h, DARK, look=1.5, zoom=620 / 700), (i * w, 0))
+    cast = [villagers.load(kind) for kind in kinds]
+    stand = [Boxes(v.FIGURE, os.path.join(out_dir, v.FIGURE.kind + ".png")) for v in cast]
+    tall = max(height(boxes, v.rest().at(0)) for v, boxes in zip(cast, stand))
+    for i, (v, boxes) in enumerate(zip(cast, stand)):
+        sheet.paste(view(boxes, v.rest().at(0), -30, w, h, DARK, look=tall / 2, zoom=fit(tall)), (i * w, 0))
         label(sheet, v.NAME, i * w + w // 2, h + 16, letters)
     sheet.save(out)
 

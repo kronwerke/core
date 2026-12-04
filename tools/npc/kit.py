@@ -157,6 +157,57 @@ def metal(shades):
     return paint
 
 
+def lit(face):
+    return face in ('front', 'right', 'top')
+
+
+def seam(px, colour, inset=1, sides="tblr"):
+    """Stitches: every other pixel along the edges named (top, bottom, left, right), `inset` pixels in."""
+    h, w = len(px), len(px[0])
+    for x in range(inset, w - inset):
+        if x % 2 == 0:
+            if "t" in sides:
+                px[inset][x] = colour
+            if "b" in sides:
+                px[h - 1 - inset][x] = colour
+    for y in range(inset, h - inset):
+        if y % 2 == 0:
+            if "l" in sides:
+                px[y][inset] = colour
+            if "r" in sides:
+                px[y][w - 1 - inset] = colour
+
+
+def quilt(px, step=4, k=0.84):
+    """Quilting: seams that cross in diamonds, a shade deeper than what they run over."""
+    for y, row in enumerate(px):
+        for x, c in enumerate(row):
+            if c[3] and ((x + y) % step == 0 or (x - y) % step == 0):
+                row[x] = tone(c, k)
+    return px
+
+
+def knit(face, w, h, shades, stripes=None, every=6, broad=2, seed=0):
+    """Knitted wool in ribs; `stripes` (shades of a second colour) lays bands across it, `broad` rows of every `every`."""
+    def at(x, y):
+        s = stripes if stripes and y % every < broad else shades
+        if face == 'bottom':
+            return s[3]
+        c = s[1] if lit(face) else s[2]
+        if x % 2 == 0:
+            c = s[0] if lit(face) else s[1]
+        if rnd(x, y, seed, 7) == 0:
+            c = s[2] if lit(face) else s[3]
+        return c
+    return [[at(x, y) for x in range(w)] for y in range(h)]
+
+
+def disc(w, h, at):
+    """A round thing on a flat face: at(r, a) gives the colour for a place by its distance from the middle (the rim is 1) and its angle."""
+    cx, cy = (w - 1) / 2, (h - 1) / 2
+    return [[at(math.hypot(x - cx, y - cy) / (min(w, h) / 2), math.atan2(y - cy, x - cx)) for x in range(w)] for y in range(h)]
+
+
 def strip(rows, key):
     """Something flat that lies over a face: painted on its front, nothing on its other sides."""
     def paint(face, w, h):
