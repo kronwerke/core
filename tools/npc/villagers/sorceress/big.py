@@ -476,8 +476,8 @@ def wizard_pose():
     for t, p in ((0, HOLD), (0.5, HOLD), (1.1, high), (2.6, high), (2.9, HOLD), (3.3, low), (3.45, low), (4.2, HOLD), (tr.seconds, HOLD)):
         held(tr, t, p)
     fling = {"arm_l": (-10, 0, -92), "fore_l": (-6, 0, 0)}
-    mill = [{"arm_l": (-170, 0, -40), "fore_l": (-10, 0, 0)}, {"arm_l": (-90, 0, -80), "fore_l": (-20, 0, 0)}, {"arm_l": (0, 0, -60), "fore_l": (-10, 0, 0)},
-            {"arm_l": (-90, 0, -40), "fore_l": (-30, 0, 0)}]
+    mill = [{"arm_l": (-60, 0, -130), "fore_l": (-10, 0, 0)}, {"arm_l": (-20, 0, -80), "fore_l": (-20, 0, 0)}, {"arm_l": (-90, 0, -110), "fore_l": (-10, 0, 0)},
+            {"arm_l": (-30, 0, -60), "fore_l": (-30, 0, 0)}]                                  # the free arm windmills out to her side
     brim = arm_to((6.0, 31.3, -4.5), {"arm_l": (-120, 0, -20), "fore_l": (-60, 0, 0)})
     keys = [(0, REST), (0.6, REST), (1.1, fling), (1.9, fling), (2.1, {"arm_l": (-40, 0, -110), "fore_l": (-10, 0, 0)})]
     for i in range(6):

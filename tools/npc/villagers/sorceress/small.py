@@ -96,7 +96,7 @@ def polish():
     return tr
 
 
-HIP = {"arm_l": (40, -93, -4), "fore_l": (-82, 0, 0)}         # her left fist on her hip, the elbow out
+HIP = {"arm_l": (40, -93, -12), "fore_l": (-82, 0, 0)}         # her left fist on her hip, the elbow out
 
 
 def flutter(t0, t1, a, b, every=0.2):
@@ -114,8 +114,9 @@ def gust():
     tr = Tracks(5.8)
     hat = arm_to((5.0, 33.0, -2.0), {"arm_l": (-120, 0, -20), "fore_l": (-60, 0, 0)})       # her hand flat on the brim
     press = arm_to((4.8, 32.4, -2.0), hat)
-    hug = hand((-3.6, 21.0, -3.6), {"arm_l": (-70, -60, 0), "fore_l": (-90, 0, 0)}, point=(5.5, 12.6, -1.6))
-    for t, p in ((0, REST), (0.45, REST), (0.75, hat), (0.95, press), (2.3, press), (2.75, hug), (3.9, hug), (4.6, REST), (tr.seconds, REST)):
+    hug = hand((-3.6, 21.0, -5.4), {"arm_l": (-70, -60, 0), "fore_l": (-90, 0, 0)}, point=(5.5, 12.6, -1.6))       # the hand on her other arm, the forearm before her chest
+    for t, p in ((0, REST), (0.45, REST), (0.75, hat), (0.95, press), (2.3, press), (2.55, {"arm_l": (-50, 0, -70), "fore_l": (-30, 0, 0)}), (2.85, hug), (3.9, hug),
+                 (4.6, REST), (tr.seconds, REST)):
         left(tr, t, p)
     # the wind comes from her left: what hangs blows to her right, what stands bends with it
     blow, calm = 0.3, 2.4
@@ -212,11 +213,11 @@ def mirror():
     """Nobody is looking: she calls the crystal down as a mirror, sets her fringe right, and winks at herself."""
     tr = Tracks(6.6)
     there = (-5.2, 28.6, -10.0)                                  # at her right, the height of her eyes
-    brow_l = (2.6, 31.0, -5.0)
-    brow_r = (-1.6, 31.2, -5.0)
+    brow_l = (2.8, 31.0, -6.4)                                   # the fingertips just before her fringe
+    brow_r = (0.4, 31.2, -6.6)
     tip = (5.5, 12.4, -1.2)
     a = hand(brow_l, {"arm_l": (-130, 0, -10), "fore_l": (-70, 0, 0)}, point=tip, free={"arm_l": "xz", "fore_l": "x"})
-    b = hand(brow_r, a, point=tip, free={"arm_l": "xyz", "fore_l": "x"})
+    b = hand(brow_r, a, point=tip, free={"arm_l": "xz", "fore_l": "x"})
     hip = HIP
     for t, p in ((0, REST), (1.4, REST), (1.9, a), (2.15, b), (2.35, a), (2.6, b), (2.85, a), (3.25, hip), (4.6, hip), (5.4, REST), (tr.seconds, REST)):
         left(tr, t, p)

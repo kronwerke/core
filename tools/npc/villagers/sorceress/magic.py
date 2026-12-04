@@ -209,7 +209,7 @@ def staff_stand():
     tr.move("staff", catch + 0.35, 0, 0, 0)
     for t, d in ((0, 0), (1.2, 0), (1.8, 1.2), (3.3, 1.2), (catch, -0.4), (4.6, -0.4), (5.4, 0), (tr.seconds, 0)):
         tr.move("root", t, d, 0, 0)                              # a step away from it to admire it, and back
-    brow = {"arm_l": (-130, 0, -10), "fore_l": (-80, 0, 0)}
+    brow = arm_to((2.0, 30.6, -6.8), {"arm_l": (-130, 0, -10), "fore_l": (-80, 0, 0)}, point=(5.5, 12.4, -1.2))     # the back of her wrist across her brow: phew
     for t, p in ((0, REST), (1.4, REST), (2.2, TADA_L), (3.0, TADA_L), (3.4, REST), (4.2, REST), (4.6, brow), (4.85, brow), (5.5, REST), (tr.seconds, REST)):
         left(tr, t, p)
     body(tr, [(0, 0, 0, 0), (1.2, 2, 0, 0), (1.6, 0, 0, 0), (2.2, -4, 0, 0), (2.4, -2, 0, 0), (3.0, -4, 0, 0), (3.4, 2, -6, -4), (catch, 6, -10, -8),
@@ -437,7 +437,7 @@ def float_read():
     mouth_hand = arm_to((0.6, 25.4, -5.2), chin, point=(5.5, 12.2, -1.0))
     flick = {"arm_l": (-30, 30, -30), "fore_l": (-30, 0, 0)}      # a wave of the hand that turns the page from afar
     for t, p in ((0, REST), (0.4, REST), (0.85, {"arm_l": (-36, 0, -20), "fore_l": (-50, 0, 0)}), (1.3, {"arm_l": (-20, 0, -14), "fore_l": (-30, 0, 0)}), (2.2, HIP), (3.8, HIP),
-                 (4.05, flick), (4.4, HIP), (5.2, HIP), (5.45, mouth_hand), (6.3, mouth_hand), (6.6, {"arm_l": (-100, 30, -10), "fore_l": (-50, 0, 0)}), (6.95, {"arm_l": (-60, 40, 0), "fore_l": (-30, 0, 0)}),
+                 (4.05, flick), (4.4, HIP), (5.1, HIP), (5.3, {"arm_l": (-40, 0, -24), "fore_l": (-70, 0, 0)}), (5.5, mouth_hand), (6.3, mouth_hand), (6.6, {"arm_l": (-100, 30, -10), "fore_l": (-50, 0, 0)}), (6.95, {"arm_l": (-60, 40, 0), "fore_l": (-30, 0, 0)}),
                  (7.6, {"arm_l": (-20, 0, -30), "fore_l": (-30, 0, 0)}), (land, {"arm_l": (-10, 0, -30), "fore_l": (-20, 0, 0)}), (9.0, REST), (tr.seconds, REST)):
         left(tr, t, p)
     for t, z in ((0, 0), (rise, 0), (2.0, 8), (3.5, -6), (5.0, 7), (6.5, -6), (land, 0), (land + 0.3, -4), (tr.seconds, 0)):
