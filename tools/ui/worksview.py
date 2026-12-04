@@ -31,8 +31,9 @@ def cabinet(sc, f, page, lang, gw=640, gh=360, lever_pos=None, hover=None, compa
     ix0, iy0, ix1, iy1 = x + FRAME, y + FRAME, x + W - FRAME, y + H - FRAME
     ui.blit(Wk.plank_panel(ix1 - ix0, iy1 - iy0), ix0, iy0)
     ui.nine(Wk.cabinet(), x, y, W, H, 14)
-    ui.blit(Wk.snow_heap(W - 6, seed=W, hmax=5), x + 3, y - 5)
-    ui.blit(Wk.icicles(W - 24, seed=5), x + 12, y + H)
+    # snow and icicles as the strips the game repeats along the edges
+    ui.tile(Wk.snow_strip(128, 1, 5), x + 3, y - 5, x + W - 3, y + 1)
+    ui.tile(Wk.icicle_strip(256, 5), x + 12, y + H, x + W - 12, y + H + 10)
     geo = dict(x=x, y=y, W=W, H=H, ix0=ix0, iy0=iy0, ix1=ix1, iy1=iy1,
                cy0=iy0 + HEAD_H, cy1=iy1 - RAIL_H, compact=compact)
     header(sc, f, ui, geo, page, lang, lever_pos)
@@ -53,7 +54,7 @@ def header(sc, f, ui, g, page, lang, lever_pos):
     small = g.get('compact')
     # in a small window the plate keeps only the crown
     nw = (f.width('KRONWERKE', bold=True) + 32) if not small else 26
-    ui.nine(Wk.nameplate(40), ix0 + 5, iy0 + 5, nw, 21, 6)
+    ui.nine(Wk.nameplate(48, 21), ix0 + 5, iy0 + 5, nw, 21, Wk.NAMEPLATE_BORDER)
     crown_mark(ui, ix0 + 17 if not small else ix0 + 18, iy0 + 21)
     if not small:
         ui.text(f, 'KRONWERKE', ix0 + 27, iy0 + 12, ENGRAVE, bold=True)
@@ -142,7 +143,10 @@ def goals(sc, f, ui, g, lang, t=0):
             seg0, seg1 = int(cx - span / 2), int(cx + span / 2)
             ui.rect(seg0, gy - 1, seg1, gy + 2, mix(K[3], ICE[2], 0.6))
             ui.hline(seg0, seg1, gy - 1, ICE[1])
-            ui.blit(Wk.icicles(seg1 - seg0 - 6, seed=i * 7 + 1), seg0 + 3, gy + 3)
+            # each frozen stretch takes its own part of the icicle strip
+            iw = min(256, seg1 - seg0 - 6)
+            u = (i * 53) % max(1, 256 - iw)
+            ui.blit(Wk.icicle_strip(256, 5).crop(u, 0, u + iw, 10), seg0 + 3, gy + 3)
         # the flange the gauge sits on
         ui.rect(cx - 6, gy - 4, cx + 7, gy + 5, DARK)
         ui.rect(cx - 5, gy - 3, cx + 6, gy + 4, K[4] if not frozen else IRON[3])

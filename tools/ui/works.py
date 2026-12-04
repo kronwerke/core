@@ -125,6 +125,79 @@ def beam(w, h=30):
     return p
 
 
+def beam_tile(h_top=1, rail=False):
+    """The beam as the game stretches it (nine-slice, top border h_top, bottom 3): the top edge,
+    one period of the wood in the order the beam shows it, the brass edge below. The rail's top
+    edge is brass, where it meets the board."""
+    t = wood_tile(48, 16, 7)
+    p = Pix(48, h_top + 16 + 3)
+    for k in range(16):
+        p.a[h_top + k] = t.a[(h_top + k) % 16]
+    if rail:
+        p.hline(0, 48, 0, K[3])
+        p.hline(0, 48, 1, K[1])
+    else:
+        p.hline(0, 48, 0, Wd[1])
+    p.hline(0, 48, h_top + 16, K[3])
+    p.hline(0, 48, h_top + 17, K[4])
+    p.hline(0, 48, h_top + 18, DARK)
+    return p
+
+
+def recess(seed=9):
+    """A panel let into the back wall (nine-slice, border 1): a dark joint round darker planks, for lists on the wood."""
+    p = Pix(18, 66, DARK)
+    p.blit(plank_panel(16, 64, seed), 1, 1)
+    return p
+
+
+def icicle_strip(w=256, seed=5):
+    """Icicles as a strip that repeats every w pixels without a seam (the cabinet's foot and the frozen pipe)."""
+    p = Pix(w, 10)
+    rng = np.random.default_rng(seed)
+    x = int(rng.integers(2, 10))
+    while x < w:
+        for _ in range(int(rng.integers(1, 4))):
+            ln = int(rng.integers(2, 10))
+            for y in range(ln):
+                p.px(x % w, y, ICE[1] if y < ln - 1 else ICE[3])
+                if y < ln // 3:
+                    p.px((x + 1) % w, y, ICE[3])
+            p.px(x % w, 0, ICE[0])
+            x += int(rng.integers(2, 4))
+        x += int(rng.integers(8, 26))
+    for x in range(w):
+        if p.a[0, x, 3] == 0:
+            p.px(x, 0, ICE[2] if (x * 7) % 5 else ICE[3])
+    return p
+
+
+def snow_strip(w=128, seed=1, hmax=5):
+    """Snow on a top edge as a strip that repeats every w pixels: the humps of snow_heap, wrapped round."""
+    p = Pix(w, hmax + 1)
+    rng = np.random.default_rng(seed)
+    hs = np.zeros(w)
+    x = 0
+    while x < w:
+        ln = int(rng.integers(8, 26))
+        top = rng.uniform(1.5, hmax)
+        for i in range(ln):
+            t = i / max(1, ln - 1)
+            k = (x + i) % w
+            hs[k] = max(hs[k], top * np.sin(np.pi * t) ** 0.6)
+        x += ln - int(rng.integers(2, 6))
+    for x in range(w):
+        hh = int(round(hs[x]))
+        if hh <= 0:
+            if rng.uniform() < 0.5:
+                p.px(x, hmax, SNOW[2])
+            continue
+        for k in range(hh + 1):
+            c = SNOW[0] if k == hh else (SNOW[1] if k > hh // 2 else SNOW[2])
+            p.px(x, hmax - k, c)
+    return p
+
+
 def icicles(w, seed=3):
     """Icicles hanging from an edge in small clusters, two to nine long, with bare stretches between."""
     p = Pix(w, 10)
@@ -191,8 +264,12 @@ def enamel(w=24, h=14, kind='cream'):
     return p
 
 
-def nameplate(w, h=20):
-    """The brass name plate on the header (nine-slice, border 5): bevelled, with a screw at each end."""
+NAMEPLATE_BORDER = 7
+
+
+def nameplate(w=48, h=21):
+    """The brass name plate on the header (nine-slice, border 7): bevelled, with a screw at each end.
+    The screws sit inside the border, so a plate wider than the sprite does not repeat them."""
     p = Pix(w, h)
     p.rect(1, 0, w - 1, h, DARK)
     p.rect(0, 1, w, h - 1, DARK)
@@ -204,12 +281,55 @@ def nameplate(w, h=20):
     p.vline(w - 2, 1, h - 1, K[4])
     p.vline(1, 1, h - 1, K[1])
     p.frame(3, 3, w - 3, h - 3, K[3])
-    for sx in (5, w - 8):
+    for sx in (4, w - 7):
         sy = h // 2 - 1
         p.rect(sx, sy, sx + 3, sy + 3, K[4])
         p.px(sx, sy + 2, K[5])
         p.px(sx + 2, sy, K[2])
         p.px(sx + 1, sy + 1, K[5])
+    return p
+
+
+def stop_button(hover=False):
+    """The red stop button that closes the cabinet, 17 by 17: a brass ring, a red cap, a cream cross."""
+    p = Pix(17, 17)
+    R = RED if not hover else [mix(c, (255, 120, 120, 255), 0.25) for c in RED]
+    p.disc(8, 8, 8.4, DARK)
+    p.disc(8, 8, 7.4, K[3] if not hover else K[2])
+    p.disc(8, 8, 5.6, R[2])
+    p.disc(7.5, 7.5, 4.6, R[1])
+    p.px(6, 5, R[0])
+    for d in range(-2, 3):
+        p.px(8 + d, 8 + d, CREAM)
+        p.px(8 + d, 8 - d, CREAM)
+    return p
+
+
+def plate(kind='plain', hover=False, w=48, h=18):
+    """A button of the cabinet (nine-slice, border 4). plain and main are the pack's plates (the
+    title and pause screen's buttons); brass is a plate of polished brass for the one thing a
+    window is for, with engraved writing; off is a plain plate gone dull, for what cannot be pressed."""
+    import book as B
+    if kind in ('plain', 'main'):
+        return B.plate(w, h, kind, hover)
+    if kind == 'off':
+        p = B.plate(w, h, 'plain', False)
+        a = p.a.astype(np.float32)
+        grey = a[..., :3].mean(axis=2, keepdims=True)
+        a[..., :3] = (a[..., :3] * 0.35 + grey * 0.65) * 0.7
+        p.a = a.astype(np.uint8)
+        return p
+    R = K if not hover else [K[0], K[0], K[1], K[2], K[3], K[4]]
+    p = Pix(w, h)
+    p.rect(1, 0, w - 1, h, DARK)
+    p.rect(0, 1, w, h - 1, DARK)
+    xx, yy = p.grid()
+    m = p.rmask(1, 1, w - 1, h - 1)
+    p.ramp(m, [R[0], R[1], R[2], R[2], R[3]], (yy - 1) / float(h - 2), soft=0.35)
+    p.hline(1, w - 1, 1, R[0])
+    p.vline(1, 1, h - 1, R[1])
+    p.hline(1, w - 1, h - 2, R[4])
+    p.vline(w - 2, 1, h - 1, R[4])
     return p
 
 
