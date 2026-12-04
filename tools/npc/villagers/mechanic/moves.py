@@ -150,20 +150,6 @@ def place_at(tr, t, bone, pos, turn=None, p=None):
         tr.key(bone, t, *[round(v, 2) for v in angles])
 
 
-def follow(tr, bone, src, point, t0, t1, offset=(0, 0, 0), step=0.05, turn=None):
-    """Keys a free bone, every `step` from t0 to t1, so that it sits at a point of another bone, `offset` away in the world.
-    `turn` (t -> matrix in the world) turns it as it goes."""
-    n = max(1, int(round((t1 - t0) / step)))
-    for i in range(n + 1):
-        t = t0 + (t1 - t0) * i / n
-        p = tr.at(t)
-        place_at(tr, t, bone, at(p, src, point) + np.asarray(offset, dtype=float), turn(t) if turn else None, p)
-
-
-def hold(tr, bone, t, pos, turn=None):
-    place_at(tr, t, bone, pos, turn)
-
-
 def puff(tr, bone, t0, t1, path, sizes=(0.3, 1.2, 1.5, 0.2), group=None):
     """A puff of steam or breath: seen from t0 to t1, drifting along `path` (shifts from its joint, in its parent's
     frame, spread evenly over the time), swelling through `sizes` and thinning out to nothing at the end."""
@@ -195,53 +181,6 @@ def crouch(depth, lean=0.0):
     shin = figure.PIVOT["shin_r"][1]
     a = math.degrees(math.acos(max(-1.0, min(1.0, (thigh + shin - depth) / (thigh + shin)))))
     return {"leg_r": (-a, 0, 4), "shin_r": (2 * a, 0, 0), "leg_l": (-a, 0, -4), "shin_l": (2 * a, 0, 0)}, (0, -depth, 0)
-
-
-def settle(tr, bones, t0, t1, at_rest):
-    """Ends a movement: from t0 the bones go back to how he stands, reached at t1 and held to the end."""
-    for b in bones:
-        v = at_rest.get(b, STAND.get(b, (0, 0, 0)))
-        tr.key(b, t1, *v)
-        tr.key(b, tr.seconds, *v)
-
-
-def aim(goals, free, start, keep=0.002, **rots):
-    """Like anim.reach, for several points at once: goals are (bone, point, target) or (bone, point, target, weight).
-    Two points of one bone (a fist and the spanner's jaws) fix where it is and which way it points."""
-    from scipy.optimize import minimize
-    p = pose(**rots)
-    for b, v in start.items():
-        p["rot"][b] = list(v)
-    names = [(b, "xyz".index(ax)) for b, axes in free.items() for ax in axes]
-    base = {b: list(p["rot"].get(b, (0, 0, 0))) for b in free}
-    x0 = np.array([base[b][i] for b, i in names], dtype=float)
-
-    def posed(x):
-        q = dict(p)
-        q["rot"] = dict(p["rot"])
-        for b in free:
-            q["rot"][b] = list(base[b])
-        for (b, i), v in zip(names, x):
-            q["rot"][b][i] = v
-        return q
-
-    def cost(x):
-        q = posed(x)
-        world = anim.place(figure, q)
-        c = 0.0
-        for g in goals:
-            bone, point, target = g[:3]
-            r, o = world[bone]
-            d = o + r @ (np.asarray(point, dtype=float) - np.asarray(figure.PIVOT[bone], dtype=float)) - np.asarray(target, dtype=float)
-            c += (g[3] if len(g) > 3 else 1.0) * float(d @ d)
-        return c + keep * float((x - x0) @ (x - x0)) / len(x)
-
-    # an elbow bends one way; the spanner turns in the fist as far as a wrist does
-    bounds = [(-160, 0) if b.startswith("fore") and i == 0 else (-60, 60) if b == "spanner" else (-200, 200) for b, i in names]
-    x0 = np.clip(x0, [lo for lo, _ in bounds], [hi for _, hi in bounds])
-    best = minimize(cost, x0, method="Powell", bounds=bounds, options={"xtol": 0.01, "ftol": 1e-7})
-    q = posed(best.x)
-    return {b: tuple(round(float(v), 1) for v in q["rot"][b]) for b in free}
 
 
 

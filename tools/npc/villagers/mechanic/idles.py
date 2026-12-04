@@ -7,8 +7,9 @@ import math
 
 import numpy as np
 
-from .moves import (ARM_L, ARM_R, BODY, FIST_L, FIST_R, HEAD, JAWS, MOUTH, REST_L, REST_R, STAND, add, at, blinks, body_at, crouch, follow, key, keys,
-                    left_to, mix, new, point_spanner, pose, puff, reach, right_to, settle, show, steam_path, wield)
+import anim
+from .moves import (BODY, FIST_L, HEAD, JAWS, MOUTH, REST_L, REST_R, add, at, blinks, body_at, crouch, keys, left_to, mix, new, place_at, point_spanner, pose,
+                    puff, reach, right_to, show, steam_path, wield)
 
 
 def twirl():
@@ -688,8 +689,6 @@ def watch():
 def drop_bolt():
     """A bolt drops out of his apron. Down he goes for it, all of him, and up again with a groan: and the next one drops.
     That one gets a kick."""
-    from .moves import place_at
-    import anim
     tr = new(7.4)
     pocket_w = lambda t: at(tr.at(t), "body", (1.0, 12.4, -5.4))
     legs, drop = crouch(5.5)

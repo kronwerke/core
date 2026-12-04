@@ -9,8 +9,8 @@ import numpy as np
 import anim
 from .figure import FIGURE as figure
 from .idles import add_l, breath
-from .moves import (BODY, CAP_TOP, FIST_L, FIST_R, HEAD, JAWS, MOUTH, NOSE, REST_L, REST_R, add, at, blinks, body_at, crouch, follow, keys, left_to, mix, new,
-                    place_at, point_spanner, pose, puff, reach, right_to, show, steam_path, wield)
+from .moves import (BODY, CAP_TOP, FIST_L, FIST_R, HEAD, JAWS, MOUTH, NOSE, REST_L, REST_R, add, at, blinks, crouch, keys, left_to, mix, new, place_at, pose,
+                    puff, reach, right_to, show, steam_path, wield)
 
 REST_RS = {**REST_R, "spanner": (0, 0, 0)}
 
