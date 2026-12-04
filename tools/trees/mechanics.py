@@ -197,6 +197,11 @@ RULES = [
      ["aquaculture:wooden_fillet_knife|aquaculture:stone_fillet_knife|aquaculture:iron_fillet_knife|aquaculture:gold_fillet_knife|"
       "aquaculture:diamond_fillet_knife|aquaculture:neptunium_fillet_knife"],
      ["aquaculture:fish_fillet_raw"], "a fish cut with a fillet knife, a crafting recipe made by code"),
+    ("mechanic:evilcraft_blood", "mechanic", [], ["evilcraft:blood_extractor", MOB + "minecraft:zombie|" + MOB + "minecraft:cow"],
+     [FLUID + "evilcraft:blood"], "the blood extractor fills when its bearer slays mobs (its tooltip)"),
+    ("mechanic:evilcraft_blood_stain", "mechanic", [], ["evilcraft:sanguinary_pedestal_0|evilcraft:sanguinary_pedestal_1",
+                                                        MOB + "minecraft:zombie|" + MOB + "minecraft:cow"],
+     [FLUID + "evilcraft:blood"], "mobs falling to death leave blood stains, the sanguinary pedestal drains them (its tooltip)"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [
