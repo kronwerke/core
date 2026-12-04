@@ -108,6 +108,11 @@ ROLES = {
     "framedblocks:frame": {r"additives\.srcTag": "skip"},
 }
 
+# Outputs a recipe holds only as an amount, the fluid being fixed by its type: (field, fluid).
+IMPLIED = {
+    "immersiveengineering:coke_oven": [("creosoteOutput", "immersiveengineering:creosote")],
+}
+
 # Types whose recipes take nothing: they stand for the world or a machine that makes things from nothing.
 NO_INPUT = {"nuclearcraft:nc_ore_veins", "immersiveengineering:mineral_mix", "industrialforegoing:stonework_generate"}
 
@@ -337,6 +342,10 @@ class Book:
             if all(o.node in {n for g in rule.ins for n in g.nodes if len(g.nodes) == 1} for o in rule.outs):
                 self.miss(rtype, "left out: gives only what it takes (changes or multiplies an item)", r["id"])
                 continue
+            for key, fluid in IMPLIED.get(rtype, ()):
+                amount = (r.get("own") or {}).get(key)
+                if isinstance(amount, (int, float)) and amount > 0 and fluid in self.f.fluids:
+                    rule.outs.append(Out(self.fluid(fluid), amount, 1.0))
             rule.hold = r.get("hold", 0)
             if "v_out" in r:
                 rule.primary = r["v_out"]["id"]

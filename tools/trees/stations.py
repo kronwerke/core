@@ -29,7 +29,7 @@ def _ns(ns, **types):
 MACHINES = {
     **_ns("minecraft", smelting="furnace", blasting="blast_furnace", smoking="smoker",
         campfire_cooking="campfire|soul_campfire", stonecutting="stonecutter", smithing_transform="smithing_table",
-        smithing_trim="smithing_table"),
+        smithing_trim="smithing_table", smithing="smithing_table"),
     **_ns("create", mixing="mechanical_mixer + basin", compacting="mechanical_press + basin",
         pressing="mechanical_press", cutting="mechanical_saw", milling="millstone", crushing="crushing_wheel",
         deploying="deployer", filling="spout", emptying="item_drain", splashing="encased_fan",
@@ -59,12 +59,22 @@ MACHINES = {
         nucleosynthesizing="antiprotonic_nucleosynthesizer", rotary="rotary_condensentrator", energy_conversion=""),
     **_ns("mekmm", planting="planting_station", stamper="cnc_stamper", lathe="cnc_lathe",
         rolling_mill="cnc_rolling_mill", pressing="presser"),
+    # Mekanism More Machine registers some of its types under mekanism's name
+    **_ns("mekanism", planting="mekmm:planting_station|mekmm:*_planting_factory", stamping="mekmm:cnc_stamper|mekmm:*_stamping_factory",
+        lathing="mekmm:cnc_lathe|mekmm:*_lathing_factory", rolling_mill="mekmm:cnc_rolling_mill|mekmm:*_rolling_mill_factory",
+        pressing="mekmm:presser|mekmm:*_pressing_factory", recycling="mekmm:recycler|mekmm:*_recycling_factory"),
+    **_ns("pneumaticcraft", thermo_plant="thermopneumatic_processing_plant",
+        pressure_chamber="pressure_chamber_wall + pressure_chamber_valve + pressure_chamber_interface",
+        amadron="amadron_tablet", heat_frame_cooling="heat_frame"),
+    **_ns("aether", enchanting="altar", ambrosium_enchanting="altar", freezing="freezer", incubation="incubator"),
+    **_ns("undergarden", infusing="infuser"),
     **_ns("botania", mana_infusion=POOL + " + mana_spreader", petal_apothecary="petal_apothecary|*_petal_apothecary",
         runic_altar="runic_altar + mana_spreader", runic_altar_head="runic_altar + mana_spreader",
         terrestrial_agglomeration_plate="terrestrial_agglomeration_plate + mana_spreader",
         elven_trade="elven_gateway_core + natura_pylon + " + POOL,
         elven_trade_lexicon="elven_gateway_core + natura_pylon + " + POOL,
-        pure_daisy="pure_daisy|floating_pure_daisy",
+        pure_daisy="pure_daisy|floating_pure_daisy", orechid="orechid|floating_orechid",
+        orechid_ignem="orechid_ignem|floating_orechid_ignem", marimorphosis="marimorphosis|floating_marimorphosis",
         brew="botanical_brewery"),
     **_ns("ars_nouveau", enchanting_apparatus=APPARATUS, enchantment=APPARATUS, armor_upgrade=APPARATUS,
         reactive_enchantment=APPARATUS, spell_write=APPARATUS, imbuement="imbuement_chamber + source_jar",
@@ -155,8 +165,7 @@ MACHINES = {
 NONE = {
     "minecraft:crafting", "create:item_application", "create:sequenced_assembly", "occultism:ritual",
     "ae2:transform", "productivebees:bee_breeding", "productivebees:bee_conversion", "productivebees:bee_spawning",
-    "productivebees:bee_fishing", "mekanism:energy_conversion", "botania:orechid", "botania:orechid_ignem",
-    "botania:marimorphosis", "mysticalagriculture:farmland_till",
+    "productivebees:bee_fishing", "mekanism:energy_conversion", "mysticalagriculture:farmland_till",
 }
 
 _known = {}
