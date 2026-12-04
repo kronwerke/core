@@ -42,6 +42,10 @@ from .recipes import bee_item
 
 ADMIN_DIMS = {"kronwerke:testworld"}
 
+# Keys under which a configured feature holds placed features (random selectors, patches,
+# vegetation patches, boolean selectors). Elsewhere a dict is read in the context it sits in.
+PLACED_KEYS = ("feature", "features", "default", "vegetation_feature", "feature_true", "feature_false")
+
 
 def g(*nodes, count=1, label=""):
     return Group(frozenset(nodes), count, label)
@@ -112,8 +116,8 @@ class World:
         """The blocks a placed or configured feature can put down, with the features it draws on.
 
         A placed feature names its configured feature under "feature"; inside a configured
-        feature the same key, "features" and "default" name placed features again. The two
-        kinds share their names, so they are kept apart.
+        feature the keys of PLACED_KEYS name placed features again. The two kinds share their
+        names, so they are kept apart.
         """
         if isinstance(ref, str):
             key = (placed, ref)
@@ -132,7 +136,7 @@ class World:
                         out.add(v)
                 elif k == "feature" and placed and depth < 60:
                     out |= self.feature_blocks(v, False, depth + 1)
-                elif k in ("feature", "features", "default") and depth < 60:
+                elif k in PLACED_KEYS and depth < 60:
                     for x in (v if isinstance(v, list) else [v]):
                         if isinstance(x, (str, dict)):
                             out |= self.feature_blocks(x, True, depth + 1)
