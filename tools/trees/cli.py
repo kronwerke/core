@@ -80,6 +80,33 @@ def cmd_can(args):
                     print("          %s %s" % (b["node"], b["why"]))
 
 
+def cmd_plan(args):
+    pack = load(args)
+    a = pack.plan(args.item, args.stage, args.count)
+    if args.json:
+        print(json.dumps(a, indent=1))
+        return
+    if not a["possible"]:
+        print("%s cannot be had at stage %d; see: can %s %d" % (a["item"], a["stage"], a["item"], a["stage"]))
+        return
+    print("%dx %s at stage %d, one way (short, not the cheapest):" % (a["count"], a["item"], a["stage"]))
+    print("  found (world, farming, mining, mobs):")
+    for n, k in a["raw"].items():
+        print("    %s %s" % (fmt_amount(n, k), n))
+    if a["luck"]:
+        print("  only from loot, structures or trades:")
+        for n, k in a["luck"].items():
+            print("    %s %s" % (fmt_amount(n, k), n))
+    print("  stations: %s" % (", ".join(a["stations"]) or "none"))
+    print("  steps:")
+    for rid, times in a["steps"]:
+        print("    %sx %s" % (times, rid))
+
+
+def fmt_amount(node, k):
+    return "%s mB" % k if node.startswith(("fluid:", "chem:")) else "%sx" % k
+
+
 def cmd_first(args):
     pack = load(args)
     for item in args.items:
@@ -142,6 +169,13 @@ def main(argv=None):
     s.add_argument("--ways", type=int, default=6)
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_can)
+
+    s = sub.add_parser("plan", help="one way to have a thing at a stage, down to what is found, with amounts")
+    s.add_argument("item")
+    s.add_argument("stage", type=int)
+    s.add_argument("--count", type=int, default=1)
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_plan)
 
     s = sub.add_parser("first", help="the first stage at which things can be had")
     s.add_argument("items", nargs="+")

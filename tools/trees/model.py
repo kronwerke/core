@@ -51,6 +51,10 @@ class Pack:
         self.world_notes = dict(self.world.notes)
         self.dim_blocks = {d: len(b) for d, b in self.world.dim_blocks.items()}
         self.meta = facts.meta
+        # the half-made items of Create's sequenced assembly: in the world only while a recipe runs
+        self.transitional = {r["json"]["transitional_item"]["id"] for r in facts.recipes
+                             if r["type"] == "create:sequenced_assembly" and isinstance(r.get("json"), dict)
+                             and isinstance(r["json"].get("transitional_item"), dict) and "id" in r["json"]["transitional_item"]}
 
     # ---- loading, with a cache next to the dump ----
 
@@ -190,7 +194,7 @@ class Pack:
             self.group_count.append(n_in + len(r.tools))
         self.nodes = set(self.makers) | set(self.users) | set(self.items)
 
-    def reach(self, stage, carried=False, soft=False, keep=None):
+    def reach(self, stage, carried=False, soft=False, keep=None, kinds=None):
         """What is there at a stage: (usable, there, via, order).
 
         usable: there and open. there: usable plus the locked things that fall out anyway.
@@ -202,7 +206,7 @@ class Pack:
         usable, there, via, order = set(), set(), {}, []
         stack = collections.deque()     # first come, first served: what is found early is found by short ways
         # a quest's reward comes once: it is shown as a way, never counted as one
-        active = [r.hold <= stage and (soft or not r.soft) and r.kind != "quest" for r in rules]
+        active = [r.hold <= stage and (soft or not r.soft) and r.kind != "quest" and (kinds is None or r.kind in kinds) for r in rules]
 
         def fire(ri):
             for o in rules[ri].outs:
@@ -432,6 +436,67 @@ class Pack:
                 "carried_first_stage": self.first_carried.get(node), "natural_stage": self.natural.get(node),
                 "ways": ways, "blockers": blockers}
 
+    # ---- a plan: one way down to what is found, with amounts ----
+
+    # what a player finds by walking, digging, farming and fighting, without a recipe or luck
+    FOUND_KINDS = ("travel", "world", "grow", "place", "break", "spawn", "kill", "egg", "bucket", "variant")
+    MAKE_KINDS = ("recipe", "mechanic")
+
+    def without_luck(self, stage):
+        """The search of a stage with only what is found and what is made: no loot, structures, trades or quests."""
+        cache = self.__dict__.setdefault("_without_luck", {})
+        if stage not in cache:
+            usable, _, via, order = self.reach(stage, kinds=self.FOUND_KINDS + self.MAKE_KINDS)
+            cache[stage] = (usable, via, {n: i for i, n in enumerate(order)})
+        return cache[stage]
+
+    def plan(self, item, stage, count=1):
+        """One way to have `count` of a thing at a stage, made from what is found.
+
+        Found: what is there by world generation, farming, breaking blocks and killing mobs
+        (FOUND_KINDS). Everything else is made by the rule that first gave it in a search
+        without loot, structures, trades and quests: a short way, not the cheapest. Each group
+        takes its member that came first. What is only had from loot, structures or trades is
+        listed apart under "luck" and not followed. Chances of outputs are not counted: a 25 %
+        by-product is taken as sure. Answers possible, and when possible: steps (rule, times),
+        raw (thing -> amount; fluids in mB), stations (needed once; how to make them is in
+        steps and raw too) and luck. When it is not possible, the answer of needs() is under "why".
+        """
+        node = self.resolve(item)
+        stage = int(stage)
+        if node not in self.usable[stage]:
+            return {"item": node, "stage": stage, "possible": False, "why": self.needs(node, stage)}
+        usable, via, rank = self.without_luck(stage)
+        raw, luck, steps, stations, made_tools = collections.Counter(), collections.Counter(), collections.Counter(), set(), set()
+
+        def pick(grp):
+            return min((m for m in grp.nodes if m in usable), key=lambda m: (rank[m], m))
+
+        def expand(n, k):
+            if n not in usable:
+                luck[n] += k
+                return
+            r = self.rules[via[n]] if n in via else None
+            if r is None or r.kind not in self.MAKE_KINDS:
+                raw[n] += k
+                return
+            per = next((o.count for o in r.outs if o.node == n), 1) or 1
+            times = -(-k // per) if isinstance(per, int) and isinstance(k, int) else k / per
+            steps[r.id] += times
+            # every member picked came before n in the search, so this ends
+            for grp in r.ins:
+                expand(pick(grp), grp.count * times)
+            for grp in r.tools:
+                m = pick(grp)
+                stations.add(m)
+                if m not in made_tools:
+                    made_tools.add(m)
+                    expand(m, 1)
+
+        expand(node, count)
+        return {"item": node, "stage": stage, "possible": True, "count": count, "steps": steps.most_common(),
+                "raw": dict(raw.most_common()), "luck": dict(luck.most_common()), "stations": sorted(stations)}
+
     # ---- trees ----
 
     def tree(self, item, stage=None, depth=4, ways=3):
@@ -461,8 +526,6 @@ class Pack:
                                                    self.rule_rank(ri, self.rule_first(ri) or look), self.rules[ri].id))
             if stage:
                 order = [ri for ri in order if (self.rule_first(ri) or NEVER) <= stage] or order[:1]
-            # a thing that is simply found is not followed into every recipe that also gives it
-            found = [ri for ri in order if self.rules[ri].kind in ("world", "break", "kill", "spawn", "structure", "chest", "loot")]
             limit = ways if d else max(ways, 50)
             out["ways"] = []
             for ri in order[:limit]:
