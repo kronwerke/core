@@ -206,7 +206,7 @@ def stamp():
             g = k / 8
             tr.move(bone, t, foot[0] + out[0] * g, foot[1] + 5.0 * g - 7.5 * g * g, foot[2] + out[2] * g)
             tr.key(bone, t, 0, 0, k * 40)
-        tr.size(bone, t0, 1.5)
+        tr.size(bone, t0, 2.2)
         show(tr, bone, (t0, t0 + 0.48))
     tr.show("eyes", [(0, None), (0.5, "eyes_half"), (1.32, "eyes_shut"), (1.45, "eyes_half"), (2.0, None)] + blinks([2.2]) +
             [(2.45, "eyes_half"), (3.27, "eyes_shut"), (3.4, "eyes_half"), (3.9, "eyes_happy"), (4.5, None)])
@@ -259,8 +259,8 @@ def back_scratch():
 
 
 def breath(tr, bone, t0, t1, out=3.5, rise=1.5, sizes=(0.2, 0.7, 0.9, 0.1)):
-    """A cloud of breath from his mouth into the cold."""
-    puff(tr, bone, t0, t1, [(0, 0, 0), (0, rise * 0.4, -out * 0.55), (0, rise, -out)], sizes)
+    """A cloud of breath from his mouth into the cold: out, up, and off to one side, so his face stays to be seen."""
+    puff(tr, bone, t0, t1, [(0, 0, 0), (0.9, rise * 0.4 + 0.6, -out * 0.55), (1.8, rise + 1.4, -out)], sizes)
 
 
 def warm_back():
@@ -611,8 +611,8 @@ def survey():
     def shade(head):
         return left_to(at(pose(head=head), "head", (2.0, 31.0, -6.5)), {"arm_l": (-120, 0, -20), "fore_l": (-110, 0, 0)}, head=head)
     looks = [(0.8, (-4, -10, 0)), (1.7, (-4, -32, 0)), (2.5, (-4, 24, 0)), (2.85, (-4, 30, 0))]
-    wave_a = {"arm_l": (-150, 0, -60), "fore_l": (-30, 0, 0)}
-    wave_b = {"arm_l": (-160, 0, -30), "fore_l": (-55, 0, 0)}
+    wave_a = left_to((13, 34, -2), {"arm_l": (-150, 0, 40), "fore_l": (-40, 0, 0)}, body=(-4, 12, 0))     # a big wave, high and out to his left
+    wave_b = left_to((9.5, 33, -3), wave_a, body=(-4, 12, 0))
     keys(tr, [(0, REST_L), (0.3, REST_L)] + [(t, shade(h)) for t, h in looks] + [(3.05, shade((2, 30, 0))), (3.4, wave_a), (3.65, wave_b), (3.9, wave_a),
                                                                                (4.15, wave_b), (4.4, wave_a), (4.65, wave_b), (5.3, REST_L), (tr.seconds, REST_L)])
     keys(tr, [(0, {"head": HEAD})] + [(t, {"head": h}) for t, h in looks] + [(3.05, {"head": (2, 30, 0)}), (3.4, {"head": (-4, 24, -6)}), (4.8, {"head": (-4, 22, -8)}),

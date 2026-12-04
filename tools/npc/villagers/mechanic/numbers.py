@@ -207,7 +207,7 @@ def juggle():
                 elif how[0] == "fly":
                     p0, p1 = held(how[1], a), held(how[2], e)
                     u = (t - a) / (e - a)
-                    pos = tuple(np.array(p0) * (1 - u) + np.array(p1) * u + np.array([0, 9.0 * 4 * u * (1 - u), 0]))
+                    pos = tuple(np.array(p0) * (1 - u) + np.array(p1) * u + np.array([0, 15.0 * 4 * u * (1 - u), 0]))
                     spin = 360 * u
                 else:                                                 # up, up, onto the cap, off it into the pocket
                     p0 = held(how[1] if len(how) > 1 else "l", a) if False else held("l", a)
@@ -233,7 +233,8 @@ def juggle():
               (2.5, {"head": (-4, 0, 0)}), (4.0, {"head": (-6, 4, 2)}), (5.5, {"head": (-6, -4, -2)}), (6.3, {"head": (-8, 0, 0)}), (6.7, {"head": (-28, 4, 0)}),
               (7.2, {"head": (-24, 2, 0)}), (bonk + 0.05, {"head": (10, 0, 0)}), (7.7, {"head": (22, 0, 6)}), (8.1, {"head": (20, 0, -4)}), (8.6, {"head": (-4, 0, 0)}),
               (9.4, {"head": (-6, 0, 6)}), (9.9, {"head": (14, 4, 0)}), (10.6, {"head": (12, -22, 0)}), (11.6, {"head": HEAD}), (tr.seconds, {"head": HEAD})])
-    tr.show("eyes2", [(0, None), (0.35, "eyes_wink"), (0.8, None), (bonk + 0.05, "eyes_cross"), (7.75, None)])
+    tr.show("eyes2", [(0, None), (0.35, "eyes_wink"), (0.8, None), (3.0, "eyes_up"), (4.4, None), (4.52, "eyes_up"), (5.9, None), (6.02, "eyes_up"), (6.3, None),
+                      (bonk + 0.05, "eyes_cross"), (7.75, None)])                # his eyes on the bolts, blinking now and then
     tr.show("eyes", [(0, None), (0.35, None), (0.8, "eyes_left"), (1.5, None), (2.5, "eyes_wide"), (3.0, None), (6.3, "eyes_wide"), (bonk + 0.05, None), (7.75, "eyes_wide"),
                      (8.3, "eyes_happy"), (9.5, None)] + blinks([4.4, 5.9, 11.9]))
     tr.show("mouth", [(0, None), (0.35, "mouth_grin"), (0.9, None), (2.5, "mouth_pout"), (6.3, "mouth_o"), (bonk + 0.05, "mouth_wide"), (7.75, "mouth_o"),
