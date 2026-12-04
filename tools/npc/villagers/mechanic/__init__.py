@@ -1,5 +1,5 @@
 """The mechanic: machines are his field, and the heavy ones his pride."""
-from . import idles, routines
+from . import idles, meet, quests, routines, talk
 from .figure import FIGURE
 from .moves import STAND, rest  # noqa: F401  (STAND: how he stands, for whoever builds on him)
 
@@ -38,4 +38,65 @@ ACTS = {
     "nod_off": (routines.nod_off, "big", 2),
     "snowball": (routines.snowball, "big", 2),
     "lost_spanner": (routines.lost_spanner, "big", 3),
+}
+# what he does in a conversation: moment -> {name: builder} (see villagers/__init__.py)
+GESTURES = {
+    "approach": {
+        "approach_look_up": meet.look_up,
+        "approach_nod": meet.nod,
+        "approach_salute": meet.salute,
+        "approach_wave": meet.wave,
+        "approach_toot": meet.toot,
+        "approach_wipe": meet.wipe,
+    },
+    "greet": {
+        "greet_open_arms": meet.open_arms,
+        "greet_hat": meet.hat_lift,
+        "greet_chest": meet.chest,
+        "greet_knock": meet.knock,
+        "greet_shoulder": meet.shoulder,
+        "greet_bow": meet.bow,
+    },
+    "talk": {
+        "talk_point": talk.point,
+        "talk_palm": talk.palm,
+        "talk_tap": talk.tap,
+        "talk_shrug": talk.shrug,
+        "talk_lean": talk.lean,
+        "talk_thumb": talk.thumb,
+        "talk_beat": talk.beat,
+        "talk_finger": talk.finger,
+        "talk_hips": talk.hips,
+        "talk_size": talk.size,
+    },
+    "give": {
+        "give_note": quests.note,
+        "give_way": quests.way,
+        "give_offer": quests.offer,
+        "give_crank": quests.crank,
+        "give_route": quests.route,
+    },
+    "done": {
+        "done_cheer": quests.cheer,
+        "done_clap": quests.clap,
+        "done_surprise": quests.surprise,
+        "done_inspect": quests.inspect,
+        "done_jig": quests.jig,
+        "done_moved": quests.moved,
+    },
+    "refuse": {
+        "refuse_shake": quests.shake,
+        "refuse_wag": quests.wag,
+        "refuse_huff": quests.huff,
+        "refuse_watch": quests.watch,
+        "refuse_palm": quests.palm,
+        "refuse_cross": quests.cross,
+    },
+    "farewell": {
+        "farewell_wave": meet.wave_off,
+        "farewell_cap": meet.cap_tip,
+        "farewell_horn": meet.horn,
+        "farewell_work": meet.back_to_work,
+        "farewell_thumb": meet.thumbs_up,
+    },
 }
