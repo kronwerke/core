@@ -432,7 +432,8 @@ class World:
             elif kind == "barter":
                 self.add("barter:" + t, "loot", ins=[g("minecraft:gold_ingot")], tools=[g(MOB + "minecraft:piglin")], outs=sorted(drops), note="bartering")
             elif kind == "gift":
-                self.add("gift:" + t, "loot", tools=[g(DIM + "minecraft:overworld")], outs=sorted(drops), note="a gift of a mob")
+                dim = mechanics.guess_dim(t, self.dims) or "minecraft:overworld"
+                self.add("gift:" + t, "loot", tools=[g(DIM + dim)], outs=sorted(drops), note="a gift of a mob, in %s" % dim)
             elif kind == "archaeology":
                 dims = mechanics.TABLE_DIMS.get(t)
                 self.add("brush:" + t, "loot", tools=[g("minecraft:brush")] + ([g(DIM + dims)] if dims else []), outs=sorted(drops),
