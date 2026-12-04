@@ -6,11 +6,14 @@ Nothing of a figure is part of the mod. npc/<kind>/ is copied into kronwerke/npc
 server's folder; "/kwnpc reload" there reads it again and every game fetches what changed.
 
 For a villager it writes the model (model.json: bones, boxes with the place of every face on
-the texture, what sways, what stays upright), the painted texture (texture.png), every
+the texture, what sways, what stays upright), the painted texture (texture.png), the figure
+seen from the front and its face for the journal (figure.png, face.png; front.py), every
 animation sampled twenty times a second (anim/<name>.json: angles per bone as in anim.py,
 without the sway: the game adds that itself), the spoken lines with the time of every word
 (lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
 may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
+
+    python3 export.py --pictures [KIND ...]   only figure.png and face.png, from what is there
 """
 import hashlib
 import json
@@ -18,6 +21,7 @@ import os
 import subprocess
 import sys
 
+import front
 import villagers
 from kit import rects, texels
 
@@ -88,10 +92,23 @@ def voice(source, kind, line):
     return name
 
 
+def pictures(kind):
+    """The villager straight from the front (figure.png) and its face (face.png), for the journal, cut from
+    the model and texture just written (front.py)."""
+    from PIL import Image
+    import numpy as np
+    base = os.path.join(OUT, kind)
+    with open(os.path.join(base, "model.json"), encoding="utf-8") as f:
+        m = json.load(f)
+    tex = np.array(Image.open(os.path.join(base, "texture.png")).convert("RGBA"))
+    front.write(m, tex, os.path.join(base, "figure.png"), os.path.join(base, "face.png"))
+
+
 def export(kind):
     v = villagers.load(kind)
     base = os.path.join(OUT, kind)
     write(os.path.join(base, "model.json"), model(v.FIGURE))
+    pictures(kind)
     write(os.path.join(base, "anim", "rest.json"), animation(v.rest()))
     lines = {}
     for name, line in v.LINES.items():
@@ -107,5 +124,7 @@ def export(kind):
 
 
 if __name__ == "__main__":
-    for kind in sys.argv[1:] or villagers.KINDS:
-        export(kind)
+    # --pictures: only figure.png and face.png, from the model and texture already there
+    only = "--pictures" in sys.argv
+    for kind in [a for a in sys.argv[1:] if not a.startswith("--")] or villagers.KINDS:
+        pictures(kind) if only else export(kind)
