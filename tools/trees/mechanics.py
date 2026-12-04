@@ -304,6 +304,19 @@ RULES = [
      "dropped by the wither (the mod's info page)"),
     ("mechanic:mysticalagradditions_dragon_scale", "kill", [], [MOB + "minecraft:ender_dragon"], ["mysticalagradditions:dragon_scale"],
      "dropped by the ender dragon (the mod's info page)"),
+    ("mechanic:mysticalagriculture_fertilized_essence", "mechanic", [],
+     [BLOCK + "mysticalagriculture:stone_crop|" + BLOCK + "mysticalagriculture:dirt_crop|" + BLOCK + "mysticalagriculture:wood_crop|"
+      + BLOCK + "mysticalagriculture:water_crop|" + BLOCK + "mysticalagriculture:air_crop|" + BLOCK + "mysticalagriculture:fire_crop|"
+      + BLOCK + "mysticalagriculture:earth_crop|" + BLOCK + "mysticalagriculture:coal_crop|" + BLOCK + "mysticalagriculture:iron_crop"],
+     ["mysticalagriculture:fertilized_essence"], "resource crops but inferium drop it now and then (the mod's book)"),
+    ("mechanic:silentgear_crude_alloy", "mechanic", [("#c:ingots", 2)], ["silentgear:crude_mixer"], ["silentgear:crude_alloy"],
+     "the crude mixer mixes any two materials (the mod's book)"),
+    ("mechanic:fluxnetworks_flux_dust", "mechanic", ["minecraft:redstone"], [BLOCK + "minecraft:bedrock", "minecraft:obsidian"],
+     ["fluxnetworks:flux_dust"], "redstone compressed with bedrock and obsidian (the item's tooltip)"),
+    ("mechanic:ars_nouveau_amethyst_golem", "mechanic", [], ["ars_nouveau:ritual_awakening", "ars_nouveau:ritual_brazier",
+                                                            BLOCK + "minecraft:budding_amethyst"],
+     [MOB + "ars_nouveau:amethyst_golem", "ars_nouveau:amethyst_golem_charm"],
+     "the ritual of awakening wakes an amethyst golem out of budding amethyst; dispelled, it leaves its charm (the mod's book)"),
     ("mechanic:ae2_facade", "mechanic", ["ae2:cable_anchor", "#c:stones"], [], ["ae2:facade"],
      "a cable anchor and a block in a grid, a crafting recipe made by code (ae2:special/facade)"),
     ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
@@ -432,6 +445,13 @@ def rules(facts, book):
     for src, dst in TREE_MUTATIONS.items():
         out.append(("mutate:productivetrees:" + dst, "grow", [], [BLOCK + "productivetrees:%s_sapling" % src],
                     ["productivetrees:%s_sapling" % dst], "the sapling grows into this species one time in twenty"))
+    # a charm used on the ground sets its creature free (the mod's book); the creature dispelled gives the charm back
+    for charm, mob in (("ars_nouveau:starbuncle_charm", "ars_nouveau:starbuncle"), ("ars_nouveau:wixie_charm", "ars_nouveau:wixie"),
+                       ("ars_nouveau:whirlisprig_charm", "ars_nouveau:whirlisprig"), ("ars_nouveau:drygmy_charm", "ars_nouveau:drygmy"),
+                       ("ars_nouveau:bookwyrm_charm", "ars_nouveau:bookwyrm"), ("ars_nouveau:amethyst_golem_charm", "ars_nouveau:amethyst_golem"),
+                       ("ars_elemental:firenando_charm", "ars_elemental:firenando_entity"),
+                       ("ars_elemental:flashjack_charm", "ars_elemental:flashjack_entity"), ("ars_elemental:siren_charm", "ars_elemental:siren_entity")):
+        out.append(("charm:" + charm, "spawn", [charm], [], [MOB + mob], "a charm used sets its creature free"))
     for script, mob in ARS_FAMILIARS.items():
         out.append(("bind:" + script, "mechanic", [], ["ars_nouveau:ritual_binding", "ars_nouveau:ritual_brazier", MOB + mob], [script],
                     "the ritual of binding near the creature (the mod's book on familiars)"))
