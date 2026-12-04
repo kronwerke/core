@@ -503,6 +503,8 @@ def donut(rows):
 BODY = Body("female", "slim")
 HEAD = BODY.head(head)
 
+from . import props        # noqa: E402  what she conjures in her idles, painted with the colours above
+
 FIGURE = Figure(
     "sorceress", BODY,
     bones=[     # name, parent, joint from the parent's joint, rotation at rest
@@ -515,7 +517,7 @@ FIGURE = Figure(
         ("portal", "root", (10.5, 22.5, -6), (0, 40, 0)),
         ("portal_in", "portal", (0, 0, 0), None),
         ("donut", "fore_l", (0, -6, -0.6), None),
-    ],
+    ] + props.BONES,
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
         box("skirt", "skirt0", (-4, -3, -2), (8, 3, 4), skirt(0)),
         box("skirt", "skirt1", (-4.5, -6, -2.5), (9, 3, 5), skirt(1)),
@@ -553,6 +555,7 @@ FIGURE = Figure(
         box("donut", "donut_full", (-2, -3.7, -0.75), (4, 4, 1.5), donut(8), group="donut"),
         box("donut", "donut_bite1", (-2, -2.7, -0.75), (4, 3, 1.5), donut(6), group="donut"),
         box("donut", "donut_bite2", (-2, -1.7, -0.75), (4, 2, 1.5), donut(4), group="donut"),
+        props.parts(HEAD),
     ],
     # cloth, hair and the hat never hang still
     sway={
@@ -562,6 +565,7 @@ FIGURE = Figure(
         "hat_mid": {"x": (0, 2.5, 2.3, 1.0), "z": (0, 2, 1.7, 0)},
         "hat_tip": {"x": (0, 6, 2.3, 0), "z": (0, 7, 1.7, 0.6)},
     },
-    upright={"staff": (3, 0, 0)},              # the staff stands in the world, whatever the arm that holds it does
+    upright={"staff": (3, 0, 0), **props.UPRIGHT},     # the staff stands in the world, whatever the arm that holds it does
     light="crystal",
+    atlas=512,                                 # her props no longer fit on 256
 )
