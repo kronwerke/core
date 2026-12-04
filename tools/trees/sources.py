@@ -497,7 +497,7 @@ class World:
             # a stack, or the bare id of what a transmute_input result turns the main ingredient into
             item = {"id": item} if isinstance(item, str) else item
             if isinstance(item, dict) and item.get("id") in self.items:
-                outs = [Out(item["id"], item.get("count", 1), 1.0)]
+                outs = [Out(bee_item(item["id"], item.get("components")), item.get("count", 1), 1.0)]
             elif isinstance(res.get("result_tier"), int):
                 t = res["result_tier"]
                 tools[0] = g(BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % (t - 1)) if t > 1 else tools[0]
@@ -521,6 +521,9 @@ class World:
             return {j["item"]} if j["item"] in self.items else set()
         if isinstance(j, dict) and isinstance(j.get("tag"), str):
             return set(self.f.tag("minecraft:item", j["tag"]))
+        # Productive Bees' ingredient of an item with components: a bee's spawn egg of one kind
+        if isinstance(j, dict) and j.get("type") == "productivebees:component" and isinstance(j.get("items"), str):
+            return {bee_item(j["items"], j.get("components"))}
         return None
 
     # ---- Hostile Neural Networks ----
