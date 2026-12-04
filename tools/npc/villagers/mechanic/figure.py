@@ -518,7 +518,9 @@ FIGURE = Figure(
         ("flap_l", "hat", (4.75, -1.5, 0), (0, 0, -4)),
         ("scarf", "body", (2.5, 10.75, -3.1), (-3, 0, -4)),
         ("gear", "body", (0, 8.6, 6.25), None),
-        ("spanner", "fore_r", (0, -5, 0), None),
+        # held in the fist and turned there so that, as he stands, it leans back and away from his head;
+        # it goes wherever the fist goes, and a movement turns it in the fist with keys of its own
+        ("spanner", "fore_r", (0, -5, 0), (70.2856, -25.7776, 3.4473)),
     ],
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
         BODY.legs(thigh, shin),
@@ -574,5 +576,4 @@ FIGURE = Figure(
         "scarf": {"x": (0, 2.5, 1.9, 0.6), "z": (0, 1.5, 1.3, 0)},
         "gear": {"z": (0, 24, 1.4, 0)},                # the wheel rocks to and fro, a tooth at a time
     },
-    upright={"spanner": (-28, 0, -16)},        # the spanner stands in the world, leaning back and away from his head, whatever the arm that holds it does
 )
