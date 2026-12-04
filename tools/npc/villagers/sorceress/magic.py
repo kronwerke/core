@@ -55,7 +55,7 @@ def crystal_orbit():
     tr.move("crystal", 0.85, 0, 0, 0)
     tr.move("crystal", 5.2, 0, 0, 0)
     # it spins while it circles, and spins back on the way home, so it arrives at rest: the game eases every angle back at the end
-    tr.keys("crystal", [(0, 0, 0, 0), (0.9, 0, 0, 0), (start, 0, 90, 0), (stop, 0, 1170, 0), (5.15, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    tr.keys("crystal", [(0, 0, 0, 0), (0.9, 0, 0, 0), (start, 0, 60, 0), (stop, 0, 450, 0), (5.15, 0, 0, 0), (tr.seconds, 0, 0, 0)])
     for t, s in ((0, 1), (5.15, 1), (5.25, 1.3), (5.4, 1)):      # it clicks home
         tr.size("crystal", t, s)
     tr.value("glow", [(0, 0), (0.9, 0), (1.5, 0.9), (4.4, 0.9), (5.2, 0.5), (5.6, 0), (tr.seconds, 0)])
@@ -461,7 +461,7 @@ ACTS = {
     "flake_blow": (flake_blow, "small", 2),
     "flame": (flame, "small", 2),
     "runes": (runes, "small", 1),
-    "staff_stand": (staff_stand, "small", 2),
+    "staff_stand": (staff_stand, "small", 1),
     "juggle": (juggle, "big", 3),
     "snow_spirit": (snow_spirit, "big", 3),
     "hat_flight": (hat_flight, "big", 2),

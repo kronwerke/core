@@ -10,6 +10,7 @@ from anim import Tracks
 from .figure import FIGURE as figure
 from .greeting import HOLD
 from .idles import MOUTH
+from .small import HIP
 from .stage import HEAD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin, where
 
 PALM_UP = {"arm_l": (-40, 0, -16), "fore_l": (-62, 0, 0)}
@@ -291,10 +292,234 @@ def snowman():
     return tr
 
 
+def disco():
+    """The crystal floats up and turns into a mirror ball, the snow fills with dots of light, and she dances three bars."""
+    tr = Tracks(10.8)
+    beat, one = 0.5, 1.6
+    up = lambda t: tuple(np.array(home(tr, t, "crystal")) + (0, 3.5 * min(1.0, max(0.0, (t - 0.6) / 0.6)), 0))
+    down = lambda t: tuple(np.array(home(tr, t, "crystal")) + (0, 3.5 * max(0.0, 1 - (t - 7.9) / 0.6), 0))
+    pin(tr, "crystal", lambda t: up(t) if t < 7.9 else down(t), 0.6, 8.5)
+    tr.move("crystal", 0.55, 0, 0, 0)
+    tr.move("crystal", 8.55, 0, 0, 0)
+    tr.keys("crystal", [(0, 0, 0, 0), (1.0, 0, 0, 0), (7.9, 0, 360, 0), (8.5, 0, 0, 0), (tr.seconds, 0, 0, 0)])        # a mirror ball turns slowly
+    for t, sz in ((0, 1), (0.95, 1), (1.05, 0.4), (1.2, 1.2), (1.35, 1.0), (8.3, 1.0), (8.45, 0.5), (8.55, 1.0), (tr.seconds, 1)):
+        tr.size("crystal", t, sz)
+    appear(tr, ["mirrorball"], [(1.05, True), (8.45, False)])
+    appear(tr, ["flecks"], [(1.2, True), (8.6, False)])
+    for t, sz in ((0, 0.05), (1.2, 0.05), (1.5, 1.35), (8.2, 1.35), (8.6, 0.05)):
+        tr.size("ring", t, sz, sz, 1)
+    tr.keys("ring", [(0, 0, 0, 0), (1.2, 0, 0, 0), (8.6, 0, -300, 0)])
+    tr.value("glow", [(0, 0), (1.0, 0), (1.2, 1.0), (8.2, 0.8), (8.6, 0), (tr.seconds, 0)])
+    arm, bod, hd, rt, rtrot, tip, staff = [(0, REST), (0.4, REST), (1.2, {"arm_l": (-20, 0, -20), "fore_l": (-60, 0, 0)})], [(0, 0, 0, 0), (1.2, 0, 0, 0)], \
+        [(0, *HEAD), (0.3, -2, 20, 0), (0.6, -2, -20, 0), (1.0, -8, -10, 0), (1.4, -14, 0, 0)], [(0, 0), (one, 0)], [(0, 0), (one, 0)], [(0, 0, 0, 0), (one, 0, 0, 0)], [(0, (0, 0, 0)), (one, (0, 0, 0))]
+    point_up, point_down = {"arm_l": (-24, 0, -150), "fore_l": (-4, 0, 0)}, {"arm_l": (-36, -50, 0), "fore_l": (-20, 0, 0)}
+    for k in range(12):
+        t = one + k * beat
+        side = 1 if k % 2 == 0 else -1
+        tip.append((t, 12 * side, 0, 6 * side))
+        staff.append((t, (-5, 0, 0)))
+        staff.append((t + beat / 2, (0, 0, 0)))
+        if k < 4:                                               # the first bar: the hips
+            arm.append((t, {"arm_l": (-24, 0, -26 if side > 0 else -6), "fore_l": (-64, 0, 0)}))
+            bod.append((t, 0, 4 * side, 5 * side))
+            hd.append((t, -4, -4 * side, -7 * side))
+            rt.append((t, 0.5 * side))
+        elif k < 8:                                             # the second: up there, down there
+            arm.append((t, point_up if side > 0 else point_down))
+            bod.append((t, -3, 12 * side, 3 * side))
+            hd.append((t, -10 if side > 0 else 6, 14 * side, 0))
+            rt.append((t, 0.3 * side))
+        else:                                                   # the third: round, a wiggle, round again, and the pose
+            if k == 8:
+                rtrot += [(t, 0), (t + 2 * beat, 180)]
+                arm.append((t, {"arm_l": (-40, 0, -50), "fore_l": (-30, 0, 0)}))
+            elif k == 10:
+                rtrot += [(t, 180), (t + 0.5 * beat, 180)]
+                bod += [(t, 0, 0, 6), (t + 0.25 * beat, 0, 0, -6), (t + 0.5 * beat, 0, 0, 6), (t + 0.75 * beat, 0, 0, -6)]
+            elif k == 11:
+                rtrot += [(t, 180), (t + beat, 0)]
+            bod.append((t, -2, 0, 0))
+            hd.append((t, -6, 0, 6 * side))
+            rt.append((t, 0))
+    end = one + 12 * beat
+    arm += [(end, point_up), (end + 0.6, point_up), (8.6, {"arm_l": (-20, 0, -20), "fore_l": (-60, 0, 0)}), (9.4, REST), (tr.seconds, REST)]
+    bod += [(end, -4, 6, 4), (end + 0.6, -4, 6, 4), (8.6, 2, 0, 0), (9.0, -2, 0, 0), (9.4, 2, 0, 0), (9.8, 0, 0, 0), (tr.seconds, 0, 0, 0)]
+    hd += [(end, -12, 10, 8), (end + 0.6, -12, 10, 8), (8.4, -14, -6, 0), (9.0, 2, 0, 4), (10.0, *HEAD), (tr.seconds, *HEAD)]
+    rt += [(end, 0), (tr.seconds, 0)]
+    rtrot += [(tr.seconds, 0)]
+    tip += [(end + 0.3, -8, 0, 0), (end + 0.7, 0, 0, 0), (tr.seconds, 0, 0, 0)]
+    for t, p in arm:
+        left(tr, t, p)
+    body(tr, bod)
+    head(tr, hd)
+    for t, d in rt:
+        tr.move("root", t, d, 0, 0)
+    tr.keys("root", [(t, 0, y, 0) for t, y in rtrot])
+    tr.keys("hat_tip", tip)
+    (ux, _, uz), (lx, _, lz) = HOLD["arm_r"], HOLD["fore_r"]
+    staff.append((tr.seconds, (0, 0, 0)))
+    tr.keys("arm_r", [(t, ux + d[0], 0, uz) for t, d in staff])
+    tr.keys("fore_r", [(0, lx, 0, lz), (tr.seconds, lx, 0, lz)])
+    tr.keys("cape", [(0, 0, 0, 0), (one + 8 * beat, 0, 0, 0), (one + 9 * beat, 20, 0, -8), (one + 10 * beat, 14, 0, 8), (one + 11 * beat, 22, 0, -6), (end, 6, 0, 0), (end + 0.5, 0, 0, 0)])
+    appear(tr, ["wink"], [(end, True), (end + 0.5, False)])
+    tr.show("eyes", [(0, None), (0.3, "eyes_right"), (0.6, "eyes_left"), (0.9, None), (1.2, "eyes_wide"), (one, "eyes_happy"), (end, None), (end + 0.5, "eyes_happy"), (8.4, None),
+                     (8.6, "eyes_half"), (9.6, None)] + blinks([10.2]))
+    tr.show("mouth", [(0, None), (0.6, "mouth_smile"), (1.2, "mouth_o"), (one, "mouth_grin"), (one + 4 * beat, "mouth_o"), (one + 6 * beat, "mouth_grin"), (end, "mouth_grin"),
+                      (8.4, "mouth_open"), (8.7, None), (9.0, "mouth_open"), (9.3, "mouth_smile"), (10.2, None)])
+    return tr
+
+
+def doze():
+    """She nods off standing up: the head sinks, sinks further, a Z or two drift up. A jolt, she is awake, and she was not asleep."""
+    tr = Tracks(10.4)
+    head(tr, [(0, *HEAD), (0.8, 2, 0, 2), (1.8, 10, 0, 4), (2.2, 4, 0, 2), (3.4, 18, 0, 6), (4.6, 22, 0, 8), (5.6, 24, 0, 6), (6.15, 25, 0, 7),
+              (6.3, -14, 0, -2), (6.6, -6, 26, 0), (6.9, -6, -24, 0), (7.2, -4, 0, 0), (8.2, -6, 0, 4), (9.2, *HEAD), (tr.seconds, *HEAD)])
+    body(tr, [(0, 0, 0, 0), (1.8, 3, 0, 1), (2.2, 1, 0, 0), (3.4, 5, 0, 2), (4.6, 6, 0, 4), (5.6, 7, 0, 3), (6.15, 7, 0, 4), (6.3, -4, 0, 0), (6.6, 0, 0, 0),
+              (tr.seconds, 0, 0, 0)])
+    breath = [(0, 0, 0, 0)]
+    for i in range(5):                                          # slow, deep sleeping breaths
+        t = 2.4 + i * 0.75
+        breath += [(t, -3, 0, 0), (t + 0.4, 1, 0, 0)]
+    breath += [(6.2, 0, 0, 0), (tr.seconds, 0, 0, 0)]
+    tr.keys("chest", breath)
+    tr.keys("hat", [(0, 0, 0, 0), (3.4, 0, 0, 0), (5.6, 8, 0, 4), (6.15, 9, 0, 4), (6.3, -6, 0, -2), (6.5, 6, 0, 3), (7.6, 6, 0, 3), (7.9, -1, 0, 0), (8.1, 0, 0, 0),
+                    (tr.seconds, 0, 0, 0)])
+    (ux, _, uz), (lx, _, lz) = HOLD["arm_r"], HOLD["fore_r"]
+    tr.keys("arm_r", [(0, ux, 0, uz), (2.0, ux, 0, uz), (4.6, ux + 6, 0, uz - 4), (6.15, ux + 8, 0, uz - 5), (6.3, ux - 8, 0, uz + 2), (6.7, ux, 0, uz), (tr.seconds, ux, 0, uz)])
+    brim = arm_to((6.0, 31.3, -4.5), {"arm_l": (-120, 0, -20), "fore_l": (-60, 0, 0)})
+    for t, p in ((0, REST), (2.0, REST), (4.6, {"arm_l": (8, 0, -2), "fore_l": (-4, 0, 0)}), (6.15, {"arm_l": (8, 0, -2), "fore_l": (-4, 0, 0)}),
+                 (6.3, {"arm_l": (-30, 0, -40), "fore_l": (-40, 0, 0)}), (6.9, {"arm_l": (-10, 0, -20), "fore_l": (-30, 0, 0)}), (7.4, brim), (7.7, brim), (8.3, REST), (tr.seconds, REST)):
+        left(tr, t, p)
+    # the Zs drift up from beside her hat, growing, swaying
+    for bone, name, t0, t1 in (("air_a", "zed_a", 3.4, 5.6), ("air_b", "zed_b", 4.6, 6.25)):
+        start = np.array((8.0, 36.0, -4.5))                     # beside her hat, towards whoever watches
+        pin(tr, bone, lambda t, t0=t0: tuple(start + (1.2 * math.sin((t - t0) * 3) + (t - t0) * 2.5, (t - t0) * 4.0, 0)), t0, t1)
+        appear(tr, [name], [(t0, True), (t1, False)])
+        for t, sz in ((t0, 0.5), (t0 + 0.6, 1.5), (t1 - 0.2, 2.1), (t1, 2.3)):
+            tr.size(bone, t, sz)
+        tr.keys(bone, [(t0, 0, 0, -10), (t0 + 0.8, 0, 0, 10), (t0 + 1.6, 0, 0, -10), (t1, 0, 0, 6)])
+    tr.show("eyes", [(0, None), (0.6, "eyes_half"), (1.3, "eyes_shut"), (1.6, "eyes_half"), (1.9, "eyes_shut"), (2.2, "eyes_half"), (2.6, "eyes_shut"), (6.25, "eyes_wide"),
+                     (6.6, "eyes_left"), (6.85, "eyes_right"), (7.2, None), (7.4, "eyes_half"), (8.2, None)] + blinks([9.0]))
+    mouth = [(0, None), (2.8, "mouth_o")]
+    t = 2.8
+    while t < 6.0:                                              # a small snore with every breath
+        mouth += [(round(t, 2), "mouth_o"), (round(t + 0.35, 2), None)]
+        t += 0.75
+    mouth += [(6.25, "mouth_wide"), (6.6, "mouth_pout"), (7.4, None), (7.6, "mouth_pout"), (8.6, "mouth_smile"), (9.4, None)]
+    tr.show("mouth", mouth)
+    appear(tr, ["blush"], [(6.6, True), (8.0, False)])
+    return tr
+
+
+def snowball_self():
+    """A snowball for somebody. She winds up, throws it straight up by mistake, watches it go, and it comes down on her hat."""
+    tr = Tracks(9.4)
+    windup = {"arm_l": (-20, 0, -120), "fore_l": (-90, 0, 0)}     # the hand back beside her head, the elbow out
+    release = {"arm_l": (-150, 34, 0), "fore_l": (-8, 0, 0)}
+    brim = arm_to((6.0, 31.3, -4.5), {"arm_l": (-120, 0, -20), "fore_l": (-60, 0, 0)})
+    keys = [(0, REST), (0.4, REST), (0.9, PALM_UP), (1.05, {"arm_l": (-44, 0, -16), "fore_l": (-74, 0, 0)}), (1.2, PALM_UP), (1.35, {"arm_l": (-44, 0, -16), "fore_l": (-74, 0, 0)}),
+            (1.5, PALM_UP), (1.95, windup), (2.15, release), (2.5, {"arm_l": (-120, 0, -30), "fore_l": (-30, 0, 0)}), (3.2, {"arm_l": (-60, 0, -40), "fore_l": (-40, 0, 0)}),
+            (3.7, {"arm_l": (-20, 0, -30), "fore_l": (-20, 0, 0)}), (5.4, {"arm_l": (-20, 0, -30), "fore_l": (-20, 0, 0)}), (6.6, REST), (7.0, brim), (7.25, brim), (7.5, brim),
+            (8.3, REST), (tr.seconds, REST)]
+    for t, p in keys:
+        left(tr, t, p)
+    for t, sz in ((0, 0.05), (0.85, 0.05), (1.0, 1.15), (1.1, 1.0), (tr.seconds, 1.0)):
+        tr.size("palm", t, sz)
+    appear(tr, ["snowball"], [(0.85, True), (2.12, False)])
+    hit = 3.7
+    top = lambda t: tuple(np.array(where(tr, t, "hat_mid", np.array(figure.PIVOT["hat_mid"]) + (0, 4.6, 0))))
+
+    start = np.array(where(tr, 2.12, "palm")) + (0, 1, 0)
+    apex = start + (0, 22.0, -2.0)
+
+    def flight(t):
+        if t < 2.95:                                            # straight up, slowing
+            u = (t - 2.12) / (2.95 - 2.12)
+            return tuple(start + (apex - start) * (1 - (1 - u) ** 2))
+        u = (t - 2.95) / (hit - 2.95)                           # and down, faster and faster, onto her hat
+        return tuple(apex + (np.array(top(hit)) - apex) * (u * u))
+
+    pin(tr, "air_a", flight, 2.12, hit)
+    appear(tr, ["flying_snowball"], [(2.12, True), (hit, False)])
+    tr.keys("air_a", [(2.12, 0, 0, 0), (hit, 0, 0, 300)])
+    appear(tr, ["splat"], [(hit, True), (5.75, False)])
+    # the burst when it lands, and what she shakes off later
+    shaken = lambda t: tuple(np.array(top(5.75)) + (14 * (t - 5.75), 6 * (t - 5.75) - 40 * (t - 5.75) ** 2, -6 * (t - 5.75)))   # flung off to her left
+    pin(tr, "air_b", lambda t: tuple(np.array(top(hit)) + (0, 1.0 + (t - hit) * 2, 0)) if t < 4.3 else shaken(t), hit, 6.4)
+    appear(tr, ["powder"], [(hit, True), (4.3, False), (5.75, True), (6.4, False)])
+    for t, sz in ((hit, 0.5), (4.3, 1.4), (5.75, 1.0), (6.4, 1.3)):
+        tr.size("air_b", t, sz)
+    for t, sz in ((0, 1), (hit - 0.02, 1), (hit + 0.06, 0.72), (hit + 0.25, 1.1), (hit + 0.4, 0.95), (hit + 0.55, 1), (tr.seconds, 1)):
+        tr.size("hat", t, 1, sz, 1)
+    tr.keys("hat_tip", [(0, 0, 0, 0), (hit, 0, 0, 0), (hit + 0.1, 40, 0, 10), (hit + 0.4, 20, 0, 4), (5.75, 24, 0, 6), (6.0, -10, 0, 0), (6.4, 4, 0, 0), (6.8, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    head(tr, [(0, *HEAD), (0.3, -2, 24, 0), (0.6, 4, 16, 0), (1.5, 6, 14, 0), (1.95, -4, 8, 0), (2.2, -16, 4, 0), (2.6, -28, 4, 0), (2.95, -32, 0, 0), (3.4, -24, 0, 0),
+              (hit, 14, 4, 2), (hit + 0.3, 6, 4, 3), (4.2, 8, 4, 5), (4.7, 6, 4, 2), (5.2, 8, 4, 5),                        # dazed
+              (5.45, 4, 20, 4), (5.6, 4, -6, 4), (5.75, 4, 20, 4), (5.9, 4, -6, 4), (6.1, 2, 4, 3),                          # shake it off
+              (7.0, -6, 0, 6), (7.6, -2, 0, 4), (8.4, *HEAD), (tr.seconds, *HEAD)])
+    body(tr, [(0, 0, 0, 0), (1.5, 0, 8, 0), (1.95, -6, 14, 0), (2.15, 4, -4, 0), (2.6, -4, 0, 0), (hit, 6, 0, 0), (4.2, 2, 0, 3), (4.7, 2, 0, -0.5), (5.2, 2, 0, 3),
+              (5.6, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    appear(tr, ["dizzy"], [(hit + 0.05, True), (5.3, False)])
+    appear(tr, ["blush"], [(6.8, True), (8.0, False)])
+    tr.show("eyes", [(0, None), (0.3, "eyes_right"), (0.6, None), (0.9, "eyes_happy"), (1.5, None), (2.6, "eyes_wide"), (hit + 0.05, None), (5.3, "eyes_shut"), (6.1, None),
+                     (6.6, "eyes_happy"), (7.9, None)] + blinks([8.8]))
+    tr.show("mouth", [(0, None), (0.3, "mouth_grin"), (1.95, "mouth_pout"), (2.6, "mouth_o"), (3.2, "mouth_wide"), (hit + 0.05, "mouth_o"), (4.4, "mouth_pout"), (6.1, None),
+                      (6.6, "mouth_grin"), (8.0, None)])
+    return tr
+
+
+def wizard_pose():
+    """She practises a grand wizard's pose, goes for an even grander one, loses her balance, and settles for a small one with a wink."""
+    tr = Tracks(8.6)
+    fist = np.array(fist_r())
+    high = grip(tuple(fist + (1.0, 6.0, -1.0)))
+    low = grip(tuple(fist + (-1.2, -3.2, -0.8)))
+    for t, p in ((0, HOLD), (0.5, HOLD), (1.1, high), (2.6, high), (2.9, HOLD), (3.3, low), (3.45, low), (4.2, HOLD), (tr.seconds, HOLD)):
+        held(tr, t, p)
+    fling = {"arm_l": (-10, 0, -92), "fore_l": (-6, 0, 0)}
+    mill = [{"arm_l": (-170, 0, -40), "fore_l": (-10, 0, 0)}, {"arm_l": (-90, 0, -80), "fore_l": (-20, 0, 0)}, {"arm_l": (0, 0, -60), "fore_l": (-10, 0, 0)},
+            {"arm_l": (-90, 0, -40), "fore_l": (-30, 0, 0)}]
+    brim = arm_to((6.0, 31.3, -4.5), {"arm_l": (-120, 0, -20), "fore_l": (-60, 0, 0)})
+    keys = [(0, REST), (0.6, REST), (1.1, fling), (1.9, fling), (2.1, {"arm_l": (-40, 0, -110), "fore_l": (-10, 0, 0)})]
+    for i in range(6):
+        keys.append((round(2.3 + i * 0.12, 2), mill[i % 4]))
+    keys += [(3.3, {"arm_l": (-20, 0, -40), "fore_l": (-20, 0, 0)}), (4.0, {"arm_l": (-20, 0, -20), "fore_l": (-30, 0, 0)}), (4.4, brim), (4.7, brim),
+             (5.1, HIP), (6.4, HIP), (7.2, REST), (tr.seconds, REST)]
+    for t, p in keys:
+        left(tr, t, p)
+    # the balance goes: the whole of her tips over her feet, she hops, and the staff stops her
+    tr.keys("root", [(0, 0, 0, 0), (1.9, 0, 0, 0), (2.2, 0, 0, 7), (2.45, 0, 0, 4), (2.7, 0, 0, 10), (3.0, 0, 0, 3), (3.3, 0, 0, -3), (3.6, 0, 0, 1), (3.9, 0, 0, 0),
+                     (tr.seconds, 0, 0, 0)])
+    for t, d, h in ((0, 0, 0), (2.6, 0, 0), (2.8, 1.2, 1.0), (3.0, 2.0, 0), (3.15, 2.4, 0.6), (3.3, 2.6, 0), (4.6, 2.6, 0), (5.6, 0, 0), (tr.seconds, 0, 0)):
+        tr.move("root", t, d, h, 0)
+    body(tr, [(0, 0, 0, 0), (0.5, 0, 0, 0), (1.1, -6, -6, 4), (1.9, -6, -6, 4), (2.1, -8, 10, 10), (2.6, -4, 6, 8), (3.3, 4, 0, -2), (3.7, 0, 0, 0), (5.1, 0, 0, 0),
+              (5.4, -2, 8, 3), (6.4, -2, 8, 3), (7.0, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    head(tr, [(0, *HEAD), (0.2, 0, 24, 0), (0.45, 0, -20, 0), (0.6, -4, 0, 0), (1.1, -16, -18, -4), (1.9, -18, -18, -4), (2.1, -12, 10, 10), (2.5, 4, 6, -8),
+              (3.0, 6, -2, 6), (3.4, 10, -2, 4), (3.8, 0, 22, 0), (4.1, 0, 8, 4), (4.4, 2, 6, 4), (5.1, -4, 0, 0), (5.4, -6, 10, 10), (6.4, -6, 10, 10), (7.2, *HEAD),
+              (tr.seconds, *HEAD)])
+    tr.keys("hat_tip", [(0, 0, 0, 0), (2.0, 0, 0, 0), (2.3, 30, 0, -20), (2.6, -10, 0, 20), (2.9, 24, 0, -16), (3.3, -10, 0, 10), (3.6, 6, 0, -4), (3.9, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    appear(tr, ["glint"], [(1.15, True), (1.6, False)])
+    tr.value("glow", [(0, 0), (1.1, 0), (1.2, 0.9), (1.7, 0), (tr.seconds, 0)])
+    appear(tr, ["powder"], [(3.32, True), (3.7, False)])
+    pin(tr, "air_b", lambda t: tuple(where(tr, t, "staff", (-5.5, -1.0, 0)) + (0, 0.5, 0)), 3.3, 3.7)
+    for t, sz in ((0, 0.2), (3.32, 0.25), (3.7, 0.9)):
+        tr.size("air_b", t, sz, sz * 0.4, sz)
+    appear(tr, ["blush"], [(3.7, True), (4.9, False)])
+    appear(tr, ["wink"], [(5.45, True), (6.2, False)])
+    tr.show("eyes", [(0, None), (0.2, "eyes_right"), (0.45, "eyes_left"), (0.6, None), (1.1, "eyes_half"), (2.1, "eyes_wide"), (3.6, None), (3.8, "eyes_right"), (4.1, "eyes_left"),
+                     (4.4, None), (5.45, None), (6.2, "eyes_happy"), (6.8, None)] + blinks([7.8]))
+    tr.show("mouth", [(0, None), (0.6, "mouth_o"), (0.8, None), (1.1, "mouth_grin"), (2.1, "mouth_o"), (2.5, "mouth_wide"), (3.4, "mouth_o"), (3.7, "mouth_pout"), (4.9, None),
+                      (5.45, "mouth_grin"), (6.8, "mouth_smile"), (7.4, None)])
+    return tr
+
+
 ACTS = {
-    "donut_fish": (donut_fish, "big", 2),
-    "donut_boot": (donut_boot, "big", 2),
+    "donut_fish": (donut_fish, "big", 1),
+    "donut_boot": (donut_boot, "big", 1),
     "fizzle": (fizzle, "big", 3),
     "tea": (tea, "big", 3),
     "snowman": (snowman, "big", 3),
+    "disco": (disco, "big", 1),
+    "doze": (doze, "big", 2),
+    "snowball_self": (snowball_self, "big", 3),
+    "wizard_pose": (wizard_pose, "big", 2),
 }
