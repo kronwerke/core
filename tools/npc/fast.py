@@ -171,6 +171,8 @@ class Canvas:
         """What the faces cast on the ground, as seen from the light: one flat shade, no soft edge."""
         mask = np.zeros((self.h, self.w), dtype=bool)
         for q, _, _, _ in quads:
+            if q[:, 2].max() < 0.02:               # lying flat on the snow: its shadow would be its own square, clear pixels and all
+                continue
             flat = q - SUN * (q[:, 2:3] / SUN[2])
             p = self.project(flat)
             if (p[:, 2] <= 0.1).any():
