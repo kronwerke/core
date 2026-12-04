@@ -62,6 +62,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -312,6 +313,8 @@ public final class Facts {
                     ItemStack one = new ItemStack(item);
                     if (one.getMaxStackSize() != 64) w.name("stack").value(one.getMaxStackSize());
                     if (one.isDamageableItem()) w.name("durability").value(one.getMaxDamage());
+                    String target = unifiedTarget(item);
+                    if (target != null) w.name("unified_to").value(target);
                     w.endObject();
                 }
                 w.endObject();
@@ -324,6 +327,12 @@ public final class Facts {
                     ResourceKey<LootTable> loot = block.getLootTable();
                     if (loot != null && !loot.equals(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY)) w.name("loot").value(loot.location().toString());
                     if (block instanceof LiquidBlock liquid) w.name("fluid").value(BuiltInRegistries.FLUID.getKey(liquid.fluid).toString());
+                    Set<String> grows = grows(block);
+                    if (!grows.isEmpty()) {
+                        w.name("grows").beginArray();
+                        for (String f : grows) w.value(f);
+                        w.endArray();
+                    }
                     w.endObject();
                 }
                 w.endObject();
@@ -360,6 +369,73 @@ public final class Facts {
             counts.addProperty("blocks", BuiltInRegistries.BLOCK.size());
             counts.addProperty("fluids", BuiltInRegistries.FLUID.size());
             counts.addProperty("entities", BuiltInRegistries.ENTITY_TYPE.size());
+        }
+
+        /**
+         * The configured features a block grows into: a sapling's trees, a fungus, a mushroom.
+         * The game keeps them in code (a {@link TreeGrower}, a key in a field), so they are read
+         * from the block's fields; a block that picks its feature in a method is not seen.
+         */
+        private Set<String> grows(Block block) {
+            Set<String> out = new TreeSet<>();
+            for (Object v : fieldValues(block)) {
+                if (v instanceof TreeGrower) {
+                    for (Object g : fieldValues(v)) featureKeys(g, out);
+                } else {
+                    featureKeys(v, out);
+                }
+            }
+            return out;
+        }
+
+        private static void featureKeys(Object v, Set<String> out) {
+            if (v instanceof java.util.Optional<?> o) v = o.orElse(null);
+            if (v instanceof Holder<?> h) v = h.unwrapKey().orElse(null);
+            if (v instanceof ResourceKey<?> k && k.isFor(Registries.CONFIGURED_FEATURE)) out.add(k.location().toString());
+        }
+
+        private static List<Object> fieldValues(Object o) {
+            List<Object> out = new ArrayList<>();
+            for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                java.lang.reflect.Field[] fields;
+                try {
+                    fields = c.getDeclaredFields();
+                } catch (LinkageError | RuntimeException e) {
+                    continue; // a class that names another one that is not on this side
+                }
+                for (java.lang.reflect.Field f : fields) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(o);
+                        if (v != null) out.add(v);
+                    } catch (RuntimeException | IllegalAccessException e) {
+                        // a module that does not open its fields
+                    }
+                }
+            }
+            return out;
+        }
+
+        private Object unified;
+        private java.lang.reflect.Method unifiedTarget;
+
+        /** The item Almost Unified turns this one into, or null: it is not unified away, or the mod is not there. */
+        private String unifiedTarget(Item item) {
+            try {
+                if (unifiedTarget == null) {
+                    if (!ModList.get().isLoaded("almostunified")) return null;
+                    Class<?> api = Class.forName("com.almostreliable.unified.api.AlmostUnified");
+                    Object instance = api.getField("INSTANCE").get(null);
+                    if (!(Boolean) api.getMethod("isRuntimeLoaded").invoke(instance)) return null;
+                    unifiedTarget = api.getMethod("getVariantItemTarget", net.minecraft.world.level.ItemLike.class);
+                    unified = instance;
+                }
+                Object t = unifiedTarget.invoke(unified, item);
+                return t instanceof Item target && target != item ? BuiltInRegistries.ITEM.getKey(target).toString() : null;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                return null;
+            }
         }
 
         // ---- the stages, as the locks read them ----
@@ -538,12 +614,12 @@ public final class Facts {
 
         // ---- data files the tool reads as they are ----
 
-        /** Loot modifiers, data maps, Occultism's pentacles, Productive Bees' bees: files of mods with no registry to ask. */
+        /** Loot modifiers, data maps, Occultism's pentacles, Productive Bees' bees, Forbidden Arcanus' forge rituals: files of mods with no registry to ask. */
         private void data() throws IOException {
             ResourceManager rm = server.getResourceManager();
             int n = 0;
             try (BufferedWriter w = Files.newBufferedWriter(folder.resolve("data_files.jsonl"), StandardCharsets.UTF_8)) {
-                for (String dir : List.of("loot_modifiers", "data_maps", "modonomicon/multiblocks", "productivebees")) {
+                for (String dir : List.of("loot_modifiers", "data_maps", "modonomicon/multiblocks", "productivebees", "forbidden_arcanus/hephaestus_forge")) {
                     for (Map.Entry<ResourceLocation, Resource> e : new TreeMap<>(rm.listResources(dir, id -> id.getPath().endsWith(".json"))).entrySet()) {
                         JsonObject o = new JsonObject();
                         o.addProperty("file", e.getKey().toString());
