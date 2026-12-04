@@ -256,6 +256,24 @@ def rules(facts, book):
                 dst = v.get("stripped_block") if isinstance(v, dict) else None
                 if isinstance(dst, str) and src in items and dst in items and "%s:stripped_%s" % tuple(src.split(":", 1)) != dst:
                     out.append(("strip:" + src, "mechanic", [src], [axes], [dst], "stripped with an axe"))
+    # copper and its like (the game keeps the chain in code, WeatheringCopper): base, exposed_, weathered_,
+    # oxidized_ age one into the next, an axe scrapes one back, honeycomb waxes each and an axe takes the wax off;
+    # taken where the base and its oxidized_ form are both items
+    steps = ("", "exposed_", "weathered_", "oxidized_")
+    for item in items:
+        ns, path = item.split(":", 1)
+        if "%s:oxidized_%s" % (ns, path) not in items:
+            continue
+        chain = [c for c in ("%s:%s%s" % (ns, st, path) for st in steps) if c in items]
+        for a, b in zip(chain, chain[1:]):
+            out.append(("age:" + a, "mechanic", [a], [], [b], "ages in the open"))
+            out.append(("scrape:" + b, "mechanic", [b], [axes], [a], "scraped with an axe"))
+        for c in chain:
+            cns, cpath = c.split(":", 1)
+            waxed = "%s:waxed_%s" % (cns, cpath)
+            if waxed in items:
+                out.append(("wax:" + c, "mechanic", [c, "minecraft:honeycomb"], [], [waxed], "waxed"))
+                out.append(("unwax:" + waxed, "mechanic", [waxed], [axes], [c], "the wax scraped off with an axe"))
     # copper ages and takes wax: NeoForge's data maps name the pairs
     for d in facts.data_files:
         m = re.search(r"data_maps/block/(oxidizables|waxables)\.json$", d["file"])
