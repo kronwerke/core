@@ -11,7 +11,7 @@ from .figure import FIGURE as figure
 from .greeting import HOLD
 from .idles import MOUTH
 from .small import HIP
-from .stage import HEAD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin, where
+from .stage import HEAD, REST, appear, arm_to, blinks, body, fist_r, grip, head, held, home, left, pin, where
 
 PALM_UP = {"arm_l": (-40, 0, -16), "fore_l": (-62, 0, 0)}
 

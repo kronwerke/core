@@ -1,14 +1,13 @@
-"""Her small moments after the first ten: a few seconds each, nothing conjured but a little
-light now and then. Each function builds one movement; ACTS lists them as idles.ACTS does.
+"""Her small moments after the first ten: a few seconds each, close to her, her hat and her staff.
+Each function builds one movement; ACTS lists them as idles.ACTS does.
 """
-import anim
-from anim import Tracks
-from .figure import FIGURE as figure
 import math
 
 import numpy as np
 
-from .stage import HEAD, HOLD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin, right, staff_keys, where
+import anim
+from anim import Tracks
+from .stage import HEAD, HOLD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin, where
 
 
 def shoulder_snow():

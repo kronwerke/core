@@ -11,7 +11,7 @@ import math
 
 from kit import CLEAR, box, grid, parse, rgb, rnd
 
-from .figure import F, FACE, FACE_KEY, G, H, I, N, P, S, SNOWFLAKE, V, W, EYES
+from .figure import EYES, FACE, FACE_KEY, G, I, N, P, SNOWFLAKE, V
 
 SNOW = [rgb(c) for c in ('#ffffff', '#eef4fc', '#d6e2f2', '#b4c6e0')]
 SMOKE = [rgb(c) for c in ('#f2f0f6', '#d2d0dc', '#aaa8b8', '#84829a')]
@@ -600,10 +600,6 @@ def zed(w, h, face):
 
 # ------------------------------------------------------------------------------------------
 # her own small faces, laid over the painted face as the eyes and mouths are
-
-
-def over_face(rows, col, row, key=FACE_KEY):
-    return rows, col, row, key
 
 
 BLUSH = ["lLLl......lLLl", "brrb......brrb"]

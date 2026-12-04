@@ -9,9 +9,8 @@ import numpy as np
 import anim
 from anim import Tracks
 from .figure import FIGURE as figure
-from .small import HIP, float_crystal
-from .stage import (HEAD, HOLD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin,
-                    settled, where)
+from .small import HIP
+from .stage import HEAD, HOLD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, head, held, home, left, pin, settled, where
 
 PALM_UP = {"arm_l": (-40, 0, -16), "fore_l": (-62, 0, 0)}     # her left hand held out before her, palm up
 

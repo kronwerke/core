@@ -6,28 +6,16 @@ the bone it hangs on, which moves with her. `pin` works the shifts out from plac
 twenty times a second, so a thing flies its path in the world whatever she does meanwhile; the
 game samples the animation at the same moments, so it flies the same path there.
 """
-import math
-
 import numpy as np
 
 import anim
 from .figure import FIGURE as figure
 from .greeting import HOLD, REST_L
-from .idles import HAND_L, MOUTH, arm_to, blinks, left
-
-__all__ = ["HAND_L", "MOUTH", "arm_to", "blinks", "left", "HOLD", "REST", "HEAD", "STEP",
-           "right", "head", "body", "appear", "pin", "where", "grid", "staff_keys"]
+from .idles import HAND_L, arm_to, blinks, left  # noqa: F401  the first ten's helpers, handed on to the idles after them
 
 REST = {"arm_l": REST_L["arm_l"], "fore_l": REST_L["fore_l"]}
 HEAD = (-2, 0, 2)                              # how she holds her head at rest
 STEP = 1 / 20                                  # the game's samples
-
-
-def right(tr, t, p):
-    """The staff arm: p is (upper arm x, z, forearm x), relative to how she holds it."""
-    (ux, _, uz), (lx, _, lz) = HOLD["arm_r"], HOLD["fore_r"]
-    tr.key("arm_r", t, ux + p[0], 0, uz + p[1])
-    tr.key("fore_r", t, lx + p[2], 0, lz)
 
 
 def head(tr, rows):
@@ -97,17 +85,6 @@ def arc(t0, t1, a, b, rise):
     return at
 
 
-def staff_keys(tr, rows):
-    """The staff arm by rows of (t, upper arm x, z, forearm x) relative to the hold."""
-    for t, ux, uz, lx in rows:
-        right(tr, t, (ux, uz, lx))
-
-
-def wobble(t, amount, speed=1.0):
-    """A small irregular sway for hands that hover: two slow sines."""
-    return amount * (math.sin(t * 2.3 * speed) * 0.6 + math.sin(t * 3.7 * speed + 1.3) * 0.4)
-
-
 def hand(target, start, point=HAND_L, body=(0, 0, 0), free=None, squash=1.0):
     """Like idles.arm_to, with the axes that may turn chosen: a reach across her body is found only
     from a start near it and with the upper arm kept from swinging over her head."""
@@ -148,9 +125,6 @@ def held(tr, t, p):
     """The staff arm by absolute angles, as grip gives them."""
     tr.key("arm_r", t, *p["arm_r"])
     tr.key("fore_r", t, *p["fore_r"])
-
-
-FIST_R = None
 
 
 def fist_r():
