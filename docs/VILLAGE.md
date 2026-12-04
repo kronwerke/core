@@ -218,7 +218,7 @@ that lifts it.
       "unlock": "starlight",
       "from": "sorceress",
       "name": {"de": "Eternal Starlight", "en": "Eternal Starlight"},
-      "text": {"de": "Hilf der Magierin, dann öffnet sie dir den Weg.", "en": "Help the sorceress and she opens the way."},
+      "text": {"de": "Hilf ihr, dann öffnet sie dir den Weg.", "en": "Help her and she opens the way."},
       "items": ["@eternal_starlight"],
       "except": ["eternal_starlight:book"],
       "dimensions": ["eternal_starlight:starlight"],
@@ -244,7 +244,8 @@ that lifts it.
   enchantments that work on the item count, not the ones stored in a book.
 - `unlock`: the name that lifts the lock. `from`: the villager the player learns it from.
 - `name`: what is locked, in a few words (the journal shows it as a reward). `text`: the
-  short sentence for the player.
+  short sentence for the player. It follows "Learn this from: Sorceress." in the action bar,
+  which is one line: forty letters is a good length.
 - `show`: `"mark"` (default: the item keeps its name and picture and wears a small lock) or
   `"hide"` (EMI leaves it out of its list until it is unlocked).
 
