@@ -88,6 +88,7 @@ public class KronwerkeCore {
         de.kronwerke.core.net.Switches.register();
         de.kronwerke.core.winter.Winter.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, de.kronwerke.core.lock.MachineLocks::onAddReloadListeners);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> de.kronwerke.core.lock.Facts.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogin);
@@ -204,6 +205,7 @@ public class KronwerkeCore {
                 LOGGER.warn("Could not touch {}", name.strip(), e);
             }
         }
+        de.kronwerke.core.lock.Facts.onServerStarted(event.getServer());
         de.kronwerke.core.world.HouseRules.onServerStarted(event.getServer());
         TabList.init(event.getServer());
         de.kronwerke.core.queue.JoinQueue.start(event.getServer());

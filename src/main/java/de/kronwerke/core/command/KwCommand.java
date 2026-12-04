@@ -239,6 +239,19 @@ public final class KwCommand {
                             c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(n + " recipes written to " + out + ", " + f + " could not be written"), false);
                             return n;
                         }))
+                        .then(Commands.literal("dumpfacts").requires(src -> src.hasPermission(4)).executes(c -> {
+                            // recipes, tags, stages, loot and world generation as this server has them, for tools/trees
+                            var src = c.getSource();
+                            java.nio.file.Path out = de.kronwerke.core.lock.Facts.defaultFolder();
+                            boolean started = de.kronwerke.core.lock.Facts.start(src.getServer(), out,
+                                    line -> src.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Facts in " + out + ": " + line), false));
+                            if (!started) {
+                                src.sendFailure(net.minecraft.network.chat.Component.literal("Es wird schon geschrieben."));
+                                return 0;
+                            }
+                            ok(c, "Schreibe nach " + out + ". Das dauert einige Minuten; der Server läuft weiter.");
+                            return 1;
+                        }))
                         .then(Commands.literal("locks")
                                 .executes(c -> {
                                     c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(

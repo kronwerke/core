@@ -68,6 +68,8 @@ public final class MachineLocks {
     /** Every recipe of the last real load, before holding back, and the ones with a stage: a new stage filters these again instead of reloading. */
     private static volatile List<RecipeHolder<?>> loadedAll = List.of();
     private static volatile List<Held> staged = List.of();
+    /** The ids the recipe files name as results, of the recipes without an item result; null unless a facts dump was asked for at start. */
+    private static volatile Map<ResourceLocation, List<String>> named;
     /** The listeners mods add to a data reload (they clear their recipe caches there), from the last reload. */
     private static volatile List<net.minecraft.server.packs.resources.PreparableReloadListener> modListeners = List.of();
     private static final Map<Long, Long> toldAt = new HashMap<>();
@@ -162,12 +164,17 @@ public final class MachineLocks {
         Map<RecipeType<?>, List<Held>> back = new IdentityHashMap<>();
         Map<ResourceLocation, Integer> fluids = fluidStages(stages);
         List<Held> withStage = new ArrayList<>();
+        // only for the facts dump: a server that was not started for it does not carry these around
+        Map<ResourceLocation, List<String>> names = Facts.atStart() ? new HashMap<>() : null;
         for (RecipeHolder<?> h : all) {
             Integer need = stageOf(h.value(), registries, stages);
             // a result that is no item (a fluid, a chemical) or that the recipe only knows from
             // its input: the recipe file names it. An open item result keeps the recipe, even
             // when a chance byproduct is of a later stage.
-            if (need == null && json != null) need = stageOfJson(json.get(h.id()), stages, fluids);
+            if (need == null && json != null) {
+                need = stageOfJson(json.get(h.id()), stages, fluids);
+                if (names != null) names.put(h.id(), namedResults(json.get(h.id())));
+            }
             if (need != null && need == OPEN) need = null;
             if (need != null) withStage.add(new Held(h, need));
             if (need != null && need > open) {
@@ -180,6 +187,7 @@ public final class MachineLocks {
         held = back;
         loadedAll = new ArrayList<>(all); // all is the manager's own view, which changes with replaceRecipes
         staged = withStage;
+        named = names;
         KronwerkeCore.LOGGER.info("Stage {} is open: {} recipes of later stages are held back from every machine and crafting grid", open, heldCount);
         return keep;
     }
@@ -335,43 +343,72 @@ public final class MachineLocks {
 
     /** The highest stage among the outputs a recipe file names (keys with result or output in them). */
     static Integer stageOfJson(JsonElement recipe, Map<ResourceLocation, Integer> items, Map<ResourceLocation, Integer> fluids) {
-        if (!(recipe instanceof JsonObject o)) return null;
-        Integer best = null;
+        Integer[] best = {null};
+        results(recipe, id -> {
+            Integer s = items.containsKey(id) ? items.get(id) : fluids.get(id);
+            if (s != null && (best[0] == null || s > best[0])) best[0] = s;
+        });
+        return best[0];
+    }
+
+    /** Every id a recipe file names as a result, as {@link #stageOfJson} reads them. */
+    static List<String> namedResults(JsonElement recipe) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        results(recipe, id -> out.add(id.toString()));
+        return List.copyOf(out);
+    }
+
+    private static void results(JsonElement recipe, java.util.function.Consumer<ResourceLocation> found) {
+        if (!(recipe instanceof JsonObject o)) return;
         for (var e : o.entrySet()) {
             String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
             if (!k.contains("result") && !k.contains("output")) continue;
-            Integer s = outputs(e.getValue(), items, fluids);
-            if (s != null && (best == null || s > best)) best = s;
+            outputs(e.getValue(), found);
         }
-        return best;
     }
 
-    private static Integer outputs(JsonElement el, Map<ResourceLocation, Integer> items, Map<ResourceLocation, Integer> fluids) {
-        Integer best = null;
+    private static void outputs(JsonElement el, java.util.function.Consumer<ResourceLocation> found) {
         if (el instanceof JsonPrimitive p && p.isString()) {
             ResourceLocation id = ResourceLocation.tryParse(p.getAsString());
-            if (id != null) best = items.containsKey(id) ? items.get(id) : fluids.get(id);
+            if (id != null) found.accept(id);
         } else if (el instanceof JsonObject o) {
             for (String key : new String[]{"id", "item", "fluid", "chemical", "gas", "infuse_type", "pigment", "slurry"}) {
                 if (o.get(key) instanceof JsonPrimitive p && p.isString()) {
                     ResourceLocation id = ResourceLocation.tryParse(p.getAsString());
-                    Integer s = id == null ? null : items.containsKey(id) ? items.get(id) : fluids.get(id);
-                    if (s != null && (best == null || s > best)) best = s;
+                    if (id != null) found.accept(id);
                 }
             }
             for (var e : o.entrySet()) {
-                if (e.getValue().isJsonObject() || e.getValue().isJsonArray()) {
-                    Integer s = outputs(e.getValue(), items, fluids);
-                    if (s != null && (best == null || s > best)) best = s;
-                }
+                if (e.getValue().isJsonObject() || e.getValue().isJsonArray()) outputs(e.getValue(), found);
             }
         } else if (el instanceof com.google.gson.JsonArray a) {
-            for (JsonElement x : a) {
-                Integer s = outputs(x, items, fluids);
-                if (s != null && (best == null || s > best)) best = s;
-            }
+            for (JsonElement x : a) outputs(x, found);
         }
-        return best;
+    }
+
+    // ---- for the facts dump ----
+
+    /** Every recipe of the last load, the held back ones too. */
+    static List<RecipeHolder<?>> everyRecipe(MinecraftServer server) {
+        List<RecipeHolder<?>> all = loadedAll;
+        return all.isEmpty() ? List.copyOf(server.getRecipeManager().getRecipes()) : all;
+    }
+
+    /** The stage that holds a recipe back, for every recipe that has one, whatever stage is open now. */
+    static Map<RecipeHolder<?>, Integer> heldStages() {
+        Map<RecipeHolder<?>, Integer> out = new IdentityHashMap<>();
+        for (Held h : staged) out.put(h.holder(), h.stage());
+        return out;
+    }
+
+    static boolean keepsNamedResults() {
+        return named != null;
+    }
+
+    /** The ids the recipe's file names as results, or null: the recipe has an item result, or nothing was kept. */
+    static List<String> namedResults(ResourceLocation recipe) {
+        Map<ResourceLocation, List<String>> n = named;
+        return n == null ? null : n.get(recipe);
     }
 
     private static Integer stageOf(Recipe<?> recipe, HolderLookup.Provider registries, Map<ResourceLocation, Integer> stages) {
