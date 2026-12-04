@@ -419,6 +419,14 @@ class World:
             if not drops:
                 continue
             path = t.split(":", 1)[1]
+            # a table named after an item belongs to that item (Botania's dice of fate rolls dice_of_fate/...)
+            owner = "%s:%s" % (t.split(":", 1)[0], path.split("/")[0])
+            if "/" in path and owner in self.items and kind in ("gift", "chest", "generic", "command", ""):
+                self.add("use:" + t, "loot", ins=[g(owner)], outs=sorted(drops), note="what %s gives when used (the table is named after it)" % owner)
+                continue
+            if "/" in path and owner in self.f.entities and kind in ("entity", "gift", "generic", ""):
+                self.add("kill:" + t, "kill", tools=[g(MOB + owner)], outs=sorted(drops), note="what %s leaves (the table is named after it)" % owner)
+                continue
             if kind == "fishing":
                 self.add("fishing:" + t, "loot", tools=[g("minecraft:fishing_rod")], outs=sorted(drops), note="fishing")
             elif kind == "barter":

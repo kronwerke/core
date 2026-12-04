@@ -202,6 +202,9 @@ RULES = [
     ("mechanic:evilcraft_blood_stain", "mechanic", [], ["evilcraft:sanguinary_pedestal_0|evilcraft:sanguinary_pedestal_1",
                                                         MOB + "minecraft:zombie|" + MOB + "minecraft:cow"],
      [FLUID + "evilcraft:blood"], "mobs falling to death leave blood stains, the sanguinary pedestal drains them (its tooltip)"),
+    ("mechanic:botania_gaia_guardian", "spawn", ["botania:terrasteel_ingot"],
+     [("botania:gaia_pylon", 8), "minecraft:beacon"], [MOB + "botania:gaia_guardian"],
+     "a terrasteel ingot on an active beacon ringed by eight gaia pylons calls the guardian (the lexicon)"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [
