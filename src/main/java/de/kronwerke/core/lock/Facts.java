@@ -614,12 +614,12 @@ public final class Facts {
 
         // ---- data files the tool reads as they are ----
 
-        /** Loot modifiers, data maps, Occultism's pentacles, Productive Bees' bees, Forbidden Arcanus' forge rituals: files of mods with no registry to ask. */
+        /** Loot modifiers, data maps, Occultism's pentacles, Productive Bees' bees, Forbidden Arcanus' forge rituals, Hostile Neural Networks' data models: files of mods with no registry to ask. */
         private void data() throws IOException {
             ResourceManager rm = server.getResourceManager();
             int n = 0;
             try (BufferedWriter w = Files.newBufferedWriter(folder.resolve("data_files.jsonl"), StandardCharsets.UTF_8)) {
-                for (String dir : List.of("loot_modifiers", "data_maps", "modonomicon/multiblocks", "productivebees", "forbidden_arcanus/hephaestus_forge")) {
+                for (String dir : List.of("loot_modifiers", "data_maps", "modonomicon/multiblocks", "productivebees", "forbidden_arcanus/hephaestus_forge", "data_models")) {
                     for (Map.Entry<ResourceLocation, Resource> e : new TreeMap<>(rm.listResources(dir, id -> id.getPath().endsWith(".json"))).entrySet()) {
                         JsonObject o = new JsonObject();
                         o.addProperty("file", e.getKey().toString());
