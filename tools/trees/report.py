@@ -1,11 +1,11 @@
 """The report on the whole pack, and the coverage of the recipe types."""
 import collections
 import os
+import re
 
 from .model import NEVER, STAGES
 from .nodes import DIM, PREFIXES, base_of, is_item
 
-FOUND_KINDS = ("world", "break", "kill", "spawn", "structure", "chest", "loot", "trade", "bucket", "mechanic", "travel", "egg", "place")
 
 
 def coverage_text(pack, full=False):
@@ -58,6 +58,7 @@ class Analysis:
     def __init__(self, pack):
         self.p = pack
         p = pack
+        self._blocking = {}
         self.items = sorted(p.items)
         wanted = set()
         for n in p.users:
@@ -84,6 +85,7 @@ class Analysis:
         self.open_never, self.open_late, self.open_assumed = [], [], []
         self.fine = collections.Counter()
         self.unused = 0
+        self.aside = collections.defaultdict(list)
         self.per_stage = collections.Counter()
         for it in self.items:
             st = p.stage(it)
@@ -97,12 +99,44 @@ class Analysis:
                 continue
             row = (it, st, first, assumed)
             listed = st > 1
+            aside = self.aside_kind(it)
+            if first is None and aside:
+                self.aside[aside].append(row)
+                continue
             if assumed is not None and assumed <= st and (first is None or first > st):
                 (self.listed_assumed if listed else self.open_assumed).append(row)
             elif first is None:
                 (self.listed_never if listed else self.open_never).append(row)
             else:
                 (self.listed_late if listed else self.open_late).append(row)
+
+    def blocking(self, n):
+        """How many rules wait for this thing alone: it is in a group of theirs, and no other member of that group can be had."""
+        if n not in self._blocking:
+            p, usable = self.p, self.p.usable[5]
+            count = 0
+            for ri in set(p.users.get(n, ())):
+                r = p.rules[ri]
+                if r.kind in ("quest", "egg"):
+                    continue
+                if any(n in grp.nodes and not any(m in usable for m in grp.nodes) for grp in r.ins + r.tools):
+                    count += 1
+            self._blocking[n] = count
+        return self._blocking[n]
+
+    def aside_kind(self, it):
+        """Why an item that cannot be had is no finding: it is not meant to be had in survival. None for a real one."""
+        info = self.p.items.get(it, {})
+        path = it.split(":", 1)[1]
+        if info.get("unified_to"):
+            return "unified away by Almost Unified"
+        if it in self.p.transitional:
+            return "half-made item of a sequenced assembly"
+        if info.get("egg") or path.endswith("spawn_egg"):
+            return "spawn egg"
+        if re.search(r"(^|_)(creative|debug|admin|missing|dev|test)(_|$)", path):
+            return "creative, debug or test item"
+        return None
 
     def reason(self, it, stage=None):
         """One line on what stands between an item and a stage (its own by default)."""
@@ -137,7 +171,7 @@ class Analysis:
             sole = 0
             for ri in set(p.users[n]):
                 r = p.rules[ri]
-                if r.kind == "quest":
+                if r.kind in ("quest", "egg"):
                     continue
                 for grp in r.ins + r.tools:
                     if n in grp.nodes and not any(m in usable for m in grp.nodes):
@@ -345,6 +379,8 @@ def write(pack, out=None, lists=None):
     w("")
     w("| problem | count |")
     w("| --- | --- |")
+    w("| set aside: no way to it, and not meant to be had (%s) | %d |" % (
+        ", ".join("%s %d" % (k, len(v)) for k, v in sorted(a.aside.items())), sum(len(v) for v in a.aside.values())))
     w("| listed for a stage, no way to it at any stage | %d |" % len(a.listed_never))
     w("| listed for a stage, can only be made at a later stage | %d |" % len(a.listed_late))
     w("| listed for a stage, a way exists only through sources the tool assumes | %d |" % len(a.listed_assumed))
@@ -368,11 +404,11 @@ def write(pack, out=None, lists=None):
     w("")
     w("By mod: %s" % by_mod(a.listed_never))
     w("")
-    w("These follow from the roots in section 3 where a root is named. The first 60, most used first:")
+    w("These follow from the roots in section 3 where a root is named. The first 60, by how many rules wait for them alone:")
     w("")
-    ranked = sorted(a.listed_never, key=lambda r: (-len(set(p.users.get(r[0], ()))), r[1], r[0]))
+    ranked = sorted(a.listed_never, key=lambda r: (-a.blocking(r[0]), r[1], r[0]))
     for it, st, first, assumed in ranked[:60]:
-        w("- `%s` (stage %d, asked for by %d rules): %s" % (it, st, len(set(p.users.get(it, ()))), a.reason(it) or "no recipe and no known source"))
+        w("- `%s` (stage %d, %d rules wait for it): %s" % (it, st, a.blocking(it), a.reason(it) or "no recipe and no known source"))
     w("")
     w("### 1b. Can only be made at a later stage (%d)" % len(a.listed_late))
     w("")
@@ -397,9 +433,9 @@ def write(pack, out=None, lists=None):
     w("")
     w("By mod: %s" % by_mod(a.open_never))
     w("")
-    ranked = sorted(a.open_never, key=lambda r: (-len(set(p.users.get(r[0], ()))), r[0]))
+    ranked = sorted(a.open_never, key=lambda r: (-a.blocking(r[0]), r[0]))
     for it, st, first, assumed in ranked[:60]:
-        w("- `%s` (asked for by %d rules): %s" % (it, len(set(p.users.get(it, ()))), a.reason(it, 5) or "no recipe and no known source"))
+        w("- `%s` (%d rules wait for it): %s" % (it, a.blocking(it), a.reason(it, 5) or "no recipe and no known source"))
     w("")
     w("### 2b. Can only be had from a later stage (%d)" % len(a.open_late))
     w("")
@@ -495,10 +531,12 @@ def write(pack, out=None, lists=None):
     w("- blocks placed by world generation, per dimension: %s" % ", ".join("%s %d" % kv for kv in sorted(p.dim_blocks.items())))
     w("")
 
-    write_list(lists, "listed_never.tsv", ["item", "stage", "first", "assumed_first", "why"], [r + (a.reason(r[0]),) for r in a.listed_never])
+    write_list(lists, "listed_never.tsv", ["item", "stage", "first", "assumed_first", "rules_waiting", "why"],
+               [r + (a.blocking(r[0]), a.reason(r[0])) for r in sorted(a.listed_never, key=lambda r: (-a.blocking(r[0]), r[0]))])
     write_list(lists, "listed_late.tsv", ["item", "stage", "first", "assumed_first", "why"], [r + (a.reason(r[0]),) for r in a.listed_late])
     write_list(lists, "listed_assumed.tsv", ["item", "stage", "first", "assumed_first"], a.listed_assumed)
-    write_list(lists, "open_never.tsv", ["item", "stage", "first", "assumed_first", "why"], [r + (a.reason(r[0], 5),) for r in a.open_never])
+    write_list(lists, "open_never.tsv", ["item", "stage", "first", "assumed_first", "rules_waiting", "why"],
+               [r + (a.blocking(r[0]), a.reason(r[0], 5)) for r in sorted(a.open_never, key=lambda r: (-a.blocking(r[0]), r[0]))])
     write_list(lists, "open_late.tsv", ["item", "stage", "first", "assumed_first"], a.open_late)
     write_list(lists, "open_assumed.tsv", ["item", "stage", "first", "assumed_first"], a.open_assumed)
     write_list(lists, "missing_sources.tsv", ["thing", "stage", "rules", "opens", "examples", "assumed", "quest"],
@@ -509,6 +547,7 @@ def write(pack, out=None, lists=None):
     write_list(lists, "easier.tsv", ["item", "stage", "could_be_made_at"], a.easy)
     write_list(lists, "leaks.tsv", ["item", "stage", "there_from", "rule", "kind", "type"],
                [(x["node"], x["stage"], x["there_from"], x["rule"], x["kind"], x["type"]) for x in a.leak])
+    write_list(lists, "set_aside.tsv", ["item", "stage", "why"], [(r[0], r[1], k) for k, rs in sorted(a.aside.items()) for r in rs])
     write_list(lists, "carried.tsv", ["item", "stage", "first", "first_with_carried"], a.carry)
     if lists:
         with open(os.path.join(lists, "coverage.txt"), "w", encoding="utf-8") as f:
