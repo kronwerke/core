@@ -9,8 +9,8 @@ import numpy as np
 import anim
 from .figure import FIGURE as figure
 from .idles import add_l, breath
-from .moves import (BODY, CAP_TOP, FIST_L, FIST_R, HEAD, JAWS, MOUTH, NOSE, REST_L, REST_R, add, at, blinks, crouch, keys, left_to, mix, new, place_at, pose,
-                    puff, reach, right_to, show, steam_path, wield)
+from .moves import (BODY, CAP_TOP, FIST_L, FIST_R, HEAD, JAWS, MOUTH, NOSE, POCKET, REST_L, REST_R, add, at, blinks, crouch, keys, left_to, mix, new,
+                    place_at, pose, puff, reach, right_to, show, steam_path, wield)
 
 REST_RS = {**REST_R, "spanner": (0, 0, 0)}
 
@@ -23,7 +23,7 @@ def heading(d):
 def bird():
     """A clockwork bird from his pocket, wound with the giant spanner: it flies a round about his head and lands on his cap."""
     tr = new(13.0)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     perch = left_to((3.5, 21.0, -7.0), {"arm_l": (-60, 0, 0), "fore_l": (-90, 0, 0)})
     lift = left_to((5.5, 27.0, -6.0), perch)
@@ -133,7 +133,7 @@ def juggle():
     tr = new(12.6)
     lean = (4, 0, -8)
     plant = wield((-10.0, 14.2, -2.5), (0, -1, -0.05), {"arm_r": (-10, 0, 30), "fore_r": (-30, 0, 0)}, body=lean)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     dig_r = right_to(add(pocket, (-1.5, 0, 0)), {"arm_r": (-20, 0, -10), "fore_r": (-50, 0, 0)})
     z = -6.5
@@ -249,7 +249,7 @@ def chew(mouth, t, end, step=0.26):
 def sandwich():
     """Lunch from the apron pocket. His black thumbs are all over the bread; he looks, shrugs, and eats it with relish."""
     tr = new(12.0)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     belly = left_to(at(pose(), "body", (2.0, 7.0, -6.2)), {"arm_l": (-10, 0, -10), "fore_l": (-60, 0, 30)})
     belly2 = left_to(at(pose(), "body", (2.4, 8.5, -6.4)), belly)
@@ -355,7 +355,7 @@ def spring():
     """A spring from his pocket, pressed down with the spanner to see how stiff it is; the spanner slips and the spring
     jumps him on the nose. It wobbles there; he plucks it off, blinks, and laughs."""
     tr = new(9.4)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     hold = left_to((3.0, 20.0, -7.0), {"arm_l": (-60, 0, 0), "fore_l": (-90, 0, 0)})
     top = add(at(pose(**hold), "fore_l", FIST_L), (0, 1.4, -0.2))
@@ -439,7 +439,7 @@ def weld():
     torch = reach("hand_l", FLAME, add(weld_w, (0.4, 0.3, -0.5)), {"arm_l": "xyz", "fore_l": "x"}, {"arm_l": (-70, 0, 0), "fore_l": (-80, 0, 0)},
                   body=body, **hold)
     torch2 = reach("hand_l", FLAME, add(weld_w, (-0.3, 0.6, -0.4)), {"arm_l": "xyz", "fore_l": "x"}, torch, body=body, **hold)
-    pocket = at(pose(body=body), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(body=body), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)}, body=body)
     tilt = (8, 22, 0)
     edge = at(pose(head=tilt, body=body), "goggles", (2.2, 33.6, -6.4))
@@ -591,7 +591,7 @@ def snowball():
 def lost_spanner():
     """Where is his spanner? Apron, boots, behind him, under his cap; he scratches his head over it, with the spanner."""
     tr = new(11.4)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     pat = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     pat2 = left_to(add(pocket, (-1.5, 1.0, 0)), pat)
     thigh = left_to(at(pose(), "leg_l", (4.6, 9.0, -2.2)), {"arm_l": (0, 0, -20), "fore_l": (-20, 0, 0)})

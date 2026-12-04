@@ -8,8 +8,8 @@ import math
 import numpy as np
 
 import anim
-from .moves import (BODY, FIST_L, HEAD, JAWS, MOUTH, REST_L, REST_R, add, at, blinks, body_at, crouch, keys, left_to, mix, new, place_at, point_spanner, pose,
-                    puff, reach, right_to, show, steam_path, wield)
+from .moves import (BODY, FIST_L, HEAD, JAWS, MOUTH, POCKET, REST_L, REST_R, add, at, blinks, body_at, crouch, keys, left_to, mix, new, place_at,
+                    point_spanner, pose, puff, reach, right_to, show, steam_path, wield)
 
 
 def twirl():
@@ -44,7 +44,7 @@ def polish():
     body = (2, 8, 0)
     hold = wield((-3.5, 17.5, -5.5), (0.92, 0.36, -0.1), {"arm_r": (-30, 0, 20), "fore_r": (-70, 0, 0)}, body=body)
     jaws = at(pose(body=body, **hold), "spanner", JAWS)
-    pocket = at(pose(body=(0, -4, 0)), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(body=(0, -4, 0)), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)}, body=(0, -4, 0))
     rub = [left_to(add(jaws, (0.4 + 1.1 * math.cos(a), 1.2 + 1.1 * math.sin(a), -1.6)), {"arm_l": (-70, 0, 10), "fore_l": (-60, 0, 0)}, body=body, **hold)
            for a in (0, 1.6, 3.2, 4.8)]
@@ -307,7 +307,7 @@ def nose_streak():
     cheek = at(pose(head=(0, 20, 6)), "head", (2.5, 26.8, -4.4))
     rub_a = left_to(add(cheek, (0, 0.6, -2.0)), {"arm_l": (-70, 0, 10), "fore_l": (-120, 0, 0)}, head=(0, 20, 6))
     rub_b = left_to(add(cheek, (1.0, -0.6, -1.8)), rub_a, head=(0, 20, 6))
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     keys(tr, [(0, REST_L), (0.5, REST_L), (0.8, wipe_a), (1.1, wipe_b), (1.5, {"arm_l": (-10, 0, -30), "fore_l": (-40, 0, 60)}), (1.9, REST_L),
               (3.05, REST_L), (3.35, rub_a), (3.5, rub_b), (3.65, rub_a), (3.8, rub_b), (4.15, {"arm_l": (-20, 0, -20), "fore_l": (-40, 0, 30)}),
@@ -337,7 +337,7 @@ def nose_streak():
 def little_gear():
     """A little gear from his pocket: breathed on, rubbed on the bib, held up to the light with one eye shut, and found perfect."""
     tr = new(6.0)
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     front = left_to((3.0, 22.0, -6.5), {"arm_l": (-60, 0, 0), "fore_l": (-90, 0, 0)})
     bib = at(pose(), "body", (0.5, 19.5, -4.2))
@@ -538,7 +538,7 @@ def oil_neck():
     """His neck creaks like a rusty hinge; a drop from the oil can, and his head turns round as smooth as new."""
     tr = new(6.4)
     rest_r = {**REST_R, "spanner": (0, 0, 0)}
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     neck = left_to((5.0, 25.0, -3.0), {"arm_l": (-90, 0, -20), "fore_l": (-100, 0, 0)})
     head = [(0, {"head": HEAD}), (0.3, {"head": HEAD})]
@@ -660,7 +660,7 @@ def watch():
     """His pocket watch has stopped: a shake, an ear to it, a tap with the spanner, and it ticks again."""
     tr = new(6.6)
     rest_r = {**REST_R, "spanner": (0, 0, 0)}
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     look = left_to((2.5, 21.5, -7.0), {"arm_l": (-60, 0, 0), "fore_l": (-90, 0, 0)})
     ear = left_to((6.0, 28.0, -1.2), {"arm_l": (-130, 0, -30), "fore_l": (-110, 0, 0)}, head=(0, 0, 16))
@@ -697,7 +697,7 @@ def drop_bolt():
     low = at(pose(body=down_body, **legs, **reach_down), "hand_l", (FIST_L[0], FIST_L[1] - 1.4, FIST_L[2])) + np.asarray(drop)
     floor1 = (round(float(low[0]), 2), 0.7, round(float(low[2]), 2))        # where his fist gets to: that is where it fell
     hold = left_to((4.0, 18.5, -6.0), {"arm_l": (-40, 0, 0), "fore_l": (-80, 0, 0)})
-    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    pocket = at(pose(), "body", POCKET)
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
     stand = {"leg_r": (0, 0, 4), "shin_r": (0, 0, 0), "leg_l": (0, 0, -4), "shin_l": (0, 0, 0)}
     kick = {"leg_r": (-36, 0, 2), "shin_r": (10, 0, 0), "leg_l": (0, 0, -4), "shin_l": (0, 0, 0)}

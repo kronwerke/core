@@ -2,8 +2,9 @@
 the small tools every movement uses.
 
 Angles are absolute, as in the sorceress's movements: a key gives a bone's whole turn, not a
-change from how he stands. Places are model units with him standing at the origin (x to his
-left, y up, z to his back), as anim.tip gives them.
+change from how he stands. The spanner is the one bone with a turn of its own at rest (how it
+sits in his fist); its keys turn it from there. Places are model units with him standing at
+the origin (x to his left, y up, z to his back), as anim.tip gives them.
 """
 import math
 
@@ -33,15 +34,8 @@ FIST_L = figure.PIVOT["hand_l"]
 JAWS = (FIST_R[0], FIST_R[1] + 14.5, FIST_R[2])  # the spanner's open end
 MOUTH = (0, 25.3, -4.4)
 NOSE = (0, 27.2, -5.0)
-EYE_R, EYE_L = (-2.0, 28.6, -4.3), (2.0, 28.6, -4.3)
-BROW = (0, 30.4, -4.3)
-GOGGLES = (0, 32.3, -6.0)                        # before the lenses, as they sit pushed up
 CAP_TOP = (0, 34.6, 0)
-PIPE = (6.25, 37.25, 4.25)                        # the pipe's mouth
-GAUGE = (-3.5, 21.75, 4.25)                      # the dial on the boiler's right side
-GRATE = (0, 16.5, 6.4)                           # before the fire door
-POCKET = (0, 12.0, -4.5)                         # the mouth of the apron's wide pocket
-HIP_L = (5.6, 16.6, 0)
+POCKET = (1.0, 12.6, -5.4)                       # in the apron's wide pocket, where his fist goes to take something out
 
 
 def rest():
@@ -150,7 +144,7 @@ def place_at(tr, t, bone, pos, turn=None, p=None):
         tr.key(bone, t, *[round(v, 2) for v in angles])
 
 
-def puff(tr, bone, t0, t1, path, sizes=(0.3, 1.2, 1.5, 0.2), group=None):
+def puff(tr, bone, t0, t1, path, sizes=(0.3, 1.2, 1.5, 0.2)):
     """A puff of steam or breath: seen from t0 to t1, drifting along `path` (shifts from its joint, in its parent's
     frame, spread evenly over the time), swelling through `sizes` and thinning out to nothing at the end."""
     n = len(path)
@@ -160,7 +154,7 @@ def puff(tr, bone, t0, t1, path, sizes=(0.3, 1.2, 1.5, 0.2), group=None):
     m = len(sizes)
     for i, s in enumerate(sizes):
         tr.size(bone, t0 + (t1 - t0) * (i / (m - 1)) ** 0.8, s)
-    show(tr, group or bone, (t0, t1))
+    show(tr, bone, (t0, t1))
 
 
 def steam_path(rise, drift=(0, 0, 0), wobble=0.6, n=5):
@@ -175,13 +169,12 @@ def body_at(tr, t, pos):
     return r.T @ (np.asarray(pos, dtype=float) - o) - (np.asarray(figure.PIVOT["steam1"]) - np.asarray(figure.PIVOT["body"]))
 
 
-def crouch(depth, lean=0.0):
+def crouch(depth):
     """Knees bent so that his hips sink by `depth` with his feet where they are: angles of the legs and his root's drop."""
     thigh = figure.PIVOT["leg_r"][1] - figure.PIVOT["shin_r"][1]
     shin = figure.PIVOT["shin_r"][1]
     a = math.degrees(math.acos(max(-1.0, min(1.0, (thigh + shin - depth) / (thigh + shin)))))
     return {"leg_r": (-a, 0, 4), "shin_r": (2 * a, 0, 0), "leg_l": (-a, 0, -4), "shin_l": (2 * a, 0, 0)}, (0, -depth, 0)
-
 
 
 def turned(a, b):
@@ -190,7 +183,11 @@ def turned(a, b):
     b = np.asarray(b, dtype=float) / np.linalg.norm(b)
     v, c = np.cross(a, b), float(a @ b)
     if np.linalg.norm(v) < 1e-9:
-        return np.eye(3) if c > 0 else -np.eye(3)
+        if c > 0:
+            return np.eye(3)
+        side = np.cross(a, (1.0, 0, 0) if abs(a[0]) < 0.9 else (0, 1.0, 0))        # half a turn about any axis across a
+        side /= np.linalg.norm(side)
+        return 2 * np.outer(side, side) - np.eye(3)
     k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + k + k @ k / (1 + c)
 
