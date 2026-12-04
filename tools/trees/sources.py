@@ -155,14 +155,37 @@ class World:
             for x in j:
                 self.names(x, out)
 
+    def guess_blocks(self, ref):
+        """The block a feature of a mod's own type with nothing in its settings is named after (crimson_kelp_feature)."""
+        if not isinstance(ref, str):
+            return set()
+        placed = self.wg.get("placed_features", {}).get(ref) or {}
+        conf = placed.get("feature")
+        names = [ref]
+        if isinstance(conf, str):
+            names.append(conf)
+            conf = self.wg.get("configured_features", {}).get(conf)
+        if isinstance(conf, dict) and isinstance(conf.get("type"), str):
+            names.append(conf["type"])
+        out = set()
+        for n in names:
+            ns, _, path = n.partition(":")
+            path = re.sub(r"(_feature|_placed|_common|_rare|_patch)+$", "", path)
+            if ns != "minecraft" and "%s:%s" % (ns, path) in self.blocks:
+                out.add("%s:%s" % (ns, path))
+        return out
+
     def world_blocks(self):
         self.dim_blocks = {}
         for d in self.dims:
             info = self.wg["dimensions"][d]
-            blocks = set()
+            blocks, guessed = set(), set()
             for b in info["biomes"]:
                 for feat in self.wg["biomes"].get(b, {}).get("features", []):
-                    blocks |= self.feature_blocks(feat)
+                    found = self.feature_blocks(feat)
+                    blocks |= found
+                    if not found:
+                        guessed |= self.guess_blocks(feat)
             ns = info.get("noise_settings")
             if ns and ns in self.wg.get("noise_settings", {}):
                 self.names(self.wg["noise_settings"][ns], blocks)
@@ -170,6 +193,11 @@ class World:
             self.dim_blocks[d] = blocks
             outs = [BLOCK + b for b in sorted(blocks)]
             self.add("world:" + d, "world", tools=[g(DIM + d)], outs=outs, note="placed by world generation")
+            guessed -= blocks
+            if guessed:
+                self.add("world?:" + d, "world", tools=[g(DIM + d)], outs=[BLOCK + b for b in sorted(guessed)], soft=True,
+                         note="placed by a feature of a mod's own type that names no block; taken to be the block it is named after")
+                self.notes["blocks taken to be placed by features named after them"] += len(guessed)
 
     def grow_rules(self):
         for b, info in self.blocks.items():

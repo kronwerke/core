@@ -191,6 +191,12 @@ RULES = [
      "Draconic Evolution builds the chaos islands of the outer end by its own code"),
     ("mechanic:draconic_chaos_shard", "mechanic", [], [BLOCK + "draconicevolution:chaos_crystal", MOB + "draconicevolution:draconic_guardian"],
      ["draconicevolution:chaos_shard"], "the chaos crystal breaks into shards once its guardian is dead (by code; its loot table is empty)"),
+    ("mechanic:firework_star", "mechanic", ["minecraft:gunpowder", "#c:dyes"], [], ["minecraft:firework_star"],
+     "a firework star, a crafting recipe made by code"),
+    ("mechanic:aquaculture_fillet", "mechanic", ["#minecraft:fishes"],
+     ["aquaculture:wooden_fillet_knife|aquaculture:stone_fillet_knife|aquaculture:iron_fillet_knife|aquaculture:gold_fillet_knife|"
+      "aquaculture:diamond_fillet_knife|aquaculture:neptunium_fillet_knife"],
+     ["aquaculture:fish_fillet_raw"], "a fish cut with a fillet knife, a crafting recipe made by code"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [
@@ -261,6 +267,10 @@ def rules(facts, book):
                     out.append(("crop:" + item, "mechanic", [], [BLOCK + items[item]["block"]], ["%s:%s_essence" % (ens, base), item],
                                 "the crop drops its essence and seeds by code"))
                     break
+    # a growing plant (kelp, vines) puts its body block behind the head that world generation places
+    for b in facts.blocks:
+        if b.endswith("_plant") and b[:-len("_plant")] in facts.blocks:
+            out.append(("grow:" + b, "grow", [], [BLOCK + b[:-len("_plant")]], [BLOCK + b], "the plant grows its body behind its head"))
     # NeoForge's data map of what an axe strips, where the pack has it
     for d in facts.data_files:
         if d["file"].endswith("data_maps/block/strippables.json") and isinstance(d.get("json"), dict):
