@@ -60,6 +60,11 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         return turn.mul(lean).mul(nod);
     }
 
+    /** anim.py's heading(): how far a turn takes the x axis round the vertical, in degrees; for rot(x, y, z) that is y, whatever x and z (z within 90). */
+    static float heading(Matrix3f m) {
+        return (float) Math.atan2(m.m02, m.m00) * Mth.RAD_TO_DEG;
+    }
+
     /** What a look of `add` degrees may add to a head that stands at `base`: as far as the neck reaches, and never further out than an animation has put it. */
     static float reach(float base, float add, float low, float high) {
         return Mth.clamp(base + add, Math.min(base, low), Math.max(base, high)) - base;
@@ -131,6 +136,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         int n = model.bones().size();
         Matrix3f[] turn = new Matrix3f[n];
         Vector3f[] origin = new Vector3f[n];
+        int[] trunk = new int[n];           // whose way an upright bone below this one faces: the body's, or the whole figure's
         float[] a = new float[3], r = new float[3], move = new float[3], size = new float[3], a0 = new float[3], move0 = new float[3], size0 = new float[3];
         for (int i = 0; i < n; i++) {
             NpcAssets.Bone bone = model.bones().get(i);
@@ -160,13 +166,16 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             if (bone.parent() < 0) {
                 turn[i] = local;
                 origin[i] = new Vector3f(bone.pivot()[0] + move[0], bone.pivot()[1] + move[1], bone.pivot()[2] + move[2]);
+                trunk[i] = i;
                 continue;
             }
             NpcAssets.Bone parent = model.bones().get(bone.parent());
             Vector3f off = new Vector3f(bone.pivot()[0] - parent.pivot()[0] + move[0], bone.pivot()[1] - parent.pivot()[1] + move[1], bone.pivot()[2] - parent.pivot()[2] + move[2]);
             origin[i] = turn[bone.parent()].transform(off).add(origin[bone.parent()]);
+            trunk[i] = bone.name().equals("body") ? i : trunk[bone.parent()];
             if (bone.upright() != null) {
-                turn[i] = new Matrix3f(turn[0]).mul(rot(bone.upright()[0], bone.upright()[1], bone.upright()[2])).mul(local);
+                // level in the world as the model says, facing the way the body faces: it turns with her, it does not bend with her or with the arm that holds it
+                turn[i] = rot(0, heading(turn[trunk[bone.parent()]]), 0).mul(rot(bone.upright()[0], bone.upright()[1], bone.upright()[2])).mul(local);
             } else {
                 turn[i] = new Matrix3f(turn[bone.parent()]).mul(local);
             }

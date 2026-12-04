@@ -290,7 +290,8 @@ class Figure:
              name is a bone of the figure's own (a tool, a prop) and comes after the shared ones.
     sway     what never stops, per bone and axis: (offset, swing, speed, phase), angle = offset + swing * sin(t * speed + phase).
              The body's breath is added to it. The game lays the same on top of whatever animation plays.
-    upright  bones that keep their place in the world whatever their parents do, and how they lean there
+    upright  bones that stand level in the world whatever their parents do, and how they lean there; they face the
+             way the body faces (anim.place)
     light    the bone whose boxes shine with an animation's value "glow", if there is one
     atlas    the side of the square texture
 

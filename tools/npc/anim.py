@@ -105,9 +105,19 @@ class Tracks:
         return pose
 
 
+def heading(r):
+    """How far a turn takes the x axis round the vertical, in degrees: for rot(x, y, z) that is y, whatever x and z (z within 90)."""
+    return math.degrees(math.atan2(r[2, 0], r[0, 0]))
+
+
 def place(figure, pose):
-    """Every bone's turn and place in the world for a pose: {bone: (3x3, origin)} in model units."""
-    world = {}
+    """Every bone's turn and place in the world for a pose: {bone: (3x3, origin)} in model units.
+
+    An upright bone (figure.UPRIGHT) stands level in the world as its figure tells, and faces the way the body faces
+    (the whole figure, for a bone that does not hang below the body): it turns with her, but does not bend with
+    her or with the arm that holds it. A staff stays upright and a tray level when she bows, and both turn when she turns.
+    """
+    world, trunk = {}, {}
     for name, parent, pivot, rest in figure.BONES:
         r = rest or (0, 0, 0)
         a = list(pose["rot"].get(name, (0, 0, 0)))
@@ -117,11 +127,13 @@ def place(figure, pose):
         shift = np.array(pose["move"].get(name, (0, 0, 0)), dtype=float)
         if parent is None:
             world[name] = (local, np.array(pivot, dtype=float) + shift)
+            trunk[name] = name
             continue
+        trunk[name] = name if name == "body" else trunk[parent]
         pr, po = world[parent]
         origin = po + pr @ (np.array(pivot, dtype=float) - np.array(figure.PIVOT[parent], dtype=float) + shift)
-        if name in figure.UPRIGHT:                     # stands in the world as told, turning only with the whole figure
-            world[name] = (world["root"][0] @ rot(*figure.UPRIGHT[name]) @ local, origin)
+        if name in figure.UPRIGHT:
+            world[name] = (rot(0, heading(world[trunk[parent]][0]), 0) @ rot(*figure.UPRIGHT[name]) @ local, origin)
         else:
             world[name] = (pr @ local, origin)
     return world
