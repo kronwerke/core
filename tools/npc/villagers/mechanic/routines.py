@@ -164,11 +164,7 @@ def juggle():
     left += [(end + 0.2, arm["l_catch"]), (8.3, arm["l_catch"]), (8.7, spread_l), (9.4, spread_l), (9.8, dig), (10.0, dig), (10.6, REST_L), (tr.seconds, REST_L)]
     keys(tr, right)
     keys(tr, left)
-    keys(tr, [(0, {"body": BODY}), (0.7, {"body": (2, 0, -4)}), (1.2, lean), (1.45, lean), (1.9, {"body": (4, 0, 0)}), (2.4, {"body": (0, 0, 0)}),
-              (6.4, {"body": (0, 0, 0)}), (7.0, {"body": (-8, 0, 0)}), (7.4, {"body": (-6, 0, 0)}), (7.55, {"body": (6, 0, 0)}), (8.1, {"body": (6, 0, 0)}),
-              (8.7, {"body": (-6, 0, 0)}), (9.4, {"body": (-6, 0, 0)}), (9.9, {"body": (6, 0, 0)}), (10.5, lean), (10.85, lean), (11.6, {"body": BODY}),
-              (tr.seconds, {"body": BODY})] if False else
-         [(0, {"body": BODY}), (0.7, {"body": (2, 0, -4)}), (1.2, {"body": lean}), (1.45, {"body": lean}), (1.9, {"body": (4, 0, 0)}), (2.4, {"body": (0, 0, 0)}),
+    keys(tr, [(0, {"body": BODY}), (0.7, {"body": (2, 0, -4)}), (1.2, {"body": lean}), (1.45, {"body": lean}), (1.9, {"body": (4, 0, 0)}), (2.4, {"body": (0, 0, 0)}),
           (6.4, {"body": (0, 0, 0)}), (7.0, {"body": (-8, 0, 0)}), (7.4, {"body": (-6, 0, 0)}), (7.55, {"body": (6, 0, 0)}), (8.1, {"body": (6, 0, 0)}),
           (8.7, {"body": (-6, 0, 0)}), (9.4, {"body": (-6, 0, 0)}), (9.9, {"body": (6, 0, 0)}), (10.5, {"body": lean}), (10.85, {"body": lean}),
           (11.6, {"body": BODY}), (tr.seconds, {"body": BODY})])
@@ -210,7 +206,7 @@ def juggle():
                     pos = tuple(np.array(p0) * (1 - u) + np.array(p1) * u + np.array([0, 15.0 * 4 * u * (1 - u), 0]))
                     spin = 360 * u
                 else:                                                 # up, up, onto the cap, off it into the pocket
-                    p0 = held(how[1] if len(how) > 1 else "l", a) if False else held("l", a)
+                    p0 = held("l", a)                         # the eleventh throw is from his left hand
                     if t <= bonk:
                         u = (t - a) / (bonk - a)
                         top = add(at(tr.at(bonk), "hat", CAP_TOP), (0, 0.8, 0))
@@ -474,10 +470,6 @@ def weld():
     sparks(tr, 3.0, 5.9, lambda t: at(tr.at(t), "spanner", WELD))
     breath(tr, "breath1", 7.55, 8.3, out=4, rise=-1.0, sizes=(0.3, 1.0, 1.2, 0.1))
     keys(tr, [(0, {"head": HEAD}), (0.9, {"head": (10, 20, 0)}), (1.3, {"head": (12, 24, 8)}), (1.6, {"head": tilt}), (2.9, {"head": (12, 26, 0)}),
-              (4.0, {"head": (14, 26, 4)}), (5.0, {"head": (13, 24, -3)}), (5.9, {"head": (12, 26, 0)}), (7.0, tilt), (7.5, {"head": (6, 24, 0)}),
-              (8.3, {"head": (6, 24, 0)}), (8.8, {"head": (4, 20, 8)}), (9.1, {"head": (4, 20, -6)}), (9.5, {"head": (-4, 0, 4)}), (10.5, {"head": HEAD}),
-              (tr.seconds, {"head": HEAD})] if False else
-         [(0, {"head": HEAD}), (0.9, {"head": (10, 20, 0)}), (1.3, {"head": (12, 24, 8)}), (1.6, {"head": tilt}), (2.9, {"head": (12, 26, 0)}),
           (4.0, {"head": (14, 26, 4)}), (5.0, {"head": (13, 24, -3)}), (5.9, {"head": (12, 26, 0)}), (7.0, {"head": tilt}), (7.5, {"head": (6, 24, 0)}),
           (8.3, {"head": (6, 24, 0)}), (8.8, {"head": (4, 20, 8)}), (9.1, {"head": (4, 20, -6)}), (9.5, {"head": (-4, 0, 4)}), (10.5, {"head": HEAD}),
           (tr.seconds, {"head": HEAD})])
@@ -541,12 +533,6 @@ def snowball():
         tr.key("hat", round(t, 2), x, 0, z)
     # his answer: the same ball, made and thrown back
     throw_t = 8.45
-    for t in np.arange(throw_t, throw_t + 0.6, 0.05):
-        t = round(t, 2)
-        u = (t - throw_t) / 0.6
-        start = at(tr.at(throw_t), "hand_l", (FIST_L[0], FIST_L[1] - 1.8, FIST_L[2])) if t > throw_t else None
-        if start is None:
-            continue
     lean = {"body": (4, 22, 0)}
     point = wield((-8.5, 30.0, -4.0), (0.1, 1, -0.3), {"arm_r": (-110, 0, 10), "fore_r": (-60, 0, 0)}, body=(4, 22, 0))
     shake = {**point, "arm_r": add(point["arm_r"], (-12, 0, 6)), "spanner": add(point["spanner"], (25, 0, 0))}

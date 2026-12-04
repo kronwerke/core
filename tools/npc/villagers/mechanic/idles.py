@@ -63,10 +63,7 @@ def polish():
     keys(tr, [(0, {"body": BODY}), (0.75, {"body": (0, -4, 0)}), (1.3, {"body": body}), (3.45, {"body": body}), (4.1, {"body": (-7, 4, 0)}),
               (4.9, {"body": (-7, 4, 0)}), (5.7, {"body": BODY}), (tr.seconds, {"body": BODY})])
     look = (14, 24, 4)
-    keys(tr, [(0, {"head": HEAD}), (0.6, {"head": (18, 6, 0)}), (1.1, {"head": (14, 4, 0)}), (1.45, look), (1.6, {"head": (16, 32, 4)}),
-              (3.4, {"head": (12, 30, 4)}), (4.15, {"head": (-24, -10, -6)}), (4.9, {"head": (-22, -12, -8)}), (5.5, {"head": (0, 0, 4)}),
-              (6.0, {"head": HEAD}), (tr.seconds, {"head": HEAD})] if False else
-         [(0, {"head": HEAD}), (0.6, {"head": (18, 6, 0)}), (1.1, {"head": (14, 4, 0)}), (1.45, {"head": look}), (1.6, {"head": (16, 32, 4)}),
+    keys(tr, [(0, {"head": HEAD}), (0.6, {"head": (18, 6, 0)}), (1.1, {"head": (14, 4, 0)}), (1.45, {"head": look}), (1.6, {"head": (16, 32, 4)}),
           (3.4, {"head": look}), (4.15, {"head": (-24, -10, -6)}), (4.9, {"head": (-22, -12, -8)}), (5.5, {"head": (0, 0, 4)}),
           (6.0, {"head": HEAD}), (tr.seconds, {"head": HEAD})])
     m0 = body_at(tr, 1.55, at(tr.at(1.55), "head", MOUTH))
