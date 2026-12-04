@@ -10,6 +10,7 @@ takes about a second on two cores, and what it shows is close to what the client
     python3 fast.py KIND OUT_DIR --clip FONT_DIR         the whole line with speech box and sound
     python3 fast.py KIND OUT_DIR --anim NAME --sheet [N] N moments of one of the things it does by itself, one sheet
     python3 fast.py KIND OUT_DIR --anim NAME --clip      that movement as a clip (no voice, no speech box); A+B+C joins several
+                                                         (--wide: the whole figure and what happens at its feet and above it)
 
 The stage (snow, spruces, dusk) is this script's own; in the game the world is there already.
 FONT_DIR is the game's jar unpacked (see compose.py); without it names are set in a plain font.
@@ -38,6 +39,10 @@ FACES = ("front", "back", "right", "left", "top", "bottom")
 CAMERA = (   # a plain view for looking at a movement: time, eye, target (metres: x to the right, y away, z up)
     (0.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
     (60.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
+)
+WIDE = (     # the whole figure, from the snow at its feet to well above its head (--wide)
+    (0.0, (1.9, -8.6, 1.9), (0.2, -0.3, 1.55)),
+    (60.0, (1.9, -8.6, 1.9), (0.2, -0.3, 1.55)),
 )
 
 
@@ -402,7 +407,7 @@ def main():
     if "--anim" in sys.argv:
         name = sys.argv[sys.argv.index("--anim") + 1]
         tr = villagers.act(villager, name.split("+")[0])
-        camera = CAMERA
+        camera = WIDE if "--wide" in sys.argv else CAMERA
         if "--sheet" in sys.argv:
             i = sys.argv.index("--sheet")
             n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 and sys.argv[i + 1].isdigit() else 12

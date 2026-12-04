@@ -432,7 +432,7 @@ def snowball_self():
     top = lambda t: tuple(np.array(where(tr, t, "hat_mid", np.array(figure.PIVOT["hat_mid"]) + (0, 4.6, 0))))
 
     start = np.array(where(tr, 2.12, "palm")) + (0, 1, 0)
-    apex = start + (0, 22.0, -2.0)
+    apex = start + (0, 15.0, -2.0)
 
     def flight(t):
         if t < 2.95:                                            # straight up, slowing
