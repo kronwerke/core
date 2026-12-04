@@ -117,6 +117,14 @@ any one of its members (a tag, the items an ingredient accepts).
   models, the quest book (`sources.py`).
 - Game rules no data names: in `mechanics.py`, each with a line on why (portals, lava and
   water, milking, blaze burners, Mystical Agriculture's crops, budding quartz and others).
+- What a mod makes in code and its data does not say (a forge built on a smithing table, scrolls
+  drawn in blood, a P2P tunnel attuned, a mob reaped with a scythe): read from the mods' jars and
+  written down in `mechanics.py` with the class or file it comes from. Data that the dump leaves out
+  but a jar has (Malum's reaping data, Productive Trees' mutations) is copied there as a table.
+- What is not meant to be had is set aside in the report with its reason, not counted as a hole:
+  formed multiblock blocks, icons, a machine's or dungeon's own blocks, items for mods or materials
+  the pack does not have (`mechanics.NOT_MEANT`; Theurgy's sulfurs and Mystical Agriculture's crops
+  by their recipes' conditions).
 
 Stages work as Core does them: an item listed for a stage cannot be held before it, a recipe
 is held back until the stage of its result (without an item result: the highest stage among
