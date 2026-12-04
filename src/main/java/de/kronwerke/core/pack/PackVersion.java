@@ -20,6 +20,12 @@ public final class PackVersion {
     private PackVersion() {
     }
 
+    /** After the pack changed in the running game: the file is read again. */
+    public static synchronized void reload() {
+        version = null;
+        get();
+    }
+
     public static synchronized String get() {
         if (version == null) {
             version = "";

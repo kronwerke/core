@@ -292,5 +292,11 @@
   "kronwerke.pack.behind": "Dein Pack ist auf Version %2$s, der Server läuft mit %1$s.\n\nStarte das Spiel neu: Es aktualisiert sich beim Start von selbst.",
   "kronwerke.update.button": "Update auf %s",
   "kronwerke.update.title": "Kronwerke aktualisieren?",
-  "kronwerke.update.text": "Das Spiel wird beendet. Beim nächsten Start aktualisiert sich das Pack von selbst auf Version %s."
+  "kronwerke.update.text": "Das Spiel wird beendet. Beim nächsten Start aktualisiert sich das Pack von selbst auf Version %s.",
+  "kronwerke.update.button.live": "Update auf %s (ohne Neustart)",
+  "kronwerke.update.live.title": "Kronwerke wird aktualisiert",
+  "kronwerke.update.live.working": "Das Pack wird auf Version %s gebracht. Das Spiel bleibt dabei offen.",
+  "kronwerke.update.live.failed": "Das Update hat nicht geklappt. Versuch es nochmal, oder starte das Spiel neu: Beim Start aktualisiert es sich von selbst.",
+  "kronwerke.update.live.mismatch": "Das Pack steht jetzt auf Version %1$s, der Server läuft aber mit %2$s. Versuch es in einer Minute nochmal.",
+  "kronwerke.update.live.done": "Pack auf Version %s aktualisiert"
 }

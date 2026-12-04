@@ -14,6 +14,11 @@ import de.kronwerke.core.pack.PackVersion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -26,8 +31,16 @@ import net.neoforged.neoforge.common.NeoForge;
  * The pack brings itself up to date whenever the game starts (the starter and the sync, see
  * the updater project). A game that is already open cannot do that: its mods are in use. So
  * the title screen asks the server's status page now and then which pack the server runs, and
- * if it is another one than this game's, a button offers the update: it closes the game, and
- * the next start does the rest.
+ * if it is another one than this game's, a button offers the update.
+ *
+ * Since 04.12.2026 an update that changes no mod file is done in the open game (LiveUpdate):
+ * the button says so and does it, and the game stays open. For every other update the button
+ * closes the game, and the next start does the rest.
+ *
+ * The same at the server's door: a game that is turned away for its pack (pack/PackGate) does
+ * not show the sentence and leave the player with it. It brings the pack to the server's
+ * version if that can be done in the open game and joins again by itself; if not, it asks
+ * whether to close the game.
  */
 public final class PackUpdate {
     private static final String STATUS = System.getProperty("kronwerke.status", "https://kronwerke.com/api/status");
@@ -35,6 +48,14 @@ public final class PackUpdate {
     private static volatile String server = "";
     private static long asked;
     private static Button button;
+    /** What the sync said about the way to the server's version, and for which version it was asked. */
+    private static volatile LiveUpdate.Result plan;
+    private static String plannedFor = "";
+    /** The door: the version the server named when it turned this game away, when that was, and where the game was going. */
+    private static volatile String doorVersion = "";
+    private static volatile long doorAt;
+    private static volatile ServerAddress lastAddress;
+    private static volatile ServerData lastServer;
 
     private PackUpdate() {
     }
@@ -46,7 +67,7 @@ public final class PackUpdate {
             // left of the pack's big join button (the title layout of the pack: a column 148 wide, 164 from the right
             // edge, the join button at 78 and 32 high): a game that is behind is not let in, so the update stands
             // next to the way in. At the top right it lay over the logo.
-            button = Button.builder(Component.empty(), b -> confirm(screen)).bounds(screen.width - 164 - 4 - 150, 84, 150, 20).build();
+            button = Button.builder(Component.empty(), b -> update(screen)).bounds(screen.width - 164 - 4 - 180, 84, 180, 20).build();
             button.visible = false;
             e.addListener(button);
         });
@@ -55,9 +76,56 @@ public final class PackUpdate {
             ask();
             String v = server;
             boolean behind = !v.isEmpty() && !v.equals(PackVersion.get());
-            if (behind) button.setMessage(Component.translatable("kronwerke.update.button", v));
+            if (behind && !v.equals(plannedFor)) {
+                plannedFor = v;
+                plan = null;
+                LiveUpdate.plan(v).thenAccept(r -> plan = r);
+            }
+            if (behind) button.setMessage(Component.translatable(live(v) ? "kronwerke.update.button.live" : "kronwerke.update.button", v));
             button.visible = behind;
         });
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
+            if (!(e.getNewScreen() instanceof DisconnectedScreen) || System.currentTimeMillis() - doorAt > 15_000) return;
+            doorAt = 0;
+            String v = doorVersion;
+            if (v.equals(PackVersion.get())) return;
+            Minecraft mc = Minecraft.getInstance();
+            ServerAddress address = lastAddress;
+            ServerData data = lastServer;
+            Screen title = new TitleScreen();
+            e.setNewScreen(new PackUpdateScreen(title, v, () -> {
+                if (address != null) ConnectScreen.startConnecting(new JoinMultiplayerScreen(title), mc, address, data, false, null);
+                else mc.setScreen(title);
+            }));
+        });
+    }
+
+    private static boolean live(String version) {
+        LiveUpdate.Result p = plan;
+        return p != null && p.kind() == LiveUpdate.Kind.LIVE && version.equals(p.version());
+    }
+
+    /** The server said at its door which pack it runs (pack/PackGate), and it is not this game's. */
+    public static void door(String version) {
+        if (version.isEmpty() || version.equals(PackVersion.get())) return;
+        if (version.matches("\\d+\\.\\d+\\.\\d+")) server = version;
+        doorVersion = version;
+        doorAt = System.currentTimeMillis();
+    }
+
+    /** Where the game is connecting to (mixin/ConnectMemoMixin), to go there again after an update at the door. */
+    public static void connecting(ServerAddress address, ServerData data) {
+        lastAddress = address;
+        lastServer = data;
+    }
+
+    private static void update(Screen back) {
+        Minecraft mc = Minecraft.getInstance();
+        String v = server;
+        LiveUpdate.Result p = plan;
+        // known to need a start: ask at once. Otherwise try the open game; the screen falls back to the question
+        if (p != null && p.kind() == LiveUpdate.Kind.RESTART && v.equals(p.version())) confirm(back, v);
+        else mc.setScreen(new PackUpdateScreen(back, v, () -> mc.setScreen(new TitleScreen())));
     }
 
     /** Asks the status page which pack the server runs, at most once a minute, off the game's thread. */
@@ -82,11 +150,12 @@ public final class PackUpdate {
         }
     }
 
-    private static void confirm(Screen back) {
+    /** The old way: the game closes, its next start syncs. */
+    static void confirm(Screen back, String version) {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new ConfirmScreen(yes -> {
             if (yes) mc.stop();
             else mc.setScreen(back);
-        }, Component.translatable("kronwerke.update.title"), Component.translatable("kronwerke.update.text", server)));
+        }, Component.translatable("kronwerke.update.title"), Component.translatable("kronwerke.update.text", version)));
     }
 }

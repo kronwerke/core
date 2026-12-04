@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.network.ConfigurationTask;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
 import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -56,7 +57,11 @@ public final class PackGate {
     }
 
     public static void register(PayloadRegistrar r) {
-        r.configurationToClient(Ask.TYPE, Ask.CODEC, (ask, ctx) -> ctx.reply(new Say(PackVersion.get())));
+        r.configurationToClient(Ask.TYPE, Ask.CODEC, (ask, ctx) -> {
+            // a game that is behind will be turned away in a moment; it remembers for which version (client/PackUpdate)
+            if (FMLEnvironment.dist.isClient()) de.kronwerke.core.client.PackUpdate.door(ask.version());
+            ctx.reply(new Say(PackVersion.get()));
+        });
         r.configurationToServer(Say.TYPE, Say.CODEC, PackGate::onSay);
     }
 

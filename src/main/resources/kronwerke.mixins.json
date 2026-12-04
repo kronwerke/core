@@ -103,6 +103,7 @@
     "StalkerQuietMixin"
   ],
   "client": [
+    "ConnectMemoMixin",
     "TabHeadsProbeMixin",
     "PauseScaleMixin",
     "PauseScaleWindowMixin",

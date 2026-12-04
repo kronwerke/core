@@ -43,6 +43,18 @@ import java.util.concurrent.atomic.AtomicLong;
  * answer or with a failed download the folder stays as it is and the game starts with it; the
  * server then tells the player at the door that the pack is behind.
  *
+ * The game itself can call this while it runs, for updates that change nothing it holds open:
+ *
+ *     ... Main GAME_FOLDER --plan --allow "config/fancymenu/;kubejs/assets/;kronwerke/pack.json"
+ *     ... Main GAME_FOLDER --live --allow ...
+ *
+ * --allow names what may change in a running game: folders (ending in a slash) and single
+ * files, separated by semicolons. --plan only says whether the way to the server's version
+ * stays inside that; --live goes it if it does, and touches nothing if it does not (exit
+ * code 3: the game has to start again for this one). Both answer in lines that begin with
+ * "KW " and open no window. --to VERSION names the version to go to, for a game that was
+ * told it by the server itself; without it the status page is asked, as at the start.
+ *
  * For testing: kronwerke/updater/pin.txt holds a version to go to instead of the server's, and
  * the environment variables KRONWERKE_STATUS_URL and KRONWERKE_MANIFEST_URL (with %s for the
  * version) point somewhere else.
@@ -71,9 +83,40 @@ public final class Main {
         System.out.println(LocalDateTime.now().withNano(0) + " " + line);
     }
 
+    private enum Mode { START, PLAN, LIVE }
+
+    /** Exit code of a plan or a live run whose way needs the game to start again. */
+    static final int RESTART = 3;
+
     public static void main(String[] args) {
+        System.exit(run(args));
+    }
+
+    /** A line for the game that called: what it reads of a plan or a live run. */
+    private static void say(String line) {
+        System.out.println("KW " + line);
+    }
+
+    static boolean allowed(String path, String[] allow) {
+        for (String a : allow) {
+            if (a.isEmpty()) continue;
+            if (a.endsWith("/") ? path.startsWith(a) : path.equals(a)) return true;
+        }
+        return false;
+    }
+
+    static int run(String[] args) {
         int code = 0;
         Window window = null;
+        Mode mode = Mode.START;
+        String[] allow = {};
+        String asked = "";
+        for (int i = 1; i < args.length; i++) {
+            if (args[i].equals("--plan")) mode = Mode.PLAN;
+            else if (args[i].equals("--live")) mode = Mode.LIVE;
+            else if (args[i].equals("--allow") && i + 1 < args.length) allow = args[++i].split(";");
+            else if (args[i].equals("--to") && i + 1 < args.length) asked = args[++i];
+        }
         try {
             Path game = Path.of(args.length > 0 ? args[0] : "").toAbsolutePath().normalize();
             Path dir = game.resolve("kronwerke").resolve("updater");
@@ -83,7 +126,8 @@ public final class Main {
                 String fresh = packVersion(game);
                 if (fresh.isEmpty()) {
                     log("no installed.json and no kronwerke/pack.json: this folder is not kept by the sync");
-                    return;
+                    if (mode != Mode.START) say("FAILED not a folder of the pack");
+                    return mode == Mode.START ? 0 : 1;
                 }
                 String list = text(String.format(MANIFEST, fresh), 20);
                 if (!pack(list).version().equals(fresh)) throw new IOException("the list for " + fresh + " names another version");
@@ -92,10 +136,11 @@ public final class Main {
                 log("took over the folder as " + fresh);
             }
             Pack have = pack(Files.readString(installed));
-            String want = wanted(dir);
+            String want = asked.matches("\\d+\\.\\d+\\.\\d+") ? asked : wanted(dir);
             if (want.isEmpty() || want.equals(have.version())) {
                 log(want.isEmpty() ? "the server did not say which version it runs; staying on " + have.version() : "up to date: " + have.version());
-                return;
+                if (mode != Mode.START) say(want.isEmpty() ? "FAILED no answer from the server" : "UPTODATE " + have.version());
+                return want.isEmpty() && mode != Mode.START ? 1 : 0;
             }
             log("going from " + have.version() + " to " + want);
             Pack next = pack(text(String.format(MANIFEST, want), 20));
@@ -113,7 +158,23 @@ public final class Main {
             long total = fetch.stream().mapToLong(Entry::size).sum();
             log(fetch.size() + " to fetch (" + total / 1024 + " KiB), " + delete.size() + " to delete");
 
-            if (!GraphicsEnvironment.isHeadless()) window = Window.open(have.version(), want);
+            if (mode != Mode.START) {
+                // a running game: only what it does not hold open and can take in as it is
+                List<String> outside = new ArrayList<>();
+                for (Entry e : fetch) if (!allowed(e.path(), allow)) outside.add(e.path());
+                for (String path : delete) if (!allowed(path, allow)) outside.add(path);
+                if (!outside.isEmpty()) {
+                    log(outside.size() + " changes need a start of the game, the first: " + outside.get(0));
+                    say("RESTART " + want + " " + outside.size() + " " + outside.get(0));
+                    return RESTART;
+                }
+                if (mode == Mode.PLAN) {
+                    say("LIVE " + want + " " + (fetch.size() + delete.size()) + " " + total);
+                    return 0;
+                }
+            }
+
+            if (mode == Mode.START && !GraphicsEnvironment.isHeadless()) window = Window.open(have.version(), want);
             Path tmp = dir.resolve("tmp");
             wipe(tmp);
             Files.createDirectories(tmp);
@@ -124,6 +185,7 @@ public final class Main {
             for (String path : delete) {
                 try {
                     Files.deleteIfExists(safe(game, path));
+                    if (mode == Mode.LIVE) say("CHANGED " + path);
                 } catch (IOException e) {
                     log("could not delete " + path + ": " + e);
                 }
@@ -133,6 +195,7 @@ public final class Main {
                 try {
                     Files.createDirectories(to.getParent());
                     Files.move(got.get(e.path()), to, StandardCopyOption.REPLACE_EXISTING);
+                    if (mode == Mode.LIVE) say("CHANGED " + e.path());
                 } catch (IOException ex) {
                     log("could not place " + e.path() + ": " + ex);
                     Entry old = have.files().get(e.path());        // the next start tries again
@@ -144,13 +207,15 @@ public final class Main {
             wipe(tmp);
             Files.writeString(installed, write(new Pack(code == 0 ? want : have.version(), now)));
             log(code == 0 ? "now on " + want : "not everything could be placed; the next start goes on");
+            if (mode == Mode.LIVE) say(code == 0 ? "DONE " + want : "FAILED not everything could be placed");
         } catch (Throwable t) {
             log("the pack was not synced: " + t);
+            if (mode != Mode.START) say("FAILED " + t);
             code = 1;
         } finally {
             if (window != null) window.close();
         }
-        System.exit(code);
+        return code;
     }
 
     /** What kronwerke/pack.json, a file of the pack, says the folder holds. */

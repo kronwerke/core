@@ -305,5 +305,11 @@
   "kronwerke.pack.behind": "Your pack is on version %2$s, the server runs %1$s.\n\nStart the game again: it updates itself while it starts.",
   "kronwerke.update.button": "Update to %s",
   "kronwerke.update.title": "Update Kronwerke?",
-  "kronwerke.update.text": "The game closes. At its next start the pack updates itself to version %s."
+  "kronwerke.update.text": "The game closes. At its next start the pack updates itself to version %s.",
+  "kronwerke.update.button.live": "Update to %s (no restart)",
+  "kronwerke.update.live.title": "Updating Kronwerke",
+  "kronwerke.update.live.working": "The pack is being brought to version %s. The game stays open.",
+  "kronwerke.update.live.failed": "The update did not work. Try again, or start the game again: it updates itself while it starts.",
+  "kronwerke.update.live.mismatch": "The pack is on version %1$s now, but the server runs %2$s. Try again in a minute.",
+  "kronwerke.update.live.done": "Pack updated to version %s"
 }
