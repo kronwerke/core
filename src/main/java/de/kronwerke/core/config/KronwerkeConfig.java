@@ -8,6 +8,7 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.IntValue DEFAULT_SLOTS;
     public static final ModConfigSpec.ConfigValue<String> WORLD_EDGE;
     public static final ModConfigSpec.ConfigValue<String> CLIENT_OFF;
+    public static final ModConfigSpec.ConfigValue<String> NPC_SOURCE;
     public static final ModConfigSpec.BooleanValue WINTER;
     public static final ModConfigSpec.ConfigValue<String> WINTER_ZONE;
     public static final ModConfigSpec.DoubleValue WINTER_SNOWFALL;
@@ -92,6 +93,12 @@ public final class KronwerkeConfig {
                         "Chunks outside are generated empty, and whoever walks out is held there and comes back at the spawn.",
                         "Chunks out there are neither read from the world's files nor written to them: ground generated before is not shown and stays on the disk.")
                 .define("edge", "");
+        b.pop();
+
+        b.push("npc");
+        NPC_SOURCE = b.comment("Where \"/kwnpc pull <set>\" fetches a set of the villagers' files from: the address of a zip, with %s for the set's name.",
+                        "The zip's content takes the place of kronwerke/npc in this server's folder; the games fetch what changed.")
+                .define("source", "https://github.com/kronwerke/core/releases/download/%s/npc.zip");
         b.pop();
 
         b.push("client");

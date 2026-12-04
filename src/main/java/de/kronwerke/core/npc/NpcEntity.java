@@ -17,9 +17,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * A villager of the spawn: stands where it was put, cannot be hurt or pushed, and plays what
- * the server tells it to. The figure, its movements and its lines are resources of the
- * client (assets/kronwerke/npc/&lt;kind&gt;, written by tools/npc/export.py); the server only
- * says which of them plays since when, so everybody near sees and hears the same.
+ * the server tells it to. The figure, its movements and its lines are files on the server
+ * (NpcStore; written by tools/npc/export.py) which the games fetch; the entity only says
+ * which of them plays since when, so everybody near sees and hears the same.
  *
  * What plays is "line:&lt;name&gt;" (a spoken line with its movement) or "anim:&lt;name&gt;"; empty
  * means the figure stands at rest.

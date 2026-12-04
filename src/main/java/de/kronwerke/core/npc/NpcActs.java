@@ -1,7 +1,5 @@
 package de.kronwerke.core.npc;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,9 +15,9 @@ import net.minecraft.util.RandomSource;
 
 /**
  * What the server knows of a villager's movements: which it may do by itself, and how long
- * each of them and each of its lines takes. The movements themselves are the client's; this
- * list (assets/kronwerke/npc/&lt;kind&gt;/acts.json, written by tools/npc/export.py with them) is
- * read from the mod's own file, which the server has as well.
+ * each of them and each of its lines takes. The movements themselves are drawn by the games;
+ * this list (acts.json among the villager's files on the server, written by tools/npc/export.py
+ * with them, see NpcStore) is all the server reads of them.
  */
 public final class NpcActs {
     /** Something a villager does by itself: a small moment or a big number, chosen by weight. */
@@ -34,14 +32,20 @@ public final class NpcActs {
     private NpcActs() {
     }
 
+    /** The files changed (NpcStore.reload): every list is read again when next asked for. */
+    static synchronized void forget() {
+        KINDS.clear();
+    }
+
     private static synchronized Acts of(String kind) {
         return KINDS.computeIfAbsent(kind, k -> {
             List<Idle> idles = new ArrayList<>();
             Map<String, Integer> ticks = new HashMap<>();
             if (k.matches("[a-z0-9_]+")) {
-                try (InputStream in = NpcActs.class.getResourceAsStream("/assets/kronwerke/npc/" + k + "/acts.json")) {
-                    if (in != null) {
-                        JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                try {
+                    byte[] file = NpcStore.read(k, "acts.json");
+                    if (file != null) {
+                        JsonObject o = JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject();
                         for (JsonElement e : o.getAsJsonArray("idles")) {
                             JsonObject i = e.getAsJsonObject();
                             Idle idle = new Idle(i.get("name").getAsString(), Math.round(i.get("seconds").getAsFloat() * 20), i.get("big").getAsBoolean(), i.get("weight").getAsInt());

@@ -1,6 +1,10 @@
 package de.kronwerke.core.client.npc;
 
+import java.io.InputStream;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,16 +17,18 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.kronwerke.core.KronwerkeCore;
+import com.mojang.blaze3d.platform.NativeImage;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
 
 /**
- * What a villager is made of, read from assets/kronwerke/npc/&lt;kind&gt;: the model (bones and
- * boxes), its animations (angles, shifts and sizes per bone, twenty samples a second) and its lines. The files
- * are written by tools/npc/export.py from the same data the previews are drawn from; this
- * class only reads them. Everything is read when first asked for and forgotten when the
- * resources reload.
+ * What a villager is made of: the model (bones and boxes) with its texture, its animations
+ * (angles, shifts and sizes per bone, twenty samples a second) and its lines. The files are
+ * written by tools/npc/export.py from the same data the previews are drawn from, lie on the
+ * server and come from there (NpcFiles); this class only reads them. Everything is read when
+ * first asked for and forgotten whenever a file has come or the server's list changed.
  */
 public final class NpcAssets {
     /** A bone: where it hinges, how it stands at rest, what never stops swaying (per axis: offset, swing, speed, phase) and whether it stays upright in the world. */
@@ -71,8 +77,8 @@ public final class NpcAssets {
         }
     }
 
-    /** A spoken line: its sound, the animation that goes with it, when the voice sets in, and when each word is said. */
-    public record Line(ResourceLocation sound, String animation, float lead, String text, float[][] words, int[][] pages) {
+    /** A spoken line: the file of its voice, the animation that goes with it, when the voice sets in, and when each word is said. */
+    public record Line(String voice, String animation, float lead, String text, float[][] words, int[][] pages) {
     }
 
     public record Lines(String name, Map<String, Line> lines) {
@@ -81,6 +87,7 @@ public final class NpcAssets {
     private static final Map<String, Optional<Model>> MODELS = new HashMap<>();
     private static final Map<String, Optional<Anim>> ANIMS = new HashMap<>();
     private static final Map<String, Optional<Lines>> LINES = new HashMap<>();
+    private static final List<ResourceLocation> TEXTURES = new ArrayList<>();
 
     private NpcAssets() {
     }
@@ -89,33 +96,48 @@ public final class NpcAssets {
         MODELS.clear();
         ANIMS.clear();
         LINES.clear();
+        for (ResourceLocation t : TEXTURES) Minecraft.getInstance().getTextureManager().release(t);
+        TEXTURES.clear();
     }
 
     public static Model model(String kind) {
-        return MODELS.computeIfAbsent(kind, k -> Optional.ofNullable(read("npc/" + k + "/model.json")).map(o -> model(k, o))).orElse(null);
+        return MODELS.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "model.json")).map(o -> model(k, o))).orElse(null);
     }
 
     public static Anim anim(String kind, String name) {
         Model m = model(kind);
         if (m == null) return null;
-        return ANIMS.computeIfAbsent(kind + "/" + name, k -> Optional.ofNullable(read("npc/" + kind + "/anim/" + name + ".json")).map(o -> anim(m, o))).orElse(null);
+        return ANIMS.computeIfAbsent(kind + "/" + name, k -> Optional.ofNullable(read(kind, "anim/" + name + ".json")).map(o -> anim(m, o))).orElse(null);
     }
 
     public static Lines lines(String kind) {
-        return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read("npc/" + k + "/lines.json")).map(NpcAssets::lines)).orElse(null);
+        return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "lines.json")).map(NpcAssets::lines)).orElse(null);
     }
 
-    private static JsonObject read(String path) {
-        ResourceLocation at = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, path);
-        Optional<Resource> res = Minecraft.getInstance().getResourceManager().getResource(at);
-        if (res.isEmpty()) {
-            KronwerkeCore.LOGGER.warn("npc: {} is missing", at);
-            return null;
-        }
-        try (Reader r = res.get().openAsReader()) {
+    /** A villager's file as the server sent it; null while it has not come. */
+    private static JsonObject read(String kind, String name) {
+        Path file = NpcFiles.file(kind, name);
+        if (file == null) return null;
+        try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(r).getAsJsonObject();
         } catch (Exception e) {
-            KronwerkeCore.LOGGER.warn("npc: cannot read {}", at, e);
+            KronwerkeCore.LOGGER.warn("npc: cannot read {} of {}", name, kind, e);
+            return null;
+        }
+    }
+
+    /** The figure's texture out of its file, known to the game under a name of its own; null while the file has not come. */
+    private static ResourceLocation texture(String kind) {
+        Path file = NpcFiles.file(kind, "texture.png");
+        String hash = NpcFiles.hash(kind, "texture.png");
+        if (file == null || hash == null) return null;
+        try (InputStream in = Files.newInputStream(file)) {
+            ResourceLocation name = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "npc_sent/" + kind + "_" + hash.substring(0, 12));
+            Minecraft.getInstance().getTextureManager().register(name, new DynamicTexture(NativeImage.read(in)));
+            TEXTURES.add(name);
+            return name;
+        } catch (Exception e) {
+            KronwerkeCore.LOGGER.warn("npc: cannot read the texture of {}", kind, e);
             return null;
         }
     }
@@ -135,6 +157,8 @@ public final class NpcAssets {
     }
 
     private static Model model(String kind, JsonObject o) {
+        ResourceLocation texture = texture(kind);
+        if (texture == null) return null;           // no figure without its skin
         Map<String, Integer> index = new HashMap<>();
         List<Bone> bones = new ArrayList<>();
         JsonObject sway = o.getAsJsonObject("sway"), upright = o.getAsJsonObject("upright");
@@ -157,7 +181,7 @@ public final class NpcAssets {
             cubes.add(new Cube(index.get(c.get("bone").getAsString()), c.get("name").getAsString(), floats(c.get("from")), floats(c.get("size")), rows(c.get("uv")),
                     c.get("glow").getAsBoolean(), c.get("group").isJsonNull() ? null : c.get("group").getAsString()));
         }
-        return new Model(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "textures/entity/npc/" + kind + ".png"), o.get("texture").getAsFloat(), bones, cubes, index);
+        return new Model(texture, o.get("texture").getAsFloat(), bones, cubes, index);
     }
 
     private static Anim anim(Model m, JsonObject o) {
@@ -186,7 +210,7 @@ public final class NpcAssets {
             float[][] pages = rows(l.get("pages"));
             int[][] p = new int[pages.length][2];
             for (int i = 0; i < p.length; i++) p[i] = new int[] {(int) pages[i][0], (int) pages[i][1]};
-            lines.put(e.getKey(), new Line(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, l.get("sound").getAsString()), l.get("animation").getAsString(),
+            lines.put(e.getKey(), new Line(l.has("voice") ? l.get("voice").getAsString() : "", l.get("animation").getAsString(),
                     l.get("lead").getAsFloat(), l.get("text").getAsString(), rows(l.get("words")), p));
         }
         return new Lines(o.get("name").getAsString(), lines);

@@ -5,10 +5,8 @@ import de.kronwerke.core.npc.NpcEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -39,6 +37,7 @@ public final class NpcSpeech {
         NpcEntity.onAct = NpcSpeech::onAct;
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(NpcEntities.NPC.get(), NpcRenderer::new));
         modBus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) manager -> NpcAssets.forget()));
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> NpcFiles.left());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> draw(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
@@ -69,7 +68,8 @@ public final class NpcSpeech {
         float at = speaker.actSeconds(0);
         if (!voiced && at >= line.lead()) {
             voiced = true;
-            mc.getSoundManager().play(new EntityBoundSoundInstance(SoundEvent.createVariableRangeEvent(line.sound()), SoundSource.VOICE, 1f, 1f, speaker, speaker.getId()));
+            java.nio.file.Path voice = line.voice().isEmpty() ? null : NpcFiles.file(speaker.kind(), line.voice());
+            if (voice != null) mc.getSoundManager().play(new NpcVoice(speaker, voice));       // not come yet: the line is read, not heard
         }
         float[] last = line.words()[line.words().length - 1];
         if (at > line.lead() + last[1] + 2.5f) speaker = null;

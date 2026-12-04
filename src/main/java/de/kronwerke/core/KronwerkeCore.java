@@ -56,6 +56,7 @@ public class KronwerkeCore {
         de.kronwerke.core.obelisk.KwParticles.register(modBus);
         de.kronwerke.core.obelisk.KwSounds.register(modBus);
         de.kronwerke.core.npc.NpcEntities.register(modBus);
+        de.kronwerke.core.npc.NpcStore.register(modBus);
         modBus.addListener(de.kronwerke.core.net.KwNetwork::register);
         // the join queue holds new connections in their configuration phase while the network is full
         modBus.addListener(de.kronwerke.core.pack.PackGate::onTasks);       // before the queue: nobody waits in line with the wrong pack

@@ -1,0 +1,21 @@
+name: npc
+
+# A tag npc-<n> makes a release of the villagers' files as they are in npc/ at that commit:
+# npc.zip, which "/kwnpc pull npc-<n>" on a server fetches. Nothing of this is part of the mod.
+on:
+  push:
+    tags: ["npc-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd npc && zip -r -X ../npc.zip .
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          files: npc.zip

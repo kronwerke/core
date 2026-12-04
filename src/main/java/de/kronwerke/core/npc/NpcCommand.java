@@ -40,6 +40,17 @@ public final class NpcCommand {
                     npc.act(StringArgumentType.getString(c, "what"));
                     return 1;
                 })))
+                .then(Commands.literal("reload").executes(c -> {
+                    int n = NpcStore.reload(c.getSource().getServer());
+                    c.getSource().sendSuccess(() -> Component.literal("Villagers: " + n + " files read again and told to every game"), true);
+                    return n;
+                }))
+                .then(Commands.literal("pull").then(Commands.argument("set", StringArgumentType.word()).executes(c -> {
+                    CommandSourceStack s = c.getSource();
+                    s.sendSuccess(() -> Component.literal("Villagers: fetching set " + StringArgumentType.getString(c, "set")), true);
+                    NpcStore.pull(s.getServer(), StringArgumentType.getString(c, "set"), said -> s.sendSuccess(() -> Component.literal(said), true));
+                    return 1;
+                })))
                 .then(Commands.literal("remove").executes(c -> {
                     NpcEntity npc = nearest(c.getSource());
                     if (npc == null) return 0;

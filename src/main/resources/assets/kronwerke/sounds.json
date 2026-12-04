@@ -9,6 +9,5 @@
   "obelisk.boom": { "subtitle": "Der Obelisk birst", "sounds": [ "kronwerke:boom" ] },
   "edge.void": { "sounds": [ { "name": "kronwerke:edge_void", "stream": false } ] },
   "edge.back": { "sounds": [ "kronwerke:edge_back" ] },
-  "music.menu": { "sounds": [ { "name": "kronwerke:menu", "stream": false } ] },
-  "npc.sorceress.greeting": { "sounds": [ { "name": "kronwerke:npc/sorceress/greeting", "stream": true } ] }
+  "music.menu": { "sounds": [ { "name": "kronwerke:menu", "stream": false } ] }
 }
