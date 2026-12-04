@@ -1,14 +1,18 @@
-"""Draws the figure the way the game draws an entity: flat faces, the texture's pixels sharp,
+"""Draws a villager the way the game draws an entity: flat faces, the texture's pixels sharp,
 one brightness per face from the game's two entity lights. No ray tracing, no noise: a frame
 takes about a second on two cores, and what it shows is close to what the client will show.
 
-    python3 fast.py OUT_DIR --turn [N]              N views round the figure at rest, one sheet
-    python3 fast.py OUT_DIR --still SECONDS         one frame of the greeting
-    python3 fast.py OUT_DIR --clip FONT_DIR         the whole greeting with speech box and sound
-    python3 fast.py OUT_DIR --anim NAME --sheet [N] N moments of one of idles.py's movements, one sheet
-    python3 fast.py OUT_DIR --anim NAME --clip      that movement as a clip (no voice, no speech box); A+B+C joins several
+    python3 fast.py KIND OUT_DIR --turn [N]              N views round the figure at rest, one sheet
+    python3 fast.py KIND OUT_DIR --card [FONT_DIR]       the figure's sheet: front, side, back, three-quarter, the face close up
+    python3 fast.py KIND OUT_DIR --faces                 the face close up with every pair of eyes and every mouth
+    python3 fast.py KIND,KIND OUT_DIR --lineup [FONT_DIR]   several villagers side by side at one scale, their names under them
+    python3 fast.py KIND OUT_DIR --still SECONDS         one frame of the villager's line (--line NAME, the first if left out)
+    python3 fast.py KIND OUT_DIR --clip FONT_DIR         the whole line with speech box and sound
+    python3 fast.py KIND OUT_DIR --anim NAME --sheet [N] N moments of one of the things it does by itself, one sheet
+    python3 fast.py KIND OUT_DIR --anim NAME --clip      that movement as a clip (no voice, no speech box); A+B+C joins several
 
 The stage (snow, spruces, dusk) is this script's own; in the game the world is there already.
+FONT_DIR is the game's jar unpacked (see compose.py); without it names are set in a plain font.
 """
 import math
 import os
@@ -17,13 +21,12 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 import anim
 import compose
-import figure
-import greeting
-import idles
+import villagers
+from kit import rects, texels
 
 W, H, SS = 1280, 720, 2                        # the picture, and how many times finer it is drawn before it is shrunk
 LENS = 50 / 36.0                               # focal length over sensor width
@@ -32,6 +35,10 @@ SUN /= np.linalg.norm(SUN)
 # the game's entity lighting: two lights and a floor of brightness (model axes)
 LIGHTS = [np.array(v) / np.linalg.norm(v) for v in ((0.2, 1.0, -0.7), (-0.2, 1.0, 0.7))]
 FACES = ("front", "back", "right", "left", "top", "bottom")
+CAMERA = (   # a plain view for looking at a movement: time, eye, target (metres: x to the right, y away, z up)
+    (0.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
+    (60.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
+)
 
 
 def to_world(p):
@@ -42,7 +49,8 @@ def to_world(p):
 class Boxes:
     """The figure's boxes as corners and texture rectangles, ready to be placed pose by pose."""
 
-    def __init__(self, atlas_path):
+    def __init__(self, figure, atlas_path):
+        self.figure = figure
         uv = figure.layout()
         figure.paint_atlas(uv, atlas_path)
         self.atlas = np.asarray(Image.open(atlas_path).convert("RGBA"), dtype=np.float32)
@@ -58,7 +66,7 @@ class Boxes:
                 'top': [(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)],
                 'bottom': [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
             }
-            rc = figure.rects(*uv[i], *figure.texels(size))
+            rc = rects(*uv[i], *texels(size))
             local = np.array([quads[f] for f in FACES], dtype=float) - np.array(figure.PIVOT[bone], dtype=float)
             rect = np.array([rc[f] for f in FACES], dtype=float)
             overlay = figure.GROUP.get(name)
@@ -66,7 +74,7 @@ class Boxes:
 
     def quads(self, pose):
         """Every face in the world for a pose: corners (4x3, stage metres), texture rectangle, brightness."""
-        world = anim.place(figure, pose)
+        world = anim.place(self.figure, pose)
         out = []
         for bone, name, local, rect, glow, overlay in self.items:
             if overlay and name not in pose["shown"]:
@@ -79,7 +87,7 @@ class Boxes:
                 n /= np.linalg.norm(n) + 1e-9
                 shade = min(1.0, 0.5 + 0.6 * max(0.0, float(n @ LIGHTS[0])) + 0.6 * max(0.0, float(n @ LIGHTS[1])))
                 if glow:
-                    shade = 1.0 + (0.6 * pose["value"].get("glow", 0.0) if bone == "crystal" else 0.0)
+                    shade = 1.0 + (0.6 * pose["value"].get("glow", 0.0) if bone == self.figure.LIGHT else 0.0)
                 out.append((to_world(q), rect[f], shade, None))
         return out, world
 
@@ -234,7 +242,7 @@ class Canvas:
                 view[ok] = z[ok]
 
     def glow(self, at, strength):
-        """Light round the crystal, laid over the picture."""
+        """Light round what shines, laid over the picture."""
         if strength <= 0.01:
             return
         p = self.project(at[None, :])[0]
@@ -260,48 +268,127 @@ def camera_at(t, keys):
     return eye, look
 
 
-def frame(boxes, trees, tr, t, w=W, h=H, camera=None, ss=SS):
+def frame(boxes, trees, tr, t, w=W, h=H, camera=CAMERA, ss=SS):
     pose = tr.at(t)
     quads, world = boxes.quads(pose)
-    c = Canvas(*camera_at(t, camera or greeting.CAMERA), w, h, ss)
+    c = Canvas(*camera_at(t, camera), w, h, ss)
     c.shadows(quads + trees)
     c.draw(trees, None)
     c.draw(quads, boxes.atlas)
-    r, o = world["crystal"]
-    c.glow(to_world(o), pose["value"].get("glow", 0.0))
+    if boxes.figure.LIGHT:
+        r, o = world[boxes.figure.LIGHT]
+        c.glow(to_world(o), pose["value"].get("glow", 0.0))
     return c.image()
 
 
-def turn(boxes, n, out):
-    tr = greeting.rest()
-    quads, _ = boxes.quads(tr.at(0))
-    w, h = 420, 620
-    sheet = Image.new("RGB", (w * n, h))
+BLUE = ((39, 49, 95), (58, 70, 124))           # the studio's floor and wall
+DARK = ((27, 28, 33), (40, 41, 48))            # the same, neutral
+
+
+def view(boxes, pose, angle, w=420, h=620, plain=BLUE, look=1.42, zoom=1.0, ss=SS):
+    """The figure in a plain room from `angle` degrees round it (0: from the front, 90: from its left), looking at a height in metres."""
+    quads, _ = boxes.quads(pose)
+    a = math.radians(angle)
+    c = Canvas((7.6 * math.sin(a), -7.6 * math.cos(a), look + 0.48), (0, 0, look), w, h, ss, plain=plain)
+    c.focal = 70 / 36.0 * 1.72 * zoom * c.h * 420 / 620
+    c.backdrop()
+    c.shadows(quads)
+    c.draw(quads, boxes.atlas)
+    return c.image()
+
+
+def turn(boxes, tr, n, out):
+    sheet = Image.new("RGB", (420 * n, 620))
     for i in range(n):
-        a = math.radians(360 * i / n)
-        c = Canvas((7.6 * math.sin(a), -7.6 * math.cos(a), 1.9), (0, 0, 1.42), w, h, plain=((39, 49, 95), (58, 70, 124)))
-        c.focal = 70 / 36.0 * 1.72 * c.w
-        c.backdrop()
-        c.shadows(quads)
-        c.draw(quads, boxes.atlas)
-        sheet.paste(c.image(), (i * w, 0))
+        sheet.paste(view(boxes, tr.at(0), 360 * i / n), (i * 420, 0))
+    sheet.save(out)
+
+
+def close_up(boxes, pose, angle=0, size=620, plain=DARK):
+    """The head, filling the picture."""
+    return view(boxes, pose, angle, size, size, plain, look=(boxes.figure.PIVOT["head"][1] + 4.5) / 16.0, zoom=3.3)
+
+
+def label(im, text, x, y, letters=None, colour=(236, 238, 245, 255)):
+    """A name with its middle at x and its top at y: in the game's letters if they are at hand."""
+    d = ImageDraw.Draw(im)
+    if letters:
+        letters.draw(d, x - letters.width(text) * 3 // 2, y, text, colour, 3)
+    else:
+        font = ImageFont.load_default(26)
+        d.text((x - d.textlength(text, font=font) / 2, y), text, fill=colour, font=font)
+
+
+def card(boxes, villager, out, letters=None):
+    """The figure's sheet: front, from its left, back, three-quarter, and the face."""
+    pose = villager.rest().at(0)
+    w, h, foot = 420, 620, 56
+    sheet = Image.new("RGB", (w * 4 + h, h + foot), DARK[0])
+    for i, (angle, name) in enumerate(((0, "front"), (90, "side"), (180, "back"), (-35, "three-quarter"))):
+        sheet.paste(view(boxes, pose, angle, plain=DARK), (i * w, 0))
+        label(sheet, name, i * w + w // 2, h + 14, letters, (150, 154, 170, 255))
+    sheet.paste(close_up(boxes, pose, -12), (w * 4, 0))
+    label(sheet, villager.NAME, w * 4 + h // 2, h + 14, letters)
+    sheet.save(out)
+
+
+def faces(boxes, villager, out):
+    """The face with every pair of eyes and every mouth, and a few of both together."""
+    figure = boxes.figure
+    eyes = [n for n, g in figure.GROUP.items() if g == "eyes"]
+    mouths = [n for n, g in figure.GROUP.items() if g == "mouth"]
+    looks = [()] + [(e,) for e in eyes] + [(m,) for m in mouths] + [("eyes_happy", "mouth_grin"), ("eyes_wide", "mouth_o"), ("eyes_half", "mouth_pout")]
+    per, size = 6, 300
+    sheet = Image.new("RGB", (per * size, ((len(looks) + per - 1) // per) * size))
+    for n, shown in enumerate(looks):
+        pose = villager.rest().at(0)
+        pose["rot"]["head"] = [0, 0, 0]
+        pose["shown"] = set(shown)
+        sheet.paste(close_up(boxes, pose, 0, size, BLUE), ((n % per) * size, (n // per) * size))
+    sheet.save(out)
+
+
+def lineup(kinds, out_dir, out, letters=None):
+    """Several villagers at rest, side by side at one scale, seen from the front right."""
+    w, h, foot = 520, 700, 64
+    sheet = Image.new("RGB", (w * len(kinds), h + foot), DARK[0])
+    for i, kind in enumerate(kinds):
+        v = villagers.load(kind)
+        boxes = Boxes(v.FIGURE, os.path.join(out_dir, kind + ".png"))
+        sheet.paste(view(boxes, v.rest().at(0), -30, w, h, DARK, look=1.5, zoom=620 / 700), (i * w, 0))
+        label(sheet, v.NAME, i * w + w // 2, h + 16, letters)
     sheet.save(out)
 
 
 def main():
-    out = sys.argv[1]
+    kind, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    boxes = Boxes(os.path.join(out, "sorceress.png"))
+
+    def after(flag):
+        i = sys.argv.index(flag)
+        return sys.argv[i + 1] if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith("--") else None
+
+    if "--lineup" in sys.argv:
+        font = after("--lineup")
+        lineup(kind.split(","), out, os.path.join(out, "lineup.png"), compose.Letters(font) if font else None)
+        return
+    villager = villagers.load(kind)
+    boxes = Boxes(villager.FIGURE, os.path.join(out, kind + ".png"))
     if "--turn" in sys.argv:
-        i = sys.argv.index("--turn")
-        n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 4
-        turn(boxes, n, os.path.join(out, "turn.png"))
+        turn(boxes, villager.rest(), int(after("--turn") or 4), os.path.join(out, kind + "-turn.png"))
+        return
+    if "--card" in sys.argv:
+        font = after("--card")
+        card(boxes, villager, os.path.join(out, kind + "-card.png"), compose.Letters(font) if font else None)
+        return
+    if "--faces" in sys.argv:
+        faces(boxes, villager, os.path.join(out, kind + "-faces.png"))
         return
     trees = spruces()
     if "--anim" in sys.argv:
         name = sys.argv[sys.argv.index("--anim") + 1]
-        tr = idles.build(name.split("+")[0])
-        camera = idles.CAMERA
+        tr = villagers.act(villager, name.split("+")[0])
+        camera = CAMERA
         if "--sheet" in sys.argv:
             i = sys.argv.index("--sheet")
             n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 and sys.argv[i + 1].isdigit() else 12
@@ -316,8 +403,8 @@ def main():
         # a clip: one movement, or several joined by "+" with a breath of rest between them
         fps, shots = 24, []
         for part in name.split("+"):
-            one = idles.build(part)
-            shots += [(one, n / fps) for n in range(int(one.seconds * fps))] + [(idles.build(part), 0.0)] * (14 if "+" in name else 0)
+            one = villagers.act(villager, part)
+            shots += [(one, n / fps) for n in range(int(one.seconds * fps))] + [(villagers.act(villager, part), 0.0)] * (14 if "+" in name else 0)
         frames = os.path.join(out, "frames-" + name)
         os.makedirs(frames, exist_ok=True)
         began = time.time()
@@ -327,13 +414,15 @@ def main():
             im.convert("RGB").save(os.path.join(frames, "f_%04d.png" % (n + 1)), compress_level=1)
         print("%d frames in %.0f s" % (len(shots), time.time() - began))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "f_%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                        "-crf", "16", "-preset", "slow", "-movflags", "+faststart", os.path.join(out, "magierin-" + name.replace("+", "-") + ".mp4")], check=True)
+                        "-crf", "16", "-preset", "slow", "-movflags", "+faststart", os.path.join(out, kind + "-" + name.replace("+", "-") + ".mp4")], check=True)
         return
-    tr = greeting.build()
+    name = after("--line") if "--line" in sys.argv else next(iter(villager.LINES))
+    line = villager.LINES[name]
+    tr = line.build()
     if "--still" in sys.argv:
         t = float(sys.argv[sys.argv.index("--still") + 1])
         began = time.time()
-        frame(boxes, trees, tr, t).save(os.path.join(out, "still_%05.2f.png" % t))
+        frame(boxes, trees, tr, t, camera=line.CAMERA).save(os.path.join(out, "still_%05.2f.png" % t))
         print("%.2f s" % (time.time() - began))
         return
     letters = compose.Letters(sys.argv[sys.argv.index("--clip") + 1])
@@ -341,17 +430,17 @@ def main():
     frames = os.path.join(out, "final")
     os.makedirs(frames, exist_ok=True)
     began = time.time()
-    for n in range(int(greeting.SECONDS * fps)):
+    for n in range(int(line.SECONDS * fps)):
         t = n / fps
-        im = frame(boxes, trees, tr, t).convert("RGBA")
+        im = frame(boxes, trees, tr, t, camera=line.CAMERA).convert("RGBA")
         compose.snow(im, t)
-        compose.speech_box(im, letters, t, greeting.NAME, greeting.TEXT, greeting.WORDS, greeting.PAGES, greeting.LEAD)
+        compose.speech_box(im, letters, t, villager.NAME, line.TEXT, line.WORDS, line.PAGES, line.LEAD)
         im.convert("RGB").save(os.path.join(frames, "f_%04d.png" % (n + 1)), compress_level=1)
-    print("%d frames in %.0f s" % (int(greeting.SECONDS * fps), time.time() - began))
+    print("%d frames in %.0f s" % (int(line.SECONDS * fps), time.time() - began))
     here = os.path.dirname(os.path.abspath(__file__))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "f_%04d.png"), "-itsoffset", str(greeting.LEAD),
-                    "-i", os.path.join(here, greeting.AUDIO), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-preset", "slow", "-c:a", "aac", "-b:a", "160k",
-                    "-t", str(greeting.SECONDS), "-movflags", "+faststart", os.path.join(out, "magierin-begruessung.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames, "f_%04d.png"), "-itsoffset", str(line.LEAD),
+                    "-i", os.path.join(here, line.AUDIO), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-preset", "slow", "-c:a", "aac", "-b:a", "160k",
+                    "-t", str(line.SECONDS), "-movflags", "+faststart", os.path.join(out, kind + "-" + name + ".mp4")], check=True)
 
 
 if __name__ == "__main__":
