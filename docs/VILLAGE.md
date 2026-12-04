@@ -324,6 +324,16 @@ The data (conversations, quests, locks) is the same on every server because `pul
 `reload` are passed on; the season's stage and number reach the side worlds with main's
 state as before.
 
+## The journal and the tracker
+
+The journal opens with its own key (`,` by default, "Villagers' journal" in the key settings) and from a
+conversation (its button, or a choice with `"journal": true`). It lists the villagers the
+player knows with their quests, and for each quest its text, tasks with progress and rewards.
+"Follow" puts a quest on the tracker at the screen's right edge. A quest the player takes in a
+conversation is followed at once; when the followed quest ends, the next running one is.
+A server turns the tracker off for everybody with `questtracker` in `[client] off` of
+`kronwerke-common.toml` (net/Switches), live.
+
 ## What a game is told
 
 | Packet | Direction | Holds |
@@ -352,6 +362,10 @@ All under `/kwnpc`, for operators (level 2):
 /kwnpc reload                                      reads all data again and tells the games; passed on to the other servers
 /kwnpc pull <set>                                  fetches a set and puts it in place; passed on to the other servers
 ```
+
+A quest is named with a dot in a command (`sorceress.first_light`), because a command's word
+cannot hold `/`; the slash form works where it is quoted. Tab completion offers the dotted names.
+`start` takes a quest whatever its `requires` says.
 
 `state`, `unlock` and `reset` also work for a player who is off, on the server that holds
 the player's file.
