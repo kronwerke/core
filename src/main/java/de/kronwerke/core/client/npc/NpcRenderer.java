@@ -36,6 +36,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             {{0, 1, 1}, {0, 1, 0}, {0, 0, 0}, {0, 0, 1}}, {{1, 1, 0}, {1, 1, 1}, {1, 0, 1}, {1, 0, 0}},
             {{0, 1, 1}, {1, 1, 1}, {1, 1, 0}, {0, 1, 0}}, {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}}};
     private static final float BLEND = 0.3f;        // seconds over which the figure eases into an animation and out of it to rest
+    private static final float TURN = 60, NOD_UP = 28, NOD_DOWN = 22;     // degrees: how far a neck turns from the body, and lifts and bows the head
 
     public NpcRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -57,6 +58,11 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         Matrix3f lean = new Matrix3f(cz, -sz, 0, sz, cz, 0, 0, 0, 1);
         Matrix3f turn = new Matrix3f(cy, 0, sy, 0, 1, 0, -sy, 0, cy);
         return turn.mul(lean).mul(nod);
+    }
+
+    /** What a look of `add` degrees may add to a head that stands at `base`: as far as the neck reaches, and never further out than an animation has put it. */
+    static float reach(float base, float add, float low, float high) {
+        return Mth.clamp(base + add, Math.min(base, low), Math.max(base, high)) - base;
     }
 
     /** The animation an act stands for, or null. */
@@ -146,8 +152,9 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
                 }
             }
             if (bone.name().equals("head")) {
-                a[0] += entity.lookNod;
-                a[1] += entity.lookTurn;
+                // the look comes on top of how the head stands, but the head as a whole stays within the neck's reach of the body
+                a[1] += reach(bone.rest()[1] + a[1], entity.lookTurn, -TURN, TURN);
+                a[0] += reach(bone.rest()[0] + a[0], entity.lookNod, -NOD_UP, NOD_DOWN);
             }
             Matrix3f local = rot(bone.rest()[0] + a[0], bone.rest()[1] + a[1], bone.rest()[2] + a[2]).scale(size[0], size[1], size[2]);
             if (bone.parent() < 0) {
@@ -212,8 +219,8 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             double flat = Math.sqrt(dx * dx + dz * dz);
             if (flat < 10 && flat > 0.3) {
                 float towards = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
-                turn = Mth.clamp(-Mth.wrapDegrees(towards - entity.getYRot()), -60, 60);
-                nod = Mth.clamp(-(float) (Mth.atan2(dy, flat) * Mth.RAD_TO_DEG), -28, 22);
+                turn = Mth.clamp(-Mth.wrapDegrees(towards - entity.getYRot()), -TURN, TURN);
+                nod = Mth.clamp(-(float) (Mth.atan2(dy, flat) * Mth.RAD_TO_DEG), -NOD_UP, NOD_DOWN);
                 if (busy) {
                     turn *= 0.4f;
                     nod *= 0.4f;
