@@ -21,7 +21,8 @@ class LootTables:
         """NeoForge's loot modifiers, as far as their files say what they add and where.
 
         A modifier is code with a JSON file of settings. Read here: the tables it is bound to
-        (conditions of the kind loot_table_id) and the items its settings name, or the table it
+        (conditions of the kind loot_table_id, a block_state_property condition that names the
+        broken block, an entity_properties condition that names the type of the mob that dies) and the items its settings name, or the table it
         adds (neoforge:add_table and its like). What a modifier does beyond adding is not known.
         """
         known = self.f.items
@@ -34,6 +35,19 @@ class LootTables:
 
             def walk(x, in_conditions):
                 if isinstance(x, dict):
+                    # a condition on the block that is broken binds the modifier to that block's table
+                    if in_conditions and x.get("condition") == "minecraft:block_state_property" and isinstance(x.get("block"), str):
+                        table = (self.f.blocks.get(x["block"]) or {}).get("loot")
+                        if table:
+                            targets.append(table)
+                    # and one on the type of the mob that dies to that mob's table
+                    if in_conditions and x.get("condition") == "minecraft:entity_properties" and x.get("entity") == "this":
+                        kind = (x.get("predicate") or {}).get("type") if isinstance(x.get("predicate"), dict) else None
+                        for kind in kind if isinstance(kind, list) else [kind]:
+                            if not isinstance(kind, str):
+                                continue
+                            mobs = self.f.tag("minecraft:entity_type", kind[1:]) if kind.startswith("#") else [kind]
+                            targets.extend(t for t in ((self.f.entities.get(m) or {}).get("loot") for m in mobs) if t)
                     for k, v in x.items():
                         if k == "loot_table_id" and isinstance(v, str):
                             targets.append(v)
