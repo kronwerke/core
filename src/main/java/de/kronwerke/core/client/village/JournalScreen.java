@@ -204,6 +204,15 @@ public final class JournalScreen extends KwScreen {
         }
         g.disableScissor();
         pageHeight = y + pageScroll - y0 - 8;
+        int seen = y1 - y0 - 10 - footH;
+        if (pageHeight > seen) {
+            // more below or above: a thin bar on the page's edge says so and where the page stands
+            int top = y0 + 4, track = y1 - 4 - footH - top;
+            int thumb = Math.max(8, track * seen / pageHeight);
+            int at = top + (track - thumb) * pageScroll / Math.max(1, pageHeight - seen);
+            g.fill(x1 - 5, top, x1 - 3, top + track, Ui.SHADOW);
+            g.fill(x1 - 5, at, x1 - 3, at + thumb, Ui.GOLD);
+        }
 
         if (!q.done()) {
             // the foot of the page: where to go, and the button that puts the quest on the screen's edge
