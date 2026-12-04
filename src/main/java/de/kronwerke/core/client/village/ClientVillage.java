@@ -26,7 +26,8 @@ import org.lwjgl.glfw.GLFW;
  * Nothing is decided here; the game shows what it is told and sends what the player did.
  */
 public final class ClientVillage {
-    public record Task(Component label, long have, long need) {
+    /** type: give, have, craft, kill, explore, talk, visit, counter; icon: the item it wants, if it wants one. */
+    public record Task(Component label, long have, long need, String type, String icon) {
         public boolean done() {
             return have >= need;
         }
@@ -39,14 +40,18 @@ public final class ClientVillage {
     public record Quest(String id, String title, String text, boolean done, boolean ready, boolean auto, List<Task> tasks, List<Reward> rewards) {
     }
 
-    public record Villager(String kind, String name, boolean offer, List<Quest> quests) {
+    public record Villager(String kind, String name, boolean offer, List<Quest> quests, List<Opens> opens) {
+    }
+
+    /** Something the villager opens for the player (a lock that names it), and whether it has. */
+    public record Opens(String name, String text, boolean open) {
     }
 
     public record Points(String name, long value) {
     }
 
-    public record View(List<Villager> villagers, List<Points> points, List<String> unlocks, List<Component> buffs, String followed) {
-        static final View EMPTY = new View(List.of(), List.of(), List.of(), List.of(), "");
+    public record View(List<Villager> villagers, List<Points> points, List<String> unlocks, List<Component> buffs, String followed, String season) {
+        static final View EMPTY = new View(List.of(), List.of(), List.of(), List.of(), "", "");
     }
 
     /** The journal's key. Every key of the pack is taken twice already; the comma is free. */
@@ -95,7 +100,7 @@ public final class ClientVillage {
                 List<Task> tasks = new ArrayList<>();
                 for (JsonElement te : array(q, "tasks")) {
                     JsonObject t = te.getAsJsonObject();
-                    tasks.add(new Task(component(str(t, "label"), registries), t.get("have").getAsLong(), t.get("need").getAsLong()));
+                    tasks.add(new Task(component(str(t, "label"), registries), t.get("have").getAsLong(), t.get("need").getAsLong(), str(t, "type"), str(t, "icon")));
                 }
                 List<Reward> rewards = new ArrayList<>();
                 for (JsonElement re : array(q, "rewards")) {
@@ -104,7 +109,12 @@ public final class ClientVillage {
                 }
                 quests.add(new Quest(str(q, "id"), str(q, "title"), str(q, "text"), "done".equals(str(q, "state")), bool(q, "ready"), bool(q, "auto"), tasks, rewards));
             }
-            villagers.add(new Villager(str(v, "kind"), str(v, "name"), bool(v, "offer"), quests));
+            List<Opens> opens = new ArrayList<>();
+            for (JsonElement le : array(v, "opens")) {
+                JsonObject l = le.getAsJsonObject();
+                opens.add(new Opens(str(l, "name"), str(l, "text"), bool(l, "open")));
+            }
+            villagers.add(new Villager(str(v, "kind"), str(v, "name"), bool(v, "offer"), quests, opens));
         }
         List<Points> points = new ArrayList<>();
         for (JsonElement pe : array(o, "points")) points.add(new Points(str(pe.getAsJsonObject(), "name"), pe.getAsJsonObject().get("value").getAsLong()));
@@ -112,7 +122,7 @@ public final class ClientVillage {
         for (JsonElement ue : array(o, "unlocks")) unlocks.add(ue.getAsString());
         List<Component> buffs = new ArrayList<>();
         for (JsonElement be : array(o, "buffs")) buffs.add(component(be.getAsString(), registries));
-        view = new View(villagers, points, unlocks, buffs, str(o, "followed"));
+        view = new View(villagers, points, unlocks, buffs, str(o, "followed"), str(o, "season"));
     }
 
     /** A line of the conversation the server runs for this player. */

@@ -637,6 +637,9 @@ public final class Quests {
                         long have = done ? t.count() : QuestDef.progress(t, q, f);
                         to.addProperty("have", have);
                         to.addProperty("need", t.count());
+                        // what the journal draws beside it: the item it wants, or a sign for what it is
+                        to.addProperty("type", t.type());
+                        to.addProperty("icon", t.def().has("item") ? t.str("item") : "");
                         tasks.add(to);
                     }
                     qo.add("tasks", tasks);
@@ -656,6 +659,19 @@ public final class Quests {
             }
             v.add("quests", quests);
             v.addProperty("offer", offer);
+            // what this villager can open for the player (the locks that name it), and whether it has
+            JsonArray opens = new JsonArray();
+            Set<String> seen = new HashSet<>();
+            for (LockRule r : data.locks()) {
+                if (!r.from().equals(kind) || !seen.add(r.unlock())) continue;
+                JsonObject lo = new JsonObject();
+                String name = Texts.pick(r.name(), lang);
+                lo.addProperty("name", name.isEmpty() ? r.unlock() : name);
+                lo.addProperty("text", Texts.pick(r.text(), lang));
+                lo.addProperty("open", s.unlocks.contains(r.unlock()));
+                opens.add(lo);
+            }
+            v.add("opens", opens);
             villagers.add(v);
         }
         o.add("villagers", villagers);
@@ -689,6 +705,8 @@ public final class Quests {
         }
         o.add("buffs", buffs);
         o.addProperty("followed", s.active(s.followed) && data.quests().containsKey(s.followed) ? s.followed : "");
+        // the empty journal's title page names the season
+        o.addProperty("season", de.kronwerke.core.config.KronwerkeConfig.SEASON_NAME.get());
         return o;
     }
 
