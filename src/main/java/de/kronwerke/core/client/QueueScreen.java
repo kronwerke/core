@@ -3,7 +3,7 @@ package de.kronwerke.core.client;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.client.ui.FlatButton;
 import de.kronwerke.core.client.ui.KwScreen;
-import de.kronwerke.core.client.ui.Ui;
+import de.kronwerke.core.client.ui.Works;
 import de.kronwerke.core.queue.QueuePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -50,12 +50,12 @@ public final class QueueScreen extends KwScreen {
 
     @Override
     protected int panelWidth() {
-        return 360;
+        return 376;
     }
 
     @Override
     protected int panelHeight() {
-        return 200;
+        return 220;
     }
 
     @Override
@@ -71,16 +71,15 @@ public final class QueueScreen extends KwScreen {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(FlatButton.of(left + w / 2 - 60, top + h - 30, 120, Text.t("queue.leave", "Warteschlange verlassen").getString(), () -> {
+        addRenderableWidget(FlatButton.of(left + w / 2 - 60, boardBottom() - 26, 120, Text.t("queue.leave", "Warteschlange verlassen").getString(), () -> {
             connection.disconnect(Text.t("queue.left", "Du hast die Warteschlange verlassen."));
         }));
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        // no world behind the queue: an opaque ground first
+    protected void backdrop(GuiGraphics g, float partial) {
+        // no world behind the queue: an opaque ground
         g.fill(0, 0, width, height, 0xFF0E0B12);
-        super.renderBackground(g, mouseX, mouseY, partial);
     }
 
     @Override
@@ -88,27 +87,28 @@ public final class QueueScreen extends KwScreen {
         int cx = left + w / 2;
         int y = top + HEAD + 14;
         if (state.position() <= 0) {
-            g.drawCenteredString(font, Text.t("queue.turn", "Du bist dran, gleich geht es los."), cx, y + 22, Ui.GREEN);
+            g.drawCenteredString(font, Text.t("queue.turn", "Du bist dran, gleich geht es los."), cx, y + 22, Works.DONE);
             return;
         }
-        g.drawCenteredString(font, Text.t("queue.full", "Kronwerke ist gerade voll."), cx, y, Ui.MUTED);
-        // the place, big and gold, breathing gently
-        float pulse = 0.9f + 0.1f * Mth.sin((System.currentTimeMillis() - since) / 600f);
+        g.drawCenteredString(font, Text.t("queue.full", "Kronwerke ist gerade voll."), cx, y, Works.ON_WOOD_SOFT);
+        // the place, big and in brass, breathing gently in its colour: drawn three times as large,
+        // a whole number, so the font's pixels stay square
+        float pulse = 0.5f + 0.5f * Mth.sin((System.currentTimeMillis() - since) / 600f);
         String place = "#" + state.position();
         g.pose().pushPose();
-        g.pose().translate(cx, y + 16, 0);
-        g.pose().scale(3f * pulse, 3f * pulse, 1);
-        g.drawCenteredString(font, place, 0, 0, Ui.GOLD);
+        g.pose().translate(cx - font.width(place) * 3 / 2, y + 14, 0);
+        g.pose().scale(3f, 3f, 1);
+        g.drawString(font, place, 0, 0, Works.mix(Works.BRASS[2], Works.GLOW[1], pulse), true);
         g.pose().popPose();
-        g.drawCenteredString(font, Text.t("queue.place", "Platz %s von %s in der Warteschlange", state.position(), state.waiting()), cx, y + 50, Ui.TEXT);
-        g.drawCenteredString(font, Text.t("queue.online", "%s von %s Spielern im Netzwerk", state.online(), state.limit()), cx, y + 63, Ui.MUTED);
+        g.drawCenteredString(font, Text.t("queue.place", "Platz %s von %s in der Warteschlange", state.position(), state.waiting()), cx, y + 50, Works.ON_WOOD);
+        g.drawCenteredString(font, Text.t("queue.online", "%s von %s Spielern im Netzwerk", state.online(), state.limit()), cx, y + 63, Works.ON_WOOD_SOFT);
         long s = (System.currentTimeMillis() - since) / 1000;
         int eta = state.etaSeconds();
         Component waitLine = eta <= 0 ? Text.t("queue.waited", "Du wartest seit %s:%s.", s / 60, String.format("%02d", s % 60))
                 : Text.t("queue.eta", "Du wartest seit %s:%s, noch etwa %s Minuten.", s / 60, String.format("%02d", s % 60), Math.max(1, Math.round(eta / 60.0)));
-        g.drawCenteredString(font, waitLine, cx, y + 80, Ui.DIM);
-        g.drawCenteredString(font, Text.t("queue.auto", "Sobald ein Platz frei ist, geht es von selbst weiter."), cx, y + 92, Ui.DIM);
-        g.drawCenteredString(font, Text.t("queue.why", "Streamer und das Team kommen ohne Warten rein."), cx, y + 104, Ui.DIM);
+        g.drawCenteredString(font, waitLine, cx, y + 80, Works.ON_WOOD_FAINT);
+        g.drawCenteredString(font, Text.t("queue.auto", "Sobald ein Platz frei ist, geht es von selbst weiter."), cx, y + 92, Works.ON_WOOD_FAINT);
+        g.drawCenteredString(font, Text.t("queue.why", "Streamer und das Team kommen ohne Warten rein."), cx, y + 104, Works.ON_WOOD_FAINT);
     }
 
     @Override

@@ -3,6 +3,7 @@ package de.kronwerke.core.client;
 import de.kronwerke.core.client.ui.FlatButton;
 import de.kronwerke.core.client.ui.KwScreen;
 import de.kronwerke.core.client.ui.Ui;
+import de.kronwerke.core.client.ui.Works;
 import de.kronwerke.core.net.KwNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -56,12 +57,25 @@ public final class AdminScreen extends KwScreen {
 
     @Override
     protected int panelWidth() {
-        return 540;
+        return 556;
     }
 
     @Override
     protected int panelHeight() {
-        return 300;
+        return 328;
+    }
+
+    /** The board's left edge, its width and its foot, where the old panel's edges were. */
+    private int lx() {
+        return left + 8;
+    }
+
+    private int iw() {
+        return w - 16;
+    }
+
+    private int bot() {
+        return top + h - 8;
     }
 
     private void send(String op, String arg) {
@@ -79,10 +93,10 @@ public final class AdminScreen extends KwScreen {
     @Override
     protected void init() {
         super.init();
-        cx = left + SIDE + 12;
-        cw = left + w - 12 - cx;
+        cx = lx() + SIDE + 12;
+        cw = lx() + iw() - 12 - cx;
         listTop = top + HEAD + 34;
-        listBottom = top + h - FOOT - 6;
+        listBottom = bot() - FOOT - 6;
         if (target != null) targetText = target.getValue();
         target = null;
         if (side()) tab = 4; // a side world's panel has only the players
@@ -94,7 +108,7 @@ public final class AdminScreen extends KwScreen {
             case 5 -> initServer();
             default -> initPlayers();
         }
-        addRenderableWidget(FlatButton.of(left + w - 12 - 90, top + h - FOOT + 6, 90, "Aktualisieren", () -> send("refresh", "")).icon(new ItemStack(Items.RECOVERY_COMPASS)).tip("Holt den Stand neu vom Server"));
+        addRenderableWidget(FlatButton.of(lx() + iw() - 12 - 90, bot() - FOOT + 6, 90, "Aktualisieren", () -> send("refresh", "")).icon(new ItemStack(Items.RECOVERY_COMPASS)).tip("Holt den Stand neu vom Server"));
     }
 
     // ---- tabs --------------------------------------------------------------------------
@@ -108,7 +122,7 @@ public final class AdminScreen extends KwScreen {
      * (240 pixels high at the GUI scale), so the last row stays above the footer.
      */
     private int s(int dy) {
-        double room = top + h - FOOT - 4 - 20 - y0(); // the lowest row is a button, 20 high
+        double room = bot() - FOOT - 4 - 20 - y0(); // the lowest row is a button, 20 high
         double k = Math.min(1.0, Math.max(0.6, room / 154.0));
         return (int) Math.round(dy * k);
     }
@@ -127,7 +141,7 @@ public final class AdminScreen extends KwScreen {
             seasonNo.setBordered(false);
             seasonNo.setTextColor(Ui.TEXT);
             seasonNo.setMaxLength(3);
-            seasonNo.setHint(Component.literal(Integer.toString(next)).withStyle(ChatFormatting.DARK_GRAY));
+            seasonNo.setHint(Component.literal(Integer.toString(next)).withColor(Works.ON_WOOD_FAINT & 0xFFFFFF));
             addRenderableWidget(seasonNo);
             addRenderableWidget(FlatButton.confirm(cx + 208, y, 110, "Neue Season", "Alles auf null?", FlatButton.Style.DANGER, () -> send("season_start", seasonNo.getValue().trim()))
                     .tip("Setzt jedes Ziel, jede Rangliste und jedes Kit zurück", "Erst " + next + " links eintippen, dann zweimal klicken"));
@@ -195,10 +209,10 @@ public final class AdminScreen extends KwScreen {
             }
         }
         contentH = y + scroll - listTop;
-        target = new EditBox(font, cx + 4, top + h - FOOT + 11, 152, 10, Component.literal("Streamer"));
+        target = new EditBox(font, cx + 4, bot() - FOOT + 11, 152, 10, Component.literal("Streamer"));
         target.setBordered(false);
         target.setTextColor(Ui.TEXT);
-        target.setHint(Component.literal("Name: suchen, Ziel, freischalten").withStyle(ChatFormatting.DARK_GRAY));
+        target.setHint(Component.literal("Name: suchen, Ziel, freischalten").withColor(Works.ON_WOOD_FAINT & 0xFFFFFF));
         target.setValue(targetText);
         target.setMaxLength(16);
         target.setResponder(s -> {
@@ -209,7 +223,7 @@ public final class AdminScreen extends KwScreen {
             }
         });
         addRenderableWidget(target);
-        int fx = cx + 166, fy = top + h - FOOT + 6;
+        int fx = cx + 166, fy = bot() - FOOT + 6;
         addRenderableWidget(FlatButton.of(fx, fy, 58, "Streamer", () -> send("grant", targetText.trim() + ";streamer")).tip("Gibt dem Namen im Feld einen Streamer-Platz", "mit den üblichen Plätzen"));
         addRenderableWidget(FlatButton.of(fx + 62, fy, 58, "Season 1", () -> send("grant", targetText.trim() + ";season1")).tip("Platz als Season-1-Spieler, mit 2 Plätzen"));
         addRenderableWidget(FlatButton.of(fx + 124, fy, 30, "+B", () -> send("bonus", targetText.trim() + ";1")).tip("Ein Bonusplatz für den Namen im Feld"));
@@ -270,7 +284,7 @@ public final class AdminScreen extends KwScreen {
                 y += ROW * (1 + sv.invited().size());
             }
         }
-        if (mx >= left + 6 && mx < left + SIDE && my >= top + HEAD + 6) {
+        if (mx >= lx() + 6 && mx < lx() + SIDE && my >= top + HEAD + 6) {
             int i = (int) ((my - top - HEAD - 6) / 26);
             if (i >= 0 && i < TABS.length && i != tab && !side()) {
                 tab = i;
@@ -298,28 +312,28 @@ public final class AdminScreen extends KwScreen {
     protected void drawHeaderRight(GuiGraphics g, int x1, int y) {
         if (side()) {
             String here = data.server().network();
-            Ui.chip(g, font, here, x1 - font.width(here) - 8, y, 0xFF5a3f86);
+            Works.tag(g, font, here, x1 - Works.tagWidth(font, here, true), y, "amber");
             return;
         }
         String chip = data.seasonRunning() ? "Season " + data.seasonNumber() + " läuft" : "Vorbereitung";
-        Ui.chip(g, font, chip, x1 - font.width(chip) - 8, y, data.seasonRunning() ? 0xFF2f6e3a : 0xFF5a3f86);
+        Works.tag(g, font, chip, x1 - Works.tagWidth(font, chip, true), y, data.seasonRunning() ? "green" : "amber");
     }
 
     @Override
     protected void drawContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        // the tab rail
-        Ui.inset(g, left + 6, top + HEAD + 2, left + SIDE, top + h - 6);
+        // the tab rail: enamel signs let into the wood, the open one lit with its lamp on
+        Works.recess(g, lx() + 6, top + HEAD + 2, lx() + SIDE, bot() - 6);
         for (int i = 0; i < TABS.length; i++) {
             int ty = top + HEAD + 6 + i * 26;
-            boolean hover = in(mouseX, mouseY, left + 6, ty, left + SIDE, ty + 24);
-            if (i == tab) {
-                g.blitSprite(Ui.TAB_ACTIVE, left + 8, ty, SIDE - 10, 24);
-                g.fill(left + 8, ty + 2, left + 10, ty + 22, Ui.GOLD);
-            } else if (hover) {
-                g.fill(left + 8, ty, left + SIDE - 2, ty + 24, 0x30FFFFFF);
+            boolean hover = in(mouseX, mouseY, lx() + 6, ty, lx() + SIDE, ty + 24);
+            boolean sign = i == tab || (hover && !side());
+            if (sign) {
+                Works.enamel(g, lx() + 9, ty, SIDE - 12, 24, i == tab);
+                if (i == tab) Works.lamp(g, "amber", lx() + SIDE - 15, ty + 8);
             }
-            g.renderItem(ICONS[i], left + 14, ty + 4);
-            g.drawString(font, TABS[i], left + 36, ty + 8, i == tab ? Ui.TEXT : side() ? 0xFF55505C : Ui.MUTED, false);
+            g.renderItem(ICONS[i], lx() + 14, ty + 4);
+            if (sign) g.drawString(font, TABS[i], lx() + 34, ty + 8, i == tab ? Works.INK : Works.INK2, false);
+            else g.drawString(font, TABS[i], lx() + 34, ty + 8, side() ? Works.ON_WOOD_FAINT : Works.ON_WOOD_SOFT, true);
             if (hover && i != tab) hover(side() ? "Nur in der Hauptwelt" : TAB_TIPS[i]);
         }
         switch (tab) {
@@ -330,32 +344,32 @@ public final class AdminScreen extends KwScreen {
             case 5 -> drawServer(g);
             default -> drawPlayers(g, mouseX, mouseY);
         }
-        Ui.rule(g, cx, top + h - FOOT, left + w - 8);
+        Works.brassRule(g, cx, bot() - FOOT, lx() + iw() - 8);
         if (target != null) {
-            Ui.inset(g, cx, top + h - FOOT + 6, cx + 160, top + h - FOOT + 24);
-            if (target.isFocused()) g.fill(cx + 1, top + h - FOOT + 23, cx + 159, top + h - FOOT + 24, Ui.GOLD);
+            Works.recess(g, cx, bot() - FOOT + 6, cx + 160, bot() - FOOT + 24);
+            if (target.isFocused()) g.fill(cx + 1, bot() - FOOT + 23, cx + 159, bot() - FOOT + 24, Ui.GOLD);
         }
         if (!data.message().getString().isEmpty()) {
             int msgX = tab == 2 ? cx + 166 + 226 : cx;
-            int msgW = left + w - 12 - 90 - 8 - msgX;
-            g.drawString(font, Ui.fit(font, data.message(), msgW), msgX, top + h - FOOT + 11, data.error() ? 0xFFff6b6b : 0xFF7fd88a, false);
+            int msgW = lx() + iw() - 12 - 90 - 8 - msgX;
+            g.drawString(font, Ui.fit(font, data.message(), msgW), msgX, bot() - FOOT + 11, data.error() ? 0xFFff6b6b : 0xFF7fd88a, true);
         }
     }
 
     private void heading(GuiGraphics g, String title, String sub) {
-        g.drawString(font, Ui.fit(font, Component.literal(title).withStyle(ChatFormatting.BOLD), cw), cx, top + HEAD + 8, Ui.GOLD, false);
-        g.drawString(font, Ui.fit(font, sub, cw), cx, top + HEAD + 19, Ui.MUTED, false);
+        g.drawString(font, Ui.fit(font, Component.literal(title).withStyle(ChatFormatting.BOLD), cw), cx, top + HEAD + 8, Works.ON_WOOD_HEAD, true);
+        g.drawString(font, Ui.fit(font, sub, cw), cx, top + HEAD + 19, Works.ON_WOOD_SOFT, true);
         Ui.ornament(g, cx, top + HEAD + 31, cx + cw);
     }
 
     private void section(GuiGraphics g, String title, int y) {
-        g.drawString(font, title, cx, y, Ui.GOLD, false);
-        Ui.rule(g, cx + font.width(title) + 6, y + 4, cx + cw);
+        g.drawString(font, title, cx, y, Works.ON_WOOD_HEAD, true);
+        Works.brassRule(g, cx + font.width(title) + 6, y + 4, cx + cw);
     }
 
     private void wrapped(GuiGraphics g, String text, int x, int y, int width, int colour) {
         for (var line : font.split(Component.literal(text), width)) {
-            g.drawString(font, line, x, y, colour, false);
+            g.drawString(font, line, x, y, colour, true);
             y += 10;
         }
     }
@@ -367,10 +381,10 @@ public final class AdminScreen extends KwScreen {
         wrapped(g, data.seasonRunning()
                 ? "Season " + data.seasonNumber() + " läuft. Discord und Website zeigen den Obelisken live."
                 : "Vorbereitung: Discord und Website zeigen Work in Progress. Abgaben sind nur ein Test, der Start setzt alles zurück.",
-                cx, y + 12, cw, Ui.MUTED);
+                cx, y + 12, cw, Works.ON_WOOD_SOFT);
         y = y0() + s(80);
         section(g, "Testwelt", y);
-        g.drawString(font, Ui.fit(font, data.testWorldBuilt() ? "Gebaut, eine Szene pro Screenshot." : "Noch nicht gebaut, der erste Besuch baut sie.", cw), cx, y + 12, Ui.MUTED, false);
+        g.drawString(font, Ui.fit(font, data.testWorldBuilt() ? "Gebaut, eine Szene pro Screenshot." : "Noch nicht gebaut, der erste Besuch baut sie.", cw), cx, y + 12, Works.ON_WOOD_SOFT, true);
         y = y0() + s(140);
         section(g, "Für mich", y);
     }
@@ -384,13 +398,13 @@ public final class AdminScreen extends KwScreen {
         for (KwNetwork.GoalRow gr : data.goals()) {
             boolean locked = gr.state().equals("gesperrt");
             int colour = gr.percent() >= 100 ? Ui.GREEN : locked ? Ui.DIM : Ui.GOLD;
-            Ui.inset(g, cx, y, cx + cw, y + ROW);
-            Ui.ring(g, cx + 12, y + ROW / 2, 8, 3, gr.percent(), 0xFF2a2435, colour);
+            Works.recess(g, cx, y, cx + cw, y + ROW);
+            Ui.ring(g, cx + 12, y + ROW / 2, 8, 3, gr.percent(), Works.DARK, colour);
             String num = Integer.toString(n);
-            g.drawString(font, num, cx + 12 - font.width(num) / 2 + 1, y + ROW / 2 - 4, Ui.TEXT, false);
-            g.drawString(font, Ui.fit(font, gr.title(), textW - 28), cx + 26, y + 4, Ui.TEXT, false);
+            g.drawString(font, num, cx + 12 - font.width(num) / 2 + 1, y + ROW / 2 - 4, Works.ON_WOOD, true);
+            g.drawString(font, Ui.fit(font, gr.title(), textW - 28), cx + 26, y + 4, Works.ON_WOOD, true);
             String st = gr.state() + (gr.state().equals("läuft") ? ", " + gr.percent() + " %" : "");
-            g.drawString(font, Ui.fit(font, st, textW - 28), cx + 26, y + 14, locked ? Ui.DIM : Ui.MUTED, false);
+            g.drawString(font, Ui.fit(font, st, textW - 28), cx + 26, y + 14, locked ? Works.ON_WOOD_FAINT : Works.ON_WOOD_SOFT, true);
             if (in(mouseX, mouseY, cx, y, cx + textW, y + ROW)) hover(gr.id());
             y += ROW + 6;
             n++;
@@ -409,7 +423,7 @@ public final class AdminScreen extends KwScreen {
         g.enableScissor(cx, listTop, cx + cw, listBottom);
         int y = listTop - scroll;
         for (KwNetwork.StreamerView sv : teamShown()) {
-            Ui.inset(g, cx, y + 1, cx + cw, y + ROW - 1);
+            Works.recess(g, cx, y + 1, cx + cw, y + ROW - 1);
             face(g, sv.name(), cx + 4, y + 4, 16);
             String count = sv.used() + " / " + sv.total();
             int countX = cx + cw - 46 - 8 - font.width(count);
@@ -419,17 +433,17 @@ public final class AdminScreen extends KwScreen {
                 case "team" -> "  (Team)";
                 default -> "  (ohne eigenen Platz)";
             };
-            g.drawString(font, Ui.fit(font, sv.name() + kind, countX - cx - 30), cx + 24, y + 8, sv.granted() ? Ui.PURPLE : Ui.DIM, false);
-            g.drawString(font, count, countX, y + 8, Ui.TEXT, false);
+            g.drawString(font, Ui.fit(font, sv.name() + kind, countX - cx - 30), cx + 24, y + 8, sv.granted() ? Ui.PURPLE : Works.ON_WOOD_FAINT, true);
+            g.drawString(font, count, countX, y + 8, Works.ON_WOOD, true);
             y += ROW;
             for (String p : sv.invited()) {
-                g.fill(cx + 11, y, cx + 12, y + ROW, Ui.BORDER);
+                g.fill(cx + 11, y, cx + 12, y + ROW, Works.BRASS[4]);
                 face(g, p, cx + 18, y + 4, 16);
-                g.drawString(font, Ui.fit(font, p, cw - 180), cx + 38, y + 8, Ui.TEXT, false);
+                g.drawString(font, Ui.fit(font, p, cw - 180), cx + 38, y + 8, Works.ON_WOOD, true);
                 y += ROW;
             }
         }
-        if (data.streamers().isEmpty()) g.drawString(font, "Noch niemand mit eigenem Platz. Name unten eintragen, dann Streamer oder Season 1.", cx, listTop + 4, Ui.MUTED, false);
+        if (data.streamers().isEmpty()) g.drawString(font, "Noch niemand mit eigenem Platz. Name unten eintragen, dann Streamer oder Season 1.", cx, listTop + 4, Works.ON_WOOD_SOFT, true);
         g.disableScissor();
     }
 
@@ -437,10 +451,10 @@ public final class AdminScreen extends KwScreen {
         heading(g, "Obelisk", data.obelisk().isEmpty() ? "Noch nicht gesetzt" : "Steht bei " + data.obelisk());
         int y = y0();
         section(g, "Bauen", y);
-        wrapped(g, "Setzt den Obelisken mit Sockel, Säulen und Strahl an deine Position. Ein alter Obelisk wird vorher abgebaut.", cx, y + 12, cw, Ui.MUTED);
+        wrapped(g, "Setzt den Obelisken mit Sockel, Säulen und Strahl an deine Position. Ein alter Obelisk wird vorher abgebaut.", cx, y + 12, cw, Works.ON_WOOD_SOFT);
         y = y0() + s(70);
         section(g, "Rangliste", y);
-        wrapped(g, "Die Wand zeigt die fleißigsten Hände pro Ziel, eingraviert in Stein. Sie entsteht vor dir, in Blickrichtung.", cx, y + 12, cw, Ui.MUTED);
+        wrapped(g, "Die Wand zeigt die fleißigsten Hände pro Ziel, eingraviert in Stein. Sie entsteht vor dir, in Blickrichtung.", cx, y + 12, cw, Works.ON_WOOD_SOFT);
     }
 
     private EditBox gateName, limit, seasonNo;
@@ -456,7 +470,7 @@ public final class AdminScreen extends KwScreen {
         gateName.setBordered(false);
         gateName.setTextColor(Ui.TEXT);
         gateName.setMaxLength(16);
-        gateName.setHint(Component.literal("Name für die Liste").withStyle(ChatFormatting.DARK_GRAY));
+        gateName.setHint(Component.literal("Name für die Liste").withColor(Works.ON_WOOD_FAINT & 0xFFFFFF));
         addRenderableWidget(gateName);
         addRenderableWidget(FlatButton.of(cx + 134, y + 25, 70, "Auf die Liste", () -> send("gate_allow", gateName.getValue().trim())));
         addRenderableWidget(FlatButton.of(cx + 208, y + 25, 70, "Von der Liste", () -> send("gate_deny", gateName.getValue().trim())));
@@ -479,19 +493,19 @@ public final class AdminScreen extends KwScreen {
         int y = y0();
         section(g, "Startsperre", y);
         g.drawString(font, Ui.fit(font, (s.gateOn() ? "An" : "Aus") + (s.beta() ? ", Beta" : "") + ". Liste: " + (s.gateList().isEmpty() ? "leer" : s.gateList()), cw - 180),
-                cx, y + 12, Ui.MUTED, false);
-        Ui.inset(g, cx, y + 25, cx + 128, y + 43);
+                cx, y + 12, Works.ON_WOOD_SOFT, true);
+        Works.recess(g, cx, y + 25, cx + 128, y + 43);
         y = y0() + s(58);
         section(g, "Warteschlange", y);
-        g.drawString(font, Ui.fit(font, s.queue(), cw - 130), cx, y + 14, Ui.MUTED, false);
-        Ui.inset(g, cx + cw - 124, y + 9, cx + cw - 90, y + 27);
+        g.drawString(font, Ui.fit(font, s.queue(), cw - 130), cx, y + 14, Works.ON_WOOD_SOFT, true);
+        Works.recess(g, cx + cw - 124, y + 9, cx + cw - 90, y + 27);
         y = y0() + s(96);
         section(g, "Maschinensperren", y);
-        g.drawString(font, Ui.fit(font, s.locks(), cw - 100), cx, y + 14, Ui.MUTED, false);
+        g.drawString(font, Ui.fit(font, s.locks(), cw - 100), cx, y + 14, Works.ON_WOOD_SOFT, true);
         y = y0() + s(134);
         section(g, "Skalierung und Netzwerk", y);
-        g.drawString(font, Ui.fit(font, s.scaling(), cw), cx, y + 12, Ui.MUTED, false);
-        g.drawString(font, Ui.fit(font, "Server: " + s.network(), cw), cx, y + 24, Ui.MUTED, false);
+        g.drawString(font, Ui.fit(font, s.scaling(), cw), cx, y + 12, Works.ON_WOOD_SOFT, true);
+        g.drawString(font, Ui.fit(font, "Server: " + s.network(), cw), cx, y + 24, Works.ON_WOOD_SOFT, true);
     }
 
     private void drawPlayers(GuiGraphics g, int mouseX, int mouseY) {
@@ -500,18 +514,18 @@ public final class AdminScreen extends KwScreen {
         int y = listTop - scroll;
         int textW = cw - 5 * 52 - 6;
         for (KwNetwork.PlayerRow pr : data.players()) {
-            Ui.inset(g, cx, y + 1, cx + cw, y + ROW - 1);
+            Works.recess(g, cx, y + 1, cx + cw, y + ROW - 1);
             face(g, pr.name(), cx + 4, y + 4, 16);
-            g.drawString(font, Ui.fit(font, pr.name(), textW - 26), cx + 24, y + 4, Ui.TEXT, false);
+            g.drawString(font, Ui.fit(font, pr.name(), textW - 26), cx + 24, y + 4, Works.ON_WOOD, true);
             List<String> tags = new ArrayList<>();
             tags.add(pr.server().isEmpty() ? pr.where() : "auf " + pr.server());
             if (!pr.place().isEmpty()) tags.add(pr.place());
             if (pr.bypass()) tags.add("Bypass");
             if (pr.creative()) tags.add("Kreativ");
-            g.drawString(font, Ui.fit(font, String.join(", ", tags), textW - 26), cx + 24, y + 13, Ui.MUTED, false);
+            g.drawString(font, Ui.fit(font, String.join(", ", tags), textW - 26), cx + 24, y + 13, Works.ON_WOOD_SOFT, true);
             y += ROW;
         }
-        if (data.players().isEmpty()) g.drawString(font, "Niemand online.", cx, listTop + 4, Ui.MUTED, false);
+        if (data.players().isEmpty()) g.drawString(font, "Niemand online.", cx, listTop + 4, Works.ON_WOOD_SOFT, true);
         g.disableScissor();
     }
 
@@ -522,8 +536,8 @@ public final class AdminScreen extends KwScreen {
         if (info != null) {
             PlayerFaceRenderer.draw(g, info.getSkin(), x, y, size);
         } else {
-            g.fill(x, y, x + size, y + size, 0xFF2a2435);
-            g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF1a1620);
+            g.fill(x, y, x + size, y + size, Works.DARK);
+            g.fill(x + 1, y + 1, x + size - 1, y + size - 1, Works.WOOD[4]);
         }
     }
 }
