@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
  * journal shows the same.
  */
 final class QuestTracker {
-    private static final int MIN_W = 112, MAX_W = 190, PAD = 6;
+    private static final int MIN_W = 112, MAX_W = 200, PAD = 6;
 
     private QuestTracker() {
     }
@@ -33,10 +33,11 @@ final class QuestTracker {
         boolean back = q.ready() && !q.auto();
         Component backLine = Component.translatableWithFallback("kronwerke.village.tracker.back", "Zurück zu: %s", v.name());
         // as wide as what it says, within what the screen's edge can spare
-        int need = font.width(q.title()) + 8 + Math.min(font.width(v.name()), 44);
+        String who = v.name();
+        int need = font.width(q.title()) + 8 + font.width(who);
         for (ClientVillage.Task t : q.tasks()) need = Math.max(need, 9 + font.width(t.label()) + (t.need() > 1 ? 4 + font.width(t.need() + "/" + t.need()) : 0));
         if (back) need = Math.max(need, font.width(backLine));
-        final int W = Math.max(MIN_W, Math.min(Math.min(MAX_W, g.guiWidth() * 2 / 5), need + 2 * PAD + 1));
+        final int W = Math.max(MIN_W, Math.min(Math.min(MAX_W, g.guiWidth() * 9 / 20), need + 2 * PAD + 1));
         int h = PAD + 10 + 5 + q.tasks().size() * 10 + (back ? 11 : 0) + PAD - 1;
         int x0 = g.guiWidth() - W - 4, y0 = Math.max(24, g.guiHeight() * 28 / 100);
 
@@ -48,10 +49,11 @@ final class QuestTracker {
         g.pose().translate(0, 0, 1);
         g.fill(x0, y0 + 2, x0 + 1, y0 + h - 2, Ui.GOLD);
         int x = x0 + PAD + 1, y = y0 + PAD - 1;
-        String who = v.name();
-        int whoW = Math.min(font.width(who), 44);
-        g.drawString(font, Ui.fit(font, q.title(), W - 2 * PAD - whoW - 6), x, y, Ui.GOLD, false);
-        g.drawString(font, Ui.fit(font, who, whoW), x0 + W - PAD - whoW, y, Ui.DIM, false);
+        // the villager's name beside the title where both fit whole: a cut name says nothing, and the journal has it
+        int whoW = font.width(who);
+        boolean showWho = font.width(q.title()) + 8 + whoW <= W - 2 * PAD;
+        g.drawString(font, Ui.fit(font, q.title(), W - 2 * PAD), x, y, Ui.GOLD, false);
+        if (showWho) g.drawString(font, who, x0 + W - PAD - whoW, y, Ui.DIM, false);
         y += 10;
         Ui.ornament(g, x, y + 1, x0 + W - PAD);
         y += 5;
