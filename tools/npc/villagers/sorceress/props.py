@@ -687,7 +687,7 @@ BONES = [   # name, parent, joint from the parent's joint, rotation at rest
     ("air_c", "root", (0, 0, 0), None),
     ("ring", "root", (0, 0.12, 0), (90, 0, 0)),              # lying on the snow round her feet
     ("snowman", "root", (3, 0, -11), None),
-    ("book", "root", (0, 26.5, -9), (-50, 0, 0)),            # open before her, tilted towards her
+    ("book", "root", (1, 21.5, -10), (-40, 0, 0)),           # open before her at the height of her chest, tilted towards her
     ("book_l", "book", (0, 0, 0), (0, 0, -14)),
     ("book_r", "book", (0, 0, 0), (0, 0, 14)),
     ("page", "book", (0, 0.25, 0), (0, 0, 14)),
