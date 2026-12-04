@@ -43,6 +43,11 @@ KEY = {
 # painting
 
 
+def mix(a, b):
+    """The colour half way between two."""
+    return tuple((p + q) // 2 for p, q in zip(a, b))
+
+
 OPPOSITE = {'front': 'back', 'back': 'front', 'right': 'left', 'left': 'right'}
 FOLD = 4.25                                    # texture pixels from one fold of the skirt to the next
 SEED = {'front': 1, 'back': 2, 'right': 3, 'left': 4}         # each side of the skirt has its own folds, from the band to the hem
@@ -449,6 +454,46 @@ MOUTHS = {
 }
 
 
+# an ear on the side of a head, front to back, the rows from its top: the tragus, the rim lit along its
+# top and back, the hollow inside, the lobe, and the shadow it throws behind it
+EAR = ("1002", "1303", "1313", "1212", ".12.")
+
+
+def cheek(px, face, bare, ear):
+    """The side of her face given form: the temple, the cheekbone catching the light, the hollow under it,
+    the jaw's edge and the shadow beneath it, the skin darker where the hair meets it; and her ear, its
+    rim, the hollow inside and the shadow behind it. `bare(f, y)` says which pixels are skin, f counted
+    back from the face; `ear` is the column (counted back) and the row where the ear begins."""
+    h, w = len(px), len(px[0])
+    tones = (S[0], S[1], S[2], S[3]) if lit(face) else (S[1], S[2], mix(S[2], S[3]), S[3])
+
+    def at(f, y):
+        return (f, y) if face == 'left' else (w - 1 - f, y)
+    for y in range(h):
+        for f in range(w):
+            if not bare(f, y):
+                continue
+            jaw = h - 1 - f * 0.45
+            k = 1
+            if y > jaw + 0.5:
+                k = 3 if f > 4 and y > h - 3 else 2    # under the jaw
+            elif 9 <= y <= 10 and f <= 3:
+                k = 0                                  # the cheekbone
+            elif y in (11, 12) and 2 <= f <= 4:
+                k = 2 if (f, y) == (3, 12) else 1      # the hollow below it
+            if k < 2 and any(not bare(f + df, y + dy) for df, dy in ((1, 0), (0, -1)) if 0 <= f + df < w and 0 <= y + dy < h):
+                k += 1                                 # in the hair's shadow
+            x, _ = at(f, y)
+            px[y][x] = tones[k]
+    e, t = ear
+    for dy, row in enumerate(EAR):
+        for df, ch in enumerate(row):
+            if ch != '.':
+                x, y = at(e + df, t + dy)
+                px[y][x] = tones[int(ch)]
+    return px
+
+
 def head(face, w, h):
     if face == 'front':
         return parse(FACE, KEY)
@@ -462,19 +507,8 @@ def head(face, w, h):
         for y in range(4, 7):
             px[y][w // 2 + 3] = GR
         return px
-    if face in ('left', 'right'):                      # combed back over the ear: the temple, the cheek and the ear show
-        sk, deep = (S[1], S[2]) if face == 'right' else (S[2], S[3])
-        for y in range(3, h):
-            for x in range(w):
-                front = x if face == 'left' else w - 1 - x     # how far back from the face
-                line = 4 + max(0, y - 6) // 2                   # the hairline runs back and down
-                if y > 4 and front < line + (2 if y > 12 else 0) + 3:
-                    px[y][x] = sk if front < line + 2 else deep
-        ear = 7 if face == 'left' else w - 9
-        for y in range(6, 11):
-            for dx in range(2):
-                px[y][ear + dx] = S[3] if y in (6, 10) or (dx == 0) != (face == 'left') else S[2] if lit(face) else deep
-        px[8][ear + (1 if face == 'left' else 0)] = S[3]
+    if face in ('left', 'right'):                      # combed back over the ear: the temple, the cheek, the jaw and the ear show
+        cheek(px, face, lambda f, y: y > 4 and f < 8 + max(0, y - 6) // 2 + (2 if y > 12 else 0), (6, 6))
     if face == 'back':                                 # combed up from the nape into the braid, the nape bare below
         for y in range(h):
             for x in range(w):
