@@ -13,6 +13,7 @@ to follow it).
 import numpy as np
 
 import book as B
+import crown as Crown
 import data as D
 import sources
 from kit import Pix, mix
@@ -368,7 +369,7 @@ def quest_body(sc, f, ui, rect, kind, q, lang):
     flourish(ui, x, y, right if state != 'done' else right - 22)
     y += 10
     if state == 'done':
-        ui.blit(B.seal(), right - 17, y0 + 6)
+        ui.blit(B.seal(), right - 19, y0 + 4)
     y = wrap(ui, f, q['text'][lang], x, y, right - x, INK if state != 'done' else INK2)
     y += 7
     if q['tasks']:
@@ -456,7 +457,7 @@ def journal_empty(sc, f, ui, bk, lang):
 
 
 def draw_emblem(ui, cx, cy):
-    """The works' tower with its crown, drawn in two inks inside a ring: the empty journal's title vignette."""
+    """The works' tower with the logo's crown, drawn in ink inside a ring: the empty journal's title vignette."""
     ui.ring(cx, cy, 33, 34.2, INK2)
     ui.ring(cx, cy, 29.6, 30.4, INK_FADE)
     for i in range(24):
@@ -475,10 +476,7 @@ def draw_emblem(ui, cx, cy):
     ui.px(cx, top + 9, INK_RED)
     ui.rect(cx - 1, cy + 14, cx + 2, cy + 22, INK2)
     ui.rect(tx0 - 2, top - 2, tx1 + 3, top, INK2)
-    pts = [(cx - 7, top - 3), (cx - 8, top - 11), (cx - 4, top - 6), (cx, top - 13), (cx + 4, top - 6), (cx + 8, top - 11), (cx + 7, top - 3)]
-    ui.poly(pts, INK_RED)
-    ui.poly([(cx - 5, top - 4), (cx, top - 10), (cx + 5, top - 4)], mix(INK_RED, (255, 255, 255, 255), 0.25))
-    ui.hline(cx - 7, cx + 8, top - 3, INK2)
+    ui.blit(Crown.emblem(), cx - 7, top - 13)
     for side in (-1, 1):
         hx0 = cx + side * 7
         hx1 = cx + side * 25

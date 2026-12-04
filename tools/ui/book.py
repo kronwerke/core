@@ -13,6 +13,7 @@ tiled, as GuiGraphics.blitNineSlicedSprite does).
 """
 import numpy as np
 
+import crown
 from kit import Pix, mix, rgba, seamless_noise, BAYER4
 from pal import BRASS, RED, PAPER, INK, INK2, INK_FADE, INK_RED, INK_GREEN, INK_BLUE, LEATHER, WASH_BRASS, WASH_GREEN, WASH_BLUE, ICE, DARK, CREAM, NIGHT
 
@@ -340,26 +341,9 @@ def rule(w=64):
     return p
 
 
-def seal(text_mark='crown'):
-    """A red wax seal pressed onto the page, 17 by 17, the crown pressed into it."""
-    p = Pix(17, 17)
-    xx, yy = p.grid()
-    d = np.hypot(xx - 8, yy - 8)
-    ang = np.arctan2(yy - 8, xx - 8)
-    blob = d <= 7.2 + 0.9 * np.sin(ang * 5 + 0.7)
-    p.mask(blob, RED[2])
-    p.mask(blob & (d <= 5.6), RED[1])
-    p.mask(blob & (d <= 5.6) & (xx + yy < 14), RED[0])
-    p.mask(blob & ~np.roll(blob, 1, axis=0), RED[0])
-    p.mask(blob & ~np.roll(blob, -1, axis=0), RED[3])
-    p.mask(blob & ~np.roll(blob, -1, axis=1), RED[3])
-    # the impression: a crown with three points, sunk into the wax
-    for x, y in ((5, 6), (8, 5), (11, 6), (5, 7), (8, 6), (11, 7), (5, 8), (6, 8), (7, 7), (8, 7), (9, 7), (10, 8), (11, 8), (5, 9), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (11, 9)):
-        p.px(x, y, RED[3])
-    for x in range(5, 12):
-        p.px(x, 10, RED[0])
-    p.px(4, 3, (240, 200, 200, 255))
-    return p
+def seal():
+    """A red wax seal pressed onto the page for what is done, 19 by 19, the logo's crown standing up in it."""
+    return crown.seal()
 
 
 def stamp(w, h=13):
@@ -381,7 +365,7 @@ GLYPHS = {
     'flag': ['XXXXX....', 'XrrrrX...', 'XrrrrrX..', 'XrrrrX...', 'XXXXX....', 'X........', 'X........', 'X........', 'X........'],
     'talk': ['.XXXXXXX.', 'X.......X', 'X.X.X.X.X', 'X.......X', '.XXXXXXX.', '..X......', '.X.......', '.........', '.........'],
     'key': ['.XXX.....', 'X...X....', 'X.o.XXXXX', 'X...X.X.X', '.XXX..X..', '.........', '.........', '.........', '.........'],
-    'crown': ['.........', 'X...X...X', 'XX.XXX.XX', 'XXXXXXXXX', 'XrXXbXXrX', 'XXXXXXXXX', '.........', '.........', '.........'],
+    'crown': crown.MARK,
     'quill': ['.......XX', '......XXX', '.....XXX.', '....XXX..', '...XXX...', '..XXX....', '..XX.....', '.X.......', 'X........'],
     'gear': ['...X.X...', '.XXXXXXX.', '.XX...XX.', 'XX..X..XX', '.X.XXX.X.', 'XX..X..XX', '.XX...XX.', '.XXXXXXX.', '...X.X...'],
     'eye': ['.........', '..XXXXX..', '.X.....X.', 'X..XbX..X', 'X..bbb..X', '.X..b..X.', '..XXXXX..', '.........', '.........'],
