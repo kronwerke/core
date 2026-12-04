@@ -325,6 +325,8 @@ RULES = [
      [BLOCK + "forbidden_arcanus:black_hole"], "dark matter thrown down next to corrupti dust opens a black hole (DarkMatterItem)"),
     ("mechanic:forbidden_arcanus_xpetrified_orb", "mechanic", [], [BLOCK + "forbidden_arcanus:black_hole", MOB + "minecraft:zombie"],
      ["forbidden_arcanus:xpetrified_orb"], "the black hole draws experience orbs in and turns them into xpetrified orbs (BlackHoleBlockEntity)"),
+    ("mechanic:powergrid_circuit_schematic", "mechanic", ["create:empty_schematic"], ["powergrid:circuit_design_table"],
+     ["powergrid:circuit_schematic"], "a design written onto an empty schematic at the circuit design table (CircuitDesignCategory)"),
     ("mechanic:ae2_facade", "mechanic", ["ae2:cable_anchor", "#c:stones"], [], ["ae2:facade"],
      "a cable anchor and a block in a grid, a crafting recipe made by code (ae2:special/facade)"),
     ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
