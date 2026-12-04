@@ -29,21 +29,30 @@ import java.util.Set;
  * EMI keeps the whole list and derives the shown one from it ({@code bakeFiltered}), in a
  * tenth of a second; EmiStackListMixin calls {@link #filter()} at the end of that. When a
  * stage opens the shown list is derived again, nothing is reloaded.
+ * <p>
+ * The village's locks per player (lock/ClientUnlocks) go through the same cut: an item of a
+ * lock that hides what it holds is out of the list until the player has its unlock; the
+ * others stay, marked with a padlock (LockedDecorator), their tooltip saying who to learn
+ * them from. When the server says the player's unlocks changed the list is derived again.
  */
 public final class EmiLocks {
     private EmiLocks() {}
 
+    private static final boolean CHAPTERS = net.neoforged.fml.ModList.get().isLoaded("chapters");
     private static int lastHidden = -1;
 
     /** At the end of EMI's bakeFiltered, on EMI's reload thread or on the client's. */
     public static void filter() {
         try {
             List<EmiStack> all = EmiStackList.filteredStacks;
-            Set<ResourceLocation> has = ClientStageCache.snapshot();
-            ResourceLocation next = nextStage(has);
+            Set<ResourceLocation> has = CHAPTERS ? ClientStageCache.snapshot() : Set.of();
+            ResourceLocation next = CHAPTERS ? nextStage(has) : null;
             List<EmiStack> keep = new ArrayList<>(all.size());
             for (EmiStack stack : all) {
-                if (!hidden(stack, has, next)) keep.add(stack);
+                // a stage that is not open, or one of the village's locks that hides what it holds (show: hide)
+                if (CHAPTERS && hidden(stack, has, next)) continue;
+                if (stack.getKey() instanceof Item item && de.kronwerke.core.lock.ClientUnlocks.hidden(item)) continue;
+                keep.add(stack);
             }
             int hidden = all.size() - keep.size();
             if (hidden > 0) EmiStackList.filteredStacks = List.copyOf(keep);

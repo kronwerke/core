@@ -22,7 +22,7 @@ import net.minecraft.world.level.Level;
  * which of them plays since when, so everybody near sees and hears the same.
  *
  * What plays is "line:&lt;name&gt;" (a spoken line with its movement) or "anim:&lt;name&gt;"; empty
- * means the figure stands at rest.
+ * means the figure stands at rest. A click opens the villager's conversation (village/Talks).
  *
  * Left alone it does things by itself, but only while somebody is within 32 blocks to see
  * them: a small moment every now and then, and every few minutes a big number if somebody
@@ -114,6 +114,18 @@ public class NpcEntity extends Entity {
         if (big) nextBig = busyUntil + 2400 + random.nextInt(2400);
     }
 
+    /** Whether what the figure plays has not run out yet. */
+    public boolean busy() {
+        return level().getGameTime() < busyUntil;
+    }
+
+    /** Somebody talks to the figure: it does nothing by itself for that many ticks. */
+    public void attend(int ticks) {
+        long until = level().getGameTime() + ticks;
+        nextSmall = Math.max(nextSmall, until);
+        nextBig = Math.max(nextBig, until + 400);
+    }
+
     /** Seconds since the act began, on this side's clock. */
     public float actSeconds(float partialTick) {
         return ((int) level().getGameTime() - actStart() + partialTick) / 20f;
@@ -127,9 +139,12 @@ public class NpcEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        // a click starts her line, also in the middle of something she does by herself; a line that runs is not started again
-        if (!level().isClientSide && hand == InteractionHand.MAIN_HAND && !(act().startsWith("line:") && level().getGameTime() < busyUntil)) act("line:greeting");
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        if (level().isClientSide || hand != InteractionHand.MAIN_HAND) return InteractionResult.sidedSuccess(level().isClientSide);
+        // a villager with a conversation (village/Talks) talks with whoever clicked
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && de.kronwerke.core.village.Talks.open(sp, this)) return InteractionResult.SUCCESS;
+        // one without: a click starts the greeting, also in the middle of something done by itself; a line that runs is not started again
+        if (!(act().startsWith("line:") && busy())) act("line:greeting");
+        return InteractionResult.SUCCESS;
     }
 
     /** What the figure is called where the game names an entity: by its kind, not by the one type they all share. */

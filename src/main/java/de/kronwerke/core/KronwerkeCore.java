@@ -57,6 +57,7 @@ public class KronwerkeCore {
         de.kronwerke.core.obelisk.KwSounds.register(modBus);
         de.kronwerke.core.npc.NpcEntities.register(modBus);
         de.kronwerke.core.npc.NpcStore.register(modBus);
+        de.kronwerke.core.village.Village.register(modBus);
         modBus.addListener(de.kronwerke.core.net.KwNetwork::register);
         // the join queue holds new connections in their configuration phase while the network is full
         modBus.addListener(de.kronwerke.core.pack.PackGate::onTasks);       // before the queue: nobody waits in line with the wrong pack
@@ -148,21 +149,24 @@ public class KronwerkeCore {
             de.kronwerke.core.perf.TiaraWearers.register();
         }
 
+        // locked items and dimensions: a stage that is not open (with Chapters) and what a player has
+        // not unlocked for themselves (village/Unlocks) are kept shut in the same places. With
+        // neither Chapters nor lock data every one of these returns at its first line.
+        NeoForge.EVENT_BUS.addListener(LockedItems::onTick);
+        NeoForge.EVENT_BUS.addListener(LockedItems::onAttack);
+        de.kronwerke.core.lock.LockedAccessories.register();
+        NeoForge.EVENT_BUS.addListener(de.kronwerke.core.lock.LockedDimensions::onTravel);
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, LockedItems::onInteract);
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, LockedItems::onInteract);
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock.class, LockedItems::onInteract);
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, LockedItems::onInteract);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientHooks.register(modBus);
+        }
         if (ModList.get().isLoaded("chapters")) {
             // after Chapters, which refuses the pickup of every locked item
             NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LockedItems::onPickup);
-            NeoForge.EVENT_BUS.addListener(LockedItems::onTick);
-            NeoForge.EVENT_BUS.addListener(LockedItems::onAttack);
-            de.kronwerke.core.lock.LockedAccessories.register();
-            NeoForge.EVENT_BUS.addListener(de.kronwerke.core.lock.LockedDimensions::onTravel);
             NeoForge.EVENT_BUS.addListener(de.kronwerke.core.lock.LockedDimensions::onPortalLit);
-            NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickItem.class, LockedItems::onInteract);
-            NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock.class, LockedItems::onInteract);
-            NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock.class, LockedItems::onInteract);
-            NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, LockedItems::onInteract);
-            if (FMLEnvironment.dist == Dist.CLIENT) {
-                ClientHooks.register(modBus);
-            }
         }
     }
 

@@ -46,6 +46,8 @@ public final class ClientSetup {
         PauseSlide.register();
         // the villagers of the spawn: their figures, voices and speech box
         de.kronwerke.core.client.npc.NpcSpeech.register(modBus);
+        // their conversations, the journal with its key and the followed quest on the screen's edge
+        de.kronwerke.core.client.village.ClientVillage.register(modBus);
         PackUpdate.register();
         // fills the creative tabs bit by bit after joining instead of all at once when the menu opens
         // not on a move between the network's servers: the tabs are the same there, and filling

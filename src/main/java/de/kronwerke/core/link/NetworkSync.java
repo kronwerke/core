@@ -232,12 +232,17 @@ public final class NetworkSync {
                     de.kronwerke.core.share.Share.onMessage(str(m, "from"), d);
                     return;
                 }
+                if (topic.equals(de.kronwerke.core.village.Village.TOPIC) && m.get("data") instanceof JsonObject d) {
+                    de.kronwerke.core.village.Village.onMessage(server, d);
+                    return;
+                }
                 if (topic.equals("kw.state") && m.get("data") instanceof JsonObject d) {
                     Set<String> s = new HashSet<>();
                     if (d.get("streamers") instanceof JsonArray a) for (JsonElement e : a) s.add(e.getAsString().toLowerCase());
                     streamers = s;
                     goalLine = str(d, "goal");
                     if (d.has("stage")) de.kronwerke.core.mobs.MobStages.setRemoteStage(d.get("stage").getAsInt());
+                    if (d.has("season")) de.kronwerke.core.village.States.remoteSeason(d.get("season").getAsInt());
                     de.kronwerke.core.goal.StageLink.onState(server, d);
                     // main's list of hand-set tags: side worlds catch up after their own restart
                     if (d.get("tags") instanceof JsonObject tags) de.kronwerke.core.tab.Tags.onMessage(tags);
@@ -405,6 +410,12 @@ public final class NetworkSync {
         d.add("streamers", s);
         d.addProperty("goal", TabList.goalLine());
         d.addProperty("stage", de.kronwerke.core.mobs.MobStages.stage());
+        try {
+            // the village's progress belongs to a season (village/States)
+            if (de.kronwerke.core.season.Season.available()) d.addProperty("season", de.kronwerke.core.season.Season.get().number());
+        } catch (RuntimeException ignored) {
+            // the season is not loaded yet
+        }
         try {
             var gm = de.kronwerke.core.goal.GoalManager.get();
             de.kronwerke.core.goal.StageLink.state(d, gm.earnedStages(), gm.progressData().bypassing());

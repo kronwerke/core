@@ -5,6 +5,8 @@ import java.util.List;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 
+import de.kronwerke.core.village.Village;
+import de.kronwerke.core.village.VillageCommand;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -15,7 +17,9 @@ import net.minecraft.world.phys.Vec3;
  * Puts the villagers of the spawn into the world and tells them what to play, for whoever
  * builds the spawn: {@code /kwnpc spawn <kind>} where you stand, facing the way you face,
  * {@code /kwnpc act <line:name|anim:name>} for the nearest one, {@code /kwnpc remove} takes
- * the nearest one away again.
+ * the nearest one away again. {@code reload} and {@code pull} read or fetch everything in
+ * kronwerke/npc again, on every server of the network; what a player has done for the
+ * villagers is looked at and set with the commands of village/VillageCommand.
  */
 public final class NpcCommand {
     private NpcCommand() {
@@ -42,15 +46,25 @@ public final class NpcCommand {
                 })))
                 .then(Commands.literal("reload").executes(c -> {
                     int n = NpcStore.reload(c.getSource().getServer());
-                    c.getSource().sendSuccess(() -> Component.literal("Villagers: " + n + " files read again and told to every game"), true);
+                    c.getSource().sendSuccess(() -> Component.literal("Villagers: " + n + " files for the games" + Village.summary() + "; read again and told to every game"), true);
+                    for (String problem : Village.data().problems()) c.getSource().sendFailure(Component.literal(problem));
+                    Village.tellOthers("reload", "");
                     return n;
                 }))
                 .then(Commands.literal("pull").then(Commands.argument("set", StringArgumentType.word()).executes(c -> {
                     CommandSourceStack s = c.getSource();
-                    s.sendSuccess(() -> Component.literal("Villagers: fetching set " + StringArgumentType.getString(c, "set")), true);
-                    NpcStore.pull(s.getServer(), StringArgumentType.getString(c, "set"), said -> s.sendSuccess(() -> Component.literal(said), true));
+                    String set = StringArgumentType.getString(c, "set");
+                    s.sendSuccess(() -> Component.literal("Villagers: fetching set " + set), true);
+                    NpcStore.pull(s.getServer(), set, said -> s.sendSuccess(() -> Component.literal(said), true));
+                    Village.tellOthers("pull", set);
                     return 1;
                 })))
+                .then(VillageCommand.state())
+                .then(VillageCommand.unlock())
+                .then(VillageCommand.quest())
+                .then(VillageCommand.counter("counter"))
+                .then(VillageCommand.counter("points"))
+                .then(VillageCommand.reset())
                 .then(Commands.literal("remove").executes(c -> {
                     NpcEntity npc = nearest(c.getSource());
                     if (npc == null) return 0;

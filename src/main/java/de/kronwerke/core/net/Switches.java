@@ -44,7 +44,10 @@ public final class Switches {
     /** The pause menu sliding in and out. */
     public static final String PAUSE_SLIDE = "pauseslide";
 
-    public static final List<String> ALL = List.of(EDGE_PICTURE, EDGE_TRIP, WINTER, TAB, GOAL_BAR, OBELISK, LOCK_HINTS, LOAD_PICTURES, PAUSE_SIZE, PAUSE_SLIDE);
+    /** The followed quest of a villager on the screen's edge (the journal still shows it). */
+    public static final String QUEST_TRACKER = "questtracker";
+
+    public static final List<String> ALL = List.of(EDGE_PICTURE, EDGE_TRIP, WINTER, TAB, GOAL_BAR, OBELISK, LOCK_HINTS, LOAD_PICTURES, PAUSE_SIZE, PAUSE_SLIDE, QUEST_TRACKER);
 
     private static volatile Set<String> off = Set.of();
     private static String sent = "";

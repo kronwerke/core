@@ -3,6 +3,8 @@ package de.kronwerke.core.lock;
 import com.gabinx.chapters.compat.ftb.EffectiveStages;
 import com.gabinx.chapters.stage.PlayerStages;
 import de.kronwerke.core.config.KronwerkeConfig;
+import de.kronwerke.core.village.Unlocks;
+import de.kronwerke.core.village.logic.LockRule;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,10 +19,14 @@ import java.util.Map;
  * Dimensions that open with a stage. The Nether and the End are the only vanilla things the
  * stages gate; Chapters ignores the "dimensions" field of its stage files, so Core keeps the
  * door shut. Creative players walk through, so admins can look around.
+ *
+ * The village's locks (village/Unlocks) close dimensions for single players the same way,
+ * at the same place: the change of dimension, whatever the way in is.
  */
 public final class LockedDimensions {
     private static final boolean CHAPTERS = ModList.get().isLoaded("chapters");
     private static final Map<String, String> FALLBACK_NAMES = Map.of(
+            "minecraft:overworld", "Die Oberwelt",
             "minecraft:the_nether", "Der Nether",
             "minecraft:the_end", "Das End",
             "aether:the_aether", "Der Aether",
@@ -30,6 +36,13 @@ public final class LockedDimensions {
             "mahoutsukai:reality_marble", "Das Reality Marble");
 
     private LockedDimensions() {
+    }
+
+    /** What a dimension is called: the client's own word for it where Core ships one, a German name or the id elsewhere. */
+    public static Component name(String dimension) {
+        ResourceLocation dim = ResourceLocation.tryParse(dimension.contains("/") ? dimension.substring(dimension.indexOf('/') + 1) : dimension);
+        if (dim == null) return Component.literal(dimension);
+        return Component.translatableWithFallback("kronwerke.dimension." + dim.getNamespace() + "." + dim.getPath(), FALLBACK_NAMES.getOrDefault(dim.toString(), dim.toString()));
     }
 
     private static Map<ResourceLocation, ResourceLocation> table() {
@@ -83,9 +96,9 @@ public final class LockedDimensions {
     public static void onTravel(EntityTravelToDimensionEvent event) {
         ResourceLocation dim = event.getDimension().location();
         if (!(event.getEntity() instanceof ServerPlayer player)) {
-            // a boat, cart or horse with a player in it: the player's stage counts
+            // a boat, cart or horse with a player in it: the player's stage and unlocks count
             for (var p : event.getEntity().getPassengers()) {
-                if (p instanceof ServerPlayer rider && lockingStage(rider, dim) != null) {
+                if (p instanceof ServerPlayer rider && (lockingStage(rider, dim) != null || Unlocks.lockingDimension(rider, dim) != null)) {
                     event.setCanceled(true);
                     return;
                 }
@@ -105,7 +118,14 @@ public final class LockedDimensions {
      */
     public static boolean refuse(ServerPlayer player, ResourceLocation dim) {
         ResourceLocation stage = lockingStage(player, dim);
-        if (stage == null) return false;
+        if (stage == null) {
+            // open for all, but this player has not unlocked it for themselves (village/Unlocks)
+            LockRule lock = Unlocks.lockingDimension(player, dim);
+            if (lock == null) return false;
+            player.displayClientMessage(Component.translatableWithFallback("kronwerke.unlock.dimension", "%s ist dir noch verschlossen. %s",
+                    name(dim.toString()).copy().withStyle(ChatFormatting.GOLD), Unlocks.why(player, lock)).withStyle(ChatFormatting.RED), true);
+            return true;
+        }
         Component name = Component.translatableWithFallback("kronwerke.dimension." + dim.getNamespace() + "." + dim.getPath(),
                 FALLBACK_NAMES.getOrDefault(dim.toString(), dim.toString()));
         player.displayClientMessage(Component.translatableWithFallback("kronwerke.dimension.locked",

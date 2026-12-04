@@ -1,5 +1,6 @@
 package de.kronwerke.core.lock;
 
+import de.kronwerke.core.village.logic.LockRule;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,16 +11,25 @@ import java.util.List;
 
 /**
  * Client only: a locked item has no name yet. Its tooltip says "???" and which stage
- * opens it, and whether it can be carried in the meantime.
+ * opens it, and whether it can be carried in the meantime. An item that one of the
+ * village's locks holds is no secret: it keeps its name and its tooltip, and under the
+ * name stands who the player learns it from, with the lock's sentence.
  */
 public final class LockedTooltip {
     private LockedTooltip() {}
 
+    private static final boolean CHAPTERS = net.neoforged.fml.ModList.get().isLoaded("chapters");
+
     public static void onTooltip(ItemTooltipEvent event) {
         if (event.getItemStack().isEmpty() || event.getEntity() == null) return;
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
-        ResourceLocation missing = ClientLocks.lockingStage(id);
-        if (missing == null) return;
+        ResourceLocation missing = CHAPTERS ? ClientLocks.lockingStage(id) : null;
+        if (missing == null) {
+            // open for all, but not unlocked by this player: the item keeps its name, and says who to learn it from
+            LockRule lock = ClientUnlocks.locking(event.getItemStack());
+            if (lock != null) event.getToolTip().addAll(Math.min(1, event.getToolTip().size()), ClientUnlocks.lines(lock));
+            return;
+        }
         Component stage = LockedItems.stageName(missing).copy().withStyle(ChatFormatting.YELLOW);
         List<Component> lines = event.getToolTip();
         lines.clear();

@@ -429,7 +429,7 @@ public final class Travel {
      * teleporter or anything else that names a place on another server is asked here.
      */
     public static boolean locked(ServerPlayer p, JsonObject arrive) {
-        if (arrive == null || !arrive.has("dim") || !net.neoforged.fml.ModList.get().isLoaded("chapters")) return false;
+        if (arrive == null || !arrive.has("dim")) return false;
         ResourceLocation dim = ResourceLocation.tryParse(arrive.get("dim").getAsString());
         return dim != null && de.kronwerke.core.lock.LockedDimensions.refuse(p, dim);
     }
@@ -1021,9 +1021,12 @@ public final class Travel {
         } catch (IOException | RuntimeException e) {
             KronwerkeCore.LOGGER.warn("Advancements of {} did not travel: {}", p.getGameProfile().getName(), e.toString());
         }
+        // what the player has done for the villagers and unlocked (village/States)
+        de.kronwerke.core.village.States.pack(p, data);
     }
 
     private static void writeProgress(UUID id, JsonObject d) throws IOException {
+        de.kronwerke.core.village.States.received(server, id, d);
         for (String[] k : new String[][] {{"advancements", "adv"}, {"stats", "stats"}}) {
             if (!d.has(k[0])) continue;
             Path dir = server.getWorldPath(k[0].equals("stats") ? LevelResource.PLAYER_STATS_DIR : LevelResource.PLAYER_ADVANCEMENTS_DIR);

@@ -17,14 +17,19 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * A villager speaks: the voice comes from where the figure stands, and a box at the foot of
  * the screen shows who speaks and the line, word by word as it is said. One line at a time;
- * a new one takes the place of the last.
+ * a new one takes the place of the last. This box is for whoever stands near; the player a
+ * villager talks with has the conversation's own box with its choices (client/village/TalkScreen).
  */
 public final class NpcSpeech {
     private static final float REACH = 24f;         // blocks within which a line is heard and shown
-    private static final int FILL = 0xE6141936, EDGE = 0xFF43BDF2, DARK = 0xE6080A1A, LIGHT = 0xE61F2753;
-    private static final int GOLD = 0xFFF5CB52, PLATE = 0xFF1F2753, NAME = 0xFFFFF2B0, SAID = 0xFFFFFFFF, NOW = 0xFF9BE6FF;
+    /** The speech box's colours; the conversation's box and its choices (client/village/TalkScreen) are drawn with the same. */
+    public static final int FILL = 0xE6141936, EDGE = 0xFF43BDF2, DARK = 0xE6080A1A, LIGHT = 0xE61F2753;
+    public static final int GOLD = 0xFFF5CB52, PLATE = 0xFF1F2753, NAME = 0xFFFFF2B0, SAID = 0xFFFFFFFF, NOW = 0xFF9BE6FF;
 
     private static NpcEntity speaker;
+    /** The voice that plays, and whose it is: cut off when that figure starts something else. */
+    private static NpcVoice voice;
+    private static NpcEntity voiceOf;
     private static NpcAssets.Line line;
     private static String name = "";
     private static int started;
@@ -38,6 +43,11 @@ public final class NpcSpeech {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(NpcEntities.NPC.get(), NpcRenderer::new));
         modBus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) manager -> NpcAssets.forget()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> NpcFiles.left());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            speaker = null;
+            voice = null;
+            voiceOf = null;
+        });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> draw(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)));
     }
@@ -45,6 +55,11 @@ public final class NpcSpeech {
     private static void onAct(NpcEntity entity) {
         Minecraft mc = Minecraft.getInstance();
         String act = entity.act();
+        if (voiceOf == entity && voice != null) {               // a line that is left (a conversation went on or ended) is not spoken to its end
+            mc.getSoundManager().stop(voice);
+            voice = null;
+            voiceOf = null;
+        }
         if (speaker == entity && !act.startsWith("line:")) speaker = null;
         if (!act.startsWith("line:") || mc.player == null || mc.player.distanceTo(entity) > REACH) return;
         NpcAssets.Lines lines = NpcAssets.lines(entity.kind());
@@ -68,8 +83,12 @@ public final class NpcSpeech {
         float at = speaker.actSeconds(0);
         if (!voiced && at >= line.lead()) {
             voiced = true;
-            java.nio.file.Path voice = line.voice().isEmpty() ? null : NpcFiles.file(speaker.kind(), line.voice());
-            if (voice != null) mc.getSoundManager().play(new NpcVoice(speaker, voice));       // not come yet: the line is read, not heard
+            java.nio.file.Path file = line.voice().isEmpty() ? null : NpcFiles.file(speaker.kind(), line.voice());
+            if (file != null) {                                 // not come yet: the line is read, not heard
+                voice = new NpcVoice(speaker, file);
+                voiceOf = speaker;
+                mc.getSoundManager().play(voice);
+            }
         }
         float[] last = line.words()[line.words().length - 1];
         if (at > line.lead() + last[1] + 2.5f) speaker = null;
@@ -116,7 +135,7 @@ public final class NpcSpeech {
     }
 
     /** A panel with its corners cut: an edge one pixel wide and a lighter line under its top. */
-    private static void panel(GuiGraphics g, int x, int y, int w, int h, int fill, int edge, int light) {
+    public static void panel(GuiGraphics g, int x, int y, int w, int h, int fill, int edge, int light) {
         g.fill(x + 1, y, x + w - 1, y + h, edge);
         g.fill(x, y + 1, x + w, y + h - 1, edge);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);

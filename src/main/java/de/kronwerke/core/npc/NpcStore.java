@@ -40,7 +40,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * 04.12.2026: the villagers will be worked on for months, and nobody is to update a game for
  * it): kronwerke/npc/&lt;kind&gt;/ in the server's folder, with model.json, texture.png,
  * anim/&lt;name&gt;.json, lines.json, acts.json and voice/&lt;line&gt;.ogg. The mod carries the machine
- * (figure, movement, speech) and not one file of a figure.
+ * (figure, movement, speech) and not one file of a figure. The same folder holds what the
+ * villagers say, want and unlock (talk.json, quests.json, village/; see docs/VILLAGE.md),
+ * which the server reads itself (village/Village) and sends to no game.
  *
  * A game that joins is told the list: every file's path, hash and size. It keeps what it once
  * got under the hash (client/npc/NpcFiles), asks for what it lacks, and is sent that in pieces
@@ -145,6 +147,8 @@ public final class NpcStore {
         int n = scan();
         NpcActs.forget();
         PacketDistributor.sendToAllPlayers(new Manifest(files));
+        // what the villagers say, want and unlock lies in the same folder
+        de.kronwerke.core.village.Village.reload(server);
         return n;
     }
 
@@ -181,7 +185,7 @@ public final class NpcStore {
                     done.accept("The set is fetched but could not be put in place: " + e);
                     return;
                 }
-                done.accept("Villagers: set " + set + " in place, " + reload(server) + " files");
+                done.accept("Villagers: set " + set + " in place, " + reload(server) + " files for the games" + de.kronwerke.core.village.Village.summary());
             });
         }, "Kronwerke npc pull");
         t.setDaemon(true);
@@ -238,6 +242,14 @@ public final class NpcStore {
         }
     }
 
+    /**
+     * What the server reads itself and no game is sent: a villager's conversation and quests (a game is told what
+     * to show, line by line), what the figure does by itself, and the folder of what belongs to no single villager.
+     */
+    static boolean serverOnly(String path) {
+        return path.startsWith(de.kronwerke.core.village.Village.SHARED + "/") || path.endsWith("/talk.json") || path.endsWith("/quests.json") || path.endsWith("/acts.json");
+    }
+
     private static synchronized int scan() {
         Path root = folder();
         List<File> found = new ArrayList<>();
@@ -252,6 +264,7 @@ public final class NpcStore {
                         KronwerkeCore.LOGGER.warn("npc: {} is left out: only small letters, digits and _ in names", path);
                         continue;
                     }
+                    if (serverOnly(path)) continue;
                     long size = Files.size(p);
                     if (size > MAX_SIZE) {
                         KronwerkeCore.LOGGER.warn("npc: {} is left out: {} bytes, more than {}", path, size, MAX_SIZE);

@@ -4,6 +4,8 @@ import com.gabinx.chapters.compat.ftb.EffectiveStages;
 import com.gabinx.chapters.stage.LockResolver;
 import com.gabinx.chapters.stage.PlayerStages;
 import com.gabinx.chapters.stage.StageManager;
+import de.kronwerke.core.village.Unlocks;
+import de.kronwerke.core.village.logic.LockRule;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +36,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * Chapters itself refuses the pickup and drops every locked item from the inventory once a
  * second, so loot from a chest or a mob lay on the ground until it despawned. Its audit is
  * replaced by {@link #audit} (see ChaptersAuditMixin) and its pickup refusal is undone here.
+ *
+ * The same holds for what a player has not unlocked for themselves (the village's locks,
+ * village/Unlocks): such an item is locked for that player exactly like one of a closed
+ * stage, and the line in the action bar names the villager to learn it from.
  */
 public final class LockedItems {
     private LockedItems() {}
@@ -42,12 +48,20 @@ public final class LockedItems {
     private static final Map<UUID, Long> lastMessage = new ConcurrentHashMap<>();
 
     public static boolean isLocked(ServerPlayer player, ItemStack stack) {
-        return CHAPTERS && !stack.isEmpty() && LockResolver.isLocked(player, stack);
+        if (stack.isEmpty()) return false;
+        if (CHAPTERS && LockResolver.isLocked(player, stack)) return true;
+        // beside the stage for all: what this player has not unlocked for themselves (village/Unlocks)
+        return Unlocks.locking(player, stack) != null;
+    }
+
+    /** Whether anything can be locked at all: a stage (Chapters) or one of the village's locks. */
+    public static boolean on() {
+        return CHAPTERS || Unlocks.active();
     }
 
     /** Hands and armour: nothing locked may stay there. */
     public static void audit(ServerPlayer player) {
-        if (!CHAPTERS || player.isSpectator()) return;
+        if (!on() || player.isSpectator()) return;
         Inventory inv = player.getInventory();
         for (int i = 0; i < inv.armor.size(); i++) {
             move(player, inv.armor, i);
@@ -133,7 +147,7 @@ public final class LockedItems {
     public static void onTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 5 == 0) {
             audit(player);
-            if (player.tickCount % 20 == 0 && !player.isSpectator() && CHAPTERS) LockedAccessories.audit(player);
+            if (player.tickCount % 20 == 0 && !player.isSpectator() && on()) LockedAccessories.audit(player);
         }
     }
 
@@ -176,6 +190,19 @@ public final class LockedItems {
         if (last != null && now - last < 2000) return;
         lastMessage.put(player.getUUID(), now);
 
+        if (!(CHAPTERS && LockResolver.isLocked(player, stack))) {
+            // not a stage: the player is told who to learn it from, and the lock's own sentence
+            LockRule lock = Unlocks.locking(player, stack);
+            if (lock == null) return;
+            Component why = Unlocks.why(player, lock);
+            Component line = switch (what) {
+                case "dropped" -> Component.translatableWithFallback("kronwerke.unlock.dropped", "%s Kein Platz im Inventar, es liegt vor dir.", why);
+                case "full" -> Component.translatableWithFallback("kronwerke.unlock.full", "%s Mach Platz im Inventar, dann kannst du es aufheben.", why);
+                default -> why;
+            };
+            player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
         // the item keeps its name secret until its stage opens, like in the tooltip
         Component item = Component.literal("???").withStyle(ChatFormatting.GOLD);
         Component stage = stageName(lockingStage(player, stack)).copy().withStyle(ChatFormatting.YELLOW);

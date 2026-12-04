@@ -149,12 +149,12 @@ public final class KronwerkeConfig {
         b.pop();
 
         b.push("dimensions");
-        LOCKED_DIMENSIONS = b.comment("Dimensions that open with a stage, as dimension=stage. A player without the stage cannot enter; creative players can.")
+        LOCKED_DIMENSIONS = b.comment("Dimensions that open with a stage, as dimension=stage. A player without the stage cannot enter; creative players can.",
+                        "Dimensions a player unlocks for themselves at a villager are not listed here but in kronwerke/npc/village/locks.json (Eternal Starlight).")
                 .defineListAllowEmpty("locked", java.util.List.of(
                         "minecraft:the_nether=kronwerke:stage2", "aether:the_aether=kronwerke:stage2",
                         "undergarden:undergarden=kronwerke:stage3", "deeperdarker:otherside=kronwerke:stage3",
-                        "minecraft:the_end=kronwerke:stage4", "eternal_starlight:starlight=kronwerke:stage4",
-                        "mahoutsukai:reality_marble=kronwerke:stage4"), o -> o instanceof String str && str.contains("="));
+                        "minecraft:the_end=kronwerke:stage4", "mahoutsukai:reality_marble=kronwerke:stage4"), o -> o instanceof String str && str.contains("="));
         b.pop();
 
         b.push("join");
