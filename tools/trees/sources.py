@@ -428,9 +428,16 @@ class World:
                 self.add("kill:" + t, "kill", tools=[g(MOB + owner)], outs=sorted(drops), note="what %s leaves (the table is named after it)" % owner)
                 continue
             if kind == "fishing":
-                self.add("fishing:" + t, "loot", tools=[g("minecraft:fishing_rod")], outs=sorted(drops), note="fishing")
+                dim = mechanics.guess_dim(t, self.dims)
+                self.add("fishing:" + t, "loot", tools=[g("minecraft:fishing_rod")] + ([g(DIM + dim)] if dim else []), outs=sorted(drops),
+                         note="fishing" + (" in %s" % dim if dim else ""))
             elif kind == "barter":
-                self.add("barter:" + t, "loot", ins=[g("minecraft:gold_ingot")], tools=[g(MOB + "minecraft:piglin")], outs=sorted(drops), note="bartering")
+                # the mob that barters is named in the table (stranghoul_bartering), else it is the piglin
+                ns = t.split(":", 1)[0]
+                word = re.sub(r"_?barter(ing)?$", "", path.split("/")[-1])
+                mob = "%s:%s" % (ns, word) if "%s:%s" % (ns, word) in self.f.entities else "minecraft:piglin"
+                self.add("barter:" + t, "loot", ins=[g("minecraft:gold_ingot")] if mob == "minecraft:piglin" else [], tools=[g(MOB + mob)],
+                         outs=sorted(drops), note="bartering with " + mob + ("" if mob == "minecraft:piglin" else " (what it takes is not followed)"))
             elif kind == "gift":
                 dim = mechanics.guess_dim(t, self.dims) or "minecraft:overworld"
                 self.add("gift:" + t, "loot", tools=[g(DIM + dim)], outs=sorted(drops), note="a gift of a mob, in %s" % dim)
