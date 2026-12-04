@@ -16,8 +16,9 @@ from kit import CLEAR, Figure, box, face, grid, lit, metal, pair, parse, ramp, r
 
 LE = ramp('#6a625e', '#4b4542', '#35302e', '#221e1d')       # the jerkin's blackened leather
 SL = ramp('#86a0bf', '#62799a', '#485b7a', '#313e56')       # the shirt's slate blue wool
-BR = ramp('#a87a52', '#82593a', '#5f3f28', '#3e2819')       # the bear's fur
-GV = ramp('#9a6a44', '#774e30', '#573822', '#3a2516')       # gloves, belt and boots: brown leather
+BR = ramp('#d2a670', '#8f6443', '#6b4731', '#4a3023', '#2f1e16')       # the bear's fur, from the light ends of its locks to their roots
+GV = ramp('#9a6a44', '#774e30', '#573822', '#3a2516')       # belt and boots: brown leather
+GL = ramp('#8a6656', '#654638', '#472f26', '#2c1d18')       # the gloves: heavy leather, darkened by the fire, so a fist reads apart from the ash haft in it
 TR = ramp('#6c6660', '#514c47', '#3b3733', '#282522')       # trousers, a charcoal wool
 ST = ramp('#eef1f5', '#b9c0ca', '#848c98', '#565d68')       # steel, bright from the polish
 IR = ramp('#7a7c84', '#55585f', '#3b3d43', '#25272b')       # black iron
@@ -26,6 +27,8 @@ WD = ramp('#b48a5c', '#8c6640', '#66482c', '#43301d')       # the sledge's ash h
 HOT = ramp('#fff8d0', '#ffd659', '#ff8f24', '#d2421a')      # iron that has just left the fire
 BE = ramp('#f39a52', '#d26f30', '#a64e1f', '#6f3113')       # the beard's copper
 S = ramp('#f6caa4', '#e3a982', '#c58764', '#9c6449')        # skin, weathered and warm from the forge
+BN = rgb('#eadfc8')                                         # the bear's claws
+STUBBLE = ramp('#cf8a5c', '#b0704a', '#8e5638')             # what is left of his hair, shorn to a copper shadow on the skin
 KEY = {
     'a': S[0], 'b': S[1], 'c': S[2], 'd': S[3],
     'g': BE[0], 'R': BE[1], 'r': BE[2], 'y': BE[3], 'Q': rgb('#8f4320'),
@@ -91,20 +94,22 @@ def waist(face, w, h):
     return px
 
 
+RINGS = ["xhlx", "lmmd", "xxxX"]                            # one row of links: the round of each catches the light, the gap below is dark
+
+
 def mail(face, w, h):
-    """A hem of mail below the jerkin: rows of rings, each row set off from the last, a row of copper at the edge."""
+    """A hem of mail below the jerkin: rows of links, each row set off from the last by half a link, in the jerkin's
+    shadow at the top, a row of copper at the edge. A plain checker of light and dark reads as a chess board."""
     if face == 'top':
         return grid(w, h, IR[3])
     if face == 'bottom':
         return [[IR[2] if (x + y) % 2 else CLEAR for x in range(w)] for y in range(h)]
-    hi, mid, lo = (ST[1], ST[2], IR[2]) if lit(face) else (ST[2], IR[1], IR[3])
-    px = []
-    for y in range(h):
-        row = []
-        for x in range(w):
-            k = (x + (y // 2) % 2) % 2
-            row.append(hi if k == 0 and y % 2 == 0 else mid if k == 0 or y % 2 == 0 else lo)
-        px.append(row)
+    key = {'h': ST[0], 'l': ST[1], 'm': ST[2], 'd': IR[1], 'x': IR[2], 'X': IR[3]}
+    if not lit(face):
+        key = {'h': ST[1], 'l': ST[2], 'm': IR[0], 'd': IR[2], 'x': IR[3], 'X': IR[3]}
+    px = [[key[RINGS[y % 3][(x + (y // 3) * 2) % 4]] for x in range(w)] for y in range(h)]
+    for x in range(w):
+        px[0][x] = tone(px[0][x], 0.7)
     for x in range(w):
         px[h - 2][x] = CU[1] if x % 2 == 0 and lit(face) else CU[2]
         if x % 2 == 1:
@@ -169,11 +174,29 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """Bare from the rolled sleeve to the glove: a strong arm, hair on it, an old burn."""
+    """Bare from the rolled sleeve to the glove: a strong arm, hair on it, an old burn. The fist shows its gloved
+    fingers curled, so it reads as a hand round whatever it holds."""
     if face == 'top':
         return grid(w, h, SL[1])
-    if face == 'bottom':                                    # the fist
-        return [[GV[2] if y in (0, h - 1) or x % 2 == 0 else GV[1] for x in range(w)] for y in range(h)]
+    if face == 'bottom':                                    # the curled fingers seen end on, four side by side, the thumb over the first
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                c = (GL[0] if 0 < x < w - 2 else GL[1]) if y % 2 == 0 else GL[2]     # a finger rounds from its light top to its shadow
+                if x in (0, w - 1):
+                    c = GL[2] if x == 0 else GL[3]                                   # its tip, tucked in
+                if y % 2 == 1 and x == w - 2:
+                    c = GL[3]
+                row.append(c)
+            out.append(row)
+        for y in range(2, h):
+            out[y][w - 1] = GL[3]
+        for x in range(1, min(w - 1, 5)):                   # the thumb, laid across the first finger
+            out[0][x] = GL[1]
+            out[1][x] = GL[0] if x < 4 else GL[1]
+        out[2][1], out[2][2] = GL[3], GL[3]
+        return out
     px = grid(w, h, S[1] if lit(face) else S[2])
     for y in range(h):
         px[y][0] = S[0] if lit(face) else S[1]
@@ -185,13 +208,13 @@ def forearm(face, w, h):
         px[6][2], px[6][3], px[7][3] = rgb('#d79a84'), rgb('#e6ac96'), rgb('#d79a84')
     for y in range(h - 7, h):                               # the glove
         for x in range(w):
-            px[y][x] = GV[1] if lit(face) else GV[2]
-        px[y][0] = GV[0] if lit(face) else GV[1]
-        px[y][w - 1] = GV[2] if lit(face) else GV[3]
-    for x in range(w):
-        px[h - 1][x] = GV[2] if lit(face) else GV[3]
-        if face == 'front' and x % 2 == 1:
-            px[h - 2][x] = GV[3]                            # fingers
+            px[y][x] = GL[1] if lit(face) else GL[2]
+        px[y][0] = GL[0] if lit(face) else GL[1]
+        px[y][w - 1] = GL[2] if lit(face) else GL[3]
+    for x in range(w):                                      # the knuckles, and the fingers below them
+        px[h - 3][x] = (GL[0] if x % 2 == 0 else GL[1]) if lit(face) else GL[2]
+        px[h - 2][x] = (GL[1] if lit(face) else GL[2]) if x % 2 == 0 or face in ('left', 'right') else GL[3]
+        px[h - 1][x] = GL[2] if lit(face) else GL[3]
     return px
 
 
@@ -206,11 +229,11 @@ def roll(face, w, h):
 
 def cuff(face, w, h):
     """The glove's cuff, flared, with a strap."""
-    px = kit.cloth(face, w, h, GV, 7)
+    px = kit.cloth(face, w, h, GL, 7)
     if face in ('top', 'bottom'):
-        return grid(w, h, GV[3])
+        return grid(w, h, GL[3])
     for x in range(w):
-        px[h - 2][x] = GV[3]
+        px[h - 2][x] = GL[3]
     if face in ('front', 'right'):
         px[h - 2][w // 2], px[h - 2][w // 2 + 1] = IR[0], IR[1]
     soot(px, 9, 2)
@@ -268,44 +291,89 @@ def toe(face, w, h):
     return px
 
 
-def bear(seed=0):
-    """The bear's fur: long locks that run down, each its own shade, lighter at the tips where the light catches them."""
+def tufts(w, layer, seed):
+    """How far the locks of one layer of fur hang below its edge, column by column: pointed tufts three to five wide."""
+    out, i = [], 0
+    while len(out) < w + 8:
+        width, deep = 3 + rnd(i, layer, seed, 3), 1 + rnd(i, layer, seed + 1, 3)
+        out += [max(0, deep - abs(2 * u - (width - 1)) // 2) for u in range(width)]
+        i += 1
+    s = rnd(layer, 1, seed, 3)
+    return out[s:s + w]
+
+
+def bear(seed, tier=6, hem=True):
+    """The bear's fur, in layers: each hangs its pointed tufts over the shadow they cast on the next, and is deep at its
+    roots and lighter towards its ends, with a strand here and there a shade deeper or lighter. Shades that alternate
+    pixel by pixel read as noise at any distance; layers read as fur."""
     def paint(face, w, h):
         if face == 'bottom':
-            return grid(w, h, BR[3])
-        shades = BR if lit(face) else [BR[1], BR[2], BR[3], BR[3]]
+            return grid(w, h, BR[4])
+        off = 0 if lit(face) else 1
+        if face == 'top':                                   # seen from above: the ends of the locks
+            return [[BR[2] if rnd(x, y, seed, 4) == 0 else BR[0] if rnd(x, y, seed + 1, 7) == 0 else BR[1] for x in range(w)] for y in range(h)]
+        tips = [tufts(w, r, seed) for r in range(h // tier + 1)]
         px = []
         for y in range(h):
             row = []
             for x in range(w):
-                lock = rnd(x // 2, 0, seed, 3)
-                k = (lock + (1 if x % 2 else 0) + ((y + lock * 2) // 4) % 2) % 3
-                c = (shades[0], shades[1], shades[2])[k] if face != 'top' else (shades[0], shades[1], shades[1])[k]
-                if face != 'top' and (y + rnd(x, 1, seed, 5)) % 6 == 0:
-                    c = shades[2]
-                row.append(c)
+                r, v = divmod(y, tier)
+                if r and v < tips[r - 1][x]:
+                    k = 0 if v == tips[r - 1][x] - 1 and rnd(x, r, seed + 1, 3) == 0 else 1     # a tuft of the layer above, its end in the light
+                elif r and v == tips[r - 1][x]:
+                    k = 3                                   # the shadow it casts
+                else:
+                    k = 2 if v < tier / 2 else 1
+                    s = rnd(x, (y + rnd(x, r, seed + 3, 5)) // 3, seed + 2, 9)
+                    if s == 0 and v < tier * 0.6:
+                        k += 1
+                    elif s == 1 and v >= tier * 0.4:
+                        k -= 1
+                row.append(BR[min(4, k + off)])
             px.append(row)
-        if face != 'top':
-            for x in range(w):                              # tips hang ragged over the edge below
-                k = (x * 5 + seed) % 7
-                px[h - 1][x] = shades[0] if k < 2 else shades[2] if k < 5 else shades[3]
-                if k in (1, 4) and h > 4:
-                    px[h - 1][x] = CLEAR
+        if hem:                                             # the last layer's tufts hang free
+            last = tufts(w, 99, seed)
+            for x in range(w):
+                for i in range(2 - min(2, last[x])):
+                    px[h - 1 - i][x] = CLEAR
         return px
     return paint
 
 
 def pelt(face, w, h):
-    """The bear's skin down his back, ragged at its end, the dark stripe of its spine down the middle."""
-    px = bear(3)(face, w, h)
-    if face not in ('top', 'bottom'):
-        for x in range(w):
-            k = (x * 5 + 3) % 7
-            for y in range(h - 1 - k % 3, h):
-                px[y][x] = CLEAR
+    """The bear's skin down his back: its fur in layers, the darker stripe of its spine down the middle, the raw side
+    of the hide towards him."""
+    if face == 'front':
+        return kit.cloth(face, w, h, ramp('#b08a6c', '#97735a', '#7a5c47', '#5a4334'), 31)
+    if face == 'top':                                       # where it folds over his shoulders, under the mantle
+        return grid(w, h, BR[3])
+    px = bear(3, tier=7)(face, w, h)
     if face == 'back':
         for y in range(h - 3):
-            px[y][w // 2 - 1], px[y][w // 2] = BR[2], BR[3] if y % 3 else BR[2]
+            for x in (w // 2 - 1, w // 2):
+                if px[y][x] in BR[:3]:
+                    px[y][x] = BR[BR.index(px[y][x]) + 1]
+    return px
+
+
+def ruff(face, w, h):
+    """The bear's thick neck fur, standing up behind his head where the skin is tied on."""
+    if face == 'top':
+        return [[BR[2] if rnd(x, y, 8, 3) == 0 else BR[1] for x in range(w)] for y in range(h)]
+    px = bear(8, tier=4, hem=False)(face, w, h)
+    if face in ('front', 'back', 'left', 'right'):         # the locks stand up: their ends ragged against the sky
+        for x in range(w):
+            if rnd(x, 1, 8, 3) == 0:
+                px[0][x] = CLEAR
+    return px
+
+
+def hind_paw(face, w, h):
+    """One of the bear's hind paws, left on the skin at its lower corners: fur, and claws."""
+    px = bear(7, tier=4, hem=False)(face, w, h)
+    if face in ('front', 'back', 'left', 'right'):
+        for x in range(w):
+            px[h - 1][x] = BN if x % 2 == (0 if face in ('back', 'right') else 1) else BR[4]
     return px
 
 
@@ -401,33 +469,85 @@ def head(face, w, h):
         px[h // 2 - 3][w // 2 + 2], px[h // 2 - 3][w // 2 + 3], px[h // 2 - 2][w // 2 + 2] = rgb('#fff1e0'), rgb('#fff1e0'), rgb('#fde0c6')
         soot(px, 12, 3, 0.85)
         return px
-    shade = S[1] if lit(face) else S[2]
-    px = grid(w, h, shade)
-    for x in range(w):
-        px[0][x] = S[0] if lit(face) else S[1]
+    # the sides and the back are painted round: light where the skull turns up to the crown, deeper where it turns
+    # away to the back and under the jaw; what is left of his hair is a ring of copper stubble from ear to ear
+    sk = S if lit(face) else [S[1], S[2], S[3], S[3]]
+    hair, thin = (STUBBLE[0], STUBBLE[1]) if lit(face) else (STUBBLE[1], STUBBLE[2])
+    px = grid(w, h, sk[1])
     if face in ('left', 'right'):
-        front = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)
-        ex = w // 2                                         # the ear
-        for y in range(7, 11):
-            px[y][front(ex)] = S[2] if lit(face) else S[3]
-            px[y][front(ex + 1)] = S[3] if 7 < y < 10 else S[2]
-        px[7][front(ex)] = S[0] if lit(face) else S[1]
-        for y in range(9, h):                               # the beard grows up the jaw to the ear
-            for i in range(0, 5 if y < 12 else 9 if y < 14 else w):
-                px[y][front(i)] = hair_at(i, y, lit(face))
-    if face in ('left', 'right', 'back'):                  # what is left of his hair: a ring of copper stubble round the back of the head
-        for y in range(6, 12):
-            for x in range(w):
-                i = x if face == 'left' else w - 1 - x
-                if face != 'back' and (i < 11 or i < 13 and y < 8):
+        at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # columns counted from the face's front edge
+        for y in range(h):
+            for i in range(w):
+                c = sk[0] if y < 2 or (y < 4 and 2 < i < 11) else sk[2] if i > 12 or (y > 11 and i > 5) else sk[1]
+                if y == 0 and i > 13:
+                    c = sk[1]
+                px[y][at(i)] = c
+        for y in range(6, 13):                              # stubble behind the ear and over it to the sideburn
+            for i in range(6, w):
+                if (i < 10 and y > 7) or (i < 8 and y < 7):
                     continue
-                if y == 6 and (x * 3) % 4 == 0:
-                    continue                                # a ragged upper edge
-                px[y][x] = tone(BE[2], (0.95 if (x + y) % 2 else 0.85) * (1 if lit(face) else 0.85))
-    if face == 'back':                                      # the folds of a thick neck
-        for x in range(2, w - 2):
-            px[h - 2][x] = S[2] if x % 5 else shade
-            px[h - 4][x] = S[2] if x % 4 else shade
+                edge = y == 6 or i in (6, 7)
+                if not edge or rnd(i, y, 4, 2):
+                    px[y][at(i)] = thin if edge or rnd(i, y, 9, 6) == 0 else hair
+        for y in range(7, 12):                              # the shadow behind the ear
+            px[y][at(10)] = tone(px[y][at(10)], 0.78)
+    if face == 'back':
+        for y in range(h):
+            for x in range(w):
+                d = min(x, w - 1 - x)                       # the skull's round: light high in the middle, deep at its sides
+                px[y][x] = sk[0] if (y < 2 and 1 < d) or (y < 5 and 4 < d) else sk[2] if d < 2 or y > 12 else sk[1]
+        for y in range(7, 13):
+            for x in range(w):
+                edge = y == 7 and rnd(x, y, 5, 3) == 0
+                px[y][x] = thin if edge or rnd(x, y, 9, 6) == 0 else hair
+        for x in range(w):                                  # the stubble's edge, and the scalp above it catching the light
+            px[6][x] = thin if rnd(x, 6, 5, 3) == 0 else px[6][x]
+        px[3][5], px[4][6], px[4][7] = tone(sk[1], 0.9), tone(sk[1], 0.9), tone(sk[1], 0.92)      # an old burn
+        soot(px, 14, 2, 0.88)
+        for x in range(2, w - 2):                           # the folds of a thick neck
+            px[h - 1][x] = sk[3] if x % 5 else sk[2]
+            px[h - 3][x] = sk[3] if x % 4 else sk[2]
+    return px
+
+
+def ear(face, w, h):
+    """An ear that stands out from his head, red at its rim from the heat of the forge."""
+    sk = S if lit(face) or face == 'top' else [S[1], S[2], S[3], S[3]]
+    if face in ('left', 'right'):                           # its outer side: the rim round a deep hollow
+        px = grid(w, h, sk[1])
+        for y in range(h):
+            for x in range(w):
+                if 0 < y < h - 1 and 0 < x < w - 1:
+                    px[y][x] = sk[3] if y < h - 2 else sk[2]
+        px[0][w // 2] = rgb('#e8907a')
+        px[1][w // 2] = sk[2]
+        return px
+    px = grid(w, h, sk[2] if face != 'top' else sk[0])
+    if face != 'top':
+        px[0] = [sk[1]] * w
+    return px
+
+
+def whiskers(face, w, h):
+    """The beard where it grows up his jaw to the ear: high at the ear, falling away to the cheek."""
+    if face in ('left', 'right'):
+        at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # from the front edge
+        px = [[hair_at(x, y, lit(face)) for x in range(w)] for y in range(h)]
+        for i in range(w):
+            top = max(0, (w - 1 - i) * 5 // (w - 1) - 1)    # the cheek, bare above a line down to the moustache
+            if 0 < top < 3 and rnd(i, 3, 6, 2):
+                top += 1                                    # a ragged line, not a ruled one
+            for y in range(top):
+                px[y][at(i)] = CLEAR
+        return px
+    if face == 'top':                                       # only where it reaches up to the ear
+        return [[BE[1] if y < 3 else CLEAR for x in range(w)] for y in range(h)]
+    if face == 'bottom':
+        return grid(w, h, BE[3])
+    px = [[hair_at(x, y, lit(face)) for x in range(w)] for y in range(h)]
+    if face == 'front':
+        for y in range(4):
+            px[y] = [CLEAR] * w
     return px
 
 
@@ -453,9 +573,12 @@ def moustache(face, w, h):
 
 
 def hair_at(x, y, lit_=True):
-    """The beard's copper in strands that run down and shift a little every few rows."""
+    """The beard's copper in strands that run down and shift a little every few rows, a deep parting between two locks
+    here and there."""
     k = (x + y // 4) % 3
-    c = (BE[0] if y % 4 < 2 else BE[1]) if k == 0 else BE[2] if k == 2 else BE[1]
+    c = (BE[0] if (y + x) % 5 < 2 else BE[1]) if k == 0 else BE[2] if k == 2 else BE[1]
+    if k == 2 and (y // 4 + x) % 4 == 0:
+        c = BE[3]
     if not lit_:
         c = BE[1] if c == BE[0] else BE[2] if c == BE[1] else BE[3]
     return c
@@ -553,32 +676,64 @@ def collar(face, w, h):
 def tong(face, w, h):
     px = metal(IR)(face, w, h)
     if face not in ('top', 'bottom'):
-        for y in range(h):
-            if y > h - 4:
-                px[y][0] = HOT[3]                           # the jaws have been in the fire too
+        for y in range(h - 2, h):
+            px[y][0] = HOT[3]                               # the jaws have been in the fire too
     return px
 
 
+def jaw(face, w, h):
+    """A jaw of the tongs, bent round the tang, its inner edge still glowing."""
+    px = metal(IR)(face, w, h)
+    if face in ('front', 'back'):
+        for y in range(h):
+            px[y][w // 2] = tone(HOT[3], 0.8)
+    return px
+
+
+def tang(face, w, h):
+    """The tang the tongs hold: black from the fire, scale on it."""
+    px = metal(IR)(face, w, h)
+    for y in range(1, h, 2):
+        if face not in ('top', 'bottom'):
+            px[y][min(1, w - 1)] = IR[3]
+    return px
+
+
+SCALE = rgb('#5a1a0e')                                      # scale that flakes off the cooling steel
+
+
 def blade(face, w, h):
-    """A sword's blank fresh from the fire: dark at the tang in the tongs, orange where it cools, white towards its point."""
+    """A sword's blank fresh from the fire: dull red where it left the tongs, orange where it cools, white at its point;
+    the bevels catch the light along one edge, the fuller runs dark down its middle."""
     if face == 'top':
         return grid(w, h, IR[2])
-    if face == 'bottom':
-        return grid(w, h, HOT[0])
+    if face == 'bottom':                                    # only the point reaches down
+        return [[HOT[0] if x == w // 2 else CLEAR for x in range(w)] for _ in range(h)]
+
+    def heat(k):
+        return rgb('#7a2410') if k < 0.14 else HOT[3] if k < 0.36 else HOT[2] if k < 0.6 else HOT[1] if k < 0.84 else HOT[0]
     px = []
     for y in range(h):
-        k = y / max(1, h - 1)
-        c = IR[2] if k < 0.12 else HOT[3] if k < 0.3 else HOT[2] if k < 0.6 else HOT[1] if k < 0.85 else HOT[0]
+        c = heat(y / max(1, h - 1))
         row = [c] * w
-        if w > 2 and k >= 0.12:
-            row[0] = tone(c, 0.88)
-            row[w // 2] = tone(c, 1.1)
+        if face in ('front', 'back') and w > 2:
+            row[0] = tone(c, 1.18)                          # the bevel
+            row[w - 1] = tone(c, 0.78)                      # the other one, turned from the light
+            if 1 < y < h - 4:
+                row[w // 2] = tone(c, 0.84)                 # the fuller
+            if y < h * 0.3 and rnd(y, w, 3, 3) == 0:
+                row[1 + rnd(y, 1, 3, w - 2)] = SCALE
+        elif face in ('left', 'right'):
+            row = [tone(c, 1.1)] * w                        # the edge, thin and hotter
         px.append(row)
-    if w > 2:
-        for y in range(h - 3, h):                           # the point
+    if face in ('front', 'back') and w > 2:
+        for y in range(h - 4, h):                           # the point
             for x in range(w):
-                if abs(x - (w - 1) / 2) > (h - 1 - y) * 0.75 + 0.3:
+                if abs(x - (w - 1) / 2) > (h - 1 - y) * 0.6 + 0.3:
                     px[y][x] = CLEAR
+    if face in ('left', 'right'):
+        for y in range(h - 2, h):
+            px[y] = [CLEAR] * w
     return px
 
 
@@ -611,9 +766,16 @@ FIGURE = Figure(
         box("body", "pouch", (-4.5, 0.25, -3.6), (2.5, 2.75, 1.25), pouch),
         box("body", "hammer_haft", (4.65, -3.5, -1.5), (0.75, 6, 0.75), handle),
         box("body", "hammer_head", (4.4, -4.25, -2.75), (1.25, 1.25, 3.25), hammer_small),
-        BODY.over("torso", "mantle", bear(1), out=(1, 1.25), rows=(-1.5, 3)),
+        BODY.over("torso", "mantle", bear(1), out=(1, 1.5), rows=(-0.25, 3.5)),
+        box("body", "ruff", (-5, 14.5, 3), (10, 3, 2.25), ruff),                # behind his neck, half a unit above it
         box("cape", "pelt", (-4.5, -9, 0.25), (9, 9.5, 1.25), pelt),
+        box("cape", "hind_paw_r", (-5, -11.5, 0.4), (2, 3, 1.25), hind_paw),
+        box("cape", "hind_paw_l", (3, -11.5, 0.4), (2, 3, 1.25), hind_paw),
         HEAD,
+        box("head", "ear_r", (-4.6, 2.25, -0.75), (0.6, 3, 2), ear),
+        box("head", "ear_l", (4, 2.25, -0.75), (0.6, 3, 2), ear),
+        box("head", "whiskers_r", (-4.5, -0.25, -4.45), (0.6, 5.25, 3.7), whiskers),
+        box("head", "whiskers_l", (3.9, -0.25, -4.45), (0.6, 5.25, 3.7), whiskers),
         box("head", "nose", (-1, 2.5, -5.1), (2, 2, 1.1), nose),
         box("head", "moustache", (-3, 2, -4.7), (6, 1, 0.7), moustache),
         box("head", "beard", (-4.25, -2.75, -4.8), (8.5, 3.25, 2.5), beard),
@@ -632,10 +794,13 @@ FIGURE = Figure(
         box("sledge", "sledge_face_a", (-1.6, 11.05, -4.2), (3.2, 3.2, 0.2), hot_face, glow=1),
         box("sledge", "sledge_face_b", (-1.6, 11.05, 4), (3.2, 3.2, 0.2), hot_face, glow=1),
         # the tongs in his left hand and what they hold
-        box("tongs", "tong_a", (-0.75, -6, -0.25), (0.5, 8, 0.5), tong),
-        box("tongs", "tong_b", (0.25, -6, -0.25), (0.5, 8, 0.5), tong),
-        box("tongs", "tong_pin", (-1, -1, -0.4), (2, 0.75, 0.8), metal(CU)),
-        box("tongs", "blade", (-1, -12.5, -0.2), (2, 7.5, 0.4), blade, glow=1),
+        box("tongs", "tong_a", (-0.8, -5.5, -0.3), (0.6, 7.5, 0.6), tong),
+        box("tongs", "tong_b", (0.2, -5.5, -0.3), (0.6, 7.5, 0.6), tong),
+        box("tongs", "tong_pin", (-1, -1, -0.45), (2, 0.75, 0.9), metal(CU)),
+        box("tongs", "jaw_a", (-1.15, -7, -0.45), (0.75, 1.5, 0.9), jaw),
+        box("tongs", "jaw_b", (0.4, -7, -0.45), (0.75, 1.5, 0.9), jaw),
+        box("tongs", "tang", (-0.4, -7.75, -0.25), (0.8, 2.5, 0.5), tang),
+        box("tongs", "blade", (-1.25, -15, -0.4), (2.5, 7.25, 0.8), blade, glow=1),
         face(HEAD, FACE, KEY, EYES, MOUTHS, eyes_at=(1, 4), mouth_at=(4, 12)),
     ],
     sway={
@@ -645,6 +810,6 @@ FIGURE = Figure(
     },
     upright={
         "sledge": (-50, 0, -6),                # the sledge lies on his shoulder whatever the arm under it does
-        "tongs": (-38, 0, 6),                  # the blade points down and forward, away from his leg
+        "tongs": (-34.4, -32.2, -18.3),        # the blade points down and forward, away from his leg, its flat turned to show from the front and three-quarter
     },
 )
