@@ -720,14 +720,30 @@ def sparkle(face, w, h):
 
 
 def critter(face, w, h):
-    """What lives in the jar, out of it: a glowing beetle with a dark back."""
+    """What lives in the jar, out of it: a beetle with a glowing belly, a dark shell split down the middle, two eyes."""
     px = grid(w, h, GL[0])
     if face == 'top':
         px = grid(w, h, GL[3])
         for y in range(h):
-            px[y][w // 2] = GL[2]
+            px[y][w // 2 - 1] = GL[2]
+        return px
+    if face == 'bottom':
+        return grid(w, h, rgb('#ffffff'))
+    for x in range(w):                                 # the shell comes down over its sides
+        px[0][x] = GL[3]
     if face == 'front':
-        px[0][0], px[0][w - 1] = rgb('#17331b'), rgb('#17331b')
+        px[h - 2][0], px[h - 2][w - 1] = rgb('#17331b'), rgb('#17331b')
+    return px
+
+
+def wing(face, w, h):
+    """A beetle's wing, open: clear with a bright vein."""
+    px = grid(w, h, CLEAR)
+    if face in ('top', 'bottom'):
+        for y in range(h):
+            for x in range(w):
+                if (x + y) % 2 == 0 or y == h // 2:
+                    px[y][x] = rgb('#eaffd8') if y == h // 2 else rgb('#c8f0e0')
     return px
 
 
@@ -1010,9 +1026,11 @@ FIGURE = Figure(
         box("hnet_slide", "hnet_pole", (-0.25, -14, -0.25), (0.5, 16, 0.5), wood, group="hnet_pole"),       # the same net as on his back, turned end for end
         box("hnet_slide", "hnet", (-2.75, -16.5, -0.25), (5.5, 8, 0.5), net_down, group="hnet"),
         box("hnet_slide", "net_flake", (-0.75, -12.5, -0.4), (1.5, 1.5, 0.05), flake, glow=1, group="net_in"),
-        box("hnet_slide", "net_ball", (-0.75, -12.5, -0.75), (1.5, 1.5, 1.5), snowball, group="net_in"),
-        box("hnet_slide", "net_bug", (-0.6, -12.0, -0.75), (1.25, 1, 1.5), critter, glow=1, group="net_in"),
-        box("fly", "bug", (-0.6, -0.5, -0.75), (1.25, 1, 1.5), critter, glow=1, group="bug"),
+        box("hnet_slide", "net_ball", (-1.25, -16.25, -1.25), (2.5, 2.5, 2.5), snowball, group="net_in"),
+        box("hnet_slide", "net_bug", (-1, -12.5, -1.25), (2, 1.5, 2.5), critter, glow=1, group="net_in"),
+        box("fly", "bug", (-1, -0.75, -1.25), (2, 1.5, 2.5), critter, glow=1, group="bug"),
+        box("fly", "bug_wing_r", (-2.75, 0.75, -0.75), (2, 0.05, 1.5), wing, glow=1, group="bug"),
+        box("fly", "bug_wing_l", (0.75, 0.75, -0.75), (2, 0.05, 1.5), wing, glow=1, group="bug"),
         box("fly", "page", (-1, -1.25, -0.05), (2, 2.5, 0.1), page, group="page"),
         box("fly", "book_fly", (-0.875, -1.5, -0.25), (1.75, 3, 0.5), notebook, group="book_fly"),
         box("fly", "air_flake", (-0.75, -0.75, -0.05), (1.5, 1.5, 0.05), flake, glow=1, group="air_flake"),

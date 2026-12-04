@@ -985,8 +985,8 @@ def air_math():
     """He works something out in the air with a forefinger, muttering; it comes out wrong, he wipes it away, and tries again: right."""
     tr = begin(7.8)
     put(tr, 0, {"hand_r": ZERO})
-    face_p = lambda t, dx, dy: ahead(where(tr, t, ("body", (-3.5, 27.0, -12.0))), dx, dy, 0)
-    stroke = lambda t, dx, dy: reach(tr, t, TIP_R, face_p(t, dx, dy), {"arm_r": (-90, 0, 20), "fore_r": (-60, 0, 0)}, (0, 0, 0))
+    face_p = lambda t, dx, dy: ahead(where(tr, t, ("body", (-4.5, 30.5, -14.0))), dx * 1.4, dy * 1.3, 0)        # a slate in the air at arm's length
+    stroke = lambda t, dx, dy: reach(tr, t, TIP_R, face_p(t, dx, dy), {"arm_r": (-100, 0, 20), "fore_r": (-30, 0, 0)}, (0, 0, 0))
     put(tr, 0, BACK_R)
     put(tr, 0.35, OUT_R)
     path = [(-1.5, 1.0), (-0.5, -1.0), (0.5, 1.0), (1.0, 0.0), (2.0, 0.6), (1.5, -0.8), (2.6, -0.8), (3.0, 1.0), (3.6, 0.2)]
@@ -1395,10 +1395,13 @@ def critter_chase():
         path.append((t, (math.sin(a) * r, 31 + 4 * math.sin(t * 3.1), -math.cos(a) * r)))
         t += 0.1
     path.append((7.95, tuple(ring)))
-    for t, p in path:
-        tr.move("fly", t, *[float(v) for v in p])
+    for t, p in path:                                  # placed in the world, whichever way he has turned
+        fly_to(tr, t, p)
         tr.key("fly", t, 0, math.degrees(math.atan2(p[0], -p[2])) + 90, 20 * math.sin(t * 9))
-    tr.move("fly", 0, *[float(v) for v in out])
+    fly_to(tr, 0, out)
+    tr.show("bug", [(0, None), (1.05, "bug"), (7.95, None)])
+    tr.show("jar", [(0, None), (1.05, "jar_empty"), (11.0, "jar_bright"), (12.2, None)])
+    tr.show("jar_glow", [(0, None), (11.0, "jar_glow"), (11.9, None)])
     put(tr, 8.6, {"arm_r": (-70, 0, 20), "fore_r": (-60, 0, 0), "hand_r": (0, 0, 0), "hnet": (-20, 0, 0)})
     up = lambda t: net_pose(tr, t, ahead(jar(t), 0, 3.5, 0), None, {"arm_r": (-170, 0, 20), "fore_r": (-20, 0, 0), "hand_r": (0, 0, 0), "hnet": (60, 0, 0)})
     put(tr, 9.6, up(9.6))
@@ -1550,7 +1553,7 @@ def pounce():
                      (8.2, 4, 0, 0), (8.5, 4, 0, 0), (9.0, 2, 0, 0), (10.4, 2, 0, 0), (11.2, 0, 0, 0), (tr.seconds, 0, 0, 0)])
     # three stalking steps forward, a pounce, three steps back
     steps = [(2.5, "r", 1), (3.2, "l", 1), (3.9, "r", 1)]
-    back = [(8.7, "r", -1), (9.3, "l", -1), (9.9, "r", -1)]
+    back = [(8.7, "r", -1.5), (9.3, "l", -1.5), (9.9, "r", -1.5)]       # longer steps back: he came a pounce further
     z = 0.0
     moves = [(0, 0, 0, 0), (2.5, 0, 0, 0)]
     for t, side, sign in steps + back:
@@ -1560,11 +1563,11 @@ def pounce():
         step_legs(tr, t + 0.6, 0, side)
         step_legs(tr, t, 0, other)
         step_legs(tr, t + 0.6, 0, other)
-        z -= 2.6 * sign
-        moves += [(t + 0.3, 0, 0.6, z + 1.3 * sign), (t + 0.6, 0, 0, z)]
+        z -= 2.0 * sign
+        moves += [(t + 0.3, 0, 0.6, z + 1.0 * sign), (t + 0.6, 0, 0, z)]
         if t == 3.9:
-            moves += [(4.8, 0, -0.6, z), (5.05, 0, -1.2, z), (5.3, 0, 1.4, z - 2.5), (5.5, 0, -1.4, z - 4.0), (6.4, 0, -0.6, z - 4.0), (8.4, 0, 0, z - 4.0)]
-            z -= 4.0
+            moves += [(4.8, 0, -0.6, z), (5.05, 0, -1.2, z), (5.3, 0, 1.4, z - 2.0), (5.5, 0, -1.4, z - 3.0), (6.4, 0, -0.6, z - 3.0), (8.4, 0, 0, z - 3.0)]
+            z -= 3.0
     moves += [(10.6, 0, 0, 0), (tr.seconds, 0, 0, 0)]
     for t, dx, dy, dz in sorted(moves):
         tr.move("root", t, dx, dy, dz)
@@ -1737,13 +1740,13 @@ def eureka():
         for t, k in ((0, 1), (1.5, 1.6), (1.65, 0.2), (1.85, 0.4), (2.0, 1.8), (2.3, 1), (tr.seconds, 1)):
             tr.key("leg_" + side, t, base_l[0] * k, base_l[1], base_l[2])
             tr.key("shin_" + side, t, base_s[0] * k, base_s[1], base_s[2])
-    up = {"arm_r": (-166, 0, 30), "fore_r": (-14, 0, 0), "hand_r": (0, 0, 0)}
+    up = {"arm_r": (-150, 0, -20), "fore_r": (-20, 0, 0), "hand_r": (0, 0, 0)}         # up and out to his side, where all can see it
     put(tr, 0, BACK_R)
     put(tr, 1.5, BACK_R)
     put(tr, 1.72, up)
     put(tr, 3.2, up)
-    put(tr, 3.6, {"arm_r": (-170, 0, 18), "fore_r": (-14, 0, 0), "hand_r": (0, 0, 10)})
-    put(tr, 4.2, {"arm_r": (-150, 0, 24), "fore_r": (-30, 0, 0), "hand_r": (0, 0, 20)})
+    put(tr, 3.6, {"arm_r": (-146, 0, -14), "fore_r": (-26, 0, 0), "hand_r": (0, 0, 10)})
+    put(tr, 4.2, {"arm_r": (-140, 0, 4), "fore_r": (-50, 0, 0), "hand_r": (0, 0, 20)})
     scratch = lambda t, d: reach(tr, t, ("hand_r", (-5.5, 13.0, -1.0)), ahead(where(tr, t, ("head", (-3.0, 34.6, -0.5))), d, 0.4, 0), {"arm_r": (-150, 0, 30), "fore_r": (-90, 0, 0)}, (0, 0, 0))
     for i, t in enumerate((4.7, 4.85, 5.0, 5.15, 5.3)):
         put(tr, t, scratch(t, 0.6 if i % 2 else -0.6))
