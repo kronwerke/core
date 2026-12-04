@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.4
+
+- The pause menu slides in and out (asked by Samuel on 04.12.2026). With the column on the right it comes in over the right edge, with the column in the middle from above, in a quarter of a second and from wholly outside the screen; the darkening and the blur behind it grow with it. Going back to the game with Escape or "Back to Game" sends it out the way it came, which takes 140 milliseconds the game would not have given it: that one close is held back (`mixin/PauseSlideMixin`) and done when the menu is out. Every other way out (a button that opens another screen, a pack button that closes the menu to open the quest book or the map, the game itself) is as fast as before, and coming back from the options the menu is simply there. Everything the menu is drawn with moves together, the game's buttons and the pack's layout over them (`client/PauseSlide`); the server can turn it off with `pauseslide` in `client.off`.
+- Seen in the menu test client with both layouts, slowed down twelve times because the test machine draws three pictures a second with the blur: in and out by Escape and by "Back to Game", the quest book button closing at once, back from the options without a slide, the menu's size unchanged. One thing found on the way: ending the slide inside the menu's own drawing made FancyMenu show its editor's menu bar for one picture, so it ends before a picture is drawn.
+
 ## 0.41.3
 
 - The nothing behind the world's edge has a voice: a tone that sinks for ever (seven voices an octave apart that slide down and trade places, so it never arrives), louder and lower the deeper a player walks in, and a short fall onto one point with a soft thump when the world gives the player back. Both are written in `tools/sounds/synth.py` (`edge_void`, `edge_back`) and are the client's own sounds, no registered sound events. They go with the switch `edge.trip`. Recorded from the test client's sound output during a walk in: the voice grows with the way, the return sound sits where the player comes back, then silence. Nobody has heard them yet.

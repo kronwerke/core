@@ -41,8 +41,10 @@ public final class Switches {
     public static final String LOAD_PICTURES = "loadpictures";
     /** The pause menu's fixed size. */
     public static final String PAUSE_SIZE = "pausesize";
+    /** The pause menu sliding in and out. */
+    public static final String PAUSE_SLIDE = "pauseslide";
 
-    public static final List<String> ALL = List.of(EDGE_PICTURE, EDGE_TRIP, WINTER, TAB, GOAL_BAR, OBELISK, LOCK_HINTS, LOAD_PICTURES, PAUSE_SIZE);
+    public static final List<String> ALL = List.of(EDGE_PICTURE, EDGE_TRIP, WINTER, TAB, GOAL_BAR, OBELISK, LOCK_HINTS, LOAD_PICTURES, PAUSE_SIZE, PAUSE_SLIDE);
 
     private static volatile Set<String> off = Set.of();
     private static String sent = "";
