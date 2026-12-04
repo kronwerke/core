@@ -1,0 +1,7 @@
+{
+  "explore": {"radius": 3},
+  "reach": 8,
+  "points": {
+    "research": {"de": "Forschungspunkte", "en": "Research points"}
+  }
+}

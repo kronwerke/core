@@ -2,6 +2,8 @@ name: npc
 
 # A tag npc-<n> makes a release of the villagers' files as they are in npc/ at that commit:
 # npc.zip, which "/kwnpc pull npc-<n>" on a server fetches. Nothing of this is part of the mod.
+# The zip holds the figures and what they say, want and unlock (docs/VILLAGE.md); a set whose
+# conversations, quests or locks do not fit together is not released.
 on:
   push:
     tags: ["npc-*"]
@@ -14,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/npc/check.py
       - run: cd npc && zip -r -X ../npc.zip .
       - uses: softprops/action-gh-release@v2
         with:

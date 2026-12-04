@@ -1,0 +1,30 @@
+{
+  "note": "Stand-in questline of the sorceress: two short quests that end in the unlock of Eternal Starlight. Placeholders until her real questline (a few hours long) is written.",
+  "standin": true,
+  "quests": {
+    "first_light": {
+      "title": {"de": "Ein erstes Licht", "en": "A first light"},
+      "text": {"de": "Die Magierin braucht Glowstonestaub für ihr Siegel und will Ruhe vor den Untoten.", "en": "The sorceress needs glowstone dust for her seal and wants peace from the undead."},
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "dust", "type": "give", "item": "minecraft:glowstone_dust", "count": 8},
+        {"id": "undead", "type": "kill", "entity": "#minecraft:undead", "count": 3, "text": {"de": "Besiegen: Untote", "en": "Defeat: undead"}}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 4}
+      ]
+    },
+    "the_gate": {
+      "title": {"de": "Das Siegel", "en": "The seal"},
+      "text": {"de": "Sieh dich in der Welt um und bring der Magierin zwei Enderperlen. Dann öffnet sie den Weg nach Eternal Starlight.", "en": "Look around the world and bring the sorceress two ender pearls. Then she opens the way to Eternal Starlight."},
+      "requires": {"done": "sorceress/first_light"},
+      "tasks": [
+        {"id": "pearls", "type": "give", "item": "minecraft:ender_pearl", "count": 2},
+        {"id": "world", "type": "explore", "dimension": "minecraft:overworld", "count": 150}
+      ],
+      "rewards": [
+        {"unlock": "starlight"}
+      ]
+    }
+  }
+}

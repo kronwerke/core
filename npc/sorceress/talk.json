@@ -1,0 +1,87 @@
+{
+  "note": "Stand-in questline of the sorceress. It exists to carry the unlock of Eternal Starlight and to try the machine; every text and task here is a placeholder until her real questline is written. Only the greeting is a recorded line.",
+  "standin": true,
+  "name": {"de": "Magierin", "en": "Sorceress"},
+  "start": [
+    {"if": {"done": "sorceress/the_gate"}, "go": "open"},
+    {"if": {"ready": "sorceress/the_gate"}, "go": "gate_done"},
+    {"if": {"active": "sorceress/the_gate"}, "go": "gate_wait"},
+    {"if": {"ready": "sorceress/first_light"}, "go": "light_done"},
+    {"if": {"active": "sorceress/first_light"}, "go": "light_wait"},
+    {"if": {"done": "sorceress/first_light"}, "go": "gate_offer"},
+    {"go": "hello"}
+  ],
+  "nodes": {
+    "hello": {
+      "line": "greeting",
+      "text": {"en": "Ah, there you are. Welcome to Kronwerke, traveller. Winter still lies deep over the land, but something stirs beneath the ice. Come closer, we have much to do."},
+      "choices": [
+        {"text": {"de": "Was liegt hinter dem Portal?", "en": "What lies behind the portal?"}, "go": "about"},
+        {"text": {"de": "Ich helfe dir.", "en": "I will help you."}, "if": {"available": "sorceress/first_light"}, "do": [{"start": "sorceress/first_light"}], "go": "light_task"},
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "about": {
+      "text": {"de": "Ein Himmel ohne Sonne, voller Sterne, die nie untergehen. Eternal Starlight. Der Weg dorthin ist versiegelt, und ich öffne ihn nur, wem ich traue.", "en": "A sky without a sun, full of stars that never set. Eternal Starlight. The way there is sealed, and I open it only for those I trust."},
+      "anim": "look_around",
+      "next": "ask"
+    },
+    "ask": {
+      "text": {"de": "Nun, wie steht es mit dir?", "en": "Well, what about you?"},
+      "choices": [
+        {"text": {"de": "Ich helfe dir.", "en": "I will help you."}, "if": {"available": "sorceress/first_light"}, "do": [{"start": "sorceress/first_light"}], "go": "light_task"},
+        {"text": {"de": "Ich überlege es mir.", "en": "I will think about it."}}
+      ]
+    },
+    "light_task": {
+      "text": {"de": "Gut. Bring mir acht Glowstonestaub, und halte mir die Untoten vom Leib: drei von ihnen sollten fürs Erste reichen.", "en": "Good. Bring me eight glowstone dust, and keep the undead away from me: three of them should do for a start."},
+      "anim": "warm_hands"
+    },
+    "light_wait": {
+      "text": {"de": "Hast du, worum ich dich gebeten habe?", "en": "Do you have what I asked for?"},
+      "choices": [
+        {"text": {"de": "Hier ist Glowstonestaub.", "en": "Here is glowstone dust."}, "if": {"has": {"item": "minecraft:glowstone_dust"}}, "do": [{"hand_in": "sorceress/first_light"}], "go": "light_given"},
+        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "light_given": {
+      "text": {"de": "Das nehme ich. Komm wieder, wenn alles getan ist.", "en": "I will take that. Come back when everything is done."},
+      "anim": "hat_fix"
+    },
+    "light_done": {
+      "text": {"de": "Staub, der leuchtet, und Ruhe vor den Untoten. Du hältst Wort. Nimm das, du wirst es brauchen.", "en": "Dust that glows, and peace from the undead. You keep your word. Take this, you will need it."},
+      "anim": "snowflake",
+      "do": [{"finish": "sorceress/first_light"}],
+      "next": "gate_offer"
+    },
+    "gate_offer": {
+      "text": {"de": "Für das Siegel brauche ich mehr als Staub. Sieh dich in der Welt um und bring mir zwei Enderperlen. Dann öffne ich dir den Weg.", "en": "For the seal I need more than dust. Look around the world and bring me two ender pearls. Then I open the way for you."},
+      "choices": [
+        {"text": {"de": "Ich mache mich auf den Weg.", "en": "I am on my way."}, "if": {"available": "sorceress/the_gate"}, "do": [{"start": "sorceress/the_gate"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "gate_wait": {
+      "text": {"de": "Die Welt ist groß. Hast du die Perlen?", "en": "The world is wide. Do you have the pearls?"},
+      "choices": [
+        {"text": {"de": "Hier sind Enderperlen.", "en": "Here are ender pearls."}, "if": {"has": {"item": "minecraft:ender_pearl"}}, "do": [{"hand_in": "sorceress/the_gate"}], "go": "gate_given"},
+        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "gate_given": {
+      "text": {"de": "Gut. Komm wieder, wenn du genug von der Welt gesehen hast.", "en": "Good. Come back when you have seen enough of the world."},
+      "anim": "hat_fix"
+    },
+    "gate_done": {
+      "text": {"de": "Es ist so weit. Das Siegel bricht, und Eternal Starlight steht dir offen: der Weg und alles, was von dort kommt.", "en": "It is time. The seal breaks, and Eternal Starlight is open to you: the way and everything that comes from there."},
+      "anim": "donut",
+      "do": [{"finish": "sorceress/the_gate"}]
+    },
+    "open": {
+      "text": {"de": "Der Weg steht dir offen. Geh, und bring mir Geschichten mit.", "en": "The way is open to you. Go, and bring me stories."},
+      "anim": "hum"
+    }
+  }
+}

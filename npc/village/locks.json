@@ -1,0 +1,15 @@
+{
+  "locks": [
+    {
+      "id": "starlight",
+      "unlock": "starlight",
+      "from": "sorceress",
+      "name": {"de": "Eternal Starlight", "en": "Eternal Starlight"},
+      "text": {"de": "Hilf ihr, dann öffnet sie dir den Weg nach Eternal Starlight.", "en": "Help her and she opens the way to Eternal Starlight."},
+      "items": ["@eternal_starlight"],
+      "except": ["eternal_starlight:book"],
+      "dimensions": ["eternal_starlight:starlight"],
+      "show": "mark"
+    }
+  ]
+}
