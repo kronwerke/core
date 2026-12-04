@@ -86,10 +86,20 @@ class Boxes:
                 n = np.cross(q[1] - q[0], q[3] - q[0])
                 n /= np.linalg.norm(n) + 1e-9
                 shade = min(1.0, 0.5 + 0.6 * max(0.0, float(n @ LIGHTS[0])) + 0.6 * max(0.0, float(n @ LIGHTS[1])))
-                if glow:
-                    shade = 1.0 + (0.6 * pose["value"].get("glow", 0.0) if bone == self.figure.LIGHT else 0.0)
+                if glow:                                           # gives light: full brightness on every side, more on a light that glows
+                    shade = 1.0 + (0.6 * pose["value"].get("glow", 0.0) if bone in self.figure.LIGHT else 0.0)
                 out.append((to_world(q), rect[f], shade, None))
         return out, world
+
+    def lights(self, pose, world):
+        """Where each light shines from in a pose: the middle of its glowing boxes that are drawn (model units), and its colour."""
+        out = []
+        for light, colour in self.figure.LIGHT.items():
+            mids = [world[bone][0] @ local.reshape(-1, 3).mean(axis=0) + world[bone][1] for bone, name, local, _, glow, overlay in self.items
+                    if bone == light and glow and (not overlay or name in pose["shown"])]
+            if mids:
+                out.append((np.mean(mids, axis=0), colour))
+        return out
 
 
 def spruces():
@@ -241,7 +251,7 @@ class Canvas:
                 self.rgb[y0:y1 + 1, x0:x1 + 1][ok] = (col[ok] if col.ndim == 3 else col)
                 view[ok] = z[ok]
 
-    def glow(self, at, strength):
+    def glow(self, at, strength, colour):
         """Light round what shines, laid over the picture."""
         if strength <= 0.01:
             return
@@ -255,7 +265,7 @@ class Canvas:
         px, py = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
         d = np.sqrt((px - p[0]) ** 2 + (py - p[1]) ** 2) / rad
         k = (np.clip(1 - d, 0, 1) ** 2 * 0.75 * strength)[..., None]
-        self.rgb[y0:y1, x0:x1] += (np.array((150, 225, 255), dtype=np.float32) - self.rgb[y0:y1, x0:x1] * 0.3) * k
+        self.rgb[y0:y1, x0:x1] += (np.array(colour, dtype=np.float32) - self.rgb[y0:y1, x0:x1] * 0.3) * k
 
     def image(self):
         a = np.clip(self.rgb, 0, 255).reshape(self.h // self.ss, self.ss, self.w // self.ss, self.ss, 3).mean(axis=(1, 3))
@@ -275,9 +285,8 @@ def frame(boxes, trees, tr, t, w=W, h=H, camera=CAMERA, ss=SS):
     c.shadows(quads + trees)
     c.draw(trees, None)
     c.draw(quads, boxes.atlas)
-    if boxes.figure.LIGHT:
-        r, o = world[boxes.figure.LIGHT]
-        c.glow(to_world(o), pose["value"].get("glow", 0.0))
+    for at, colour in boxes.lights(pose, world):
+        c.glow(to_world(at), pose["value"].get("glow", 0.0), colour)
     return c.image()
 
 

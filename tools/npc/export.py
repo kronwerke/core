@@ -6,11 +6,12 @@ Nothing of a figure is part of the mod. npc/<kind>/ is copied into kronwerke/npc
 server's folder; "/kwnpc reload" there reads it again and every game fetches what changed.
 
 For a villager it writes the model (model.json: bones, boxes with the place of every face on
-the texture, what sways, what stays upright), the painted texture (texture.png), every
-animation sampled twenty times a second (anim/<name>.json: angles per bone as in anim.py,
-without the sway: the game adds that itself), the spoken lines with the time of every word
-(lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
-may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
+the texture, what sways, what stays upright, and the lights with their colour if it has any),
+the painted texture (texture.png), every animation sampled twenty times a second
+(anim/<name>.json: angles per bone as in anim.py, without the sway: the game adds that itself),
+the spoken lines with the time of every word (lines.json), the voices (voice/<line>.ogg), and
+for the server the list of what the villager may do by itself and how long everything takes
+(acts.json). File names: small letters, digits and _.
 """
 import hashlib
 import json
@@ -38,11 +39,14 @@ def model(figure):
         rc = rects(*uv[i], *texels(size))
         cubes.append({"bone": bone, "name": cube, "from": list(corner), "size": list(size), "uv": [list(rc[f]) for f in FACES], "glow": bool(glow),
                       "group": figure.GROUP.get(cube)})
-    return {"texture": figure.ATLAS,
-            "bones": [{"name": n, "parent": p, "pivot": list(v), "rest": list(r or (0, 0, 0))} for n, p, v, r in figure.BONES],
-            "cubes": cubes,
-            "sway": {b: {a: list(v) for a, v in axes.items()} for b, axes in figure.SWAY.items()},
-            "upright": {b: list(v) for b, v in figure.UPRIGHT.items()}}
+    out = {"texture": figure.ATLAS,
+           "bones": [{"name": n, "parent": p, "pivot": list(v), "rest": list(r or (0, 0, 0))} for n, p, v, r in figure.BONES],
+           "cubes": cubes,
+           "sway": {b: {a: list(v) for a, v in axes.items()} for b, axes in figure.SWAY.items()},
+           "upright": {b: list(v) for b, v in figure.UPRIGHT.items()}}
+    if figure.LIGHT:
+        out["light"] = {b: list(c) for b, c in figure.LIGHT.items()}
+    return out
 
 
 def animation(tr):

@@ -42,7 +42,11 @@ public final class NpcAssets {
     public record Cube(int bone, String name, float[] from, float[] size, float[][] uv, boolean glow, String group) {
     }
 
-    public record Model(ResourceLocation texture, float textureSize, List<Bone> bones, List<Cube> cubes, Map<String, Integer> index) {
+    /**
+     * The bones whose glowing boxes shine brighter with an animation's value "glow", each with the colour of the
+     * light it then sheds round itself (red, green, blue from 0 to 1). A model without "light" has none.
+     */
+    public record Model(ResourceLocation texture, float textureSize, List<Bone> bones, List<Cube> cubes, Map<String, Integer> index, Map<Integer, float[]> light) {
     }
 
     public record Shown(float time, String name) {
@@ -98,6 +102,7 @@ public final class NpcAssets {
         LINES.clear();
         for (ResourceLocation t : TEXTURES) Minecraft.getInstance().getTextureManager().release(t);
         TEXTURES.clear();
+        halo = null;
     }
 
     public static Model model(String kind) {
@@ -112,6 +117,27 @@ public final class NpcAssets {
 
     public static Lines lines(String kind) {
         return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "lines.json")).map(NpcAssets::lines)).orElse(null);
+    }
+
+    private static ResourceLocation halo;
+
+    /** The light round what shines: white, falling off as tools/npc/fast.py draws it, (1 - d)^2 to the rim, with its alpha laid into its colour. */
+    public static ResourceLocation halo() {
+        if (halo == null) {
+            int n = 64;
+            NativeImage image = new NativeImage(n, n, false);
+            for (int y = 0; y < n; y++) {
+                for (int x = 0; x < n; x++) {
+                    double d = Math.hypot(x + 0.5 - n / 2.0, y + 0.5 - n / 2.0) / (n / 2.0);
+                    int v = (int) Math.round(255 * Math.pow(Math.max(0, 1 - d), 2));
+                    image.setPixelRGBA(x, y, v << 24 | v << 16 | v << 8 | v);
+                }
+            }
+            halo = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "npc_halo");
+            Minecraft.getInstance().getTextureManager().register(halo, new DynamicTexture(image));
+            TEXTURES.add(halo);
+        }
+        return halo;
     }
 
     /** A villager's file as the server sent it; null while it has not come. */
@@ -181,7 +207,16 @@ public final class NpcAssets {
             cubes.add(new Cube(index.get(c.get("bone").getAsString()), c.get("name").getAsString(), floats(c.get("from")), floats(c.get("size")), rows(c.get("uv")),
                     c.get("glow").getAsBoolean(), c.get("group").isJsonNull() ? null : c.get("group").getAsString()));
         }
-        return new Model(texture, o.get("texture").getAsFloat(), bones, cubes, index);
+        Map<Integer, float[]> light = new HashMap<>();
+        if (o.has("light")) {
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("light").entrySet()) {
+                if (!index.containsKey(e.getKey())) continue;
+                float[] rgb = floats(e.getValue());
+                for (int i = 0; i < 3; i++) rgb[i] /= 255f;
+                light.put(index.get(e.getKey()), rgb);
+            }
+        }
+        return new Model(texture, o.get("texture").getAsFloat(), bones, cubes, index, light);
     }
 
     private static Anim anim(Model m, JsonObject o) {
