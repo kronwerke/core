@@ -10,7 +10,9 @@ from anim import Tracks
 from .figure import FIGURE as figure
 from .greeting import HOLD
 from .idles import MOUTH
-from .stage import HEAD, REST, appear, arc, along, arm_to, blend, blinks, body, head, home, left, pin, where
+from .stage import HEAD, REST, appear, arc, along, arm_to, blend, blinks, body, fist_r, grip, hand, head, held, home, left, pin, where
+
+PALM_UP = {"arm_l": (-40, 0, -16), "fore_l": (-62, 0, 0)}
 
 PORTAL = np.array(figure.PIVOT["portal"], dtype=float)
 TURN = math.radians(dict((b[0], b[3]) for b in figure.BONES)["portal"][1])
@@ -159,7 +161,140 @@ def donut_boot():
     return portal_catch("boot")
 
 
+def fizzle():
+    """A grand spell: staff up, hand out, eyes shut. The crystal sputters, smoke, and her hat drops over her eyes."""
+    tr = Tracks(8.6)
+    fist = np.array(fist_r())
+    up = grip(tuple(fist + (0.5, 5.5, -1.5)))
+    wide = grip(tuple(fist + (-2.0, -0.5, -0.8)))                # held a little out while the hat is down, clear of its brim
+    for t, p in ((0, HOLD), (0.3, HOLD), (0.9, up), (1.6, up), (1.72, grip(tuple(fist + (0.5, 4.2, -1.5)))), (2.1, wide), (4.6, wide), (5.4, HOLD), (tr.seconds, HOLD)):
+        held(tr, t, p)
+    thrust = {"arm_l": (-84, 0, -22), "fore_l": (-8, 0, 0)}
+    grope_a, grope_b = {"arm_l": (-70, 10, -10), "fore_l": (-20, 0, 0)}, {"arm_l": (-74, -14, -2), "fore_l": (-34, 0, 0)}
+    brim = arm_to((2.2, 28.4, -9.2), {"arm_l": (-100, 0, -10), "fore_l": (-50, 0, 0)})
+    push = arm_to((2.0, 32.6, -8.0), brim)
+    for t, p in ((0, REST), (0.4, REST), (0.95, thrust), (1.6, thrust), (1.8, {"arm_l": (-50, 0, -30), "fore_l": (-30, 0, 0)}), (2.6, {"arm_l": (-10, 0, -10), "fore_l": (-20, 0, 0)}),
+                 (3.0, {"arm_l": (-10, 0, -10), "fore_l": (-20, 0, 0)}), (3.35, grope_a), (3.65, grope_b), (3.95, grope_a), (4.25, brim), (4.45, brim), (4.75, push),
+                 (5.1, {"arm_l": (-30, 0, -10), "fore_l": (-40, 0, 0)}), (5.8, REST), (tr.seconds, REST)):
+        left(tr, t, p)
+    # the crystal: it gathers light, shakes, sputters
+    tr.value("glow", [(0, 0), (0.9, 0), (1.5, 1.0), (1.62, 0.2), (1.7, 0.7), (1.8, 0), (tr.seconds, 0)])
+    tr.keys("crystal", [(0, 0, 0, 0), (1.1, 0, 0, 0)] + [(round(1.15 + i * 0.05, 3), 4 * (-1) ** i, 0, 5 * (-1) ** (i // 2)) for i in range(10)] + [(1.7, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    for t, sz in ((0, 1), (1.6, 1), (1.66, 1.35), (1.74, 0.8), (1.85, 1), (tr.seconds, 1)):
+        tr.size("crystal", t, sz)
+    appear(tr, ["puff"], [(1.66, True), (3.4, False)])
+    pin(tr, "air_c", lambda t: tuple(np.array(where(tr, 1.66, "crystal")) + (0.8 * math.sin(t * 3), (t - 1.66) * 3.5, -(t - 1.66) * 1.2)), 1.66, 3.4)
+    for t, sz in ((0, 0.3), (1.66, 0.3), (1.9, 1.0), (3.4, 1.6)):
+        tr.size("air_c", t, sz)
+    # the hat jumps with the bang and comes down over her eyes, a size too big for a moment
+    for t, d, z in ((0, 0, 0), (1.66, 0, 0), (1.8, 2.2, 0), (2.05, -4.6, -0.3), (2.2, -4.0, -0.3), (2.35, -4.4, -0.3), (4.45, -4.4, -0.3), (4.8, 0.6, 0), (5.0, -0.2, 0),
+                    (5.2, 0, 0), (tr.seconds, 0, 0)):
+        tr.move("hat", t, 0, d, z)
+    for t, sz in ((0, 1), (1.8, 1), (2.05, 1.2), (4.45, 1.2), (4.8, 1), (tr.seconds, 1)):
+        tr.size("hat", t, sz)
+    tr.keys("hat", [(0, 0, 0, 0), (1.66, 0, 0, 0), (1.8, -8, 0, 6), (2.05, 4, 0, -3), (2.3, 3, 0, -2), (4.45, 3, 0, -2), (4.8, -6, 0, 4), (5.1, 2, 0, -1), (5.4, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    tr.keys("hat_tip", [(0, 0, 0, 0), (1.66, 0, 0, 0), (2.1, 50, 0, 10), (2.4, 30, 0, 0), (2.7, 44, 0, 6), (4.45, 40, 0, 4), (4.85, -20, 0, 0), (5.2, 8, 0, 0), (5.6, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    head(tr, [(0, *HEAD), (0.3, -10, -4, 0), (0.9, -14, -6, 0), (1.6, -16, -6, 0), (1.7, -4, -6, 4), (2.05, 6, 6, 2), (2.4, 4, 8, 0),
+              (3.3, 2, 18, 0), (3.6, 2, 0, 0), (3.95, 2, 12, 0), (4.45, 4, 6, 0), (4.8, -10, 0, 0), (5.2, -14, 0, 0), (5.5, -6, 0, 4),
+              (6.0, 2, -20, 0), (6.8, 4, -22, 0), (7.4, *HEAD), (tr.seconds, *HEAD)])
+    body(tr, [(0, 0, 0, 0), (0.3, -2, 0, 0), (0.9, -5, 0, 0), (1.6, -5, 0, 0), (1.7, 4, 0, 0), (2.05, 2, 0, 0), (3.35, 4, 6, 0), (3.95, 4, -6, 0), (4.45, 2, 0, 0),
+              (5.2, -2, 0, 0), (5.8, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    appear(tr, ["dizzy"], [(4.8, True), (5.4, False)])
+    tr.show("eyes", [(0, None), (0.3, "eyes_half"), (0.9, "eyes_shut"), (1.66, "eyes_wide"), (2.05, "eyes_shut"), (4.8, None), (5.4, None), (5.5, "eyes_shut"), (5.62, None),
+                     (6.0, "eyes_left"), (7.0, None)] + blinks([7.6]))
+    appear(tr, ["blush"], [(5.4, True), (6.1, False)])
+    tr.show("mouth", [(0, None), (0.3, "mouth_pout"), (0.9, "mouth_grin"), (1.66, "mouth_o"), (2.3, "mouth_wide"), (2.6, "mouth_pout"), (4.8, "mouth_o"), (5.4, "mouth_smile"),
+                      (6.0, "mouth_pout"), (7.1, None)])
+    return tr
+
+
+def tea():
+    """A cup of tea out of nothing. Far too hot: tongue out, fanning, blowing; the second sip is just right."""
+    tr = Tracks(10.4)
+    sip = arm_to((0.4, 26.2, -6.4), {"arm_l": (-50, 0, 16), "fore_l": (-125, 0, 0)}, point=(5.5, 12.75, -4.4))
+    sip2 = arm_to((0.4, 26.0, -6.2), sip, point=(5.5, 12.75, -4.4))
+    blow = arm_to((0.8, 24.6, -9.2), sip, point=(5.5, 12.75, -4.4))
+    yank = {"arm_l": (-44, 0, -40), "fore_l": (-50, 0, 0)}
+    for t, p in ((0, REST), (0.3, REST), (0.9, PALM_UP), (1.8, PALM_UP), (2.3, blow), (2.6, sip), (2.85, sip), (3.0, yank), (4.2, yank), (4.7, blow), (5.9, blow), (6.3, sip2),
+                 (6.9, sip2), (7.3, PALM_UP), (8.1, PALM_UP), (8.8, REST), (tr.seconds, REST)):
+        left(tr, t, p)
+    for t, sz in ((0, 0.05), (0.95, 0.05), (1.15, 1.15), (1.3, 0.95), (1.4, 1.0), (7.9, 1.0), (8.0, 1.12), (8.2, 0.05)):
+        tr.size("palm", t, sz)
+    tr.keys("palm", [(0, 0, 0, 0), (2.55, 0, 0, 0), (2.7, 24, 0, 0), (2.85, 24, 0, 0), (3.0, 0, 0, 0), (6.4, 0, 0, 0), (6.55, 20, 0, 0), (6.9, 20, 0, 0), (7.2, 0, 0, 0)])
+    appear(tr, ["saucer", "cup", "cup_handle"], [(0.95, True), (8.2, False)])
+    appear(tr, ["steam"], [(1.3, True), (2.6, False), (3.0, True), (4.9, False), (5.6, True), (6.4, False)])
+    tr.keys("steam", [(0, 0, 0, 0), (1.3, 0, 0, -6), (1.8, 0, 0, 6), (2.3, 0, 0, -4), (3.0, 0, 0, 8), (3.6, 0, 0, -6), (4.2, 0, 0, 6), (4.6, 0, 0, 30), (4.9, 0, 0, 40),
+                      (5.6, 0, 0, -4), (6.0, 0, 0, 6), (tr.seconds, 0, 0, 0)])
+    for t, sx, sy in ((0, 1, 0.2), (1.3, 1, 0.2), (1.7, 1, 1.0), (2.6, 1, 1.0), (3.0, 1.2, 1.5), (4.5, 1, 1.0), (4.9, 1, 0.3), (5.6, 1, 0.3), (6.0, 1, 0.8)):
+        tr.size("steam", t, sx, sy, 1)
+    head(tr, [(0, *HEAD), (0.3, -4, 20, 0), (0.6, -4, -14, 0), (0.95, 10, 12, 0), (1.4, 8, 12, 6), (2.0, 6, 10, -4),
+              (2.6, 10, 4, 0), (2.85, 12, 4, 0), (3.0, -14, 0, 0),                                       # hot!
+              (3.15, -10, 18, 0), (3.3, -10, -18, 0), (3.45, -10, 16, 0), (3.6, -10, -14, 0), (3.8, -6, 0, 0), (4.2, 4, 8, 4),
+              (4.7, 8, 8, 0), (5.9, 8, 8, 0), (6.3, 10, 4, 0), (6.9, 10, 4, 0), (7.3, -6, 0, 6), (7.9, -4, 0, 8), (8.5, 0, 0, 2), (9.2, *HEAD), (tr.seconds, *HEAD)])
+    body(tr, [(0, 0, 0, 0), (0.95, 0, 6, 0), (2.85, 2, 6, 0), (3.0, -6, 6, 0), (3.6, -3, 0, 0), (4.7, 3, 6, 0), (5.9, 3, 6, 0), (7.3, -2, 6, 0), (7.9, -3, 4, 0), (8.6, 0, 0, 0),
+              (tr.seconds, 0, 0, 0)])
+    for t, d in ((0, 0), (2.95, 0), (3.08, 1.2), (3.2, 0), (3.3, 0.8), (3.42, 0), (tr.seconds, 0)):
+        tr.move("root", t, 0, d, 0)                              # she hops
+    tr.keys("hat_tip", [(0, 0, 0, 0), (2.95, 0, 0, 0), (3.1, 30, 0, 10), (3.25, -16, 0, -10), (3.4, 20, 0, 8), (3.6, -8, 0, -4), (3.9, 0, 0, 0), (tr.seconds, 0, 0, 0)])
+    appear(tr, ["tongue"], [(3.0, True), (4.1, False)])
+    appear(tr, ["blush"], [(7.3, True), (8.4, False)])
+    tr.show("eyes", [(0, None), (0.3, "eyes_right"), (0.55, "eyes_left"), (0.85, None), (0.95, "eyes_wide"), (1.4, "eyes_happy"), (2.2, None), (2.55, "eyes_shut"), (2.95, "eyes_wide"),
+                     (3.2, "eyes_shut"), (3.8, "eyes_wide"), (4.2, None), (4.7, "eyes_half"), (5.9, None), (6.3, "eyes_shut"), (7.3, "eyes_happy"), (8.4, None)] + blinks([9.4]))
+    tr.show("mouth", [(0, None), (0.95, "mouth_o"), (1.4, "mouth_smile"), (2.4, "mouth_pout"), (2.95, "mouth_wide"), (4.1, "mouth_pout"), (4.7, "mouth_o"), (5.9, "mouth_pout"),
+                      (6.9, None), (7.3, "mouth_smile"), (8.8, None)])
+    return tr
+
+
+def snowman():
+    """She conjures a little snowman with her own hat on, is delighted with him, and has to watch him melt."""
+    tr = Tracks(10.6)
+    spot = np.array(figure.PIVOT["snowman"], dtype=float)
+    over = {"arm_l": (-62, 0, 6), "fore_l": (-10, 0, 0)}           # the hand out over the spot, palm down
+    swirl_a, swirl_b = {"arm_l": (-56, 0, 14), "fore_l": (-24, 0, 0)}, {"arm_l": (-66, 0, -2), "fore_l": (-4, 0, 0)}
+    fan_a, fan_b = {"arm_l": (-50, 0, 0), "fore_l": (-30, 0, 0)}, {"arm_l": (-50, 0, 0), "fore_l": (0, 0, 0)}
+    keys = [(0, REST), (0.4, REST), (0.9, over), (1.1, swirl_a), (1.3, swirl_b), (1.5, swirl_a), (1.7, swirl_b), (2.0, over), (2.5, {"arm_l": (-20, 0, -24), "fore_l": (-60, 0, 0)}),
+            (4.0, {"arm_l": (-20, 0, -24), "fore_l": (-60, 0, 0)}), (4.6, REST), (5.0, fan_a)]
+    t = 5.0
+    for i in range(6):
+        t += 0.17
+        keys.append((round(t, 2), fan_b if i % 2 == 0 else fan_a))
+    keys += [(6.4, REST), (tr.seconds, REST)]
+    for t, p in keys:
+        left(tr, t, p)
+    # snow gathers, and there he is
+    appear(tr, ["powder"], [(0.9, True), (2.1, False)])
+    pin(tr, "air_b", lambda t: tuple(spot + (0.8 * math.cos(t * 9), 2.0 + 0.5 * math.sin(t * 7), 0.8 * math.sin(t * 9))), 0.9, 2.1)
+    tr.keys("air_b", [(0.9, 0, 0, 0), (2.1, 0, 720, 0)])
+    for t, sz in ((0, 0.4), (0.9, 0.4), (1.5, 1.2), (2.1, 1.6)):
+        tr.size("air_b", t, sz)
+    parts = ["snow_base", "snow_belly", "snow_head", "snow_nose", "snow_hat"]
+    appear(tr, parts, [(1.9, True), (7.0, False)])
+    for t, sx, sy in ((0, 0.3, 0.05), (1.9, 0.3, 0.05), (2.15, 1.05, 1.2), (2.3, 1.0, 0.9), (2.45, 1.0, 1.0), (4.4, 1.0, 1.0), (5.0, 1.04, 0.92), (5.8, 1.15, 0.7), (6.5, 1.35, 0.35),
+                      (7.0, 1.5, 0.12)):
+        tr.size("snowman", t, sx, sy, sx)
+    tr.keys("snowman", [(0, 0, 0, 0), (2.45, 0, 0, 0), (2.9, 0, 24, 0), (3.6, 0, 24, 0), (3.8, 0, 16, 6), (4.0, 0, 24, -6), (4.2, 0, 24, 0), (5.0, 0, 20, 0), (6.5, 0, 10, 8), (7.0, 0, 10, 0)])
+    appear(tr, ["puddle"], [(6.9, True), (tr.seconds - 0.4, False)])
+    tr.move("air_c", 0, *spot)
+    for t, sz in ((0, 0.6), (6.9, 0.6), (7.3, 1.0), (9.6, 1.0), (tr.seconds - 0.4, 0.4)):
+        tr.size("air_c", t, sz, 1, sz)
+    for t, d in ((0, 0), (2.5, 0), (2.68, 1.4), (2.85, 0), (3.05, 1.1), (3.2, 0), (tr.seconds, 0)):
+        tr.move("root", t, 0, d, 0)                              # two little hops for joy
+    head(tr, [(0, *HEAD), (0.4, 12, 12, 0), (2.0, 14, 14, 0), (2.5, 8, 12, 6), (3.2, 6, 14, -4), (4.0, 10, 14, 6), (4.6, 14, 14, 0),
+              (5.2, 14, 16, -4), (6.0, 14, 14, 4), (7.0, 16, 12, 0), (7.6, 18, 10, -6), (8.6, 16, 10, -8), (9.2, 4, 0, 4), (9.9, *HEAD), (tr.seconds, *HEAD)])
+    body(tr, [(0, 0, 0, 0), (0.9, 4, 6, 0), (2.0, 4, 6, 0), (2.5, 0, 6, 0), (4.6, 2, 6, 0), (5.0, 5, 8, 0), (6.4, 4, 8, 0), (7.2, 4, 6, 0), (8.6, 4, 4, 0), (9.4, 0, 0, 0),
+              (tr.seconds, 0, 0, 0)])
+    tr.keys("chest", [(0, 0, 0, 0), (7.6, 0, 0, 0), (8.0, 3, 0, 0), (8.5, -2, 0, 0), (9.0, 0, 0, 0)])      # a sigh
+    tr.show("eyes", [(0, None), (0.4, "eyes_half"), (1.9, "eyes_wide"), (2.4, "eyes_happy"), (4.2, None), (4.6, "eyes_wide"), (5.0, None), (5.4, "eyes_wide"), (6.4, None),
+                     (7.0, "eyes_half"), (8.0, "eyes_shut"), (8.6, "eyes_half"), (9.2, "eyes_happy"), (9.8, None)])
+    tr.show("mouth", [(0, None), (0.4, "mouth_pout"), (1.9, "mouth_o"), (2.3, "mouth_grin"), (4.2, "mouth_smile"), (4.6, "mouth_o"), (5.0, "mouth_o"), (5.2, None), (5.5, "mouth_o"),
+                      (6.4, "mouth_wide"), (7.0, "mouth_pout"), (9.1, "mouth_smile"), (9.9, None)])
+    return tr
+
+
 ACTS = {
     "donut_fish": (donut_fish, "big", 2),
     "donut_boot": (donut_boot, "big", 2),
+    "fizzle": (fizzle, "big", 3),
+    "tea": (tea, "big", 3),
+    "snowman": (snowman, "big", 3),
 }
