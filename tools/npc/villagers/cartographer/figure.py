@@ -6,14 +6,14 @@ a knitted band. A long slate blue coat split for riding, a fur hood thrown back,
 shoulders a cape that is one of her own maps, inked coasts and a red route across it. She
 points ahead with the spyglass in her left hand, an open chart hangs from her right, more
 are rolled in the satchel at her hip, and she is already half turned to go. The bones she
-adds to the shared ones are the coat's front flaps, her quill, the satchel, the chart and the
-spyglass.
+adds to the shared ones are the coat's front flaps, her quill, the satchel, the hood, the lower
+end of her tail, the chart and the spyglass.
 """
 import math
 
 import kit
 from body import Body
-from kit import CLEAR, Figure, box, face, fur, grid, knit, lit, metal, pair, parse, ramp, rgb, rnd, seam, strands, tone
+from kit import CLEAR, Figure, box, face, fur, grid, knit, lit, metal, pair, parse, ramp, rgb, rnd, seam, tone
 
 # ------------------------------------------------------------------------------------------
 # colours
@@ -28,13 +28,15 @@ TR = ramp('#6a625c', '#4e4844', '#3a3532', '#282422')       # trousers, a dark w
 RU = ramp('#e07a52', '#bc583e', '#8e402e', '#622a20')       # rust: her head band
 GD = ramp('#fff0b0', '#ecc05a', '#bf8a30', '#7e561c')       # brass
 HG = ramp('#d6d0c8', '#9a948c', '#5c5650', '#2e2a27')       # hair, salt and pepper
+HGM = rgb('#7b756e')                                        # between its two middle greys
 S = ramp('#bd8562', '#9c6846', '#7e5034', '#5e3824')        # skin, dark and weathered
 KEY = {
     'a': S[0], 'b': S[1], 'c': S[2], 'd': S[3], 'x': rgb('#c99a7a'),
     'e': HG[0], 'H': HG[2], 'h': HG[1], 'j': HG[3],
-    'n': rgb('#2c2622'), 'K': rgb('#1c1512'),
+    'n': rgb('#4a4440'), 'K': rgb('#1c1512'),
     'W': rgb('#f4f0ea'), 'w': rgb('#d6cec4'), 'D': rgb('#2a3644'), 'I': rgb('#6c8496'), 'i': rgb('#bcd0dc'),
-    'r': rgb('#ac6050'), 'L': rgb('#5a2a22'), 'l': rgb('#ac6c56'), 'M': rgb('#2a120e'), 'T': rgb('#f2eadc'), '.': CLEAR,
+    'r': rgb('#ac6050'), 'L': rgb('#5a2a22'), 'l': rgb('#a2604c'), 'p': rgb('#7a4234'), 'M': rgb('#2a120e'), 'T': rgb('#f2eadc'),
+    'f': rgb('#8c5a3c'), '.': CLEAR,
 }
 
 # ------------------------------------------------------------------------------------------
@@ -78,7 +80,7 @@ def chart(face, w, h, seed, rose=False, route=True):
             if x % 4 != 3 and 0 <= y < h:
                 px[y][x] = ROUTE
     if rose:
-        cx, cy = w // 4 + 1, h // 2 - 1                 # off to one side, clear of her hair
+        cx, cy = w // 2, h - 4                          # low in the middle, below the hood
         for d in range(-3, 4):
             px[cy + d][cx] = INK
             px[cy][cx + d] = INK
@@ -210,10 +212,19 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """The sleeve, its cuff turned back, and a leather glove."""
+    """The sleeve, its cuff turned back, and a riding glove closed round what she holds.
+
+    As the arm hangs, 'front' is the thumb's side, 'bottom' the end of the fist, the outer side the back of
+    the hand and the inner side the palm. The fist shows its curled fingers end on, the thumb laid over
+    the first of them, the knuckles standing in a row; the glove's back is stitched in three lines."""
+    if face == 'bottom':                               # the curled fingers, one above the other, creased between
+        px = [[LT[0] if y % 2 == 0 else LT[3] for x in range(w)] for y in range(h)]
+        for y in range(h):
+            px[y][0], px[y][w - 1] = LT[1], LT[3]
+        for x in range(1, w - 1):
+            px[0][x] = LT[1]                           # the thumb's tip over the first finger
+        return px
     px = coat(6)(face, w, h)
-    if face == 'bottom':
-        return [[LT[2] if x % 2 else LT[1] for x in range(w)] for _ in range(h)]
     if face == 'top':
         return px
     for y in range(h - 9, h - 6):
@@ -227,9 +238,25 @@ def forearm(face, w, h):
         px[y][0] = LT[0] if lit(face) else LT[1]
         px[y][w - 1] = LT[2] if lit(face) else LT[3]
     for x in range(w):
-        px[h - 1][x] = LT[2] if lit(face) else LT[3]
-        if face == 'front' and x % 2:
-            px[h - 2][x] = LT[2]
+        px[h - 6][x] = LT[0] if lit(face) else LT[1]   # the glove's cuff
+    if face in ('right', 'left'):                      # the back of the hand and the palm
+        for x in range(w):
+            px[h - 2][x] = (LT[0] if x % 2 == 0 else LT[3]) if lit(face) else (LT[1] if x % 2 == 0 else LT[3])
+            px[h - 1][x] = LT[2] if lit(face) else LT[3]
+        for x in (1, 3, 5):
+            if x < w - 1:
+                for y in range(h - 5, h - 3):
+                    px[y][x] = LT[2] if lit(face) else LT[3]          # stitched lines down the back
+    elif face == 'front':                              # the thumb along the side of the fist
+        for y in range(h - 4, h):
+            for x in range(1, 4):
+                px[y][x] = LT[0] if x == 1 else LT[1]
+            px[y][4] = LT[3]
+        px[h - 1][2] = LT[2]
+    else:
+        for x in range(w):
+            px[h - 1][x] = LT[3]
+            px[h - 2][x] = LT[2] if x % 3 else LT[3]
     return px
 
 
@@ -237,8 +264,12 @@ def trousers(face, w, h):
     return kit.cloth(face, w, h, TR, 20)
 
 
+DUST = rgb('#8a7a66')                          # the road's dust on her boots
+
+
 def boot(face, w, h):
-    """A tall riding boot, buckled at the top, the leather creased at the ankle."""
+    """A tall riding boot, buckled at the top: the leather polished to a shine down its round towards the
+    light, creased at the ankle, a seam up its back, dusty and scuffed at the foot."""
     px = kit.cloth(face, w, h, LT, 21)
     if face in ('top', 'bottom'):
         return grid(w, h, LT[3] if face == 'bottom' else TR[2])
@@ -248,6 +279,17 @@ def boot(face, w, h):
         px[h - 1][x] = LT[3]
         if x % 3 == 1:
             px[h - 4][x] = LT[2]                       # creases
+            px[h - 5][x + 1 if x + 1 < w else x] = LT[2]
+        if (x * 5) % 7 < 3:
+            px[h - 2][x] = DUST if lit(face) else tone(DUST, 0.8)
+    if lit(face):                                      # the shine, broken where it creases
+        for y in range(4, h - 5):
+            px[y][1] = LT[0]
+            if y % 4 == 0:
+                px[y][2] = LT[0]
+    if face == 'back':
+        for y in range(2, h - 1):
+            px[y][w // 2] = LT[3]
     if face in ('left', 'right'):                      # a strap and buckle
         for x in range(w):
             px[3][x] = LT[3]
@@ -259,39 +301,87 @@ def toe(face, w, h):
     px = kit.cloth(face, w, h, LT, 22)
     if face == 'bottom':
         return grid(w, h, LT[3])
-    if face != 'top':
-        for x in range(w):
-            px[h - 1][x] = LT[3]
+    if face == 'top':                                  # the toe cap's shine
+        for x in range(1, w - 1):
+            px[0][x] = LT[0]
+        return px
+    for x in range(w):
+        px[h - 1][x] = LT[3]
+        if (x * 5) % 7 < 3:
+            px[h - 2][x] = DUST if lit(face) else tone(DUST, 0.8)
     return px
 
 
 def hood(face, w, h):
-    """The hood, thrown back: slate blue outside, its fur showing round the opening."""
-    if face in ('front', 'top'):
+    """The hood thrown back, lying on her shoulders: slate wool, a seam down its middle, two folds running
+    from where it hangs off her neck down to its point, the fur of its lining towards her."""
+    if face == 'front':
         return fur(WF)(face, w, h)
     px = coat(30)(face, w, h)
-    if face != 'bottom':
-        for y in range(h):
-            px[y][0 if face != 'left' else w - 1] = WF[1]
+    if face in ('top', 'bottom'):
+        return px
+    for x in range(w):                                 # in the shadow of the rolled rim above it
+        px[0][x] = SL[3]
+        px[1][x] = SL[2] if lit(face) else SL[3]
+    if face == 'back':
+        cx = w // 2
+        for y in range(2, h):
+            px[y][cx] = SL[3]                          # the seam
+            if y % 2 == 0:
+                px[y][cx - 1] = SL[2]
+            for x in (2 + y // 3, w - 3 - y // 3):     # the folds draw together towards the point
+                if 0 < x < w - 1 and x != cx:
+                    px[y][x] = SL[3]
+                    if x + 1 < w and x + 1 != cx:
+                        px[y][x + 1] = SL[0]
     return px
 
 
-# the face, as you look at her; her nose stands before it as a box of its own, her head band hides rows 1 to 3
+def hood_point(face, w, h):
+    px = coat(31)(face, w, h)
+    if face in ('front', 'back', 'left', 'right'):
+        for x in range(w):
+            px[h - 1][x] = SL[3]
+        px[h - 1][0] = px[h - 1][w - 1] = CLEAR
+        if face == 'back':
+            for y in range(h):
+                px[y][w // 2] = SL[3]
+    return px
+
+
+def rim(face, w, h):
+    """The hood's opening, rolled over at the back of her neck: the fur of its lining all round, and from
+    above the dark inside of the hood."""
+    px = fur(WF)(face, w, h)
+    if face == 'top':
+        for y in range(2, h - 1):
+            for x in range(2, w - 2):
+                px[y][x] = WF[3] if (x + y) % 5 else WF[2]
+    if face == 'back':                                 # the slate edge of the hood under the fur rolled over it
+        for y in range(h - 2, h):
+            for x in range(w):
+                px[y][x] = SL[2] if y == h - 2 else SL[3]
+    return px
+
+
+# the face, as you look at her; her nose stands before it as a box of its own, her head band hides rows 1 to 3.
+# Her hair shows at the temples, the brows are thin, the lids end in a flick of lash, fine lines run
+# out from the corners of her eyes and from her nose to her mouth, the lips are full and dark.
 FACE = [
     "ehehHeheehHehehe",
     "heHeeheHeeheHeeh",
-    "hbbbbbbbbbbbbbbh",
-    "hbaaaaaaaaaaaabh",
-    "hbaaccaaaannxnbh",
-    "hnnnnbbaabcbbbbh",
-    "cbbbbbbaabbbbbbc",
-    "cKKKKKbaabKKKKKc",
-    "cbWDIwbaabWDIwbc",
-    "bbccccbaabccccbb",
-    "baaabcbaabcaaabb",
-    "bbbbcbbbbbLcbbbb",
-    "bbbbcLLLLLbbbbbb",
-    "cbbbbbbllbbbbbbc",
+    "hHheHehHeHheHehh",
+    "hehbbbbbbbbbbheh",
+    "hhbaaaaccaaaabhh",
+    "hbnnnnbaabnnnnbh",
+    "hKbbbbbaabbbbbKh",
+    "hKKKKcbaabcKKKKh",
+    "hcWDIwbaabWDIwcc",
+    "hfccccbaabccccfb",
+    "hcaaabbaabbaaacb",
+    "bbbbcbbbbbbcbbbb",
+    "bbbbcpLLLLpcbbbb",
+    "cbbbbbllllbbbbbc",
     "ccbbbbbccbbbbbcc",
     "ddccbbbbbbbbccdd",
 ]
@@ -301,19 +391,32 @@ EYES = {
     "eyes_happy": ["bbbbbbaabbbbbb", "bbKKbbaabbKKbb", "bKbbKbaabKbbKb", "bccccbaabccccb"],
     "eyes_half": ["bbbbbbaabbbbbb", "bbbbbbaabbbbbb", "KKKKKbaabKKKKK", "bwDIwbaabwDIwb"],
     "eyes_wide": ["bKKKKbaabKKKKb", "KWDDWbaabWDDWK", "bWIiWbaabWIiWb", "bccccbaabccccb"],
-    "eyes_left": ["bbbbbbaabbbbbb", "KKKKKbaabKKKKK", "bDIWwbaabDIWwb", "bccccbaabccccb"],
-    "eyes_right": ["bbbbbbaabbbbbb", "KKKKKbaabKKKKK", "bWwIDbaabWwIDb", "bccccbaabccccb"],
+    "eyes_left": ["KbbbbbaabbbbbK", "KKKKKbaabKKKKK", "KDIWwbaabDIWwK", "bccccbaabccccb"],
+    "eyes_right": ["KbbbbbaabbbbbK", "KKKKKbaabKKKKK", "KWwIDbaabWwIDK", "bccccbaabccccb"],
 }
 MOUTHS = {
-    "mouth_open": ["cbbbbbbc", "cbLLLLbc", "bbLMMLbb", "bbbllbbb"],
-    "mouth_wide": ["cLLLLLLc", "LMTTTTML", "bLMMMMLb", "bbbllbbb"],
-    "mouth_o": ["cbbbbbbc", "bbbLLbbb", "bbLMMLbb", "bbbLLbbb"],
-    "mouth_grin": ["cbbbbbbc", "LTTTTTTL", "bLLLLLLb", "bbbccbbb"],
-    "mouth_pout": ["cbbbbbbc", "bbbbbbbb", "bbbLLLbb", "bbbllbbb"],
-    "mouth_chew": ["cbbbbbbc", "cbbbbbbr", "bbLLLLbr", "bbbccbbb"],          # shut, a cheek full, to one side
-    "mouth_chew2": ["cbbbbbbc", "rbbbbbbc", "rbLLLLbb", "bbbccbbb"],         # and to the other
-    "mouth_smile": ["cbbbbbbc", "LbbbbbbL", "bLLLLLLb", "bbbccbbb"],
+    "mouth_open": ["cbbbbbbc", "cpLLLLpc", "blLMMLlb", "bbllllbb"],
+    "mouth_wide": ["cLLLLLLc", "LMTTTTML", "bLMMMMLb", "bbllllbb"],
+    "mouth_o": ["cbbbbbbc", "bbpLLpbb", "bblMMlbb", "bbbllbbb"],
+    "mouth_grin": ["cbbbbbbc", "LTTTTTTL", "blLLLLlb", "bbbccbbb"],
+    "mouth_pout": ["cbbbbbbc", "bbbbbbbb", "bbpLLpbb", "bbbllbbb"],
+    "mouth_chew": ["cbbbbbbc", "cbbbbbbr", "bbpLLLpr", "bbbllbbb"],          # shut, a cheek full, to one side
+    "mouth_chew2": ["cbbbbbbc", "rbbbbbbc", "rpLLLpbb", "bbbllbbb"],         # and to the other
+    "mouth_smile": ["cbbbbbbc", "LbbbbbbL", "bLllllLb", "bbbccbbb"],
 }
+
+
+def pulled(px, face, strand, inside=lambda x, y: True):
+    """Hair drawn back tight: `strand(x, y)` says which strand a pixel lies on, counted across them, and
+    the strands are painted salt and pepper, a light one and a dark one between grey ones, now and then
+    one of the dark she had; `inside(x, y)` says which pixels are hair."""
+    tones = (HG[0], HG[1], HG[1], HGM, HG[1]) if lit(face) else (HG[1], HGM, HGM, HG[2], HGM)
+    for y in range(len(px)):
+        for x in range(len(px[0])):
+            if inside(x, y):
+                u = int(strand(x, y) + 100)
+                px[y][x] = (HG[2] if lit(face) else HG[3]) if u % 9 == 4 else tones[u % 5]
+    return px
 
 
 def head(face, w, h):
@@ -321,25 +424,33 @@ def head(face, w, h):
         return parse(FACE, KEY)
     if face == 'bottom':
         return grid(w, h, S[3])
-    px = strands(face, w, h, HG)
-    for y in range(h):                                 # the dark she had runs through the grey
+    px = grid(w, h, HG[1])
+    if face == 'top':                                  # combed straight back from the brow
+        return pulled(px, face, lambda x, y: x * 0.7)
+    if face == 'back':                                 # every strand runs down to the tail, tied low at the back
+        cx, low = (w - 1) / 2, h + 2
+        return pulled(px, face, lambda x, y: (x - cx) * low / (low - y) * 0.8)
+    # the sides: the hair is pulled back over the ear, so the temple, the cheek, the ear and the jaw are bare
+    sk, deep = (S[1], S[2]) if face == 'right' else (S[2], S[3])
+
+    def front(x):
+        return x if face == 'left' else w - 1 - x      # how far back from the face
+
+    def hair(x, y):
+        return front(x) >= 2 + max(0, y - 4) * 0.75   # the hairline runs back and down to the nape
+    pulled(px, face, lambda x, y: (y - 0.45 * front(x)) * 0.8, hair)
+    for y in range(h):
         for x in range(w):
-            if (x * 5 + y // 3) % 7 == 0:
-                px[y][x] = HG[2] if lit(face) else HG[3]
-    if face in ('left', 'right'):                      # pulled back tight: temple, cheek and ear show
-        sk, deep = (S[1], S[2]) if face == 'right' else (S[2], S[3])
-        for y in range(4, h):
-            for x in range(w):
-                front = x if face == 'left' else w - 1 - x
-                if front < 5 + max(0, y - 9) // 2:
-                    px[y][x] = sk
-        ear = 6 if face == 'left' else w - 8
-        for y in range(6, 11):
-            for dx in range(2):
-                px[y][ear + dx] = S[3] if y in (6, 10) or (dx == 0) != (face == 'left') else deep
-    if face == 'back':
-        for y in range(h):
-            px[y][w // 2 - 1], px[y][w // 2] = HG[1], HG[2]
+            if not hair(x, y):
+                px[y][x] = deep if y > 13 and front(x) < 3 else sk           # darker under the jaw
+    for y in (4, 6):                                   # loose hairs at the temple
+        px[y][1 if face == 'left' else w - 2] = HG[1]
+    ear = 5 if face == 'left' else w - 7               # the ear, in front of the hairline
+    for y in range(7, 12):
+        for dx in range(2):
+            edge = y in (7, 11) or (dx == 1) == (face == 'left')
+            px[y][ear + dx] = deep if edge else sk
+    px[9][ear + (0 if face == 'left' else 1)] = S[3]
     return px
 
 
@@ -353,6 +464,13 @@ def nose(face, w, h):
     for x in range(w):
         px[h - 1][x] = S[2] if lit(face) else S[3]
     return px
+
+
+def hoop(face, w, h):
+    """A small brass ring in her ear."""
+    if face in ('left', 'right'):
+        return [[CLEAR if 0 < x < w - 1 and 0 < y < h - 1 else GD[1] if y < h - 1 else GD[2] for x in range(w)] for y in range(h)]
+    return grid(w, h, GD[1] if lit(face) else GD[2])
 
 
 def band(face, w, h):
@@ -392,15 +510,24 @@ def quill(face, w, h):
 
 
 def tail(face, w, h):
-    """Her hair, tied back into a thick tail, wrapped in leather where it is tied."""
-    px = strands(face, w, h, HG, tips=2 if face not in ('top', 'bottom') else 0)
+    """Her hair where it is tied back at the nape, wrapped in leather."""
+    px = pulled(grid(w, h, HG[1]), face, lambda x, y: x * 0.8)
     if face not in ('top', 'bottom'):
-        for y in range(h):
-            for x in range(w):
-                if (x * 3 + y) % 7 == 0 and px[y][x][3]:
-                    px[y][x] = HG[2]
         for y in range(1, 3):
             px[y] = [LT[1] if lit(face) else LT[2]] * w
+            px[y][0 if lit(face) else w - 1] = LT[0] if lit(face) else LT[3]
+    return px
+
+
+def tail_end(face, w, h):
+    """The rest of her tail, lying over the hood and thinning to its ragged end."""
+    px = pulled(grid(w, h, HG[1]), face, lambda x, y: x * 0.8 + y // 4)
+    if face in ('top', 'bottom'):
+        return px
+    for i, y in enumerate(range(h - 3, h)):
+        for x in range(w):
+            if (x * 5 + i * 3) % 7 < 1 + 2 * i:
+                px[y][x] = CLEAR
     return px
 
 
@@ -460,18 +587,31 @@ def roll(seed):
 
 
 def sheet(face, w, h):
-    """A chart held open by its corner: the map on the side that faces out, the parchment's back on the other."""
-    if face == 'right':
+    """A chart held open by the middle of its edge: the map on the side that faces out, creased where it was
+    folded; on the other side the parchment's back, the ink showing through faintly."""
+    if face in ('right', 'left'):
         px = chart(face, w, h, 13, rose=False)
+        if face == 'left':                             # the same map seen through the parchment, the wrong way round
+            px = [[tuple(int(a * 0.35 + b * 0.65) for a, b in zip(c[:3], PA[2][:3])) + (255,) for c in reversed(row)] for row in px]
         for y in range(h):
-            px[y][w // 2] = tone(px[y][w // 2], 0.88)      # where it was folded
+            px[y][w // 2] = tone(px[y][w // 2], 0.86)      # where it was folded
         for x in range(w):
-            px[h // 2][x] = tone(px[h // 2][x], 0.88)
-        px[h - 1][0] = px[h - 1][w - 1] = CLEAR
+            px[h // 2][x] = tone(px[h // 2][x], 0.86)
         return px
-    if face == 'left':
-        return [[PA[2] if (x + y) % 9 else PA[3] for x in range(w)] for y in range(h)]
-    return grid(w, h, PA[1])
+    return grid(w, h, PA[1] if face == 'top' else PA[2])
+
+
+def curl(face, w, h):
+    """The chart's lower edge, curled up on itself: the parchment's spiral at either end."""
+    if face in ('front', 'back'):
+        return [[PA[3] if (x, y) == (1, 1) else PA[0] if y == 0 else PA[2] if x == w - 1 or y == h - 1 else PA[1] for x in range(w)] for y in range(h)]
+    px = grid(w, h, PA[1] if lit(face) else PA[2])
+    for x in range(w):
+        if x % 5 == 2:
+            px[h // 2][x] = INK                        # a line of the map rolled in
+        if face == 'bottom':
+            px[h - 1][x] = PA[3]
+    return px
 
 
 def satchel(face, w, h):
@@ -509,10 +649,13 @@ FIGURE = Figure(
     "cartographer", BODY,
     bones=[     # name, parent, joint from the parent's joint, rotation at rest
         ("flap_r", "skirt", (-2.6, 0, -2.25), (-10, 0, 4)),        # the coat's front halves stand off her stride
-        ("flap_l", "skirt", (2.6, 0, -2.25), (-14, 0, -4)),
+        ("flap_l", "skirt", (2.6, 0, -2.25), (-19, 0, -4)),
         ("quill", "head", (-4.35, 6.5, 1.25), (-28, 0, 22)),        # her pen, tucked behind the band over her right ear
         ("satchel", "body", (-5.25, 1.5, 0), (0, 0, 6)),
-        ("chart", "fore_r", (-0.5, -6, -0.5), None),
+        ("hood", "cape", (0, 1.25, 0.4), None),                    # thrown back, it lies over the map on her shoulders
+        ("hair", "head", (0, 1, 4.4), None),                       # her tail, tied at the nape
+        ("tail_low", "hair", (0, -1.5, 1.6), (4, 0, 0)),           # and laid over the hood
+        ("chart", "fore_r", (-0.5, -6, -0.5), (0, 40, 0)),          # turned so its map faces out
         ("spyglass", "fore_l", (0, -5.5, 0), None),
     ],
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
@@ -529,14 +672,21 @@ FIGURE = Figure(
         BODY.chest(chest),
         BODY.over("torso", "cape", cape, out=(0.7, 0.85), rows=(-0.5, 4)),
         box("cape", "cape_back", (-4.75, -8.5, 0.25), (9.5, 7.5, 0.4), cape_back),
-        BODY.over("torso", "ruff", fur(WF), out=(0.2, 0.55), rows=(-1.5, 0.25)),
-        box("body", "hood", (-3.25, 10.75, 2.4), (6.5, 2.75, 2.5), hood),
+        box("hood", "hood_rim", (-5.25, -1.5, -1.9), (10.5, 2.5, 4.4), rim),
+        # its sides come forward over her shoulders, so the fur shows either side of her neck from the front
+        box("hood", "hood_side_r", (-5.25, -1.5, -5.8), (1.25, 2.5, 3.9), rim),
+        box("hood", "hood_side_l", (4, -1.5, -5.8), (1.25, 2.5, 3.9), rim),
+        box("hood", "hood", (-3.25, -5.75, 0.3), (6.5, 4.5, 2.25), hood),
+        box("hood", "hood_point", (-1.25, -7, 0.6), (2.5, 1.25, 1.75), hood_point),
         box("chest", "compass", (-0.75, -3, -1.3), (1.5, 1.5, 0.3), compass),
         box("chest", "compass_chain", (-0.25, -1.5, -1.2), (0.5, 1.5, 0.2), chain),
         HEAD,
         box("head", "nose", (-0.5, 2.5, -5.25), (1, 2, 1.25), nose),
+        box("head", "hoop_r", (-4.3, 0.75, -1.75), (0.3, 1.25, 1.25), hoop),
+        box("head", "hoop_l", (4, 0.75, -1.75), (0.3, 1.25, 1.25), hoop),
         box("head", "band", (-4.3, 6.25, -4.3), (8.6, 1.5, 8.6), band),
-        box("hair", "tail", (-1.1, -5, -0.4), (2.2, 6.5, 1.6), tail),
+        box("hair", "tail", (-1.1, -1.75, -0.4), (2.2, 2.75, 1.6), tail),
+        box("tail_low", "tail_low", (-1, -4.5, -0.6), (2, 4.75, 1.5), tail_end),
         box("quill", "quill", (-1.25, -1, -0.15), (2.5, 7, 0.3), quill),
         BODY.arms(sleeve, forearm),
         BODY.over("arm", "cape_arm", cape_arm, out=((0.55, 0.1), 0.6), rows=(-0.4, 2.25)),
@@ -546,6 +696,7 @@ FIGURE = Figure(
         box("satchel", "roll_b", (-0.5, -2.5, 1.7), (1, 5, 1), roll(2)),
         # the chart in her right hand, open
         box("chart", "chart", (-0.6, -6, -3.5), (0.25, 6.5, 7), sheet),
+        box("chart", "chart_curl", (-1.2, -6.9, -3.5), (1.25, 1.25, 7), curl),
         # the spyglass, drawn out, pointing the way
         box("spyglass", "glass_grip", (-0.9, -2, -0.9), (1.8, 3.5, 1.8), grip),
         box("spyglass", "glass_a", (-0.75, -5.5, -0.75), (1.5, 3.5, 1.5), tube(GD, (0,))),
