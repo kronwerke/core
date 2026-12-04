@@ -207,6 +207,85 @@ RULES = [
      "a terrasteel ingot on an active beacon ringed by eight gaia pylons calls the guardian (the lexicon)"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
+
+    # --- read from the mods' jars: things their code makes that no recipe or loot table names ---
+    ("mechanic:forbidden_arcanus_forge", "mechanic", ["forbidden_arcanus:mundabitur_dust"],
+     ["minecraft:smithing_table", "forbidden_arcanus:polished_darkstone", "forbidden_arcanus:gilded_chiseled_polished_darkstone",
+      "forbidden_arcanus:chiseled_arcane_polished_darkstone", "forbidden_arcanus:darkstone_pedestal|forbidden_arcanus:magnetized_darkstone_pedestal"],
+     [BLOCK + "forbidden_arcanus:hephaestus_forge_tier_1"],
+     "mundabitur dust on a smithing table set in polished darkstone with gilded and arcane chiseled darkstone and pedestals around "
+     "(MundabiturInteractions, ModBlockPatterns.HEPHAESTUS_PATTERN)"),
+    ("mechanic:forbidden_arcanus_soul_extractor", "mechanic", [], ["forbidden_arcanus:soul_extractor", BLOCK + "minecraft:soul_sand"],
+     [BLOCK + "forbidden_arcanus:soulless_sand", "forbidden_arcanus:soul"], "the soul extractor draws a soul out of soul sand (SoulExtractorItem)"),
+    ("mechanic:forbidden_arcanus_skull_cracks", "mechanic", ["forbidden_arcanus:obsidian_skull"], [],
+     ["forbidden_arcanus:cracked_obsidian_skull"], "an obsidian skull worn on the head cracks with time (ObsidianSkullItem.NEXT_SKULL_STAGE)"),
+    ("mechanic:forbidden_arcanus_skull_fragments", "mechanic", ["forbidden_arcanus:cracked_obsidian_skull"], [],
+     ["forbidden_arcanus:fragmented_obsidian_skull"], "a cracked obsidian skull worn on the head breaks further (ObsidianSkullItem.NEXT_SKULL_STAGE)"),
+    ("mechanic:forbidden_arcanus_skull_fades", "mechanic", ["forbidden_arcanus:fragmented_obsidian_skull"], [],
+     ["forbidden_arcanus:fading_obsidian_skull"], "a fragmented obsidian skull worn on the head fades (ObsidianSkullItem.NEXT_SKULL_STAGE)"),
+    ("mechanic:powah_player_aerial_pearl", "mechanic", ["powah:aerial_pearl"], [MOB + "minecraft:zombie|" + MOB + "minecraft:husk"],
+     ["powah:player_aerial_pearl"], "an aerial pearl used on a zombie or husk (the mod's info page, AerialPearlItem)"),
+    ("mechanic:powah_binding_card_dim", "mechanic", ["powah:binding_card"], [MOB + "minecraft:enderman|" + MOB + "minecraft:endermite"],
+     ["powah:binding_card_dim"], "a binding card used on an enderman or endermite (the mod's info page, BindingCardItem)"),
+    ("mechanic:powah_lens_of_ender", "mechanic", ["powah:photoelectric_pane"], [MOB + "minecraft:enderman|" + MOB + "minecraft:endermite"],
+     ["powah:lens_of_ender"], "a photoelectric pane used on an enderman or endermite (the mod's info page)"),
+    ("mechanic:if_sewage_composter", "mechanic", [FLUID + "industrialforegoing:sewage"], ["industrialforegoing:sewage_composter"],
+     ["industrialforegoing:fertilizer"], "the sewage composter turns sewage into fertilizer (SewageComposterTile)"),
+    ("mechanic:if_latex_processing", "mechanic", [FLUID + "industrialforegoing:latex", FLUID + "minecraft:water"],
+     ["industrialforegoing:latex_processing_unit"], ["industrialforegoing:dryrubber"],
+     "the latex processing unit turns latex and water into dry rubber (LatexProcessingUnitTile)"),
+    ("mechanic:mekmm_unstable_dimensional_gas", "mechanic", [], ["mekmm:ambient_gas_collector"], [CHEM + "mekmm:unstable_dimensional_gas"],
+     "the ambient gas collector gathers it with open sky above (the mod's info page)"),
+    ("mechanic:pneumaticcraft_empty_spawner", "mechanic", [], ["pneumaticcraft:spawner_extractor", BLOCK + "minecraft:spawner"],
+     [BLOCK + "pneumaticcraft:empty_spawner"], "a spawner extractor guts a spawner (the block's tooltip)"),
+    ("mechanic:pneumaticcraft_tag_filter", "mechanic", ["minecraft:paper"], ["pneumaticcraft:tag_workbench"], ["pneumaticcraft:tag_filter"],
+     "written in the tag workbench (the item's tooltip)"),
+    ("mechanic:undergarden_gwibling_bucket", "mechanic", ["minecraft:water_bucket"], [MOB + "undergarden:gwibling"],
+     ["undergarden:gwibling_bucket"], "a gwibling caught in a bucket of water (the mod's advancement)"),
+    ("mechanic:undergarden_cloggrum_battleaxe", "kill", [], [MOB + "undergarden:forgotten"], ["undergarden:cloggrum_battleaxe"],
+     "a forgotten carrying one drops it (the mod's advancement)"),
+    ("mechanic:ars_nouveau_bookwyrm_charm", "mechanic", ["minecraft:writable_book"], ["ars_nouveau:ritual_awakening", "ars_nouveau:ritual_brazier"],
+     ["ars_nouveau:bookwyrm_charm"], "the ritual of awakening augmented with a book and quill (the item's tooltip)"),
+    ("mechanic:ars_nouveau_scryer_scroll", "mechanic", ["ars_nouveau:blank_parchment"], ["ars_nouveau:scryers_crystal"],
+     ["ars_nouveau:scryer_scroll"], "blank parchment used on a scryer's crystal (the mod's book)"),
+    ("mechanic:ars_nouveau_spell_parchment", "mechanic", ["ars_nouveau:blank_parchment"], ["ars_nouveau:scribes_table"],
+     ["ars_nouveau:spell_parchment"], "a spell written on blank parchment at the scribe's table"),
+    ("mechanic:enderio_enderman_head", "kill", [], [MOB + "minecraft:enderman", "enderio:dark_steel_sword"], ["enderio:enderman_head"],
+     "an enderman killed with the dark steel sword can drop its head (DarkSteelSwordItem)"),
+    ("mechanic:evilcraft_broom", "mechanic", [("evilcraft:broom_part", 3)], [], ["evilcraft:broom"],
+     "a rod, a brush and a cap combined in a grid, a crafting recipe made by code (the mod's book)"),
+    ("mechanic:immersiveengineering_coresample", "mechanic", [], ["immersiveengineering:sample_drill"], ["immersiveengineering:coresample"],
+     "the core sample drill brings up a sample"),
+    ("mechanic:productivebees_gene_bottle", "mechanic", ["minecraft:glass_bottle"], ["productivebees:bottler", MOB + "minecraft:bee"],
+     ["productivebees:gene_bottle"], "a bee squashed in the bottler over a glass bottle (BottlerBlockEntity)"),
+    ("mechanic:productivebees_gene", "mechanic", ["productivebees:gene_bottle"],
+     ["productivebees:centrifuge|productivebees:powered_centrifuge|productivebees:heated_centrifuge"], ["productivebees:gene"],
+     "a gene bottle spun in a centrifuge gives genes (CentrifugeBlockEntity, the item's tooltip)"),
+    ("mechanic:deeperdarker_code_features", "world", [], [DIM + "deeperdarker:otherside"],
+     [BLOCK + "deeperdarker:porous_sculk_gleam", BLOCK + "deeperdarker:ice_lily"],
+     "features of the mod's own type place them (SculkGleamFeature, OthersidePoolFeature)"),
+    ("mechanic:deeperdarker_gleam_gel", "mechanic", [], ["minecraft:shears", BLOCK + "deeperdarker:porous_sculk_gleam"], ["deeperdarker:gleam_gel"],
+     "porous sculk gleam scraped with shears (PorousSculkGleamBlock)"),
+    ("mechanic:justdirethings_time_buds", "mechanic", [], [BLOCK + "justdirethings:time_crystal_budding_block"],
+     [BLOCK + "justdirethings:time_crystal_cluster_small", BLOCK + "justdirethings:time_crystal_cluster_medium",
+      BLOCK + "justdirethings:time_crystal_cluster_large", BLOCK + "justdirethings:time_crystal_cluster"],
+     "time crystals grow on the budding block like amethyst"),
+    ("mechanic:evilcraft_dark_temple", "world", [], [OVERWORLD], [BLOCK + "evilcraft:environmental_accumulator"],
+     "dark temples stand in the overworld with an environmental accumulator on top (the block's info: found at dark temples)"),
+    ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
+     "the scroll of the mystic staff summons it for mana (MysticStaffSpellScroll)"),
+] + [
+    # the weapons a spell makes out of what it is cast with (MahouWeaponEmiRecipe)
+    ("mechanic:mahoutsukai_" + out.split(":")[1], "mechanic", ins, [scroll], [out], "made by casting the scroll (the mod's EMI page)")
+    for scroll, ins, out in (
+        ("mahoutsukai:scroll_presence_concealment", ["mahoutsukai:dagger"], "mahoutsukai:theripper"),
+        ("mahoutsukai:scroll_treasury_projection", [], "mahoutsukai:treasury_projection_gauntlet"),
+        ("mahoutsukai:scroll_spatial_disorientation", [], "mahoutsukai:spatial_disorientation_staff"),
+        ("mahoutsukai:scroll_proximity_projection", [], "mahoutsukai:proximity_projection_keys"),
+        ("mahoutsukai:scroll_probability_alter", [], "mahoutsukai:rule_breaker"),
+        ("mahoutsukai:scroll_weapon_shooter", [], "mahoutsukai:weapon_projectile_bow"),
+        ("mahoutsukai:scroll_strengthening", ["minecraft:stick"], "mahoutsukai:staff_emrys"),
+    )
 ] + [
     ("mechanic:occultism_bound_book_" + s, "mechanic", ["occultism:book_of_binding_" + s, "occultism:dictionary_of_spirits"], [],
      ["occultism:book_of_binding_bound_" + s], "binding a book, a crafting recipe made by code")
@@ -254,16 +333,96 @@ def expand(alt, facts):
     return {alt}
 
 
+# Malum's reaping data (data/malum/reaping_data/*.json in its jar, not in the dump): a mob reaped with a scythe drops these.
+MALUM_REAPING = {
+    "minecraft:skeleton": "malum:grim_talc", "minecraft:stray": "malum:grim_talc", "minecraft:bogged": "malum:grim_talc",
+    "minecraft:wither_skeleton": "malum:grim_talc", "minecraft:zombie": "malum:rotting_essence", "minecraft:husk": "malum:rotting_essence",
+    "minecraft:zombie_villager": "malum:rotting_essence", "minecraft:zombified_piglin": "malum:rotting_essence",
+    "minecraft:zoglin": "malum:rotting_essence", "minecraft:enderman": "malum:warp_flux", "minecraft:ghast": "malum:astral_weave",
+    "minecraft:phantom": "malum:astral_weave", "minecraft:breeze": "malum:wind_nucleus",
+}
+SCYTHES = "malum:crude_scythe|malum:soul_stained_steel_scythe"
+
+# Ars Nouveau's bound scripts: the ritual of binding near the creature (the mod's book on familiars)
+ARS_FAMILIARS = {
+    "ars_nouveau:familiar_starbuncle": "ars_nouveau:starbuncle", "ars_nouveau:familiar_wixie": "ars_nouveau:wixie",
+    "ars_nouveau:familiar_whirlisprig": "ars_nouveau:whirlisprig", "ars_nouveau:familiar_drygmy": "ars_nouveau:drygmy",
+    "ars_nouveau:familiar_bookwyrm": "ars_nouveau:bookwyrm", "ars_nouveau:familiar_amethyst_golem": "ars_nouveau:amethyst_golem",
+    "ars_elemental:firenando_familiar": "ars_elemental:firenando_entity", "ars_elemental:flashjack_familiar": "ars_elemental:flashjack_entity",
+    "ars_elemental:siren_familiar": "ars_elemental:siren_entity",
+}
+
+COLORS = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
+          "brown", "green", "red", "black")
+
+
 def rules(facts, book):
     out = list(RULES)
     items = facts.items
     axes = "#minecraft:axes"
+    for mob, drop in MALUM_REAPING.items():
+        out.append(("reap:" + mob, "kill", [], [MOB + mob, SCYTHES], [drop],
+                    "reaped with a scythe (malum's reaping_data/%s.json)" % mob.split(":")[1]))
+    for script, mob in ARS_FAMILIARS.items():
+        out.append(("bind:" + script, "mechanic", [], ["ars_nouveau:ritual_binding", "ars_nouveau:ritual_brazier", MOB + mob], [script],
+                    "the ritual of binding near the creature (the mod's book on familiars)"))
+    # Mahou Tsukai: a circle drawn in one's own blood (cut with the dagger, then the draw key), three powders thrown in pick
+    # the spell, a spell cloth laid on it takes the scroll (MahoujinRecipeRegistrar, KeyPressPacket, the mod's EMI pages);
+    # which three powders make which spell is in code, so any powder stands for them
+    powders = "|".join(i for i in items if i.startswith("mahoutsukai:powdered_"))
+    for item in items:
+        if item.startswith("mahoutsukai:scroll_") and powders:
+            out.append(("circle:" + item, "mechanic", ["mahoutsukai:spell_cloth", (powders, 3)], ["mahoutsukai:dagger"], [item],
+                        "a spell cloth on a blood circle with the spell's three powders"))
+    # Immersive Engineering: a shader bag opens to a shader of its rarity; which shader has which rarity is in code
+    bags = "|".join(i for i in items if i.startswith("immersiveengineering:shader_bag"))
+    if bags:
+        for item in items:
+            if item.startswith("immersiveengineering:shader_"):
+                if not item.startswith("immersiveengineering:shader_bag"):
+                    out.append(("shader:" + item, "mechanic", [bags], [], [item], "a shader bag opened (any bag is taken: the rarities are in code)"))
+    # Applied Energistics: a P2P tunnel takes its kind from what it is used with (the item tags p2p_attunements/<tunnel>)
+    for tag in (facts.tags.get("minecraft:item") or {}):
+        ns, _, path = tag.partition(":")
+        if path.startswith("p2p_attunements/"):
+            tunnel = "%s:%s" % (ns, path[len("p2p_attunements/"):])
+            if tunnel in items and tunnel != "ae2:me_p2p_tunnel":
+                out.append(("attune:" + tunnel, "mechanic", ["ae2:me_p2p_tunnel"], ["#" + tag], [tunnel], "an ME P2P tunnel attuned with " + tag))
+    # patterns are encoded at a terminal from blank ones (PatternEncodingTermMenu)
+    for pattern in ("ae2:crafting_pattern", "ae2:processing_pattern", "ae2:smithing_table_pattern", "ae2:stonecutting_pattern"):
+        out.append(("encode:" + pattern, "mechanic", ["ae2:blank_pattern"], ["ae2:pattern_encoding_terminal"], [pattern],
+                    "a blank pattern encoded at the pattern encoding terminal"))
+    out.append(("encode:advanced_ae:adv_processing_pattern", "mechanic", ["ae2:processing_pattern"], ["advanced_ae:adv_pattern_encoder"],
+                ["advanced_ae:adv_processing_pattern"], "a processing pattern run through the advanced pattern encoder"))
+    # dyed in a grid by recipes made by code
+    for c in COLORS:
+        out.append(("dye:minecraft:%s_shulker_box" % c, "mechanic", ["minecraft:shulker_box", "minecraft:%s_dye" % c], [],
+                    ["minecraft:%s_shulker_box" % c], "a shulker box dyed in a grid, a recipe made by code"))
+        out.append(("dye:create:%s_toolbox" % c, "mechanic", ["create:brown_toolbox", "#c:dyes/" + c], [],
+                    ["create:%s_toolbox" % c], "a toolbox dyed in a grid, a recipe made by code"))
+    # Farmer's Delight: a feast set down is served into bowls (FeastBlock)
+    for item in items:
+        if item.startswith("farmersdelight:") and item.endswith("_block") and item[:-len("_block")] in items:
+            dish = item[:-len("_block")]
+            out.append(("serve:" + dish, "mechanic", ["minecraft:bowl"], [BLOCK + items[item].get("block", item)], [dish],
+                        "a feast set down and served with a bowl"))
+    # Malum: an impetus that wears out in the spirit crucible leaves its fractured form (data map fractured_impetus_variant)
+    for d in facts.data_files:
+        if d["file"].endswith("data_maps/item/fractured_impetus_variant.json") and isinstance(d.get("json"), dict):
+            for src, v in (d["json"].get("values") or {}).items():
+                dst = v.get("other_impetus") if isinstance(v, dict) else None
+                if isinstance(dst, str) and src in items and dst in items:
+                    out.append(("wear:" + src, "mechanic", [src], ["malum:spirit_crucible"], [dst], "an impetus worn out in the spirit crucible"))
     for item in items:
         ns, path = item.split(":", 1)
         # stripping a log or a stem with an axe: the game keeps the pairs in code; the names are regular
         stripped = "%s:stripped_%s" % (ns, path)
         if stripped in items:
             out.append(("strip:" + item, "mechanic", [item], [axes], [stripped], "stripped with an axe"))
+        # some mods put the word in the middle (productivetrees:alder_log, alder_stripped_log)
+        m = re.match(r"(.+)_(log|wood|stem|hyphae)$", path)
+        if m and "%s:%s_stripped_%s" % (ns, m.group(1), m.group(2)) in items:
+            out.append(("strip:" + item, "mechanic", [item], [axes], ["%s:%s_stripped_%s" % (ns, m.group(1), m.group(2))], "stripped with an axe"))
         # concrete powder hardens in water
         if path.endswith("_concrete_powder") and item[:-len("_powder")] in items:
             out.append(("harden:" + item, "mechanic", [item], [FLUID + "minecraft:water"], [item[:-len("_powder")]], "concrete powder in water"))
