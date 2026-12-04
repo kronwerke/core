@@ -37,6 +37,13 @@ TABLE_DIMS = {
     "minecraft:archaeology/ocean_ruin_warm": "minecraft:overworld",
     "minecraft:archaeology/trail_ruins_common": "minecraft:overworld",
     "minecraft:archaeology/trail_ruins_rare": "minecraft:overworld",
+    # the Aether builds its three dungeons by code (CODE_STRUCTURES); their chests and the reward chest behind the boss
+    "aether:chests/dungeon/bronze/bronze_dungeon": "aether:the_aether",
+    "aether:chests/dungeon/bronze/bronze_dungeon_reward": "aether:the_aether",
+    "aether:chests/dungeon/silver/silver_dungeon": "aether:the_aether",
+    "aether:chests/dungeon/silver/silver_dungeon_reward": "aether:the_aether",
+    "aether:chests/dungeon/gold/gold_dungeon": "aether:the_aether",
+    "aether:chests/dungeon/gold/gold_dungeon_reward": "aether:the_aether",
 }
 
 # Structures whose pieces are built by code (no structure file names their blocks): what stands in them,
@@ -293,6 +300,10 @@ RULES = [
      "blood set down dries out in a dry place (the mod's book, BlockFluidBlood)"),
     ("mechanic:evilcraft_hardened_blood_shard", "mechanic", [], [BLOCK + "evilcraft:hardened_blood", "minecraft:flint_and_steel"],
      ["evilcraft:hardened_blood_shard"], "hardened blood broken with flint and steel (the item's info)"),
+    ("mechanic:mysticalagradditions_withering_soul", "kill", [], [MOB + "minecraft:wither"], ["mysticalagradditions:withering_soul"],
+     "dropped by the wither (the mod's info page)"),
+    ("mechanic:mysticalagradditions_dragon_scale", "kill", [], [MOB + "minecraft:ender_dragon"], ["mysticalagradditions:dragon_scale"],
+     "dropped by the ender dragon (the mod's info page)"),
     ("mechanic:ae2_facade", "mechanic", ["ae2:cable_anchor", "#c:stones"], [], ["ae2:facade"],
      "a cable anchor and a block in a grid, a crafting recipe made by code (ae2:special/facade)"),
     ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
@@ -335,6 +346,10 @@ NOT_MEANT = [
     (r"create_connected:fan_withering_catalyst", "switched off in the mod itself"),
     (r"create_connected:copycat_.*", "replaced by Copycats+, which takes Create Connected's copycats over"),
     (r"evilcraft:environmental_accumulator", "stands only in dark temples; breaking it gives its core"),
+    (r".*_placeable", "the block form of an item that is set down"),
+    (r"rftoolsbase:(smartwrench_select|tablet_filled)", "a mode of an item, switched in the hand"),
+    # the pack's own datapack takes these ores out of world generation (kubejs/data/draconicevolution/neoforge/biome_modifier)
+    (r"draconicevolution:(overworld|nether)_draconium_ore", "an ore the pack does not generate on purpose"),
 ]
 
 
