@@ -286,7 +286,7 @@ public final class Probe {
     /**
      * One line, one command:
      * <pre>
-     * state                     where the client is (screen, world, position, server, overlay)
+     * state                     where the client is (screen, world, position, server, overlay, the block or entity looked at)
      * screen                    the open screen's widgets and slots, with their positions
      * inv                       the player's inventory
      * chat [n]                  the last chat lines
@@ -515,6 +515,10 @@ public final class Probe {
                     .append(" players=").append(mc.getConnection() == null ? 0 : mc.getConnection().getOnlinePlayers().size());
             if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && b.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
                 sb.append("\nlooking at ").append(BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(b.getBlockPos()).getBlock())).append(" ").append(b.getBlockPos().toShortString());
+            }
+            if (mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult e) {
+                // the name as Jade and the game's own name tags take it
+                sb.append("\nlooking at ").append(BuiltInRegistries.ENTITY_TYPE.getKey(e.getEntity().getType())).append(" \"").append(e.getEntity().getName().getString()).append('"');
             }
         } else {
             sb.append("\nlevel=-");
