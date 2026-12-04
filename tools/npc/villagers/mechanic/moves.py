@@ -142,7 +142,12 @@ def place_at(tr, t, bone, pos, turn=None, p=None):
     shift = pr.T @ (np.asarray(pos, dtype=float) - po) - (np.asarray(figure.PIVOT[bone], dtype=float) - np.asarray(figure.PIVOT[parent], dtype=float))
     tr.move(bone, t, *[round(float(v), 3) for v in shift])
     if turn is not None:
-        tr.key(bone, t, *[round(v, 2) for v in euler(pr.T @ turn)])
+        angles = list(euler(pr.T @ turn))
+        before = [k for k in tr.rots.get(bone, []) if k[0] < t]
+        if before:                                    # the same turn, written the way nearest the last one: the game blends angles
+            last = max(before, key=lambda k: k[0])[1]
+            angles = [a + 360 * round((p_ - a) / 360) for a, p_ in zip(angles, last)]
+        tr.key(bone, t, *[round(v, 2) for v in angles])
 
 
 def follow(tr, bone, src, point, t0, t1, offset=(0, 0, 0), step=0.05, turn=None):

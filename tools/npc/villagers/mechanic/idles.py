@@ -396,7 +396,7 @@ def stretch_back():
 
 def hum():
     """A tune in his head: he beats time with the spanner in his palm, his head and one boot going along."""
-    tr = new(6.0)
+    tr = new(6.6)
     palm = (4.0, 18.0, -7.0)
     hand = left_to(palm, {"arm_l": (-50, 0, 10), "fore_l": (-80, 0, 0)})
     rest_r = {**REST_R, "spanner": (0, 0, 0)}
@@ -426,7 +426,7 @@ def hum():
     for i in range(9):
         t = 1.0 + i * beat
         mouth.append((round(t + 0.05, 2), "mouth_o" if i % 3 != 2 else "mouth_pout"))
-    mouth += [(end + 0.3, "mouth_wide"), (end + 0.7, "mouth_grin"), (end + 1.3, None)]
+    mouth += [(end + 0.3, "mouth_wide"), (end + 0.7, "mouth_grin"), (end + 1.2, None)]
     tr.show("mouth", mouth)
     tr.show("eyes", [(0, None), (0.8, "eyes_happy"), (end + 0.25, "eyes_shut"), (end + 0.6, "eyes_happy"), (end + 1.2, None)])
     return tr
@@ -660,7 +660,7 @@ def sneeze():
 
 def watch():
     """His pocket watch has stopped: a shake, an ear to it, a tap with the spanner, and it ticks again."""
-    tr = new(6.2)
+    tr = new(6.6)
     rest_r = {**REST_R, "spanner": (0, 0, 0)}
     pocket = at(pose(), "body", (1.0, 12.6, -5.4))
     dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
@@ -685,4 +685,72 @@ def watch():
     tr.show("eyes", [(0, None), (1.3, "eyes_half"), (1.9, "eyes_wide"), (2.6, "eyes_right"), (3.4, "eyes_half"), (4.05, "eyes_shut"), (4.15, None), (4.35, "eyes_shut"),
                      (4.45, None), (4.75, "eyes_right"), (5.0, "eyes_happy"), (5.6, None)])
     tr.show("mouth", [(0, None), (1.3, "mouth_pout"), (1.9, "mouth_o"), (2.6, "mouth_pout"), (3.5, None), (4.75, "mouth_o"), (5.0, "mouth_grin"), (5.8, None)])
+    return tr
+
+
+def drop_bolt():
+    """A bolt drops out of his apron. Down he goes for it, all of him, and up again with a groan: and the next one drops.
+    That one gets a kick."""
+    from .moves import place_at
+    import anim
+    tr = new(7.4)
+    pocket_w = lambda t: at(tr.at(t), "body", (1.0, 12.4, -5.4))
+    legs, drop = crouch(5.5)
+    down_body = (50, 6, 0)
+    reach_down = left_to(np.subtract((4.0, 2.0, -9.5), drop), {"arm_l": (-60, 0, -10), "fore_l": (-10, 0, 0)}, body=down_body)
+    low = at(pose(body=down_body, **legs, **reach_down), "hand_l", (FIST_L[0], FIST_L[1] - 1.4, FIST_L[2])) + np.asarray(drop)
+    floor1 = (round(float(low[0]), 2), 0.7, round(float(low[2]), 2))        # where his fist gets to: that is where it fell
+    hold = left_to((4.0, 18.5, -6.0), {"arm_l": (-40, 0, 0), "fore_l": (-80, 0, 0)})
+    pocket = at(pose(), "body", (1.0, 12.6, -5.4))
+    dig = left_to(pocket, {"arm_l": (-10, 0, -10), "fore_l": (-40, 0, 0)})
+    stand = {"leg_r": (0, 0, 4), "shin_r": (0, 0, 0), "leg_l": (0, 0, -4), "shin_l": (0, 0, 0)}
+    kick = {"leg_r": (-36, 0, 2), "shin_r": (10, 0, 0), "leg_l": (0, 0, -4), "shin_l": (0, 0, 0)}
+    back = {"leg_r": (14, 0, 4), "shin_r": (24, 0, 0), "leg_l": (0, 0, -4), "shin_l": (0, 0, 0)}
+    keys(tr, [(0, stand), (1.2, stand), (1.9, legs), (2.5, legs), (3.4, stand), (5.3, stand), (5.55, back), (5.75, kick), (6.1, stand), (tr.seconds, stand)])
+    for t, y in ((0, 0), (1.2, 0), (1.9, drop[1]), (2.5, drop[1]), (3.4, 0), (tr.seconds, 0)):
+        tr.move("root", t, 0, y, 0)
+    keys(tr, [(0, {"body": BODY}), (0.5, {"body": (6, 0, 0)}), (1.2, {"body": (4, 0, 0)}), (1.9, {"body": down_body}), (2.5, {"body": down_body}),
+              (3.4, {"body": (-8, 0, 0)}), (3.8, {"body": (-4, 0, 0)}), (4.5, {"body": (4, 0, 0)}), (5.3, {"body": (-2, 0, 0)}), (5.75, {"body": (-6, 0, 2)}),
+              (6.3, {"body": BODY}), (tr.seconds, {"body": BODY})])
+    keys(tr, [(0, REST_L), (1.3, REST_L), (1.9, reach_down), (2.5, reach_down), (3.4, hold), (4.6, hold), (4.85, dig), (5.0, dig), (5.4, REST_L), (6.3, REST_L),
+              (tr.seconds, REST_L)])
+    keys(tr, [(0, {"head": HEAD}), (0.45, {"head": (14, 8, 0)}), (0.9, {"head": (22, 10, 0)}), (1.9, {"head": (-10, 4, 0)}), (2.5, {"head": (-8, 4, 0)}),
+              (3.4, {"head": (-12, 0, 6)}), (3.9, {"head": (-6, 0, 0)}), (4.1, {"head": (20, 8, 0)}), (4.6, {"head": (6, 0, -8)}), (5.3, {"head": (22, -6, 0)}),
+              (5.9, {"head": (10, 30, 0)}), (6.5, {"head": HEAD}), (tr.seconds, {"head": HEAD})])
+    # the first bolt: out of the pocket, onto the snow, into his fist, into the pocket again
+    p0 = pocket_w(0.3)
+    for k in range(7):
+        u = k / 6
+        place_at(tr, round(0.3 + 0.05 * k, 2), "bolt1", tuple(np.array(p0) * (1 - u) + np.array(floor1) * u + np.array([0, 3 * u * (1 - u), 0])), anim.rot(90 * u, 0, 0))
+    for t, y in ((0.65, 0.9), (0.75, 0)):
+        place_at(tr, t, "bolt1", add(floor1, (0, y, 0)), anim.rot(90, 0, 0))
+    place_at(tr, 2.2, "bolt1", floor1, anim.rot(90, 0, 0))
+    for t in (2.25, 2.3, 2.35, 2.4):                                   # picked up
+        u = (t - 2.2) / 0.25
+        place_at(tr, t, "bolt1", tuple(np.array(floor1) * (1 - u) + at(tr.at(t), "hand_l", (FIST_L[0], FIST_L[1] - 1.4, FIST_L[2])) * u), anim.rot(90, 0, 0))
+    for t in np.arange(2.45, 4.95, 0.05):
+        t = round(t, 2)
+        place_at(tr, t, "bolt1", at(tr.at(t), "hand_l", (FIST_L[0], FIST_L[1] - 1.4, FIST_L[2])), anim.rot(90, 0, 0))
+    show(tr, "bolt1", (0.3, 4.95))
+    # the second: out of the pocket as he stands up, and off with the boot
+    floor2 = (-1.0, 0.7, -7.5)
+    p1 = pocket_w(3.55)
+    for k in range(7):
+        u = k / 6
+        place_at(tr, round(3.55 + 0.05 * k, 2), "bolt2", tuple(np.array(p1) * (1 - u) + np.array(floor2) * u + np.array([0, 3 * u * (1 - u), 0])), anim.rot(90 * u, 0, 0))
+    for t, y in ((3.9, 0.9), (4.0, 0)):
+        place_at(tr, t, "bolt2", add(floor2, (0, y, 0)), anim.rot(90, 0, 0))
+    place_at(tr, 5.72, "bolt2", floor2, anim.rot(90, 0, 0))
+    for k in range(1, 9):
+        u = k / 8
+        place_at(tr, round(5.72 + 0.05 * k, 2), "bolt2", add(floor2, (-40 * u, 14 * u - 6 * u * u, -60 * u)), anim.rot(90 + 400 * u, 0, 0))
+    show(tr, "bolt2", (3.55, 6.12))
+    for b in ("bolt1", "bolt2"):
+        tr.size(b, 0, 1.6)
+    breath(tr, "breath1", 2.0, 2.8, out=3, rise=1.0, sizes=(0.3, 1.0, 1.2, 0.1))
+    breath(tr, "breath2", 4.6, 5.4, out=3.5, rise=-0.5, sizes=(0.3, 1.2, 1.4, 0.1))
+    tr.show("eyes", [(0, None), (0.35, "eyes_wide"), (0.8, "eyes_half"), (1.9, "eyes_shut"), (2.4, "eyes_half"), (3.4, "eyes_shut"), (3.7, "eyes_wide"),
+                     (4.6, "eyes_half"), (5.3, None), (5.75, "eyes_happy"), (6.6, None)])
+    tr.show("mouth", [(0, None), (0.35, "mouth_o"), (0.8, "mouth_pout"), (1.9, "mouth_wide"), (2.5, "mouth_o"), (3.4, None), (3.7, "mouth_o"), (4.6, "mouth_pout"),
+                      (5.3, None), (5.75, "mouth_grin"), (6.7, None)])
     return tr

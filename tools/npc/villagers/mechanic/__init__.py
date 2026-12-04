@@ -1,5 +1,5 @@
 """The mechanic: machines are his field, and the heavy ones his pride."""
-from . import idles
+from . import idles, numbers
 from .figure import FIGURE
 from .moves import STAND, rest  # noqa: F401  (STAND: how he stands, for whoever builds on him)
 
@@ -28,4 +28,14 @@ ACTS = {
     "survey": (idles.survey, "small", 3),
     "sneeze": (idles.sneeze, "small", 1),
     "watch": (idles.watch, "small", 2),
+    "drop_bolt": (idles.drop_bolt, "small", 2),
+    "bird": (numbers.bird, "big", 3),
+    "juggle": (numbers.juggle, "big", 2),
+    "sandwich": (numbers.sandwich, "big", 3),
+    "jammed": (numbers.jammed, "big", 3),
+    "spring": (numbers.spring, "big", 2),
+    "weld": (numbers.weld, "big", 2),
+    "nod_off": (numbers.nod_off, "big", 2),
+    "snowball": (numbers.snowball, "big", 2),
+    "lost_spanner": (numbers.lost_spanner, "big", 3),
 }
