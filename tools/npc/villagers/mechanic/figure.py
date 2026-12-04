@@ -739,7 +739,7 @@ def glint(face, w, h):
     return grid(w, h, rgb('#ffffff'))
 
 
-SMEAR = [".......OO", "....OOOO.", "..OOOO...", "OOO......"]
+SMEAR = ["......OOO", "...OOOOOO", "OOOOOOO..", ".OOOO...."]
 
 
 def smear(face, w, h):
@@ -779,6 +779,8 @@ PROPS = {
     "stuck": ("stuck_shaft", "stuck_grip", "stuck_head", "stuck_jaw_a", "stuck_jaw_b"),
     "glint": ("glint_x", "glint_y", "glint_z"),
     "splat": ("splat", "splat_crumb"),
+    "steam1": ("steam1", "steam1_b"), "steam2": ("steam2", "steam2_b"), "steam3": ("steam3", "steam3_b"), "steam4": ("steam4", "steam4_b"),
+    "breath1": ("breath1", "breath1_b"), "breath2": ("breath2", "breath2_b"),
 }
 
 
@@ -873,8 +875,10 @@ FIGURE = Figure(
         over_face(HEAD, "smear", SMEAR, {'O': OIL, '.': CLEAR}, 7, 8, "smear", depth=0.06),
         # props
         prop("gear_fix", "gear_fix", (-2.75, -2.75, -0.2), (5.5, 5.5, 0.5), cog),
-        [prop("steam%d" % i, "steam%d" % i, (-1.25, -1.25, -1.25), (2.5, 2.5, 2.5), puff(STEAM)) for i in (1, 2, 3, 4)],
-        [prop("breath%d" % i, "breath%d" % i, (-0.75, -0.75, -0.75), (1.5, 1.5, 1.5), puff(STEAM)) for i in (1, 2)],
+        [[prop("steam%d" % i, "steam%d" % i, (-1.25, -1.25, -1.25), (2.5, 2.5, 2.5), puff(STEAM)),
+          prop("steam%d" % i, "steam%d_b" % i, (-0.4, 0.1, -1.0), (2.0, 2.0, 2.0), puff(STEAM))] for i in (1, 2, 3, 4)],
+        [[prop("breath%d" % i, "breath%d" % i, (-0.75, -0.75, -0.75), (1.5, 1.5, 1.5), puff(STEAM)),
+          prop("breath%d" % i, "breath%d_b" % i, (-0.2, 0.1, -0.5), (1.2, 1.2, 1.2), puff(STEAM))] for i in (1, 2)],
         prop("hand_l", "rag", (-1.3, -4.6, -0.2), (2.6, 3.6, 0.4), rag),
         prop("hand_l", "rag_top", (-1.0, -1.6, -0.6), (2.0, 1.0, 1.2), rag),
         prop("hand_l", "cog_small", (-1.75, -4.6, -0.25), (3.5, 3.5, 0.5), small_cog),

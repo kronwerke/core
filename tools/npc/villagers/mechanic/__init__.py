@@ -1,24 +1,31 @@
 """The mechanic: machines are his field, and the heavy ones his pride."""
-from anim import Tracks
-
+from . import idles
 from .figure import FIGURE
+from .moves import STAND, rest  # noqa: F401  (STAND: how he stands, for whoever builds on him)
 
 NAME = "Mechaniker"
-# how he stands: feet apart, the belly forward, the spanner up in his right fist, the left fist on his hip
-STAND = {
-    "body": (-3, 0, 0),
-    "head": (-1, -8, 3),
-    "arm_r": (-18, 0, 10), "fore_r": (-78, 0, 0),
-    "arm_l": (12, 0, -38), "fore_l": (-12, 0, 100),
-    "leg_r": (0, 0, 4), "leg_l": (0, 0, -4),
-}
 LINES = {}
-ACTS = {}
-
-
-def rest():
-    """How he stands when nothing happens."""
-    tr = Tracks(1.0)
-    for bone, (x, y, z) in STAND.items():
-        tr.key(bone, 0, x, y, z)
-    return tr
+# what he does by itself: name -> (builder, "small" or "big", weight)
+ACTS = {
+    "twirl": (idles.twirl, "small", 2),
+    "polish": (idles.polish, "small", 3),
+    "knock_pipe": (idles.knock_pipe, "small", 3),
+    "neck_crack": (idles.neck_crack, "small", 2),
+    "goggles": (idles.goggles, "small", 2),
+    "stamp": (idles.stamp, "small", 3),
+    "back_scratch": (idles.back_scratch, "small", 2),
+    "warm_back": (idles.warm_back, "small", 3),
+    "nose_streak": (idles.nose_streak, "small", 2),
+    "little_gear": (idles.little_gear, "small", 2),
+    "stretch_back": (idles.stretch_back, "small", 2),
+    "hum": (idles.hum, "small", 2),
+    "hiccup": (idles.hiccup, "small", 1),
+    "hiss": (idles.hiss, "small", 2),
+    "cap_steam": (idles.cap_steam, "small", 2),
+    "oil_neck": (idles.oil_neck, "small", 2),
+    "measure": (idles.measure, "small", 2),
+    "proud": (idles.proud, "small", 3),
+    "survey": (idles.survey, "small", 3),
+    "sneeze": (idles.sneeze, "small", 1),
+    "watch": (idles.watch, "small", 2),
+}
