@@ -3,7 +3,9 @@
 A stout man in a quilted work jacket under a leather apron, a fur cap with its goggles pushed
 up, a small boiler on his back whose pipe stands up behind his left shoulder, and in his
 right fist a spanner longer than his arm, its jaws beside his head. The bones he adds to
-the shared ones are the cap's ear flaps, the scarf's end, the boiler's wheel and the spanner.
+the shared ones are the cap's ear flaps, the scarf's end, the boiler's wheel and the spanner,
+the goggles, and those of the props his movements show: what he holds in his left fist, what
+the boiler puffs out, and what flies free of him.
 """
 import kit
 from body import Body
@@ -518,6 +520,274 @@ def grip(face, w, h):
 
 
 # ------------------------------------------------------------------------------------------
+# what he takes out of his pockets, what the boiler gives off, what flies at him: drawn only
+# while a movement shows it
+
+STEAM = ramp('#ffffff', '#eef2f7', '#d3dbe6', '#a9b4c4')
+SNOW = ramp('#ffffff', '#eef4fd', '#d6e2f2', '#b2c2da')
+RAG = ramp('#ece2c8', '#d2c5a5', '#ab9d80', '#7f735c')
+BREAD = ramp('#f6d79a', '#e2b76c', '#b98444', '#80562a')
+SPARK = ramp('#ffffff', '#fff2a0', '#ffc040', '#ff8a20')
+OIL = rgb('#3b3330')
+
+
+def puff(shades):
+    """A puff of steam or of breath: a soft lump, its corners left out so it reads round."""
+    def paint(face, w, h):
+        lit_ = face in ('front', 'right', 'top')
+        px = grid(w, h, shades[0] if face == 'top' else shades[1] if lit_ else shades[2])
+        for y in range(h):
+            for x in range(w):
+                if rnd(x, y, w * 7 + h, 5) == 0:
+                    px[y][x] = shades[2] if lit_ else shades[3]
+            if face != 'top':
+                px[h - 1][min(y, w - 1)] = shades[2] if lit_ else shades[3]
+        if w > 2 and h > 2:
+            for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+                px[y][x] = CLEAR
+        return px
+    return paint
+
+
+def lump(shades, seed):
+    """Snow: white, bluish in its shadows, a crumb missing here and there."""
+    def paint(face, w, h):
+        px = grid(w, h, shades[0] if face == 'top' else shades[1] if lit(face) else shades[2])
+        for y in range(h):
+            for x in range(w):
+                k = rnd(x, y, seed, 9)
+                if k == 0:
+                    px[y][x] = shades[2] if lit(face) else shades[3]
+                elif k == 1 and face != 'bottom' and (y == 0 or x in (0, w - 1)) and w > 2:
+                    px[y][x] = CLEAR
+        return px
+    return paint
+
+
+def rag(face, w, h):
+    """A cloth for the hands: washed thin, frayed at its lower edge, black where he wiped."""
+    px = kit.cloth(face, w, h, RAG, 70)
+    if face in ('front', 'back', 'right', 'left'):
+        for x in range(w):
+            if x % 2 == (0 if face in ('front', 'right') else 1):
+                px[h - 1][x] = CLEAR
+        if w > 3 and h > 3:
+            stains(px, 71 if face == 'front' else 72, 3)
+        for y in range(1, h - 1, 3):
+            px[y][w // 2] = tone(px[y][w // 2], 0.55)
+    return px
+
+
+SMALL_COG = [
+    "...#...",
+    ".#####.",
+    ".##.##.",
+    "##.o.##",
+    ".##.##.",
+    ".#####.",
+    "...#...",
+]
+
+
+def small_cog(face, w, h):
+    """A little brass wheel from the pocket, its spokes cut out."""
+    if face not in ('front', 'back'):
+        return grid(w, h, B[1] if lit(face) else B[2])
+    return [[CLEAR if ch == '.' else IR[1] if ch == 'o' else B[0] if x + y < 5 else B[1] if x + y < 9 else B[2] for x, ch in enumerate(row)] for y, row in enumerate(SMALL_COG)]
+
+
+def sandwich(bitten):
+    """Two slices with sausage and cheese between, and his black thumbs on top."""
+    def paint(face, w, h):
+        if face == 'top':
+            px = grid(w, h, BREAD[1])
+            for x in range(w):
+                px[0][x] = px[h - 1][x] = BREAD[2]
+            for y in range(h):
+                px[y][0] = BREAD[2]
+                px[y][w - 1] = BREAD[2] if not bitten else BREAD[1]
+            for x, y in ((1, 2), (2, 2), (1, 3), (w - 3, 1), (w - 3, 2)):      # oil
+                if 0 <= x < w and 0 <= y < h:
+                    px[y][x] = OIL
+            if bitten:
+                for y in range(1, h - 1, 2):
+                    px[y][w - 1] = CLEAR                # the bite's teeth marks
+            return px
+        if face == 'bottom':
+            return grid(w, h, BREAD[2])
+        layers = [BREAD[2], BREAD[0], rgb('#c8443a'), rgb('#f4c430'), BREAD[0], BREAD[2]]
+        rows = [layers[min(len(layers) - 1, int(y * len(layers) / h))] for y in range(h)]
+        px = [[rows[y] if lit(face) else tone(rows[y], 0.82) for x in range(w)] for y in range(h)]
+        if bitten and face == 'left':                   # where it was bitten, the inside shows soft
+            for y in range(1, h - 1):
+                for x in range(w):
+                    if px[y][x] in (BREAD[0], tone(BREAD[0], 0.82)):
+                        px[y][x] = rgb('#fbeacc')
+        return px
+    return paint
+
+
+def watch(face, w, h):
+    """A pocket watch: brass case, a white dial, the hands at ten to two."""
+    if face != 'front':
+        return metal(B)(face, w, h)
+
+    def at(r, a):
+        if r > 1.1:
+            return CLEAR
+        if r > 0.68:
+            return B[0] if a < -1.5 else B[1] if a < 1.0 else B[2]
+        return rgb('#141414') if r < 0.22 or (r < 0.55 and (abs(a + 2.2) < 0.3 or abs(a + 0.9) < 0.25)) else rgb('#fdf8ec')
+    return disc(w, h, at)
+
+
+def tin(face, w, h):
+    """The oil can: copper, a brass band, a dark drop painted on its side."""
+    px = metal(C)(face, w, h)
+    if face in ('front', 'back', 'right', 'left'):
+        for x in range(w):
+            px[1][x] = B[1] if lit(face) else B[2]
+        if face in ('front', 'left'):
+            px[h - 2][w // 2] = OIL
+            px[h - 3][w // 2] = OIL
+    return px
+
+
+def flame(face, w, h):
+    return [[rgb('#ffffff') if x in range(1, w - 1) and y > 0 else rgb('#9fe4ff') for x in range(w)] for y in range(h)]
+
+
+def spark(face, w, h):
+    return grid(w, h, SPARK[1] if face in ('front', 'right', 'top') else SPARK[2])
+
+
+def hot(face, w, h):
+    return grid(w, h, rgb('#ffb04a') if lit(face) else rgb('#ff7a2a'))
+
+
+def warm(face, w, h):
+    return grid(w, h, rgb('#b05a3a') if lit(face) else rgb('#8a4030'))
+
+
+def skin(face, w, h):
+    px = grid(w, h, S[1] if lit(face) else S[2])
+    if face not in ('top', 'bottom') and h > 2:
+        px[h - 1] = [S[2] if lit(face) else S[3]] * w
+    return px
+
+
+def bolt_head(face, w, h):
+    px = metal(ST)(face, w, h)
+    if face == 'top':
+        px[h // 2][w // 2] = ST[3]
+    return px
+
+
+def bolt_shaft(face, w, h):
+    px = metal(ST)(face, w, h)
+    for y in range(h):
+        if y % 2 == 1 and face not in ('top', 'bottom'):
+            px[y] = [ST[2] if lit(face) else ST[3]] * w     # the thread
+    return px
+
+
+def coil(face, w, h):
+    """A spring: a steel wire wound round, the gaps between its turns left open."""
+    if face in ('top', 'bottom'):
+        return [[ST[1] if x in (0, w - 1) or y in (0, h - 1) else CLEAR for x in range(w)] for y in range(h)]
+    return [[(ST[0] if lit(face) else ST[2]) if (x + y) % 3 == 0 else (ST[1] if lit(face) else ST[3]) if (x + y) % 3 == 1 else CLEAR for x in range(w)] for y in range(h)]
+
+
+BIRD_C = ramp('#f4b07c', '#d27d46', '#a3582c', '#6c3619')
+
+
+def bird_body(face, w, h):
+    """The clockwork bird: a copper belly riveted along its seam."""
+    px = metal(BIRD_C)(face, w, h)
+    if face in ('right', 'left'):
+        for x in range(0, w, 2):
+            px[h // 2][x] = B[1]
+    if face == 'bottom':
+        px = grid(w, h, BIRD_C[2])
+    return px
+
+
+def bird_head(face, w, h):
+    px = metal(BIRD_C)(face, w, h)
+    if face in ('right', 'left'):                        # an eye of black glass with a spark of light
+        px[1][1 if face == 'right' else w - 2] = rgb('#101010')
+    return px
+
+
+def feathers(face, w, h):
+    px = metal(B)(face, w, h)
+    if face in ('top', 'bottom'):
+        for y in range(h):
+            for x in range(w):
+                if x % 2 == 1:
+                    px[y][x] = B[2] if face == 'top' else B[3]
+    return px
+
+
+def wind_key(face, w, h):
+    if face in ('right', 'left'):
+        return [[CLEAR if 0 < x < w - 1 and 0 < y < h - 1 else B[1] for x in range(w)] for y in range(h)]
+    return grid(w, h, B[2])
+
+
+def glint(face, w, h):
+    return grid(w, h, rgb('#ffffff'))
+
+
+SMEAR = [".......OO", "....OOOO.", "..OOOO...", "OOO......"]
+
+
+def smear(face, w, h):
+    """Oil wiped across his cheek with the sleeve."""
+    if face != 'front':
+        return grid(w, h, CLEAR)
+    return [[OIL if ch == 'O' and (x + y) % 4 else rgb('#5a4b40') if ch == 'O' else CLEAR for x, ch in enumerate(row)] for y, row in enumerate(SMEAR)]
+
+
+# looks of his own besides the shared ones, in a group of their own over the eyes: a wink, up at what sits on his cap, cross-eyed
+EYES2 = {
+    "eyes_wink": ["bbbbbbaabbbbbb", "bKKKKbaabbbbbb", "bWDDWbaabbbbbb", "bWIiWbaabKKKKb", "bwIIwbaabbKKbb"],
+    "eyes_up": ["bKKKKbaabKKKKb", "bWDDWbaabWDDWb", "bWIiWbaabWIiWb", "bWWWWbaabWWWWb", "bbwwbbaabbwwbb"],
+    "eyes_cross": ["bbbbbbaabbbbbb", "bKKKKbaabKKKKb", "bWWDDbaabDDWWb", "bWWIibaabiIWWb", "bwwIIbaabIIwwb"],
+}
+
+
+def over_face(head, name, rows, key, col, row, group, depth=0.05):
+    """Something that lies over the painted face like the eyes and mouths do, in a group of its own."""
+    w, h = len(rows[0]), len(rows)
+    corner = (head.corner[0] + col / kit.T, head.corner[1] + head.size[1] - (row + h) / kit.T, head.corner[2] - depth)
+    return box(head.bone, name, corner, (w / kit.T, h / kit.T, 0.05), kit.strip(rows, key), group=group)
+
+
+def prop(bone, name, corner, size, paint, glow=0, group=None):
+    """A box seen only while a movement shows it: by its own name, unless it is one of several that take turns in a group."""
+    return box(bone, name, corner, size, paint, glow, group or name)
+
+
+# the props that are several boxes, by the names a movement shows them
+PROPS = {
+    "rag": ("rag", "rag_top"),
+    "can": ("can", "can_spout"),
+    "torch": ("torch", "torch_nozzle"),
+    "bird": ("bird_body", "bird_head", "bird_beak", "bird_tail", "bird_wing_r", "bird_wing_l", "bird_key"),
+    "bolt1": ("bolt1_head", "bolt1_shaft"), "bolt2": ("bolt2_head", "bolt2_shaft"), "bolt3": ("bolt3_head", "bolt3_shaft"),
+    "stuck": ("stuck_shaft", "stuck_grip", "stuck_head", "stuck_jaw_a", "stuck_jaw_b"),
+    "glint": ("glint_x", "glint_y", "glint_z"),
+    "splat": ("splat", "splat_crumb"),
+}
+
+
+def bolt(n):
+    return [prop("bolt%d" % n, "bolt%d_head" % n, (-0.6, 0.4, -0.6), (1.2, 0.6, 1.2), bolt_head),
+            prop("bolt%d" % n, "bolt%d_shaft" % n, (-0.3, -1.0, -0.3), (0.6, 1.4, 0.6), bolt_shaft)]
+
+
+# ------------------------------------------------------------------------------------------
 # the figure
 
 BODY = Body("male", "stout")
@@ -534,6 +804,23 @@ FIGURE = Figure(
         # held in the fist and turned there so that, as he stands, it leans back and away from his head;
         # it goes wherever the fist goes, and a movement turns it in the fist with keys of its own
         ("spanner", "fore_r", (0, -5, 0), (70.2856, -25.7776, 3.4473)),
+        ("goggles", "hat", (0, 0, 0), None),               # so they can be pulled down over the eyes
+        ("hand_l", "fore_l", (0, -5, 0), None),            # where the left fist holds what he takes out
+        ("sandwich", "hand_l", (0, -2.2, 0), None),
+        ("glint", "spanner", (0, 14.5, 0), None),
+        ("gear_fix", "body", (0, 8.6, 6.25), None),        # the wheel when it sticks: it does not rock
+        ("steam1", "body", (6.25, 25.75, 4.25), None), ("steam2", "body", (6.25, 25.75, 4.25), None),
+        ("steam3", "body", (6.25, 25.75, 4.25), None), ("steam4", "body", (6.25, 25.75, 4.25), None),
+        ("breath1", "head", (0, 1.5, -5.5), None), ("breath2", "head", (0, 1.5, -5.5), None),
+        # what moves free of him is placed by the movement, from his feet
+        ("bird", "root", (0, 0, 0), None), ("bird_wing_r", "bird", (-0.9, 0.6, -0.2), None),
+        ("bird_wing_l", "bird", (0.9, 0.6, -0.2), None), ("bird_key", "bird", (0, 0.8, 0.3), None),
+        ("bolt1", "root", (0, 0, 0), None), ("bolt2", "root", (0, 0, 0), None), ("bolt3", "root", (0, 0, 0), None),
+        ("stuck", "root", (0, 0, 0), None),                # the spanner when he has let go of it
+        ("snowball", "root", (0, 0, 0), None), ("spring", "root", (0, 0, 0), None),
+        ("chunk1", "root", (0, 0, 0), None), ("chunk2", "root", (0, 0, 0), None), ("chunk3", "root", (0, 0, 0), None),
+        ("spark1", "root", (0, 0, 0), None), ("spark2", "root", (0, 0, 0), None), ("spark3", "root", (0, 0, 0), None),
+        ("spark4", "root", (0, 0, 0), None), ("spark5", "root", (0, 0, 0), None),
     ],
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
         BODY.legs(thigh, shin),
@@ -567,10 +854,10 @@ FIGURE = Figure(
         box("hat", "crown_top", (-3.5, 1, -3.5), (7, 1, 7), crown),
         box("hat", "band", (-4.25, -1.5, -5.25), (8.5, 2.5, 0.75), fur(F)),
         box("hat", "neck_flap", (-4.5, -7.5, 4.25), (9, 6, 0.75), flap),
-        box("hat", "strap", (-4.6, -0.75, -5.35), (9.2, 1, 10), strap),
-        box("hat", "lens_r", (-3.25, -1.5, -6.1), (2.5, 2.5, 0.75), lens),
-        box("hat", "lens_l", (0.75, -1.5, -6.1), (2.5, 2.5, 0.75), lens),
-        box("hat", "bridge", (-0.75, -0.75, -5.85), (1.5, 1, 0.5), metal(B)),
+        box("goggles", "strap", (-4.6, -0.75, -5.35), (9.2, 1, 10), strap),
+        box("goggles", "lens_r", (-3.25, -1.5, -6.1), (2.5, 2.5, 0.75), lens),
+        box("goggles", "lens_l", (0.75, -1.5, -6.1), (2.5, 2.5, 0.75), lens),
+        box("goggles", "bridge", (-0.75, -0.75, -5.85), (1.5, 1, 0.5), metal(B)),
         box("flap_r", "flap_r", (-0.5, -5, -2.5), (1, 5, 4.5), flap),
         box("flap_l", "flap_l", (-0.5, -5, -2.5), (1, 5, 4.5), flap),
         BODY.arms(sleeve, forearm),
@@ -582,6 +869,50 @@ FIGURE = Figure(
         box("spanner", "spanner_jaw_a", (-2.75, 13, -0.5), (1.75, 3, 1), steel),
         box("spanner", "spanner_jaw_b", (1, 13, -0.5), (1.75, 3, 1), steel),
         face(HEAD, FACE, KEY, EYES, MOUTHS, eyes_at=(1, 4), mouth_at=(5, 12)),
+        [over_face(HEAD, name, rows, KEY, 1, 4, "eyes2") for name, rows in EYES2.items()],
+        over_face(HEAD, "smear", SMEAR, {'O': OIL, '.': CLEAR}, 7, 8, "smear", depth=0.06),
+        # props
+        prop("gear_fix", "gear_fix", (-2.75, -2.75, -0.2), (5.5, 5.5, 0.5), cog),
+        [prop("steam%d" % i, "steam%d" % i, (-1.25, -1.25, -1.25), (2.5, 2.5, 2.5), puff(STEAM)) for i in (1, 2, 3, 4)],
+        [prop("breath%d" % i, "breath%d" % i, (-0.75, -0.75, -0.75), (1.5, 1.5, 1.5), puff(STEAM)) for i in (1, 2)],
+        prop("hand_l", "rag", (-1.3, -4.6, -0.2), (2.6, 3.6, 0.4), rag),
+        prop("hand_l", "rag_top", (-1.0, -1.6, -0.6), (2.0, 1.0, 1.2), rag),
+        prop("hand_l", "cog_small", (-1.75, -4.6, -0.25), (3.5, 3.5, 0.5), small_cog),
+        prop("sandwich", "sandwich_full", (-2, -0.8, -1.3), (4, 1.6, 2.6), sandwich(False), group="sandwich"),
+        prop("sandwich", "sandwich_bite1", (-2, -0.8, -1.3), (3, 1.6, 2.6), sandwich(True), group="sandwich"),
+        prop("sandwich", "sandwich_bite2", (-2, -0.8, -1.3), (2, 1.6, 2.6), sandwich(True), group="sandwich"),
+        prop("hand_l", "watch", (-1.1, -3.3, -0.3), (2.2, 2.2, 0.6), watch),
+        prop("hand_l", "can", (-1.1, -3.4, -1.1), (2.2, 2.2, 2.2), tin),
+        prop("hand_l", "can_spout", (-0.25, -2.6, -3.6), (0.5, 0.5, 2.5), metal(B)),
+        prop("hand_l", "torch", (-0.5, -3.6, -0.5), (1, 3, 1), metal(IR)),
+        prop("hand_l", "torch_nozzle", (-0.3, -3.4, -2.1), (0.6, 0.6, 1.6), metal(C)),
+        prop("hand_l", "flame", (-0.25, -3.35, -3.3), (0.5, 0.5, 1.2), flame, glow=1),
+        prop("hand_l", "finger", (-0.45, -3.2, -1.6), (0.9, 2.4, 0.9), skin),
+        prop("hand_l", "thumb", (-0.45, -0.9, -3.4), (0.9, 0.9, 1.6), skin),
+        [prop("glint", n, c, s, glint, glow=1) for n, c, s in (("glint_x", (-1.5, -0.15, -0.15), (3, 0.3, 0.3)),
+                                                                ("glint_y", (-0.15, -1.5, -0.15), (0.3, 3, 0.3)),
+                                                                ("glint_z", (-0.15, -0.15, -1.5), (0.3, 0.3, 3)))],
+        prop("spanner", "hot", (-2.9, 12.3, -0.6), (2.3, 1.9, 1.2), hot, glow=1, group="hot"),
+        prop("spanner", "warm", (-2.9, 12.3, -0.6), (2.3, 1.9, 1.2), warm, group="hot"),
+        prop("bird", "bird_body", (-0.9, -0.7, -1.2), (1.8, 1.5, 2.6), bird_body),
+        prop("bird", "bird_head", (-0.7, 0.4, -2.3), (1.4, 1.4, 1.4), bird_head),
+        prop("bird", "bird_beak", (-0.25, 0.8, -3.1), (0.5, 0.4, 0.8), metal(B)),
+        prop("bird", "bird_tail", (-0.6, 0.1, 1.2), (1.2, 0.3, 1.8), feathers),
+        prop("bird_wing_r", "bird_wing_r", (-2.2, -0.15, -1.0), (2.2, 0.3, 2.0), feathers),
+        prop("bird_wing_l", "bird_wing_l", (0, -0.15, -1.0), (2.2, 0.3, 2.0), feathers),
+        prop("bird_key", "bird_key", (-0.15, 0, -0.6), (0.3, 1.2, 1.2), wind_key),
+        bolt(1), bolt(2), bolt(3),
+        prop("stuck", "stuck_shaft", (-0.75, -3, -0.5), (1.5, 14, 1), steel),
+        prop("stuck", "stuck_grip", (-0.85, -2.5, -0.6), (1.7, 4.5, 1.2), grip),
+        prop("stuck", "stuck_head", (-2.75, 11, -0.5), (5.5, 2, 1), steel),
+        prop("stuck", "stuck_jaw_a", (-2.75, 13, -0.5), (1.75, 3, 1), steel),
+        prop("stuck", "stuck_jaw_b", (1, 13, -0.5), (1.75, 3, 1), steel),
+        prop("snowball", "snowball", (-0.7, -0.7, -0.7), (1.4, 1.4, 1.4), lump(SNOW, 80)),
+        prop("hat", "splat", (-3.0, 0.4, -5.3), (6.0, 1.6, 3.8), lump(SNOW, 81)),
+        prop("hat", "splat_crumb", (-1.25, 1.9, -4.7), (3.0, 1.0, 2.4), lump(SNOW, 82)),
+        [prop("chunk%d" % i, "chunk%d" % i, (-0.45, -0.45, -0.45), (0.9, 0.9, 0.9), lump(SNOW, 82 + i)) for i in (1, 2, 3)],
+        prop("spring", "spring", (-0.8, 0, -0.8), (1.6, 3.5, 1.6), coil),
+        [prop("spark%d" % i, "spark%d" % i, (-0.2, -0.2, -0.2), (0.4, 0.4, 0.4), spark, glow=1) for i in (1, 2, 3, 4, 5)],
     ],
     sway={
         "flap_r": {"z": (0, 1.5, 1.7, 0)},
