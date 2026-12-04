@@ -35,6 +35,7 @@ public final class NpcSpeech {
 
     public static void register(IEventBus modBus) {
         NpcEntity.onAct = NpcSpeech::onAct;
+        NpcEntity.nameHere = NpcAssets::name;
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(NpcEntities.NPC.get(), NpcRenderer::new));
         modBus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) manager -> NpcAssets.forget()));
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> NpcFiles.left());
@@ -53,7 +54,7 @@ public final class NpcSpeech {
         if (entity.actSeconds(0) > found.lead() + 0.5f) return;       // came into view in the middle of a line: no half sentence
         speaker = entity;
         line = found;
-        name = lines.name();
+        name = NpcAssets.name(entity.kind());
         started = entity.actStart();
         voiced = false;
     }

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -85,7 +87,16 @@ public final class NpcAssets {
     public record Line(String voice, String animation, float lead, String text, float[][] words, int[][] pages) {
     }
 
-    public record Lines(String name, Map<String, Line> lines) {
+    /** A figure's lines, the name its speech box has always shown, and its name per language of the game ("de_de", "en_us"). */
+    public record Lines(String name, Map<String, String> names, Map<String, Line> lines) {
+        /** The name in a language of the game: in that language, else in another of the same tongue (de_de for de_at), else in English; null if the files name none of them. */
+        public String name(String language) {
+            String exact = names.get(language);
+            if (exact != null) return exact;
+            String tongue = language.contains("_") ? language.substring(0, language.indexOf('_') + 1) : language + "_";
+            for (Map.Entry<String, String> e : names.entrySet()) if (e.getKey().startsWith(tongue)) return e.getValue();
+            return names.get("en_us");
+        }
     }
 
     private static final Map<String, Optional<Model>> MODELS = new HashMap<>();
@@ -117,6 +128,19 @@ public final class NpcAssets {
 
     public static Lines lines(String kind) {
         return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "lines.json")).map(NpcAssets::lines)).orElse(null);
+    }
+
+    /**
+     * What a figure is called in the language this game is set to: as its files name it, else as the game's language files
+     * do (figures exported before names came with them), else the one name of its speech box; null while its files have not come.
+     */
+    public static String name(String kind) {
+        Lines lines = lines(kind);
+        if (lines == null) return null;
+        String name = lines.name(Minecraft.getInstance().getLanguageManager().getSelected());
+        if (name != null) return name;
+        String key = "kronwerke.npc." + kind;
+        return I18n.exists(key) ? I18n.get(key) : lines.name();
     }
 
     private static ResourceLocation halo;
@@ -248,6 +272,8 @@ public final class NpcAssets {
             lines.put(e.getKey(), new Line(l.has("voice") ? l.get("voice").getAsString() : "", l.get("animation").getAsString(),
                     l.get("lead").getAsFloat(), l.get("text").getAsString(), rows(l.get("words")), p));
         }
-        return new Lines(o.get("name").getAsString(), lines);
+        Map<String, String> names = new LinkedHashMap<>();
+        if (o.has("names")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("names").entrySet()) names.put(e.getKey(), e.getValue().getAsString());
+        return new Lines(o.get("name").getAsString(), names, lines);
     }
 }

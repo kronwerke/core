@@ -9,9 +9,9 @@ For a villager it writes the model (model.json: bones, boxes with the place of e
 the texture, what sways, what stays upright, and the lights with their colour if it has any),
 the painted texture (texture.png), every animation sampled twenty times a second
 (anim/<name>.json: angles per bone as in anim.py, without the sway: the game adds that itself),
-the spoken lines with the time of every word (lines.json), the voices (voice/<line>.ogg), and
-for the server the list of what the villager may do by itself and how long everything takes
-(acts.json). File names: small letters, digits and _.
+its name per language of the game and the spoken lines with the time of every word
+(lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
+may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
 """
 import hashlib
 import json
@@ -107,7 +107,7 @@ def export(kind):
     write(os.path.join(base, "acts.json"), {
         "idles": [{"name": n, "seconds": villagers.act(v, n).seconds, "big": tier == "big", "weight": weight} for n, (_, tier, weight) in v.ACTS.items()],
         "lines": {name: line.SECONDS for name, line in v.LINES.items()}})
-    write(os.path.join(base, "lines.json"), {"name": v.NAME, "lines": lines})
+    write(os.path.join(base, "lines.json"), {"name": v.NAME, "names": dict(v.NAMES), "lines": lines})
 
 
 if __name__ == "__main__":

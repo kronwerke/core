@@ -4,6 +4,7 @@ from anim import Tracks
 from .figure import FIGURE
 
 NAME = "Mechaniker"
+NAMES = {"de_de": NAME, "en_us": "Mechanic"}
 # how he stands: feet apart, the belly forward, the spanner up in his right fist, the left fist on his hip
 STAND = {
     "body": (-3, 0, 0),
