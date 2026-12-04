@@ -187,7 +187,8 @@ public final class Quests {
         if (!force && !f.available(id)) return false;
         if (s.active(id)) return false;
         s.quests.put(id, def.begin(f, System.currentTimeMillis() / 1000));
-        if (s.followed.isEmpty() || !s.active(s.followed)) s.followed = id;
+        // a quest the player has just taken is the one they want to see; one an operator gives does not push the followed aside
+        if (!force || s.followed.isEmpty() || !s.active(s.followed)) s.followed = id;
         States.changed(p);
         p.sendSystemMessage(Text.t("village.quest.started", "Neue Aufgabe: %s", title(def, p)).withStyle(ChatFormatting.GOLD));
         p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9f, 1f);
