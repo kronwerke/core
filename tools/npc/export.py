@@ -1,39 +1,41 @@
-"""Writes the figure and its movements as the files a server holds and sends to the games.
+"""Writes villagers and their movements as the files a server holds and sends to the games.
 
-    python3 export.py            (from tools/npc; writes npc/<kind>/ at the repository's root)
+    python3 export.py [KIND ...]     (from tools/npc; writes npc/<kind>/ at the repository's root; every villager if none is named)
 
 Nothing of a figure is part of the mod. npc/<kind>/ is copied into kronwerke/npc/<kind>/ in a
 server's folder; "/kwnpc reload" there reads it again and every game fetches what changed.
 
-For a figure it writes the model (model.json: bones, boxes with the place of every face on
+For a villager it writes the model (model.json: bones, boxes with the place of every face on
 the texture, what sways, what stays upright), the painted texture (texture.png), every
 animation sampled twenty times a second (anim/<name>.json: angles per bone as in anim.py,
 without the sway: the game adds that itself), the spoken lines with the time of every word
-(lines.json), the voices (voice/<line>.ogg), and for the server the list of what she may do
-by herself and how long everything takes (acts.json). File names: small letters, digits and _.
+(lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
+may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
 """
+import hashlib
 import json
 import os
 import subprocess
+import sys
 
-import figure
-import greeting
-import idles
+import villagers
+from kit import rects, texels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "npc"))
+VOICES = os.path.join(HERE, "voices.json")
 RATE = 20
 FACES = ("front", "back", "right", "left", "top", "bottom")
 
 
-def model(name):
+def model(figure):
     uv = figure.layout()
-    out = os.path.join(OUT, name)
+    out = os.path.join(OUT, figure.kind)
     os.makedirs(out, exist_ok=True)
     figure.paint_atlas(uv, os.path.join(out, "texture.png"))
     cubes = []
     for i, (bone, cube, corner, size, _, glow) in enumerate(figure.BOXES):
-        rc = figure.rects(*uv[i], *figure.texels(size))
+        rc = rects(*uv[i], *texels(size))
         cubes.append({"bone": bone, "name": cube, "from": list(corner), "size": list(size), "uv": [list(rc[f]) for f in FACES], "glow": bool(glow),
                       "group": figure.GROUP.get(cube)})
     return {"texture": figure.ATLAS,
@@ -62,28 +64,48 @@ def write(path, data):
 
 
 def voice(source, kind, line):
-    """The recording as the game wants it: Ogg Vorbis, one channel, so it can come from where she stands. Returns the file's name among the figure's files."""
+    """The recording as the game wants it: Ogg Vorbis, one channel, so it can come from where the villager stands. Returns the file's name among the figure's files."""
     name = "voice/" + line + ".ogg"
     out = os.path.join(OUT, kind, name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(source):       # an encoding differs every time: only when the recording is new
+    # An encoding differs every time, so a voice is encoded only when its recording is new. Which
+    # recording a file was made from is kept by its content in voices.json beside this file: file
+    # dates say nothing after a checkout. A file that exists without an entry is taken as it is.
+    stamps = {}
+    if os.path.exists(VOICES):
+        with open(VOICES) as f:
+            stamps = json.load(f)
+    with open(source, "rb") as f:
+        made_from = hashlib.sha256(f.read()).hexdigest()
+    key = kind + "/" + name
+    if not os.path.exists(out) or stamps.get(key, made_from) != made_from:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", source, "-ac", "1", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", out], check=True)
+    if stamps.get(key) != made_from:
+        stamps[key] = made_from
+        with open(VOICES, "w") as f:
+            json.dump(stamps, f, indent=1, sort_keys=True)
+            f.write("\n")
     return name
 
 
-def main():
-    base = os.path.join(OUT, "sorceress")
-    write(os.path.join(base, "model.json"), model("sorceress"))
-    write(os.path.join(base, "anim", "greeting.json"), animation(greeting.build()))
-    write(os.path.join(base, "anim", "rest.json"), animation(greeting.rest()))
-    sound = voice(os.path.join(HERE, greeting.AUDIO), "sorceress", "greeting")
-    for name in idles.ACTS:
-        write(os.path.join(base, "anim", name + ".json"), animation(idles.build(name)))
+def export(kind):
+    v = villagers.load(kind)
+    base = os.path.join(OUT, kind)
+    write(os.path.join(base, "model.json"), model(v.FIGURE))
+    write(os.path.join(base, "anim", "rest.json"), animation(v.rest()))
+    lines = {}
+    for name, line in v.LINES.items():
+        write(os.path.join(base, "anim", name + ".json"), animation(line.build()))
+        sound = voice(os.path.join(HERE, line.AUDIO), kind, name)
+        lines[name] = {"voice": sound, "animation": name, "lead": line.LEAD, "text": line.TEXT, "words": [list(w) for w in line.WORDS], "pages": [list(p) for p in line.PAGES]}
+    for name in v.ACTS:
+        write(os.path.join(base, "anim", name + ".json"), animation(villagers.act(v, name)))
     write(os.path.join(base, "acts.json"), {
-        "idles": [{"name": n, "seconds": idles.build(n).seconds, "big": tier == "big", "weight": weight} for n, (_, tier, weight) in idles.ACTS.items()],
-        "lines": {"greeting": greeting.SECONDS}})
-    write(os.path.join(base, "lines.json"), {"name": greeting.NAME, "lines": {
-        "greeting": {"voice": sound, "animation": "greeting", "lead": greeting.LEAD, "text": greeting.TEXT, "words": [list(w) for w in greeting.WORDS], "pages": [list(p) for p in greeting.PAGES]}}})
+        "idles": [{"name": n, "seconds": villagers.act(v, n).seconds, "big": tier == "big", "weight": weight} for n, (_, tier, weight) in v.ACTS.items()],
+        "lines": {name: line.SECONDS for name, line in v.LINES.items()}})
+    write(os.path.join(base, "lines.json"), {"name": v.NAME, "lines": lines})
 
 
-main()
+if __name__ == "__main__":
+    for kind in sys.argv[1:] or villagers.KINDS:
+        export(kind)

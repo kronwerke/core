@@ -1,8 +1,8 @@
-"""Builds the sorceress in Blender (bpy) from the description in figure.py, for a closer look:
-ray-traced views round the figure at rest. The quick, game-like pictures and the clips come
-from fast.py; this is for a still that should look its best.
+"""Builds a villager in Blender (bpy) from its description, for a closer look: ray-traced
+views round the figure at rest. The quick, game-like pictures and the clips come from
+fast.py; this is for a still that should look its best.
 
-    python3 blender_view.py OUT_DIR [--turn N] [--size N] [--samples N]
+    python3 blender_view.py KIND OUT_DIR [--turn N] [--size N] [--samples N]
 """
 import math
 import os
@@ -10,14 +10,17 @@ import sys
 
 import bpy
 import addon_utils
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
-import figure
-import greeting
-from figure import ATLAS, BONES, BOXES, EYES, MOUTHS, PIVOT, layout, paint_atlas, rects, rgb, texels
+import villagers
+from kit import rects, rgb, texels
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
-ARGS = sys.argv[2:]
+KIND = sys.argv[1]
+OUT = sys.argv[2] if len(sys.argv) > 2 else "out"
+ARGS = sys.argv[3:]
+VILLAGER = villagers.load(KIND)
+FIGURE = VILLAGER.FIGURE
+ATLAS, BONES, BOXES, PIVOT = FIGURE.ATLAS, FIGURE.BONES, FIGURE.BOXES, FIGURE.PIVOT
 
 
 def arg(name, default):
@@ -108,7 +111,7 @@ def build(atlas_path):
     addon_utils.enable('cycles')
     img = bpy.data.images.load(atlas_path)
     plain_mat, glowing = material("figure", img), material("crystal", img, 1.2)
-    uv = layout()
+    uv = FIGURE.layout()
     bones = {}
     for name, parent, pivot, rest in BONES:
         e = bpy.data.objects.new(name, None)
@@ -126,7 +129,7 @@ def build(atlas_path):
     parts = {}
     for i, (bone, name, corner, size, _, glow) in enumerate(BOXES):
         parts[name] = box(name, bone, corner, size, uv[i], glowing if glow else plain_mat, bones[bone])
-        if name in EYES or name in MOUTHS:
+        if name in FIGURE.GROUP:                       # shown only on call
             parts[name].hide_render = True
     return bones, parts, glowing
 
@@ -230,21 +233,30 @@ def studio(angle):
     return scene
 
 def at_rest(bones):
-    """How she stands when nothing happens, as greeting.rest() has it; the staff upright in her fist."""
-    pose = greeting.rest().at(0)
+    """How the figure stands when nothing happens; what stays upright in the world (a staff in a fist) does so here."""
+    pose = VILLAGER.rest().at(0)
     for name, (x, y, z) in pose["rot"].items():
-        r = REST[name]
-        bones[name].rotation_euler = turn(r[0] + x, r[1] + y, r[2] + z)
-    held = bones["arm_r"].rotation_euler.to_matrix() @ bones["fore_r"].rotation_euler.to_matrix()
-    bones["staff"].rotation_euler = (held.inverted() @ turn(*figure.UPRIGHT["staff"]).to_matrix()).to_euler('XYZ')
+        if name in bones:
+            r = REST[name]
+            bones[name].rotation_euler = turn(r[0] + x, r[1] + y, r[2] + z)
+    parent = {b[0]: b[1] for b in BONES}
+    for name, lean in FIGURE.UPRIGHT.items():
+        chain, up = [], parent[name]
+        while parent[up] is not None:                  # every turn between the root and the bone
+            chain.insert(0, bones[up].rotation_euler.to_matrix())
+            up = parent[up]
+        held = Matrix.Identity(3)
+        for m in chain:
+            held = held @ m
+        bones[name].rotation_euler = (held.inverted() @ turn(*lean).to_matrix()).to_euler('XYZ')
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    atlas = os.path.join(OUT, "sorceress.png")
+    atlas = os.path.join(OUT, KIND + ".png")
     n = arg("--turn", 4)
     for i in range(n):
-        paint_atlas(layout(), atlas)
+        FIGURE.paint_atlas(FIGURE.layout(), atlas)
         bones, parts, glowing = build(atlas)
         at_rest(bones)
         scene = studio(360 * i / n)

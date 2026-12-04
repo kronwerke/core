@@ -2,19 +2,15 @@
 
 Every function builds one movement as anim.Tracks. ACTS lists them for export.py and for the
 server's choice: name -> (builder, "small" or "big", weight). Angles are absolute, as in
-greeting.py; a bone a movement does not touch stays as it stands at rest.
+greeting.py; a bone a movement does not touch stays as it stands at rest (villagers.act).
 """
 import math
 
 import anim
-import figure
 from anim import Tracks
-from greeting import HOLD, REST_L, rest
+from .figure import FIGURE as figure
+from .greeting import HOLD, REST_L
 
-CAMERA = (   # a plain view for looking at a movement: time, eye, target (metres: x to the right, y away, z up)
-    (0.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
-    (60.0, (2.0, -6.4, 1.95), (0.3, 0, 1.8)),
-)
 HAND_L = (5.5, 12, 0)                          # the end of her left forearm, as the model stands at rest
 MOUTH = (0.3, 25.6, -4.6)
 ARM_L = {"arm_l": "xyz", "fore_l": "x"}
@@ -327,12 +323,3 @@ ACTS = {
     "sneeze": (sneeze, "small", 1),
     "hat_blow": (hat_blow, "small", 2),
 }
-
-
-def build(name):
-    """One of the movements, with every bone it leaves alone standing as it does at rest (the game does the same)."""
-    tr = ACTS[name][0]()
-    for bone, keys in rest().rots.items():
-        if bone not in tr.rots:
-            tr.key(bone, 0, *keys[0][1])
-    return tr

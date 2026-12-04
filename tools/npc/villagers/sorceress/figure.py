@@ -1,25 +1,16 @@
 """The sorceress as data: colours, the painted texture, bones and boxes.
 
-Nothing here draws or animates. `fast.py` draws the figure the way the game does, `greeting.py`
-and its like move it, `blender_view.py` builds it in Blender for a closer look. The texture
-has two pixels to the model's unit, so a face is 16 by 16.
-
-Model units are Minecraft pixels (16 to a block): x to her left, y up, z to her back.
+She stands on the slim woman's build and wears a skirt in place of legs. The bones she adds
+to the shared ones are her staff with its crystal and what she conjures.
 """
 import math
 
-from PIL import Image
-
-T = 2                                          # texture pixels to the model's unit
+import kit
+from body import Body
+from kit import CLEAR, Figure, box, face, fur, fur_hem, grain, grid, metal, parse, rgb, rnd, strands
 
 # ------------------------------------------------------------------------------------------
 # colours
-
-
-def rgb(h):
-    h = h.lstrip('#')
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-
 
 N = [rgb(c) for c in ('#4a5aa8', '#35428a', '#262f66', '#181d40')]          # the robe's night blue, light to deep
 NL = [rgb(c) for c in ('#6070be', '#4a5aa8', '#35428a', '#262f66')]         # the same cloth where it lies on top
@@ -40,59 +31,12 @@ FACE_KEY = {
 }
 
 # ------------------------------------------------------------------------------------------
-# painting: every painter gets a face's name and its size in texture pixels and returns the
-# pixels, row by row from the top. 'front' is painted as you see her from the front.
+# painting
 
 
-def grid(w, h, fill):
-    return [[fill] * w for _ in range(h)]
-
-
-def parse(rows, key=None):
-    key = key or FACE_KEY
-    return [[key[ch] for ch in row] for row in rows]
-
-
-def rnd(x, y, seed, m):
-    """A number below m for a place, the same one every time."""
-    return (((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)) >> 3) % m
-
-
-def tone(c, k):
-    return (min(255, int(c[0] * k)), min(255, int(c[1] * k)), min(255, int(c[2] * k)), c[3])
-
-
-def grain(px, seed=0):
-    """The weave: a pixel here and there a shade darker or lighter."""
-    for y, row in enumerate(px):
-        for x, c in enumerate(row):
-            if c[3] == 0:
-                continue
-            k = rnd(x, y, seed, 100)
-            if k < 9:
-                row[x] = tone(c, 0.93)
-            elif k >= 93:
-                row[x] = tone(c, 1.06)
-    return px
-
-
-def cloth(face, w, h, ramp=None, seed=0):
-    """A box of cloth: light from her upper right, the far sides a shade deeper."""
-    ramp = ramp or N
-    if face == 'top':
-        return grain(grid(w, h, ramp[0]), seed)
-    if face == 'bottom':
-        return grid(w, h, ramp[3])
-    lit = face in ('front', 'right')
-    px = grid(w, h, ramp[1] if lit else ramp[2])
-    for y in range(h):
-        if w > 3:
-            px[y][0] = ramp[0] if lit else ramp[1]
-            px[y][w - 1] = ramp[2] if lit else ramp[3]
-    if h > 5:
-        for x in range(w):
-            px[h - 1][x] = ramp[2] if lit else ramp[3]
-    return grain(px, seed)
+def cloth(face, w, h, shades=None, seed=0):
+    """Her cloth is the robe's night blue unless told otherwise."""
+    return kit.cloth(face, w, h, shades or N, seed)
 
 
 def placket(px):
@@ -183,23 +127,11 @@ def skirt(tier):
     return paint
 
 
-def fur_hem(px, rows=2, lit=True):
-    h, w = len(px), len(px[0])
-    for x in range(w):
-        k = (x * 5 + 2) % 7
-        if k % 3 != 1:
-            px[h - rows - 1][x] = F[1] if lit else F[2]            # tufts standing up into the cloth
-        for y in range(h - rows, h):
-            px[y][x] = (F[0] if k < 4 else F[1]) if lit else (F[1] if k < 4 else F[2])
-        if k in (2, 5):
-            px[h - 1][x] = F[2] if lit else F[3]
-
-
 def mantle(face, w, h):
     px = cloth(face, w, h, NL, seed=9)
     if face in ('top', 'bottom'):
         return px
-    fur_hem(px, 2, face in ('front', 'right'))
+    fur_hem(px, F, 2, face in ('front', 'right'))
     if face == 'front':                            # the clasp
         cx = w // 2
         for dx, dy, c in ((-2, 0, G[1]), (-1, 0, G[0]), (0, 0, G[0]), (1, 0, G[2]), (-2, 1, G[1]), (-1, 1, I[0]), (0, 1, I[1]), (1, 1, G[2]),
@@ -212,22 +144,7 @@ def shoulder(face, w, h):
     px = cloth(face, w, h, NL, seed=10)
     if face in ('top', 'bottom'):
         return px
-    fur_hem(px, 2, face in ('front', 'right'))
-    return px
-
-
-def fur(face, w, h):
-    if face == 'bottom':
-        return grid(w, h, F[3])
-    px = grid(w, h, F[0])
-    for y in range(h):
-        for x in range(w):
-            k = (x * 3 + y * 5) % 7
-            px[y][x] = F[1] if k < 2 else F[0]
-            if y == h - 1 and face != 'top':
-                px[y][x] = F[2] if k % 2 == 0 else F[1]
-    if face in ('back', 'left'):
-        px = [[F[1] if c == F[0] else F[2] if c == F[1] else F[3] for c in row] for row in px]
+    fur_hem(px, F, 2, face in ('front', 'right'))
     return px
 
 
@@ -318,36 +235,12 @@ FRINGE = [
 ]
 
 
-def hair(face, w, h, tips=0):
-    if face == 'bottom':
-        return grid(w, h, H[3])
-    px = grid(w, h, H[1])
-    lit = face in ('front', 'right', 'top')
-    for y in range(h):
-        for x in range(w):
-            k = (x * 7 + (y // 5) * 3) % 5         # strands, shifting every few rows
-            c = H[0] if k == 0 else H[2] if k in (2, 3) and (x + y // 3) % 2 == 0 else H[1]
-            if not lit:
-                c = H[1] if c == H[0] else H[2] if c == H[1] else H[3]
-            px[y][x] = c
-    if face != 'top' and h > 8 and lit:            # a band of shine below the crown
-        for x in range(w):
-            if (x * 7) % 5 in (1, 4):
-                px[2][x] = H[0]
-                px[3][x] = H[0]
-    for i in range(tips):                          # ragged ends
-        for x in range(w):
-            if ((x * 5 + i * 3) % 7) < 2 + i:
-                px[h - 1 - i][x] = CLEAR
-    return px
-
-
 def head(face, w, h):
     if face == 'front':
-        return parse(FACE)
+        return parse(FACE, FACE_KEY)
     if face == 'bottom':
         return grid(w, h, S[3])
-    px = hair(face, w, h)
+    px = strands(face, w, h, H)
     if face in ('left', 'right'):                  # a strip of cheek shows before the hair
         first, second = (0, 1) if face == 'left' else (w - 1, w - 2)
         for y in range(5, h):
@@ -358,17 +251,17 @@ def head(face, w, h):
 
 
 def lock(face, w, h):
-    return hair(face, w, h, tips=2 if face not in ('top', 'bottom') else 0)
+    return strands(face, w, h, H, tips=2 if face not in ('top', 'bottom') else 0)
 
 
 def fringe(face, w, h):
     if face == 'front':
-        return parse(FRINGE)
-    return hair(face, w, h)
+        return parse(FRINGE, FACE_KEY)
+    return strands(face, w, h, H)
 
 
 def nape(face, w, h):
-    return hair(face, w, h, tips=2 if face == 'back' else 0)
+    return strands(face, w, h, H, tips=2 if face == 'back' else 0)
 
 
 def braid(face, w, h):
@@ -391,12 +284,6 @@ def braid(face, w, h):
             if x < i or x >= w - i:
                 px[y][x] = CLEAR
     return px
-
-
-def strip(mapping, name):
-    def paint(face, w, h):
-        return parse(mapping[name]) if face == 'front' else grid(w, h, CLEAR)
-    return paint
 
 
 def stars(px, seed, lit=True, big=()):
@@ -518,16 +405,6 @@ def shaft(face, w, h):
     return px
 
 
-def gold(face, w, h):
-    lit = face in ('front', 'right', 'top')
-    px = grid(w, h, G[1] if lit else G[2])
-    for y in range(h):
-        px[y][0] = G[0] if lit else G[1]
-        if w > 1:
-            px[y][w - 1] = G[2] if lit else G[3]
-    return px
-
-
 def crystal(face, w, h):
     if face == 'top':
         return grid(w, h, I[0])
@@ -620,170 +497,75 @@ def donut(rows):
         return px
     return paint
 
-
 # ------------------------------------------------------------------------------------------
-# the figure: bones (name, parent, pivot, rotation at rest) and boxes (bone, name, corner, size, painter, glow)
+# the figure
 
-BONES = [
-    ("root", None, (0, 0, 0), None),
-    ("skirt", "root", (0, 12, 0), None),
-    ("body", "root", (0, 12, 0), None),
-    ("chest", "body", (0, 20.6, -2), (-18, 0, 0)),
-    ("cape", "body", (0, 23, 2.5), None),
-    ("head", "body", (0, 24, 0), None),
-    ("hair", "head", (0, 24, 5), None),
-    ("hat", "head", (0, 31, 0), (-7, 0, 3)),
-    ("hat_mid", "hat", (0, 36, 0), (-9, 0, 0)),
-    ("hat_tip", "hat_mid", (0, 40, 0.5), (-24, 0, 6)),
-    ("arm_r", "body", (-5.5, 22.5, 0), None),
-    ("fore_r", "arm_r", (-5.5, 18, 0), None),
-    ("arm_l", "body", (5.5, 22.5, 0), None),
-    ("fore_l", "arm_l", (5.5, 18, 0), None),
-    ("staff", "fore_r", (-5.5, 13.2, 0), None),
-    ("crystal", "staff", (-5.5, 37.6, 0), (0, 45, 0)),
-    # what she conjures: the hole in the air to her left faces her, what she takes from it lies in her left hand
-    ("portal", "root", (10.5, 22.5, -6), (0, 40, 0)),
-    ("portal_in", "portal", (10.5, 22.5, -6), None),
-    ("donut", "fore_l", (5.5, 12, -0.6), None),
-]
-HAT_UP = 1                                     # the hat sits a little above the head, so its tilt never cuts into it
-BONES = [(n, p, (v[0], v[1] + HAT_UP, v[2]) if n.startswith("hat") else v, r) for n, p, v, r in BONES]
-PIVOT = {b[0]: b[2] for b in BONES}
+BODY = Body("female", "slim")
+HEAD = BODY.head(head)
 
-BOXES = [
-    ("skirt", "skirt0", (-4, 9, -2), (8, 3, 4), skirt(0), 0),
-    ("skirt", "skirt1", (-4.5, 6, -2.5), (9, 3, 5), skirt(1), 0),
-    ("skirt", "skirt2", (-5, 3, -3), (10, 3, 6), skirt(2), 0),
-    ("skirt", "skirt3", (-5.5, 0, -3.5), (11, 3, 7), skirt(3), 0),
-    ("body", "torso", (-4, 17, -2), (8, 7, 4), torso, 0),
-    ("body", "waist", (-3.5, 12, -1.75), (7, 5, 3.5), waist, 0),
-    ("body", "mantle", (-4.5, 21, -2.75), (9, 3, 5.5), mantle, 0),
-    ("body", "collar", (-4.25, 23.6, -2.6), (8.5, 1.2, 5.2), fur, 0),
-    ("chest", "chest", (-3.5, 17.6, -3), (7, 3, 1), chest, 0),
-    ("cape", "cape", (-4, 5, 2.5), (8, 18, 1), cape, 0),
-    ("head", "head", (-4, 24, -4), (8, 8, 8), head, 0),
-    ("head", "fringe", (-4.5, 29.5, -4.7), (9, 3, 0.5), fringe, 0),
-    ("head", "lock_r", (-5, 23.5, -3.6), (1, 8.5, 4), lock, 0),
-    ("head", "lock_l", (4, 23.5, -3.6), (1, 8.5, 4), lock, 0),
-    ("head", "nape", (-4.5, 22.5, 3.5), (9, 9.5, 1), nape, 0),
-    ("hair", "braid", (-1.5, 12.5, 4.3), (3, 12, 1.5), braid, 0),
-    ("hat", "brim", (-8, 31, -8), (16, 1, 16), brim, 0),
-    ("hat", "cone0", (-4, 32, -4), (8, 4, 8), cone(0), 0),
-    ("hat_mid", "cone1", (-3, 36, -3), (6, 4, 6), cone(1), 0),
-    ("hat_tip", "cone2", (-2, 40, -2), (4, 3, 4), cone(2), 0),
-    ("hat_tip", "cone3", (-1, 43, -1), (2, 3, 2), cone(3), 0),
-    ("arm_r", "arm_r", (-7, 17.5, -2), (3, 6.5, 4), sleeve, 0),
-    ("arm_r", "shoulder_r", (-7.6, 20.8, -2.6), (3.6, 3.6, 5.2), shoulder, 0),
-    ("fore_r", "fore_r", (-7, 12, -2), (3, 6.5, 4), arm, 0),
-    ("fore_r", "cuff_r", (-7.5, 13.5, -2.5), (4, 4, 5), cuff, 0),
-    ("arm_l", "arm_l", (4, 17.5, -2), (3, 6.5, 4), sleeve, 0),
-    ("arm_l", "shoulder_l", (4, 20.8, -2.6), (3.6, 3.6, 5.2), shoulder, 0),
-    ("fore_l", "fore_l", (4, 12, -2), (3, 6.5, 4), arm, 0),
-    ("fore_l", "cuff_l", (3.5, 13.5, -2.5), (4, 4, 5), cuff, 0),
-    ("staff", "shaft", (-6, -1, -0.5), (1, 35, 1), shaft, 0),
-    ("staff", "fork", (-7.5, 34, -0.5), (4, 1, 1), gold, 0),
-    ("staff", "prong_r", (-7.5, 35, -0.5), (1, 3, 1), gold, 0),
-    ("staff", "prong_l", (-4.5, 35, -0.5), (1, 3, 1), gold, 0),
-    ("crystal", "crystal", (-6.5, 35.6, -1), (2, 4, 2), crystal, 1),
-]
-# what lies over the face: shown one at a time, a bone each in the game
-for _name in EYES:
-    BOXES.append(("head", _name, (-3.5, 27, -4.05), (7, 2, 0.05), strip(EYES, _name), 0))
-for _name in MOUTHS:
-    BOXES.append(("head", _name, (-1.5, 24.5, -4.05), (3, 2, 0.05), strip(MOUTHS, _name), 0))
+from . import props        # noqa: E402  what she conjures in her idles, painted with the colours above
 
-# what she conjures: shown only while an animation says so
-BOXES += [
-    ("portal", "portal", (6, 18, -6.2), (9, 9, 0.4), swirl(3, 1.6, False, True), 1),
-    ("portal_in", "portal_in", (7.5, 19.5, -6.45), (6, 6, 0.9), swirl(4, -2.2, True, False), 1),
-    ("donut", "donut_full", (3.5, 8.3, -1.35), (4, 4, 1.5), donut(8), 0),
-    ("donut", "donut_bite1", (3.5, 9.3, -1.35), (4, 3, 1.5), donut(6), 0),
-    ("donut", "donut_bite2", (3.5, 10.3, -1.35), (4, 2, 1.5), donut(4), 0),
-]
-# which boxes are one of several that take turns (eyes, mouths) or lie hidden until called: box -> its group
-GROUP = {n: "eyes" for n in EYES}
-GROUP.update({n: "mouth" for n in MOUTHS})
-GROUP.update({"portal": "portal", "portal_in": "portal_in", "donut_full": "donut", "donut_bite1": "donut", "donut_bite2": "donut"})
-
-BOXES = [(b, n, (c[0], c[1] + HAT_UP, c[2]) if b.startswith("hat") else c, sz, pt, g) for b, n, c, sz, pt, g in BOXES]
-ATLAS = 256
-# what never stops: per bone and axis (offset, swing, speed, phase), angle = offset + swing * sin(t * speed + phase).
-# Cloth, hair and the hat sway, she breathes. The game adds the same on top of whatever animation plays.
-SWAY = {
-    "cape": {"x": (-5, 3, 1.9, 0)},
-    "hair": {"x": (-4, 3, 1.9, 0.8), "z": (0, 2, 1.3, 0)},
-    "skirt": {"z": (0, 1.2, 1.9, 0.4)},
-    "hat_mid": {"x": (0, 2.5, 2.3, 1.0), "z": (0, 2, 1.7, 0)},
-    "hat_tip": {"x": (0, 6, 2.3, 0), "z": (0, 7, 1.7, 0.6)},
-    "body": {"x": (0, 1.5, 1.9, 0), "z": (0, 0.9, 0.95, 0)},
-    "chest": {"x": (0, 0.8, 1.9, 0.5)},
-}
-UPRIGHT = {"staff": (3, 0, 0)}                 # bones that keep their place in the world whatever their parents do, and how they lean there
-
-
-def texels(size):
-    return tuple(max(1, math.ceil(v * T - 1e-6)) for v in size)
-
-
-def layout():
-    """Gives every box its corner on the atlas: boxes side by side on shelves, tallest first."""
-    order = sorted(range(len(BOXES)), key=lambda i: -(texels(BOXES[i][3])[1] + texels(BOXES[i][3])[2]))
-    x = y = shelf = 0
-    uv = {}
-    for i in order:
-        w, h, d = texels(BOXES[i][3])
-        bw, bh = 2 * (w + d), d + h
-        if x + bw > ATLAS:
-            x, y, shelf = 0, y + shelf + 1, 0
-        uv[i] = (x, y)
-        x += bw + 1
-        shelf = max(shelf, bh)
-    assert y + shelf <= ATLAS, "the atlas is full"
-    return uv
-
-
-def rects(u, v, w, h, d):
-    return {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h), 'front': (u + d, v + d, w, h),
-            'left': (u + d + w, v + d, d, h), 'back': (u + d + w + d, v + d, w, h)}
-
-
-def paint_atlas(uv, path):
-    im = Image.new("RGBA", (ATLAS, ATLAS), CLEAR)
-    for i, (_, name, _, size, painter, _) in enumerate(BOXES):
-        w, h, d = texels(size)
-        for face, (x, y, fw, fh) in rects(*uv[i], w, h, d).items():
-            px = painter(face, fw, fh)
-            assert len(px) == fh and all(len(r) == fw for r in px), (name, face, fw, fh, len(px), len(px[0]))
-            for yy in range(fh):
-                for xx in range(fw):
-                    im.putpixel((x + xx, y + yy), px[yy][xx])
-    im.save(path)
-    return im
-
-
-def face_sheet(path, k=20):
-    """The face with every pair of eyes and every mouth, enlarged: for looking at, not for the game."""
-    looks = [(None, None)] + [(e, None) for e in EYES] + [(None, m) for m in MOUTHS] + [("eyes_happy", "mouth_grin"), ("eyes_wide", "mouth_o"), ("eyes_half", "mouth_pout")]
-    per = 8
-    sheet = Image.new("RGBA", (per * 19 * k, ((len(looks) + per - 1) // per) * 18 * k), rgb('#1f2753'))
-    for n, (eyes, mouth) in enumerate(looks):
-        px = parse(FACE)
-        if eyes:
-            for y, row in enumerate(parse(EYES[eyes])):
-                px[6 + y][1:15] = row
-        if mouth:
-            for y, row in enumerate(parse(MOUTHS[mouth])):
-                px[11 + y][5:11] = row
-        over = parse(FRINGE)
-        im = Image.new("RGBA", (18, 17), CLEAR)
-        for y in range(16):
-            for x in range(16):
-                im.putpixel((x + 1, y + 1), px[y][x])
-        for y in range(6):
-            for x in range(18):
-                if over[y][x][3]:
-                    im.putpixel((x, y), over[y][x])
-        big = im.resize((18 * k, 17 * k), Image.NEAREST)
-        sheet.paste(big, ((n % per) * 19 * k + k // 2, (n // per) * 18 * k + k // 2), big)
-    sheet.save(path)
-
+FIGURE = Figure(
+    "sorceress", BODY,
+    bones=[     # name, parent, joint from the parent's joint, rotation at rest
+        ("hat", "head", (0, 8, 0), (-7, 0, 3)),            # on the crown, askew
+        ("hat_mid", "hat", (0, 5, 0), (-9, 0, 0)),
+        ("hat_tip", "hat_mid", (0, 4, 0.5), (-24, 0, 6)),
+        ("staff", "fore_r", (0, -4.8, 0), None),
+        ("crystal", "staff", (0, 24.4, 0), (0, 45, 0)),
+        # what she conjures: the hole in the air to her left faces her, what she takes from it lies in her left hand
+        ("portal", "root", (10.5, 22.5, -6), (0, 40, 0)),
+        ("portal_in", "portal", (0, 0, 0), None),
+        ("donut", "fore_l", (0, -6, -0.6), None),
+    ] + props.BONES,
+    parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
+        box("skirt", "skirt0", (-4, -3, -2), (8, 3, 4), skirt(0)),
+        box("skirt", "skirt1", (-4.5, -6, -2.5), (9, 3, 5), skirt(1)),
+        box("skirt", "skirt2", (-5, -9, -3), (10, 3, 6), skirt(2)),
+        box("skirt", "skirt3", (-5.5, -12, -3.5), (11, 3, 7), skirt(3)),
+        BODY.torso(torso),
+        BODY.waist(waist),
+        BODY.over("torso", "mantle", mantle, out=(0.5, 0.75), rows=(0, 3)),
+        BODY.over("torso", "collar", fur(F), out=(0.25, 0.6), rows=(-0.8, 0.4)),
+        BODY.chest(chest),
+        box("cape", "cape", (-4, -18, 0), (8, 18, 1), cape),
+        HEAD,
+        box("head", "fringe", (-4.5, 5.5, -4.7), (9, 3, 0.5), fringe),
+        box("head", "lock_r", (-5, -0.5, -3.6), (1, 8.5, 4), lock),
+        box("head", "lock_l", (4, -0.5, -3.6), (1, 8.5, 4), lock),
+        box("head", "nape", (-4.5, -1.5, 3.5), (9, 9.5, 1), nape),
+        box("hair", "braid", (-1.5, -11.5, -0.7), (3, 12, 1.5), braid),
+        box("hat", "brim", (-8, 0, -8), (16, 1, 16), brim),
+        box("hat", "cone0", (-4, 1, -4), (8, 4, 8), cone(0)),
+        box("hat_mid", "cone1", (-3, 0, -3), (6, 4, 6), cone(1)),
+        box("hat_tip", "cone2", (-2, 0, -2.5), (4, 3, 4), cone(2)),
+        box("hat_tip", "cone3", (-1, 3, -1.5), (2, 3, 2), cone(3)),
+        BODY.arms(sleeve, arm, joined=False),
+        BODY.over("arm", "shoulder", shoulder, out=((0.6, 0), 0.6), rows=(-0.4, 3.2)),
+        BODY.over("fore", "cuff", cuff, out=0.5, rows=(1, 5)),
+        box("staff", "shaft", (-0.5, -14.2, -0.5), (1, 35, 1), shaft),
+        box("staff", "fork", (-2, 20.8, -0.5), (4, 1, 1), metal(G)),
+        box("staff", "prong_r", (-2, 21.8, -0.5), (1, 3, 1), metal(G)),
+        box("staff", "prong_l", (1, 21.8, -0.5), (1, 3, 1), metal(G)),
+        box("crystal", "crystal", (-1, -2, -1), (2, 4, 2), crystal, glow=1),
+        face(HEAD, FACE, FACE_KEY, EYES, MOUTHS),
+        # what she conjures: shown only while an animation says so
+        box("portal", "portal", (-4.5, -4.5, -0.2), (9, 9, 0.4), swirl(3, 1.6, False, True), glow=1, group="portal"),
+        box("portal_in", "portal_in", (-3, -3, -0.45), (6, 6, 0.9), swirl(4, -2.2, True, False), glow=1, group="portal_in"),
+        box("donut", "donut_full", (-2, -3.7, -0.75), (4, 4, 1.5), donut(8), group="donut"),
+        box("donut", "donut_bite1", (-2, -2.7, -0.75), (4, 3, 1.5), donut(6), group="donut"),
+        box("donut", "donut_bite2", (-2, -1.7, -0.75), (4, 2, 1.5), donut(4), group="donut"),
+        props.parts(HEAD),
+    ],
+    # cloth, hair and the hat never hang still
+    sway={
+        "cape": {"x": (-5, 3, 1.9, 0)},
+        "hair": {"x": (-4, 3, 1.9, 0.8), "z": (0, 2, 1.3, 0)},
+        "skirt": {"z": (0, 1.2, 1.9, 0.4)},
+        "hat_mid": {"x": (0, 2.5, 2.3, 1.0), "z": (0, 2, 1.7, 0)},
+        "hat_tip": {"x": (0, 6, 2.3, 0), "z": (0, 7, 1.7, 0.6)},
+    },
+    upright={"staff": (3, 0, 0), **props.UPRIGHT},     # the staff stands in the world, whatever the arm that holds it does
+    light="crystal",
+    atlas=512,                                 # her props no longer fit on 256
+)
