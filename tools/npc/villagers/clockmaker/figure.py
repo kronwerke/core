@@ -67,16 +67,23 @@ def brocade(x, y):
     return GR[0] if (x + y) % 4 == 1 else GR[1]
 
 
+# his sign, embroidered in gold between his shoulders: a solid wheel with eight square teeth round a hole for its
+# arbor, as big as the coat leaves room for below the collar. Spokes as thin as a thread read as a cross or a crest,
+# windows between them as a flower.
 GEAR = [
-    "..#.#.#..",
-    ".#######.",
-    "###...###",
-    ".##.#.##.",
-    "###.#.###",
-    ".##...##.",
-    "###...###",
-    ".#######.",
-    "..#.#.#..",
+    ".....###.....",
+    "..##.###.##..",
+    "..#########..",
+    "...#######...",
+    ".###########.",
+    "#####...#####",
+    "#####.o.#####",
+    "#####...#####",
+    ".###########.",
+    "...#######...",
+    "..#########..",
+    "..##.###.##..",
+    ".....###.....",
 ]
 
 
@@ -96,12 +103,6 @@ def torso(face, w, h):
         for y in (2, 5, 8):                                 # brass buttons on the coat
             if y < h:
                 px[y][1], px[y][w - 2] = B[1], B[2]
-    if face == 'back':                                      # a gear in gold thread between his shoulders
-        ox, oy = w // 2 - 4, 1
-        for y, row in enumerate(GEAR):
-            for x, ch in enumerate(row):
-                if ch == '#' and oy + y < h:
-                    px[oy + y][ox + x] = B[1] if x + y < 8 else B[2]
     return px
 
 
@@ -117,10 +118,41 @@ def waist(face, w, h):
             px[h - 1][x] = GR[3] if x in (cx - 1, cx) else GR[2]
         px[1][cx - 1], px[1][cx] = B[0], B[2]
         px[2][cx - 4], px[2][cx - 5] = B[0], B[1]           # the watch pocket and the chain's end
-    if face == 'back':                                      # where the tails part
+    if face == 'back':                                      # where the tails part, two buttons over the parting
         for y in range(h):
             px[y][w // 2] = WN[3]
-        px[1][w // 2 - 2], px[1][w // 2 + 1] = B[1], B[2]
+        px[h - 2][w // 2 - 2], px[h - 2][w // 2 + 1] = B[1], B[2]
+    return px
+
+
+def gear(face, w, h):
+    """The gear in gold thread on his back: each stitch lit along its upper edge and shaded along its lower one,
+    a stitch of shadow where the thread lies on the velvet."""
+    if face != 'back':
+        return grid(w, h, CLEAR)
+    n = len(GEAR)
+    on = lambda x, y: 0 <= x < n and 0 <= y < n and GEAR[y][x] != '.'
+    px = grid(w, h, CLEAR)
+    for y in range(n):
+        for x in range(n):
+            ch = GEAR[y][x]
+            if ch == 'o':
+                px[y][x] = WN[3]
+            elif ch == '.':
+                if on(x + 1, y) or on(x, y - 1):
+                    px[y][x] = tone(WN[2], 0.9)             # the thread's shadow on the velvet, below it and away from the light
+            elif not on(x, y - 1) or not on(x + 1, y):     # seen from behind, the light comes from the upper right
+                px[y][x] = B[0]
+            elif not on(x, y + 1) or not on(x - 1, y):
+                px[y][x] = B[2]
+            else:
+                px[y][x] = B[1]
+    for x, y in ((5, 4), (6, 4), (7, 4), (4, 5), (4, 6), (4, 7), (8, 5), (8, 6), (8, 7), (5, 8), (6, 8), (7, 8)):
+        if GEAR[y][x] == '#':
+            px[y][x] = B[2]                                 # a ring of darker thread round the hole
+    for x, y in ((4, 0), (8, 0), (4, 12), (8, 12), (0, 4), (0, 8), (12, 4), (12, 8), (4, 1), (8, 1), (4, 11), (8, 11),
+                 (1, 4), (1, 8), (11, 4), (11, 8)):
+        px[y][x] = WN[3]                                    # the notches between the teeth, stitched dark so each tooth stands apart
     return px
 
 
@@ -147,21 +179,34 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """The sleeve, its gold-trimmed cuff, and a hand in a grey glove with the fingertips cut off for fine work."""
+    """The sleeve, its gold-trimmed cuff, and a hand in a grey glove with the fingertips cut off for fine work. Seen
+    end on, the fist shows the glove over the knuckles and the bare fingers curled under it, so it reads as a hand."""
     px = velvet(4)(face, w, h)
     if face == 'top':
         return grid(w, h, WN[2])
     if face == 'bottom':
-        return [[S[1] if x % 2 else WO[2] for x in range(w)] for _ in range(h)]
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                if y < 2:
+                    c = WO[1] if y == 0 else WO[2]          # the glove over the knuckles
+                else:
+                    c = S[3] if x % 2 == 1 and x < w - 1 else S[1] if y < h - 1 else S[2]     # a finger each, a crease between
+                row.append(c)
+            out.append(row)
+        return out
     for y in range(h - 4, h):
         for x in range(w):
             px[y][x] = WO[1] if lit(face) else WO[2]
         px[y][0] = WO[0] if lit(face) else WO[1]
+        px[y][w - 1] = WO[2] if lit(face) else WO[3]
     for x in range(w):
-        px[h - 1][x] = S[1] if lit(face) else S[2]          # the bare fingertips
-        if face == 'front' and x % 2:
-            px[h - 1][x] = S[2]
-        px[h - 4][x] = WO[2] if lit(face) else WO[3]
+        px[h - 4][x] = WO[2] if lit(face) else WO[3]        # the glove's ribbed edge
+        if face == 'front':
+            px[h - 3][x] = WO[2] if x % 2 else WO[1]        # its seams run down to the fingers
+        px[h - 2][x] = (WO[0] if x % 2 == 0 else WO[1]) if lit(face) else WO[2]       # the knuckles
+        px[h - 1][x] = (S[1] if x % 2 == 0 or face in ('left', 'right') else S[3]) if lit(face) else (S[2] if x % 2 == 0 else S[3])     # the bare fingers
     return px
 
 
@@ -358,23 +403,104 @@ def head(face, w, h):
         return grid(w, h, S[3])
     if face == 'top':                                       # bald under the cap
         return grid(w, h, S[1])
-    px = kit.strands(face, w, h, HW)
-    if face in ('left', 'right'):                           # the temple, the cheek and an ear before his hair
-        front = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)
-        for y in range(0, h):
-            for i in range(0, 6 if y < 9 else 5):
-                px[y][front(i)] = S[1] if face == 'right' else S[2]
-        for y in range(0, 4):                               # the crown, bald above the hair
-            for i in range(0, w):
-                px[y][front(i)] = S[1] if face == 'right' else S[2]
-        for y in range(8, 12):
-            px[y][front(6)] = S[2] if face == 'right' else S[3]
-            px[y][front(7)] = S[3]
+    # the sides and the back: bald and pale up to the cap, his white hair in a ring from ear to ear below it (most of
+    # it boxes of its own), the skin turning deeper where the head turns away from the light
+    sk = S if lit(face) else [S[1], S[2], S[3], S[3]]
+    px = grid(w, h, sk[1])
+    if face in ('left', 'right'):
+        at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # columns counted from the face's front edge
+        for y in range(h):
+            for i in range(w):
+                px[y][at(i)] = sk[0] if 2 <= y < 5 and 0 < i < 9 else sk[2] if i > 11 or (y > 12 and i > 4) else sk[1]
+        px[8][at(1)], px[9][at(2)] = sk[2], sk[2]           # the lines at the corner of the eye
+        for y in range(4, 14):                              # hair behind the ear, under the hair's own boxes
+            for i in range(8, w):
+                if y > 4 or rnd(i, y, 3, 2):
+                    px[y][at(i)] = fluff_at(i, y, 3, lit(face))
+        for y in range(6, 12):                              # the shadow the ear casts
+            px[y][at(8)] = tone(px[y][at(8)], 0.82)
     if face == 'back':
-        for y in range(0, 4):
+        for y in range(h):
             for x in range(w):
-                px[y][x] = S[2]
+                d = min(x, w - 1 - x)
+                px[y][x] = sk[0] if y < 4 and d > 3 else sk[2] if d < 2 or y > 12 else sk[1]
+        for y in range(4, h):                               # down to the nape, thinning out at its end
+            for x in range(w):
+                if (y > 4 or rnd(x, y, 3, 2)) and (y < h - 2 or rnd(x, y, 7, 3)):
+                    px[y][x] = fluff_at(x, y, 4, False, down=True)
     return px
+
+
+def ear(face, w, h):
+    """An old man's ear: large, its rim pink, a shadow in its hollow."""
+    sk = S if lit(face) or face == 'top' else [S[1], S[2], S[3], S[3]]
+    if face in ('left', 'right'):
+        px = grid(w, h, sk[1])
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                px[y][x] = sk[3] if y < h - 2 else sk[2]
+        px[0][w // 2] = KEY['n']
+        px[h - 1][w // 2] = KEY['r']                        # the lobe
+        return px
+    px = grid(w, h, sk[2] if face != 'top' else sk[1])
+    if face != 'top':
+        px[0] = [sk[1]] * w
+    return px
+
+
+def fluff_at(x, y, seed, lit_=True, down=False):
+    """His hair, fine and white: on the sides combed back in soft waves, each lighter where it rises and with a parting
+    under it; at the back combed down in strands. Kept to near whites, so it reads as hair, not as stone."""
+    sh = HW if lit_ else [HW[1], HW[2], HW[3], HW[3]]
+    if down:
+        u = (x + (0, 0, 1, 1)[(y // 2) % 4]) % 3
+        return sh[2] if u == 2 and rnd(x // 3, y // 3, seed, 3) else sh[0] if u == 0 else sh[1]
+    v = (y + (0, 0, 1, 1, 1, 0)[(x // 2) % 6]) % 4
+    return sh[0] if v == 0 else sh[2] if v == 3 and rnd(x, y, seed, 3) else sh[1]
+
+
+def hair(seed, puff=False):
+    """The white hair round the back of his head, one mass from behind one ear to behind the other, so it never
+    reads as a patch over each ear. Its outline is broken by wisps; on the sides it rises from the ear to the cap."""
+    def paint(face, w, h):
+        if face == 'bottom':
+            return [[HW[3] if rnd(x, y, seed, 3) else CLEAR for x in range(w)] for y in range(h)]
+        if face == 'top':
+            return grid(w, h, HW[1])
+        if face in ('left', 'right'):
+            at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # from the front edge
+            px = [[None] * w for _ in range(h)]
+            for y in range(h):
+                for i in range(w):
+                    px[y][at(i)] = fluff_at(i, y, seed, lit(face))
+            for i in range(w):
+                if rnd(i, 1, seed, 2) == 0 or i < 2:        # wisps hang from its lower edge
+                    px[h - 1][at(i)] = CLEAR
+                if rnd(i, 2, seed, 4) == 0:
+                    px[h - 2][at(i)] = CLEAR
+            for y in range(h):                              # its front edge frays towards the ear and the temple
+                if rnd(y, 3, seed, 2) or (not puff and y < 4):
+                    px[y][at(0)] = CLEAR
+                if not puff and y < 3 - (1 if rnd(y, 5, seed, 2) else 0):
+                    px[y][at(1)] = CLEAR
+            if puff:
+                for i in range(w):
+                    if rnd(i, 0, seed, 3) == 0:
+                        px[0][at(i)] = CLEAR
+            return px
+        px = [[fluff_at(x, y, seed, lit(face), face == 'back') for x in range(w)] for y in range(h)]
+        for x in range(w):
+            if rnd(x, 4, seed, 2) == 0:
+                px[h - 1][x] = CLEAR
+            if rnd(x, 6, seed, 4) == 0:
+                px[h - 2][x] = CLEAR
+        if face == 'back' and not puff:                     # shorter towards the ears: the mass reads round
+            for x in range(w):
+                d = min(x, w - 1 - x)
+                for y in range(h - max(0, 4 - d), h):
+                    px[y][x] = CLEAR
+        return px
+    return paint
 
 
 def nose(face, w, h):
@@ -417,15 +543,6 @@ def temple(face, w, h):
     if face in ('top', 'bottom'):
         return grid(w, h, B[2])
     return grid(w, h, B[1] if lit(face) else B[2])
-
-
-def hair_side(face, w, h):
-    px = kit.strands(face, w, h, HW)
-    if face not in ('top',):
-        for x in range(w):
-            if x % 2:
-                px[h - 1][x] = CLEAR if face != 'bottom' else px[h - 1][x]
-    return px
 
 
 def key_shaft(face, w, h):
@@ -533,6 +650,7 @@ FIGURE = Figure(
         pair("shin", "shoe", (-1.95, -5, -3.4), (3.9, 1.5, 1.5), shoe),
         BODY.torso(torso),
         BODY.waist(waist),
+        box("body", "gear", (-3.25, 2, 2), (6.5, 6.5, 0.1), gear),             # on his back, below the collar
         BODY.over("torso", "collar", collar, out=(0.75, 1), rows=(-1.25, 1.5)),
         HEAD,
         box("head", "nose", (-1, 3, -5.1), (2, 1.5, 1.1), nose),
@@ -540,10 +658,13 @@ FIGURE = Figure(
         box("head", "curl_r", (-5, 3, -4.65), (1, 1.5, 0.65), curl),
         box("head", "curl_l", (4, 3, -4.65), (1, 1.5, 0.65), curl),
         box("head", "spectacles", (-3.5, 3, -4.35), (7, 1, 0.3), spectacles),
-        box("head", "temple_r", (-4.2, 3.5, -4.3), (0.2, 0.5, 3.5), temple),
-        box("head", "temple_l", (4, 3.5, -4.3), (0.2, 0.5, 3.5), temple),
-        box("head", "hair_r", (-4.5, 2, -0.5), (0.75, 3.5, 4.75), hair_side),
-        box("head", "hair_l", (3.75, 2, -0.5), (0.75, 3.5, 4.75), hair_side),
+        box("head", "temple_r", (-4.2, 3.5, -4.3), (0.2, 0.5, 3.3), temple),
+        box("head", "temple_l", (4, 3.5, -4.3), (0.2, 0.5, 3.3), temple),
+        box("head", "ear_r", (-4.6, 2.75, -1), (0.6, 3, 1.25), ear),
+        box("head", "ear_l", (4, 2.75, -1), (0.6, 3, 1.25), ear),
+        # his hair: one mass round the back of his head from ear to ear, up to the cap, and fuller over the ears
+        box("head", "hair", (-4.5, 1.5, 0.25), (9, 5.75, 4.5), hair(11)),
+        box("head", "hair_puff", (-4.9, 2.5, 0.75), (9.8, 3.25, 4.25), hair(12, puff=True)),
         box("hat", "cap", (-4.4, -0.75, -4.4), (8.8, 2.75, 8.8), cap),
         box("hat", "cap_top", (-3.75, 2, -3.75), (7.5, 0.5, 7.5), cap_top),
         box("hat_mid", "cord", (-0.25, -2.75, 0.4), (0.5, 3, 0.5), cord),
