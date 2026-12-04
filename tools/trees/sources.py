@@ -349,9 +349,10 @@ class World:
             outs = [BLOCK + b for b in sorted(box["blocks"] - skip_blocks)] + [MOB + m for m in sorted(box["mobs"])] + sorted(box["items"])
             note = "stands in structures" + (" taken to be there by their name" if guessed else "" if dims else " whose place is not known")
             self.add("structures:" + name + ("?" if guessed else ""), "structure", tools=tools, outs=outs, soft=guessed or not dims, note=note)
-        for sid, blocks in mechanics.CODE_STRUCTURES.items():
+        for sid, things in mechanics.CODE_STRUCTURES.items():
             dims = self.structure_dims(sid)
-            outs = [BLOCK + b for b in blocks if b in self.blocks]
+            outs = [t for t in things if t.startswith(MOB) and t[len(MOB):] in self.f.entities]
+            outs += [BLOCK + b for b in things if b in self.blocks]
             if sid in self.wg.get("structures", {}) and outs:
                 self.add("structures:" + sid, "structure", tools=[g(*[DIM + d for d in sorted(dims)])] if dims else [], outs=outs,
                          soft=not dims, note="stands in the structure %s, which is built by code (mechanics.CODE_STRUCTURES)" % sid)

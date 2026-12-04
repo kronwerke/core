@@ -39,10 +39,18 @@ TABLE_DIMS = {
     "minecraft:archaeology/trail_ruins_rare": "minecraft:overworld",
 }
 
-# Structures whose pieces are built by code (no structure file names their blocks): what stands in them.
+# Structures whose pieces are built by code (no structure file names their blocks): what stands in them,
+# blocks by their id and mobs with "mob:". The bosses are the ones the mods' books and names give.
 CODE_STRUCTURES = {
     "malum:weeping_well": ["malum:void_conduit", "malum:primordial_soup", "malum:weeping_well_center", "malum:weeping_well_side",
                            "malum:weeping_well_corner", "malum:weeping_well_column", "malum:weeping_well_flagstone"],
+    "aether:bronze_dungeon": [MOB + "aether:slider", "aether:carved_stone", "aether:sentry_stone"],
+    "aether:silver_dungeon": [MOB + "aether:valkyrie_queen", MOB + "aether:valkyrie", "aether:angelic_stone", "aether:light_angelic_stone"],
+    "aether:gold_dungeon": [MOB + "aether:sun_spirit", "aether:hellfire_stone", "aether:light_hellfire_stone"],
+    "cataclysm:burning_arena": [MOB + "cataclysm:ignis"],
+    "cataclysm:sunken_city": [MOB + "cataclysm:the_leviathan"],
+    "cataclysm:cursed_pyramid": [MOB + "cataclysm:ancient_remnant"],
+    "cataclysm:ruined_citadel": [MOB + "cataclysm:ender_guardian"],
 }
 
 RULES = [
@@ -179,6 +187,10 @@ RULES = [
      [FLUID + "industrialforegoing:sewage"], "the sewer collects sewage from the animals above it"),
     ("mechanic:if_plant_gatherer", "mechanic", [], ["industrialforegoing:plant_gatherer", BLOCK + "minecraft:wheat"],
      [FLUID + "industrialforegoing:sludge"], "the plant gatherer leaves sludge when it harvests"),
+    ("mechanic:draconic_chaos_islands", "world", [], [END], [MOB + "draconicevolution:draconic_guardian", BLOCK + "draconicevolution:chaos_crystal"],
+     "Draconic Evolution builds the chaos islands of the outer end by its own code"),
+    ("mechanic:draconic_chaos_shard", "mechanic", [], [BLOCK + "draconicevolution:chaos_crystal", MOB + "draconicevolution:draconic_guardian"],
+     ["draconicevolution:chaos_shard"], "the chaos crystal breaks into shards once its guardian is dead (by code; its loot table is empty)"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [
