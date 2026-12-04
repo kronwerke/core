@@ -89,21 +89,34 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """The sleeve's end and a thick glove."""
+    """The sleeve's end and a glove without fingers: the fist shows four curled fingers, so it reads as a hand
+    whatever it holds or does."""
     px = jacket(4)(face, w, h)
-    if face == 'bottom':                               # the fist's knuckles
-        return [[D[2] if y in (0, h - 1) or x % 2 == 0 else D[1] for x in range(w)] for y in range(h)]
+    if face == 'bottom':                               # the curled fingers seen end on, one above the other
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                c = S[1] if y % 2 == 0 else S[2]
+                if y % 2 == 1 and y < h - 1:
+                    c = KEY['s']                       # the crease between two fingers
+                if x in (0, w - 1) or y == h - 1:
+                    c = S[2] if x != w - 1 else S[3]
+                row.append(c)
+            out.append(row)
+        out[0][1], out[2][1] = S[0], S[0]
+        return out
     if face == 'top':
         return px
-    for y in range(h - 6, h):
+    for y in range(h - 6, h - 3):                      # the glove's back
         for x in range(w):
             px[y][x] = D[1] if lit(face) else D[2]
         px[y][0] = D[0] if lit(face) else D[1]
         px[y][w - 1] = D[2] if lit(face) else D[3]
-    for x in range(w):
-        px[h - 1][x] = D[2] if lit(face) else D[3]
-        if face == 'front' and x % 2 == 1:
-            px[h - 2][x] = D[2]                        # fingers
+    for x in range(w):                                 # its rolled edge over the knuckles, and the fingers below
+        px[h - 3][x] = (D[0] if x % 2 == 0 else D[1]) if lit(face) else D[2]
+        px[h - 2][x] = (S[1] if lit(face) else S[2]) if x % 2 == 0 or face in ('right', 'left') else (KEY['s'] if lit(face) else S[3])
+        px[h - 1][x] = S[2] if lit(face) else S[3]
     return px
 
 
