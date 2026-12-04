@@ -65,7 +65,7 @@ def polish():
     """The crystal has gone dull: she calls it down, breathes on it, rubs it bright and sends it home."""
     tr = Tracks(6.4)
     there = (4.8, 26.4, -8.6)                                   # before her, to her left, at the height of her mouth
-    for t, y in ((0, 0), (0.7, 0), (1.6, 200), (4.0, 290), (4.9, 450), (tr.seconds, 450)):
+    for t, y in ((0, 0), (0.7, 0), (1.6, 200), (4.0, 290), (4.9, 0), (tr.seconds, 0)):         # wound back on the way home: the game eases every angle to rest at the end
         tr.key("crystal", t, 0, y, 0)
     point = (5.5, 12.4, -2.0)                                   # the palm, near the fingers
     under = hand((there[0] + 0.6, there[1] - 2.0, there[2] + 0.4), {"arm_l": (-60, 0, -10), "fore_l": (-60, 0, 0)}, point, free={"arm_l": "xz", "fore_l": "x"})
@@ -226,7 +226,7 @@ def mirror():
               (4.2, 2, -22, 6), (4.7, 2, -22, 6), (5.1, -10, -12, 0), (5.6, *HEAD), (tr.seconds, *HEAD)])
     body(tr, [(0, 0, 0, 0), (1.2, 0, 0, 0), (1.6, 0, -8, 0), (3.1, 0, -8, 0), (3.3, 0, -10, 3), (4.7, 0, -10, 3), (5.4, 0, 0, 0), (tr.seconds, 0, 0, 0)])
     float_crystal(tr, there, 1.0, 1.7, 4.75, 5.5, bob=0.15)
-    for t, y in ((0, 0), (1.0, 0), (1.7, 135), (4.75, 135), (5.5, 180), (tr.seconds, 180)):
+    for t, y in ((0, 0), (1.0, 0), (1.7, 135), (4.75, 135), (5.5, 0), (tr.seconds, 0)):
         tr.key("crystal", t, 0, y, 0)
     appear(tr, ["wink"], [(4.2, True), (4.6, False)])
     appear(tr, ["blush"], [(4.2, True), (5.3, False)])

@@ -351,21 +351,30 @@ def boot_shaft(face, w, h):
 
 
 def boot_foot(face, w, h):
+    """The foot of the boot, its toe to her left so it shows its side: a scuffed toe cap, a thick sole with nails."""
     if face == 'bottom':
         px = grid(w, h, rgb('#2a1a10'))
-        for y in range(1, h - 1, 2):
-            px[y][w // 2] = rgb('#4a3020')                       # nails in the sole
+        for x in range(1, w - 1, 2):
+            px[h // 2][x] = rgb('#5a4030')                       # nails in the sole
         return px
     if face == 'top':
-        return grid(w, h, LEATHER[1])
-    lit = face in ('front', 'right')
+        px = grid(w, h, LEATHER[1])
+        for y in range(h):
+            for x in range(w - 3, w):
+                px[y][x] = LEATHER[0]
+        return px
+    lit = face in ('front', 'right', 'left')
     px = grid(w, h, LEATHER[1] if lit else LEATHER[2])
     for x in range(w):
         px[h - 1][x] = rgb('#2a1a10')                            # the sole
         px[0][x] = LEATHER[0] if lit else LEATHER[1]
-    if face == 'front':
-        px[1][1] = LEATHER[3]                                    # a hole at the toe
-        px[1][2] = LEATHER[3]
+    if face in ('front', 'back'):
+        toe = range(w - 3, w) if face == 'front' else range(0, 3)
+        for x in toe:                                            # the toe cap, rubbed pale
+            for y in range(0, h - 1):
+                px[y][x] = LEATHER[0]
+        hole = w - 2 if face == 'front' else 1
+        px[1][hole] = LEATHER[3]                                 # and a hole in it
     return px
 
 
@@ -627,7 +636,7 @@ def parts(head):
     for name, rows, col, row in (("blush", BLUSH, 1, 10), ("wink", WINK, 1, 6), ("dizzy", DIZZY, 1, 6)):
         corner, size, paint = face_strip(head, rows, col, row)
         out.append(box("head", name, corner, size, paint, group=name))
-    one("head", "tongue", (-0.6, 24.75, -4.75), (1.2, 0.6, 0.7), lambda f, w, h: grid(w, h, rgb('#e37888') if f in ('top', 'front') else rgb('#c45468')))
+    one("head", "tongue", (-0.6, 0.75, -4.75), (1.2, 0.6, 0.7), lambda f, w, h: grid(w, h, rgb('#e37888') if f in ('top', 'front') else rgb('#c45468')))
     # in her hand
     one("palm", "flame", (-1.1, 0, -1.1), (2.2, 3.6, 2.2), flame(FLAME[1:], 3), glow=1)
     one("palm", "flame_heart", (-0.6, 0, -0.6), (1.2, 2.0, 1.2), flame(FLAME[:3], 5), glow=1)
@@ -638,8 +647,8 @@ def parts(head):
     one("palm", "cup_handle", (1.2, 0.8, -0.3), (0.7, 1.2, 0.6), handle)
     one("steam", "steam", (-1.8, 0, -0.05), (3.5, 4.5, 0.1), flat(steam))
     one("fist", "fish", (-2.5, -9.5, -0.5), (5, 9.5, 1), fish_body)
-    one("fist", "boot_shaft", (-1.1, -4, -1.1), (2.2, 4, 2.2), boot_shaft)
-    one("fist", "boot_foot", (-1.1, -5.6, -3.3), (2.2, 1.6, 4.4), boot_foot)
+    one("fist", "boot_shaft", (-1.1, -4.2, -1.1), (2.2, 4.2, 2.2), boot_shaft)
+    one("fist", "boot_foot", (-1.1, -5.6, -1.1), (4.6, 1.6, 2.2), boot_foot)
     # loose in the air
     one("air_a", "ball_a", (-1, -1, -1), (2, 2, 2), ball(BALLS[0]), glow=1)
     one("air_b", "ball_b", (-1, -1, -1), (2, 2, 2), ball(BALLS[1]), glow=1)

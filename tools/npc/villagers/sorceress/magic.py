@@ -54,14 +54,8 @@ def crystal_orbit():
     pin(tr, "crystal", path, 0.9, 5.15)
     tr.move("crystal", 0.85, 0, 0, 0)
     tr.move("crystal", 5.2, 0, 0, 0)
-    spin = [(0, 0), (0.9, 0)]
-    for i in range(1, 30):
-        t = 0.9 + i * 0.15
-        if t > 5.2:
-            break
-        spin.append((round(t, 3), 30.0 * i * (2 if start < t < stop else 1)))
-    spin += [(5.3, spin[-1][1] + 20), (tr.seconds, spin[-1][1] + 20)]
-    tr.keys("crystal", [(t, 0, y, 0) for t, y in spin])
+    # it spins while it circles, and spins back on the way home, so it arrives at rest: the game eases every angle back at the end
+    tr.keys("crystal", [(0, 0, 0, 0), (0.9, 0, 0, 0), (start, 0, 90, 0), (stop, 0, 1170, 0), (5.15, 0, 0, 0), (tr.seconds, 0, 0, 0)])
     for t, s in ((0, 1), (5.15, 1), (5.25, 1.3), (5.4, 1)):      # it clicks home
         tr.size("crystal", t, s)
     tr.value("glow", [(0, 0), (0.9, 0), (1.5, 0.9), (4.4, 0.9), (5.2, 0.5), (5.6, 0), (tr.seconds, 0)])
