@@ -311,6 +311,7 @@ public final class Probe {
      * connect HOST:PORT / disconnect
      * wait TICKS                before the next line
      * lang CODE                 the client's language (de_de), until it restarts; resources reload
+     * show queue|update [V]|language   a Kronwerke screen that otherwise needs a full network, a newer pack or a first join
      * mark TEXT                 a line in the timeline
      * log REGEX [n]             the last lines of the client's log that match
      * </pre>
@@ -466,6 +467,23 @@ public final class Probe {
                 mc.options.languageCode = p[0];
                 mc.reloadResourcePacks();
                 return "language " + p[0] + ", resources reload";
+            }
+            case "show": {
+                // the queue with a made up place; the pack update to version V (its sync decides what follows); the first language question
+                String what = p.length > 0 ? p[0] : "";
+                if (what.equals("queue")) {
+                    if (mc.getConnection() == null) return "needs a connection";
+                    de.kronwerke.core.client.QueueScreen.show(new de.kronwerke.core.queue.QueuePayload(4, 9, 60, 60, 300), mc.getConnection().getConnection());
+                    return null;
+                }
+                if (!what.equals("update") && !what.equals("language")) return "show queue|update [version]|language";
+                Class<?> c = Class.forName("de.kronwerke.core.client." + (what.equals("update") ? "PackUpdateScreen" : "LanguageScreen"));
+                Screen back = mc.screen;
+                java.lang.reflect.Constructor<?> k = what.equals("update") ? c.getDeclaredConstructor(Screen.class, String.class, Runnable.class) : c.getDeclaredConstructor(Screen.class);
+                k.setAccessible(true);
+                Runnable then = () -> mc.setScreen(back);
+                mc.setScreen((Screen) (what.equals("update") ? k.newInstance(back, p.length > 1 ? p[1] : "9.9.9", then) : k.newInstance(back)));
+                return null;
             }
             case "mark":
                 event("MARK " + rest);

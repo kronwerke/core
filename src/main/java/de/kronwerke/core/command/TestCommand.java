@@ -35,6 +35,7 @@ import java.util.Map;
  *   test audit <name>                 run Chapters' inventory audit on it (Core replaces it, see LockedItems)
  *   test deposit <name> [all]         deposit the first stack (or everything) into the active goal
  *   test kits <name>                  hand out starter kits it is owed
+ *   test clear <name>                 empty its inventory (a kit in the first slot stops test deposit)
  *   test list
  */
 public final class TestCommand {
@@ -54,6 +55,7 @@ public final class TestCommand {
                         .executes(c -> deposit(c, false))
                         .then(Commands.literal("all").executes(c -> deposit(c, true)))))
                 .then(Commands.literal("kits").then(Commands.argument("name", StringArgumentType.word()).executes(TestCommand::kits)))
+                .then(Commands.literal("clear").then(Commands.argument("name", StringArgumentType.word()).executes(TestCommand::clear)))
                 .then(Commands.literal("list").executes(TestCommand::list));
     }
 
@@ -72,6 +74,8 @@ public final class TestCommand {
         }
         GameProfile profile = new GameProfile(UUIDUtil.createOfflinePlayerUUID("test_" + name), name);
         FakePlayer p = FakePlayerFactory.get(c.getSource().getServer().overworld(), profile);
+        // known by name the way a real player is once joined, so rankings show the name and not the id
+        if (c.getSource().getServer().getProfileCache() != null) c.getSource().getServer().getProfileCache().add(profile);
         players.put(name, p);
         GoalManager.get().onPlayerJoin(p);
         c.getSource().sendSuccess(() -> Component.literal("Test player " + name + " joined (" + profile.getId() + ").").withStyle(ChatFormatting.GREEN), false);
@@ -110,6 +114,14 @@ public final class TestCommand {
             left -= n;
         }
         c.getSource().sendSuccess(() -> Component.literal("Gave " + count + " " + id + ".").withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int clear(CommandContext<CommandSourceStack> c) {
+        FakePlayer p = player(c);
+        if (p == null) return 0;
+        p.getInventory().clearContent();
+        c.getSource().sendSuccess(() -> Component.literal("Inventory of " + p.getGameProfile().getName() + " emptied.").withStyle(ChatFormatting.GREEN), false);
         return 1;
     }
 
