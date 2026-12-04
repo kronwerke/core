@@ -10,8 +10,13 @@ could not check.
 Kinds of rules made here
     world       a dimension holds blocks and fluids (world generation, read from the biomes' features
                 with the mods' biome modifiers applied, and from the noise settings)
-    place       an item set down is its block
-    break       a block gives what its loot table lists (every entry counts, whatever the tool)
+    grow        a sapling, fungus or mushroom grows into the blocks of its feature (the dump reads
+                the features from the block's fields; a block that picks one in code is not seen)
+    place       an item set down is its block, or another block that names it as its item (a
+                skull or torch on a wall)
+    break       a block gives what its loot table lists (every entry counts, whatever the tool); a
+                block whose loot table is not in the dump drops by code and is taken to drop
+                its own item (soft)
     spawn       a dimension's biomes or structures spawn a mob
     kill        a mob gives what its loot table lists
     egg         a spawn egg gives its mob
@@ -19,6 +24,8 @@ Kinds of rules made here
     structure   a structure file holds blocks, mobs, items
     chest       a loot table of a structure's containers
     loot        fishing, bartering, gifts, archaeology, and loot tables whose use is not known (soft)
+    ritual      a ritual of Forbidden Arcanus' Hephaestus forge (data files, no recipes: Core holds
+                none of them back); the essences it burns are not followed
     trade       a villager's offer
     quest       a quest of the quest book: its item tasks and earlier quests in, its rewards out (soft)
     mechanic    a game rule that is no recipe, written down by hand in mechanics.py
@@ -64,12 +71,14 @@ class World:
     def build(self):
         self.structure_links()
         self.world_blocks()
+        self.grow_rules()
         self.block_rules()
         self.mob_rules()
         self.fluid_rules()
         self.structure_rules()
         self.loot_rules()
         self.trade_rules()
+        self.ritual_rules()
         self.quest_rules()
         self.bee_rules()
         self.mechanic_rules()
@@ -159,6 +168,16 @@ class World:
             outs = [BLOCK + b for b in sorted(blocks)]
             self.add("world:" + d, "world", tools=[g(DIM + d)], outs=outs, note="placed by world generation")
 
+    def grow_rules(self):
+        for b, info in self.blocks.items():
+            outs = set()
+            for f in info.get("grows", ()):
+                outs |= self.feature_blocks(f, placed=False)
+            outs -= {b, "minecraft:air"}
+            if outs:
+                self.add("grow:" + b, "grow", tools=[g(BLOCK + b)], outs=[BLOCK + x for x in sorted(outs)],
+                         note="grows into " + ", ".join(info["grows"]))
+
     # ---- blocks ----
 
     def loot(self, ref):
@@ -170,12 +189,19 @@ class World:
             if b:
                 self.add("place:" + item, "place", ins=[g(item)], outs=[BLOCK + b])
         for b, info in self.blocks.items():
+            item = info.get("item")
+            if item in self.items and self.items[item].get("block") != b:
+                self.add("place:%s>%s" % (item, b), "place", ins=[g(item)], outs=[BLOCK + b], note="the item set down another way")
             table = info.get("loot")
             if table:
                 self.loot_users[table].add("block")
                 drops = self.loot(table)
                 if drops:
                     self.add("break:" + b, "break", tools=[g(BLOCK + b)], outs=sorted(drops))
+                elif table not in self.f.loot_tables and item in self.items:
+                    self.add("break:" + b, "break", tools=[g(BLOCK + b)], outs=[item], soft=True,
+                             note="its loot table %s is not in the dump: the block drops by code, taken to drop its own item" % table)
+                    self.notes["blocks taken to drop their own item (no loot table)"] += 1
 
     # ---- mobs ----
 
@@ -383,6 +409,59 @@ class World:
             self.add("modifier:" + name, "loot", outs=sorted(items), soft=True, note="a loot modifier that names no table it adds to")
             self.notes["loot modifiers that name no table"] += 1
 
+    # ---- Forbidden Arcanus' forge ----
+
+    def ritual_rules(self):
+        """A ritual takes its main ingredient and the inputs on the pedestals, at a forge of at least its tier."""
+        tiers = ["forbidden_arcanus:hephaestus_forge_tier_%d" % t for t in range(1, 6)]
+        if not all(t in self.items for t in tiers):
+            return
+        for d in self.f.data_files:
+            m = re.search(r"^(.+):forbidden_arcanus/hephaestus_forge/ritual/(.+)\.json$", d["file"])
+            j = d.get("json")
+            if not m or not isinstance(j, dict):
+                continue
+            rid = "%s:hephaestus_forge/%s" % (m.group(1), m.group(2))
+            ins = []
+            for part in [{"amount": 1, "ingredient": j.get("main_ingredient")}] + list(j.get("inputs") or []):
+                nodes = self.ingredient(part.get("ingredient") if isinstance(part, dict) else None)
+                if nodes is None:
+                    self.notes["forge rituals left out (an ingredient that is not read)"] += 1
+                    ins = None
+                    break
+                ins.append(Group(frozenset(nodes), part.get("amount", 1), ""))
+            if ins is None:
+                continue
+            tier = j.get("forge_tier", 1)
+            res = j.get("result") or {}
+            tools = [g(*[BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % t for t in range(tier, 6)]), g("forbidden_arcanus:darkstone_pedestal")]
+            if isinstance(res.get("result_item"), dict) and res["result_item"].get("id") in self.items:
+                outs = [Out(res["result_item"]["id"], res["result_item"].get("count", 1), 1.0)]
+            elif isinstance(res.get("result_tier"), int):
+                t = res["result_tier"]
+                tools[0] = g(BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % (t - 1)) if t > 1 else tools[0]
+                outs = [BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % t, "forbidden_arcanus:hephaestus_forge_tier_%d" % t]
+            else:
+                self.notes["forge rituals left out (a result that is no item)"] += 1
+                continue
+            self.add(rid, "ritual", ins=ins, tools=tools, outs=outs, note="a ritual of the Hephaestus forge, tier %d or higher" % tier)
+
+    def ingredient(self, j):
+        """The items of an ingredient written in a data file: an item, a tag, or a list of them. None if it is something else."""
+        if isinstance(j, list):
+            out = set()
+            for x in j:
+                got = self.ingredient(x)
+                if got is None:
+                    return None
+                out |= got
+            return out
+        if isinstance(j, dict) and isinstance(j.get("item"), str):
+            return {j["item"]} if j["item"] in self.items else set()
+        if isinstance(j, dict) and isinstance(j.get("tag"), str):
+            return set(self.f.tag("minecraft:item", j["tag"]))
+        return None
+
     # ---- trades and quests ----
 
     def trade_rules(self):
@@ -433,9 +512,15 @@ class World:
             for grp in rule.needs():
                 eggs |= {n for n in grp.nodes if n.startswith("productivebees:spawn_egg_configurable_bee[")}
             eggs |= {o.node for o in rule.outs if o.node.startswith("productivebees:spawn_egg_configurable_bee[")}
+        incubator = "productivebees:incubator" in self.items and "productivebees:honey_treat" in self.items
         for egg in sorted(eggs):
             kind = egg[egg.index("[") + 1:-1]
             self.add("egg:" + egg, "egg", ins=[g(egg)], outs=[BEE + kind])
+            if incubator:
+                self.add("incubate:" + egg, "mechanic", ins=[g(*(self.f.tag("minecraft:item", "c:eggs") or ["minecraft:egg"])), g("productivebees:honey_treat")],
+                         tools=[g("productivebees:incubator"), g(BEE + kind)], outs=[egg], soft=True,
+                         note="the incubator makes the spawn egg from an egg and a honey treat that carries the type gene of a bee of this kind "
+                              "(IncubatorBlockEntity); how the gene is had is not followed")
         for kind in sorted(kinds):
             mob = kind[len(BEE):]
             for cand in (mob, mob + "_bee"):
@@ -470,5 +555,6 @@ class World:
         have = {o.node for r in self.rules if r.kind == "travel" for o in r.outs}
         for d in self.dims:
             if DIM + d not in have:
-                self.add("travel:" + d, "travel", outs=[DIM + d],
-                         note="where players start" if d == "minecraft:overworld" else "how one gets there is not written down; taken as open with its stage")
+                start = d == "minecraft:overworld"
+                self.add("travel:" + d, "travel", outs=[DIM + d], soft=not start,
+                         note="where players start" if start else "how one gets there is not written down; taken as open with its stage (soft)")

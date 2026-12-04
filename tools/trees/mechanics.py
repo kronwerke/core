@@ -140,6 +140,26 @@ RULES = [
      "a mob killed with a scythe leaves its spirits; which mob leaves which is in the mod's own files, not in the dump, so every kind is taken as there"),
     ("mechanic:draconic_dragon_heart", "mechanic", [], [MOB + "minecraft:ender_dragon"], ["draconicevolution:dragon_heart"],
      "Draconic Evolution lets the dragon drop its heart, by code"),
+    ("mechanic:forbidden_arcanus_edelwood", "grow", [], [BLOCK + "forbidden_arcanus:growing_edelwood"],
+     [BLOCK + "forbidden_arcanus:edelwood_log", BLOCK + "forbidden_arcanus:carved_edelwood_log", BLOCK + "forbidden_arcanus:edelwood_branch"],
+     "growing edelwood grows the feature forbidden_arcanus:edelwood, whose blocks are named in its code (EdelwoodFeature), not in data"),
+    ("mechanic:ars_nouveau_chimera", "spawn", ["ars_nouveau:wilden_horn", "ars_nouveau:wilden_spike", "ars_nouveau:wilden_wing"],
+     ["ars_nouveau:ritual_wilden_summon", "ars_nouveau:ritual_brazier"], [MOB + "ars_nouveau:wilden_boss"],
+     "the ritual of wilden summoning takes a horn, a spike and a wing (RitualWildenSummoning)"),
+    ("mechanic:ars_nouveau_wilden_tribute", "kill", [], [MOB + "ars_nouveau:wilden_boss"], ["ars_nouveau:wilden_tribute"],
+     "the wilden chimera drops its tribute by code"),
+    ("mechanic:botania_diluted_ender_essence", "mechanic", ["botania:alfglass_flask"],
+     ["botania:pure_daisy|botania:floating_pure_daisy", "minecraft:end_stone"], ["botania:diluted_ender_essence"],
+     "end stone purified by the pure daisy leaves a cloud that a flask catches (the lexicon's page on ender essence)"),
+    ("mechanic:botania_pure_ender_essence", "mechanic", ["botania:alfglass_flask"],
+     ["botania:vinculotus|botania:floating_vinculotus", MOB + "minecraft:enderman"], ["botania:pure_ender_essence"],
+     "the vinculotus strips an enderman of its essence, a flask catches the cloud (the lexicon's page on ender essence)"),
+    ("mechanic:mysticalagriculture_cognizant_dust", "kill", [],
+     [MOB + "minecraft:wither|" + MOB + "minecraft:ender_dragon",
+      "mysticalagriculture:inferium_sword|mysticalagriculture:prudentium_sword|mysticalagriculture:tertium_sword|"
+      "mysticalagriculture:imperium_sword|mysticalagriculture:supremium_sword"],
+     ["mysticalagriculture:cognizant_dust"],
+     "the wither and the dragon drop it when killed with an essence weapon enchanted with Mystical Enlightenment (the mod's guide)"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [
@@ -202,6 +222,14 @@ def rules(facts, book):
         # concrete powder hardens in water
         if path.endswith("_concrete_powder") and item[:-len("_powder")] in items:
             out.append(("harden:" + item, "mechanic", [item], [FLUID + "minecraft:water"], [item[:-len("_powder")]], "concrete powder in water"))
+        # Mystical Agriculture's crops drop by code (MysticalCropBlock), the essence named like the seeds
+        if ns in ("mysticalagriculture", "mysticalagradditions") and path.endswith("_seeds") and items[item].get("block"):
+            base = path[:-len("_seeds")]
+            for ens in ("mysticalagriculture", "mysticalagradditions"):
+                if "%s:%s_essence" % (ens, base) in items:
+                    out.append(("crop:" + item, "mechanic", [], [BLOCK + items[item]["block"]], ["%s:%s_essence" % (ens, base), item],
+                                "the crop drops its essence and seeds by code"))
+                    break
     # NeoForge's data map of what an axe strips, where the pack has it
     for d in facts.data_files:
         if d["file"].endswith("data_maps/block/strippables.json") and isinstance(d.get("json"), dict):
