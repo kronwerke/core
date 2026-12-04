@@ -280,6 +280,7 @@ def snowman():
         tr.size("air_c", t, sz, 1, sz)
     for t, d in ((0, 0), (2.5, 0), (2.68, 1.4), (2.85, 0), (3.05, 1.1), (3.2, 0), (tr.seconds, 0)):
         tr.move("root", t, 0, d, 0)                              # two little hops for joy
+        tr.move("snowman", t, 0, -d, 0)                          # he stays where he stands
     head(tr, [(0, *HEAD), (0.4, 12, 12, 0), (2.0, 14, 14, 0), (2.5, 8, 12, 6), (3.2, 6, 14, -4), (4.0, 10, 14, 6), (4.6, 14, 14, 0),
               (5.2, 14, 16, -4), (6.0, 14, 14, 4), (7.0, 16, 12, 0), (7.6, 18, 10, -6), (8.6, 16, 10, -8), (9.2, 4, 0, 4), (9.9, *HEAD), (tr.seconds, *HEAD)])
     body(tr, [(0, 0, 0, 0), (0.9, 4, 6, 0), (2.0, 4, 6, 0), (2.5, 0, 6, 0), (4.6, 2, 6, 0), (5.0, 5, 8, 0), (6.4, 4, 8, 0), (7.2, 4, 6, 0), (8.6, 4, 4, 0), (9.4, 0, 0, 0),
@@ -354,6 +355,7 @@ def disco():
     head(tr, hd)
     for t, d in rt:
         tr.move("root", t, d, 0, 0)
+        tr.move("ring", t, -d, 0, 0)                             # the dots of light stay on the snow
     tr.keys("root", [(t, 0, y, 0) for t, y in rtrot])
     tr.keys("hat_tip", tip)
     (ux, _, uz), (lx, _, lz) = HOLD["arm_r"], HOLD["fore_r"]
