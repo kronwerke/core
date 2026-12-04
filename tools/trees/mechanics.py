@@ -319,6 +319,8 @@ RULES = [
                                                             BLOCK + "minecraft:budding_amethyst"],
      [MOB + "ars_nouveau:amethyst_golem", "ars_nouveau:amethyst_golem_charm"],
      "the ritual of awakening wakes an amethyst golem out of budding amethyst; dispelled, it leaves its charm (the mod's book)"),
+    ("mechanic:undergarden_carved_gloomgourd", "mechanic", ["undergarden:gloomgourd"], ["minecraft:shears"],
+     ["undergarden:carved_gloomgourd", "undergarden:gloomgourd_seeds"], "shears on a gloomgourd, like a pumpkin (GloomgourdBlock)"),
     ("mechanic:ae2_facade", "mechanic", ["ae2:cable_anchor", "#c:stones"], [], ["ae2:facade"],
      "a cable anchor and a block in a grid, a crafting recipe made by code (ae2:special/facade)"),
     ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
