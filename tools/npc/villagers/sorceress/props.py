@@ -670,7 +670,7 @@ def parts(head):
 
 
 BONES = [   # name, parent, joint from the parent's joint, rotation at rest
-    ("palm", "fore_l", (0, -4.8, -2.0), None),               # above the palm: what she holds up or conjures in her hand
+    ("palm", "fore_l", (0, -5.3, -2.0), None),               # above the palm: what she holds up or conjures in her hand
     ("steam", "palm", (0, 2.6, 0), None),
     ("fist", "fore_l", (0, -6.2, -0.2), None),               # where the fingers close: what she holds by a tail or a rim
     ("air_a", "root", (0, 0, 0), None),                      # loose in the air, placed by shifting

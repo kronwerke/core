@@ -182,7 +182,7 @@ def regrip():
     """She shifts her weight, the staff slips in her fist, she catches it, hoists it and plants it with a thump."""
     tr = Tracks(5.0)
     fist = np.array(fist_r())
-    low = grip(tuple(fist + (0, -3.2, 0)))                      # the foot of the staff on the snow
+    low = grip(tuple(fist + (-1.2, -3.2, -0.8)))                # the foot of the staff on the snow, a little out
     caught = grip(tuple(fist + (0, -0.8, -0.2)))
     for t, p in ((0, HOLD), (0.55, HOLD), (0.75, caught), (1.0, HOLD), (1.15, HOLD), (1.75, low), (1.82, low), (2.4, HOLD), (tr.seconds, HOLD)):
         held(tr, t, p)
