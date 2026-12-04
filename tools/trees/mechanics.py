@@ -412,6 +412,12 @@ ARS_FAMILIARS = {
     "ars_elemental:siren_familiar": "ars_elemental:siren_entity",
 }
 
+# Productive Trees: a sapling grows into another species one time in twenty (mutation_info in data/productivetrees/trees.json
+# of its jar, not in the dump); that tree's leaves drop its saplings
+TREE_MUTATIONS = {"beech": "copper_beech", "blackthorn": "purple_blackthorn", "ipe": "white_ipe", "white_ipe": "pink_ipe",
+                  "pink_ipe": "purple_ipe", "purple_crepe_myrtle": "red_crepe_myrtle", "red_crepe_myrtle": "tuscarora_crepe_myrtle",
+                  "tuscarora_crepe_myrtle": "moonlight_magic_crepe_myrtle"}
+
 COLORS = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
           "brown", "green", "red", "black")
 
@@ -423,6 +429,9 @@ def rules(facts, book):
     for mob, drop in MALUM_REAPING.items():
         out.append(("reap:" + mob, "kill", [], [MOB + mob, SCYTHES], [drop],
                     "reaped with a scythe (malum's reaping_data/%s.json)" % mob.split(":")[1]))
+    for src, dst in TREE_MUTATIONS.items():
+        out.append(("mutate:productivetrees:" + dst, "grow", [], [BLOCK + "productivetrees:%s_sapling" % src],
+                    ["productivetrees:%s_sapling" % dst], "the sapling grows into this species one time in twenty"))
     for script, mob in ARS_FAMILIARS.items():
         out.append(("bind:" + script, "mechanic", [], ["ars_nouveau:ritual_binding", "ars_nouveau:ritual_brazier", MOB + mob], [script],
                     "the ritual of binding near the creature (the mod's book on familiars)"))
