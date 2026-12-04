@@ -332,11 +332,11 @@ def label(im, text, x, y, letters=None, colour=(236, 238, 245, 255)):
 def card(boxes, villager, out, letters=None):
     """The figure's sheet: front, from its left, back, three-quarter, and the face."""
     pose = villager.rest().at(0)
-    w, h, foot = 420, 620, 56
+    w, h, foot = 460, 620, 56
     tall = height(boxes, pose)
     sheet = Image.new("RGB", (w * 4 + h, h + foot), DARK[0])
     for i, (angle, name) in enumerate(((0, "front"), (90, "side"), (180, "back"), (-35, "three-quarter"))):
-        sheet.paste(view(boxes, pose, angle, plain=DARK, look=tall / 2, zoom=fit(tall)), (i * w, 0))
+        sheet.paste(view(boxes, pose, angle, w, h, DARK, look=tall / 2, zoom=fit(tall)), (i * w, 0))
         label(sheet, name, i * w + w // 2, h + 14, letters, (150, 154, 170, 255))
     sheet.paste(close_up(boxes, pose, -12, plain=(DARK[1], DARK[1])), (w * 4, 0))
     label(sheet, villager.NAME, w * 4 + h // 2, h + 14, letters)

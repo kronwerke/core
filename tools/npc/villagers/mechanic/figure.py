@@ -1,9 +1,9 @@
 """The mechanic as data: colours, the painted texture, bones and boxes.
 
 A stout man in a quilted work jacket under a leather apron, a fur cap with its goggles pushed
-up, a small boiler on his back whose pipe stands over his left shoulder, and a spanner as
-long as his arm on the right one. The bones he adds to the shared ones are the cap's ear
-flaps, the scarf's end, the boiler's wheel and the spanner.
+up, a small boiler on his back whose pipe stands up behind his left shoulder, and in his
+right fist a spanner longer than his arm, its jaws beside his head. The bones he adds to
+the shared ones are the cap's ear flaps, the scarf's end, the boiler's wheel and the spanner.
 """
 import kit
 from body import Body
@@ -472,12 +472,7 @@ def pipe(face, w, h):
 
 
 def pipe_cap(face, w, h):
-    px = kit.cloth(face, w, h, IR, 53)
-    if face == 'top':
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                px[y][x] = rgb('#0e0e12')
-    return px
+    return kit.cloth(face, w, h, IR, 53)
 
 
 COG = [
@@ -545,8 +540,10 @@ FIGURE = Figure(
         box("body", "grate", (-1.75, 3.75, 6.15), (3.5, 1.5, 0.2), grate, glow=1),
         box("body", "gauge", (-3.35, 9, 3.5), (0.35, 1.5, 1.5), gauge),
         box("body", "pipe_out", (3, 9, 3.5), (2.5, 1.5, 1.5), pipe),
-        box("body", "pipe_up", (5.5, 9, 3.5), (1.5, 9.5, 1.5), pipe),
-        box("body", "pipe_cap", (5.25, 18.5, 3.25), (2, 0.75, 2), pipe_cap),
+        box("body", "pipe_up", (5.5, 9, 3.5), (1.5, 15, 1.5), pipe),
+        box("body", "pipe_ring", (5.25, 22, 3.25), (2, 0.75, 2), metal(B)),
+        box("body", "pipe_stem", (5.75, 24, 3.75), (1, 0.75, 1), pipe_cap),
+        box("body", "pipe_cap", (4.75, 24.75, 2.75), (3, 0.5, 3), pipe_cap),
         box("gear", "gear", (-2.75, -2.75, -0.2), (5.5, 5.5, 0.5), cog),
         HEAD,
         box("head", "nose", (-0.5, 2.5, -5), (1, 1.5, 1), nose),
@@ -566,9 +563,9 @@ FIGURE = Figure(
         # the spanner: flat, its jaws at the far end
         box("spanner", "spanner_shaft", (-0.75, -3, -0.5), (1.5, 14, 1), steel),
         box("spanner", "spanner_grip", (-0.85, -2.5, -0.6), (1.7, 4.5, 1.2), grip),
-        box("spanner", "spanner_head", (-2.25, 11, -0.5), (4.5, 2, 1), steel),
-        box("spanner", "spanner_jaw_a", (-2.25, 13, -0.5), (1.5, 2.5, 1), steel),
-        box("spanner", "spanner_jaw_b", (0.75, 13, -0.5), (1.5, 2.5, 1), steel),
+        box("spanner", "spanner_head", (-2.75, 11, -0.5), (5.5, 2, 1), steel),
+        box("spanner", "spanner_jaw_a", (-2.75, 13, -0.5), (1.75, 3, 1), steel),
+        box("spanner", "spanner_jaw_b", (1, 13, -0.5), (1.75, 3, 1), steel),
         face(HEAD, FACE, KEY, EYES, MOUTHS, eyes_at=(1, 4), mouth_at=(5, 12)),
     ],
     sway={
@@ -577,5 +574,5 @@ FIGURE = Figure(
         "scarf": {"x": (0, 2.5, 1.9, 0.6), "z": (0, 1.5, 1.3, 0)},
         "gear": {"z": (0, 24, 1.4, 0)},                # the wheel rocks to and fro, a tooth at a time
     },
-    upright={"spanner": (-40, 0, 6)},          # the spanner leans on his shoulder, whatever the arm that holds it does
+    upright={"spanner": (-28, 0, -16)},        # the spanner stands in the world, leaning back and away from his head, whatever the arm that holds it does
 )

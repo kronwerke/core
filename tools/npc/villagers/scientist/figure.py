@@ -391,10 +391,11 @@ def spike(face, w, h):
     px = strands(face, w, h, HW)
     if face == 'top':
         return [[CLEAR if (x + y) % 2 else c for x, c in enumerate(row)] for y, row in enumerate(px)]
-    if face != 'bottom':
-        for x in range(w):
-            if x % 2 == 0:
-                px[0][x] = CLEAR
+    if face == 'bottom':                               # lies on the tuft it grows from
+        return grid(w, h, CLEAR)
+    for x in range(w):
+        if x % 2 == 0:
+            px[0][x] = CLEAR
     return px
 
 
