@@ -136,6 +136,13 @@ public final class NpcFiles {
         return f == null ? null : f.hash();
     }
 
+    /** How many villagers the server has (a folder with a model). */
+    public static int villagers() {
+        int n = 0;
+        for (String path : current.keySet()) if (path.endsWith("/model.json") && path.indexOf('/') == path.lastIndexOf('/')) n++;
+        return n;
+    }
+
     /** Left the server: its villagers are not the next one's. */
     public static void left() {
         current = Map.of();
