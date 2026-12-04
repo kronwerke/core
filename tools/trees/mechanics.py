@@ -293,6 +293,24 @@ RULES = [
 ]
 
 
+# Items that are no finding when nothing gives them: not meant to be had, checked in the mods' jars. The report sets
+# them aside with the reason instead of listing them as holes; a pattern matches the whole id.
+NOT_MEANT = [
+    (r"immersiveengineering:(advanced_blast_furnace|alloy_smelter|arc_furnace|assembler|auto_workbench|blast_furnace|bottling_machine|"
+     r"bucket_wheel|coke_oven|crusher|diesel_generator|excavator|fermenter|lightning_rod|metal_press|mixer|refinery|sawmill|silo|"
+     r"squeezer|tank)", "the formed block of a multiblock"),
+    (r"immersiveengineering:fake_icon_.*|theurgy:.*_icon", "an icon of a guide or a recipe viewer"),
+    (r"ae2:(cable_bus|matrix_frame|paint|wrapped_generic_stack)|integrateddynamics:invisible_light|integratedtunnels:dummy_pickaxe|"
+     r"productivebees:invisible_redstone_block|evilcraft:invisible_redstone|mekanism:bounding_block|draconicevolution:structure_block|"
+     r"nuclearcraft:.*_proxy|nuclearcraft:dummy_turbine_blade|quarryplus:(frame|soft_block)",
+     "a block or item a machine or mod uses inside, not a thing to hold"),
+    (r"aether:(boss_doorway|treasure_doorway|locked|trapped)_.*|aether:chest_mimic|aether:aether_portal_frame|malum:weeping_well_.*",
+     "a dungeon's or portal's own block, unbreakable or made by the dungeon"),
+    (r"megacells:.*(mana|source|soul|experience)_.*|ironfurnaces:.*(allthemodium|vibranium|unobtainium).*|pneumaticcraft:thaumcraft_upgrade|"
+     r"hostilenetworks:twilight_prediction", "for a mod that is not in the pack"),
+]
+
+
 # Where something is taken to be when nothing but its name says so: the dimension a mod is about, or a word in the path.
 NAMESPACE_DIMS = {"aether": "aether:the_aether", "undergarden": "undergarden:undergarden", "deeperdarker": "deeperdarker:otherside",
                   "eternal_starlight": "eternal_starlight:starlight", "incendium": "minecraft:the_nether", "nullscape": "minecraft:the_end"}

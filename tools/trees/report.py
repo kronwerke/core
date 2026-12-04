@@ -3,6 +3,7 @@ import collections
 import os
 import re
 
+from . import mechanics
 from .model import NEVER, STAGES
 from .nodes import DIM, PREFIXES, base_of, is_item
 
@@ -136,6 +137,12 @@ class Analysis:
             return "spawn egg"
         if re.search(r"(^|_)(creative|debug|admin|missing|dev|test)(_|$)", path):
             return "creative, debug or test item"
+        for pattern, why in mechanics.NOT_MEANT:
+            if re.fullmatch(pattern, it):
+                return why
+        # Theurgy makes a sulfur only from a material whose tag is not empty (its recipes' conditions)
+        if it.startswith("theurgy:alchemical_sulfur_"):
+            return "for a material that is not in the pack"
         return None
 
     def reason(self, it, stage=None):
