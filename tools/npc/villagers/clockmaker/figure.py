@@ -157,11 +157,11 @@ def gear(face, w, h):
 
 
 def collar(face, w, h):
-    """Ermine: white, the black tips of the tails set in a pattern."""
+    """Ermine: white in soft locks, the black tips of the tails set in a pattern."""
     if face == 'bottom':
         return grid(w, h, ER[3])
     shades = ER if lit(face) or face == 'top' else ER[1:] + [ER[3]]
-    px = [[shades[0] if (x * 3 + y) % 5 else shades[1] for x in range(w)] for y in range(h)]
+    px = [[shades[1] if (y + (x // 3) % 2) % 3 == 2 else shades[0] for x in range(w)] for y in range(h)]     # soft locks, not speckle
     for y in range(h):
         for x in range(w):
             if face != 'top' and y == h - 1:
@@ -413,9 +413,14 @@ def head(face, w, h):
             for i in range(w):
                 px[y][at(i)] = sk[0] if 2 <= y < 5 and 0 < i < 9 else sk[2] if i > 11 or (y > 12 and i > 4) else sk[1]
         px[8][at(1)], px[9][at(2)] = sk[2], sk[2]           # the lines at the corner of the eye
-        for y in range(4, 14):                              # hair behind the ear, under the hair's own boxes
-            for i in range(8, w):
-                if y > 4 or rnd(i, y, 3, 2):
+        for y in range(2, 7):                               # the hair at his temple: thin at the front, combed back over the ear
+            for i in range(0, 10):
+                top, low = (2, 5) if i < 2 else (4, 5) if i < 5 else (3, 6)
+                if top <= y <= low and not (y == low and rnd(i, y, 3, 2)) and not (y == top and i > 1 and rnd(i, y, 5, 2)):
+                    px[y][at(i)] = fluff_at(i, y, 3, lit(face))
+        for y in range(12, h):                              # behind the ear the hair is a box of its own; below it, a fringe at the nape
+            for i in range(11, w):
+                if y > 12 or rnd(i, y, 3, 2):
                     px[y][at(i)] = fluff_at(i, y, 3, lit(face))
         for y in range(6, 12):                              # the shadow the ear casts
             px[y][at(8)] = tone(px[y][at(8)], 0.82)
@@ -455,38 +460,39 @@ def fluff_at(x, y, seed, lit_=True, down=False):
     if down:
         u = (x + (0, 0, 1, 1)[(y // 2) % 4]) % 3
         return sh[2] if u == 2 and rnd(x // 3, y // 3, seed, 3) else sh[0] if u == 0 else sh[1]
-    v = (y + (0, 0, 1, 1, 1, 0)[(x // 2) % 6]) % 4
+    v = (y + x // 3 + (0, 1)[rnd(x // 3, 0, seed, 2)]) % 4            # locks combed back and a little down
     return sh[0] if v == 0 else sh[2] if v == 3 and rnd(x, y, seed, 3) else sh[1]
 
 
-def hair(seed, puff=False):
-    """The white hair round the back of his head, one mass from behind one ear to behind the other, so it never
-    reads as a patch over each ear. Its outline is broken by wisps; on the sides it rises from the ear to the cap."""
+def hair(seed):
+    """The white hair round the back of his head, one mass from behind one ear to behind the other, close to the head
+    so that from the front it hides behind his ears and never reads as a block beside his face. Its outline is broken
+    by wisps; its front edge is rounded off where it meets the temple."""
     def paint(face, w, h):
         if face == 'bottom':
             return [[HW[3] if rnd(x, y, seed, 3) else CLEAR for x in range(w)] for y in range(h)]
-        if face == 'top':
-            return grid(w, h, HW[1])
-        if face in ('left', 'right'):
+        if face == 'top':                                   # ragged like its upper edge, so no crisp line runs along it
+            return [[HW[1] if rnd(x, y, seed, 2) else CLEAR for x in range(w)] for y in range(h)]
+        if face == 'front':                                 # it starts behind the ear: from the front only the side shows
+            return grid(w, h, CLEAR)
+        if face in ('left', 'right'):                       # kept white on the side away from the light too: grey reads as stone
             at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # from the front edge
             px = [[None] * w for _ in range(h)]
             for y in range(h):
-                for i in range(w):
-                    px[y][at(i)] = fluff_at(i, y, seed, lit(face))
+                for i in range(w):                          # strands combed back and down, a parting every third pixel
+                    u = (y - i // 2 + rnd(i // 4, 0, seed, 2)) % 3
+                    px[y][at(i)] = HW[3] if u == 2 else HW[0] if u == 0 else HW[1]
             for i in range(w):
-                if rnd(i, 1, seed, 2) == 0 or i < 2:        # wisps hang from its lower edge
-                    px[h - 1][at(i)] = CLEAR
-                if rnd(i, 2, seed, 4) == 0:
-                    px[h - 2][at(i)] = CLEAR
-            for y in range(h):                              # its front edge frays towards the ear and the temple
-                if rnd(y, 3, seed, 2) or (not puff and y < 4):
-                    px[y][at(0)] = CLEAR
-                if not puff and y < 3 - (1 if rnd(y, 5, seed, 2) else 0):
-                    px[y][at(1)] = CLEAR
-            if puff:
-                for i in range(w):
-                    if rnd(i, 0, seed, 3) == 0:
-                        px[0][at(i)] = CLEAR
+                n = 1 + (i * 2) // w + rnd(i, 1, seed, 2)  # their ends hang from the lower edge, longer to the back
+                for y in range(h - n, h):
+                    if (i + y) % 2 or y == h - 1:
+                        px[y][at(i)] = CLEAR
+                if rnd(i, 2, seed, 2):                      # the upper edge ragged
+                    px[0][at(i)] = CLEAR
+            for i in range(min(5, w)):                      # the front edge a curve, so from the side it reads as a crescent round the ear
+                for y in range(h):
+                    if y < 5 - i or y >= h - 5 + i or (i == 0 and y % 2):
+                        px[y][at(i)] = CLEAR
             return px
         px = [[fluff_at(x, y, seed, lit(face), face == 'back') for x in range(w)] for y in range(h)]
         for x in range(w):
@@ -494,11 +500,28 @@ def hair(seed, puff=False):
                 px[h - 1][x] = CLEAR
             if rnd(x, 6, seed, 4) == 0:
                 px[h - 2][x] = CLEAR
-        if face == 'back' and not puff:                     # shorter towards the ears: the mass reads round
+        if face == 'back':                                  # shorter towards the ears: the mass reads round
             for x in range(w):
                 d = min(x, w - 1 - x)
                 for y in range(h - max(0, 4 - d), h):
                     px[y][x] = CLEAR
+        return px
+    return paint
+
+
+def wisp(seed):
+    """A wisp of his hair standing off behind the ear: a few locks, most of its outline open."""
+    def paint(face, w, h):
+        if face in ('top', 'bottom', 'front', 'back'):     # seen only edge on: what shows is its side
+            return grid(w, h, CLEAR)
+        px = [[HW[2] if (y - x // 2) % 3 == 2 else HW[0] if (y - x // 2) % 3 == 0 else HW[1] for x in range(w)] for y in range(h)]
+        for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+            px[y][x] = CLEAR
+        for x in range(1, w - 1):                           # its ends curl: open along the edges
+            if rnd(x, 0, seed, 2):
+                px[0][x] = CLEAR
+            if rnd(x, 1, seed, 3) == 0:
+                px[h - 1][x] = CLEAR
         return px
     return paint
 
@@ -662,9 +685,13 @@ FIGURE = Figure(
         box("head", "temple_l", (4, 3.5, -4.3), (0.2, 0.5, 3.3), temple),
         box("head", "ear_r", (-4.6, 2.75, -1), (0.6, 3, 1.25), ear),
         box("head", "ear_l", (4, 2.75, -1), (0.6, 3, 1.25), ear),
-        # his hair: one mass round the back of his head from ear to ear, up to the cap, and fuller over the ears
-        box("head", "hair", (-4.5, 1.5, 0.25), (9, 5.75, 4.5), hair(11)),
-        box("head", "hair_puff", (-4.9, 2.5, 0.75), (9.8, 3.25, 4.25), hair(12, puff=True)),
+        # his hair: painted thin at the temples, one mass round the back of his head from ear to ear, and a wisp
+        # standing off behind each ear
+        box("head", "hair", (-4.35, 1.5, 1), (8.7, 5, 3.75), hair(11)),
+        box("head", "wisp_r", (-4.85, 3.75, 1.5), (0.5, 1.5, 2.5), wisp(12)),
+        box("head", "wisp_l", (4.35, 3.75, 1.5), (0.5, 1.5, 2.5), wisp(13)),
+        box("head", "wisp_low_r", (-4.8, 1.75, 2.5), (0.5, 1.5, 2), wisp(14)),
+        box("head", "wisp_low_l", (4.3, 1.75, 2.5), (0.5, 1.5, 2), wisp(15)),
         box("hat", "cap", (-4.4, -0.75, -4.4), (8.8, 2.75, 8.8), cap),
         box("hat", "cap_top", (-3.75, 2, -3.75), (7.5, 0.5, 7.5), cap_top),
         box("hat_mid", "cord", (-0.25, -2.75, 0.4), (0.5, 3, 0.5), cord),
