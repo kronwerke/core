@@ -143,6 +143,13 @@ class Analysis:
         # Theurgy makes a sulfur only from a material whose tag is not empty (its recipes' conditions)
         if it.startswith("theurgy:alchemical_sulfur_"):
             return "for a material that is not in the pack"
+        # Mystical Agriculture makes a crop's seeds only when it finds the crop's material (crop_has_material)
+        m = re.fullmatch(r"(mysticalagriculture|mysticalagradditions):(.+)_(seeds|essence)", it)
+        if m:
+            seeds = "mysticalagriculture:%s_seeds" % m.group(2)
+            if seeds in self.p.items and not any(self.p.rules[ri].kind != "quest" for ri in self.p.makers.get(seeds, ())
+                                                 if not self.p.rules[ri].id.startswith(("break:", "crop:"))):
+                return "a crop whose material is not in the pack"
         return None
 
     def reason(self, it, stage=None):
