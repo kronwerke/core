@@ -1,0 +1,224 @@
+"""Game rules that are no recipes, written down by hand.
+
+Each entry: (id, kind, inputs, tools, outputs, note). Inputs are used up, tools must be there.
+A part is "node", ("node", count), "a|b" for either, "#tag" for any item of a tag. An entry
+whose ids are not all things of the pack is left out and counted (World.notes), so a mod that
+leaves the pack does not leave a rule behind that claims something.
+
+Everything here is a statement of mine about the game or a mod, not something the dump says.
+Keep it short and say why.
+"""
+import re
+
+from .nodes import BEE, BLOCK, CHEM, DIM, FLUID, MOB
+
+OVERWORLD, NETHER, END = DIM + "minecraft:overworld", DIM + "minecraft:the_nether", DIM + "minecraft:the_end"
+
+# Loot tables of structures the game builds by code (no structure file names them), and where they stand.
+TABLE_DIMS = {
+    "minecraft:chests/nether_bridge": "minecraft:the_nether",
+    "minecraft:chests/abandoned_mineshaft": "minecraft:overworld",
+    "minecraft:chests/stronghold_corridor": "minecraft:overworld",
+    "minecraft:chests/stronghold_crossing": "minecraft:overworld",
+    "minecraft:chests/stronghold_library": "minecraft:overworld",
+    "minecraft:chests/desert_pyramid": "minecraft:overworld",
+    "minecraft:chests/jungle_temple": "minecraft:overworld",
+    "minecraft:chests/jungle_temple_dispenser": "minecraft:overworld",
+    "minecraft:chests/simple_dungeon": "minecraft:overworld",
+    "minecraft:chests/buried_treasure": "minecraft:overworld",
+    "minecraft:chests/woodland_mansion": "minecraft:overworld",
+    "minecraft:chests/underwater_ruin_big": "minecraft:overworld",
+    "minecraft:chests/underwater_ruin_small": "minecraft:overworld",
+    "minecraft:chests/spawn_bonus_chest": "minecraft:overworld",
+    "minecraft:chests/end_city_treasure": "minecraft:the_end",
+    "minecraft:archaeology/desert_pyramid": "minecraft:overworld",
+    "minecraft:archaeology/desert_well": "minecraft:overworld",
+    "minecraft:archaeology/ocean_ruin_cold": "minecraft:overworld",
+    "minecraft:archaeology/ocean_ruin_warm": "minecraft:overworld",
+    "minecraft:archaeology/trail_ruins_common": "minecraft:overworld",
+    "minecraft:archaeology/trail_ruins_rare": "minecraft:overworld",
+}
+
+RULES = [
+    # --- entering a dimension ---
+    ("travel:minecraft:the_nether", "travel", [], ["minecraft:obsidian", "minecraft:flint_and_steel|minecraft:fire_charge"], [NETHER],
+     "a portal of obsidian, lit"),
+    ("travel:minecraft:the_end", "travel", [("minecraft:ender_eye", 12)], [OVERWORLD], [END], "eyes of ender in a stronghold's portal"),
+    ("travel:aether:the_aether", "travel", [], ["minecraft:glowstone", "minecraft:water_bucket"], [DIM + "aether:the_aether"],
+     "a portal of glowstone, filled with water"),
+    ("travel:undergarden:undergarden", "travel", [], ["#minecraft:stone_bricks", "undergarden:catalyst"], [DIM + "undergarden:undergarden"],
+     "a portal of stone bricks, lit with the catalyst"),
+    ("travel:deeperdarker:otherside", "travel", [], ["minecraft:reinforced_deepslate", "deeperdarker:heart_of_the_deep"],
+     [DIM + "deeperdarker:otherside"], "the frame of an ancient city, opened with the heart of the deep"),
+
+    ("travel:eternal_starlight:starlight", "travel", [], [OVERWORLD], [DIM + "eternal_starlight:starlight"],
+     "the portal ruins stand in the overworld; their gatekeeper hands out the orb that lights the portal"),
+
+    # --- the world ---
+    ("mechanic:stone_from_lava", "mechanic", [], [FLUID + "minecraft:water", FLUID + "minecraft:lava"],
+     ["minecraft:cobblestone", "minecraft:stone", "minecraft:obsidian"], "lava meets water"),
+    ("mechanic:basalt", "mechanic", [], [FLUID + "minecraft:lava", "minecraft:blue_ice", "minecraft:soul_soil"], ["minecraft:basalt"],
+     "lava flows over soul soil next to blue ice"),
+    ("mechanic:water_bottle", "mechanic", ["minecraft:glass_bottle"], [FLUID + "minecraft:water"], ["minecraft:potion"], "a bottle filled with water"),
+    ("mechanic:mud", "mechanic", ["#minecraft:convertable_to_mud"], ["minecraft:potion"], ["minecraft:mud"], "a water bottle on dirt"),
+    ("mechanic:bee_nest", "mechanic", [], [OVERWORLD], [BLOCK + "minecraft:bee_nest", MOB + "minecraft:bee"],
+     "nests hang on trees that world generation grows; the tree decorator names no block"),
+    ("mechanic:honey_bottle", "mechanic", ["minecraft:glass_bottle"], [BLOCK + "minecraft:bee_nest|" + BLOCK + "minecraft:beehive", MOB + "minecraft:bee"],
+     ["minecraft:honey_bottle"], "a full hive"),
+    ("mechanic:honeycomb", "mechanic", [], [BLOCK + "minecraft:bee_nest|" + BLOCK + "minecraft:beehive", MOB + "minecraft:bee", "minecraft:shears"],
+     ["minecraft:honeycomb"], "a full hive, sheared"),
+    ("mechanic:milk", "mechanic", ["minecraft:bucket"], [MOB + "minecraft:cow|" + MOB + "minecraft:mooshroom|" + MOB + "minecraft:goat"],
+     ["minecraft:milk_bucket"], "milking"),
+    ("mechanic:carved_pumpkin", "mechanic", ["minecraft:pumpkin"], ["minecraft:shears"], ["minecraft:carved_pumpkin", "minecraft:pumpkin_seeds"],
+     "shears on a pumpkin"),
+    ("mechanic:wool", "mechanic", [], [MOB + "minecraft:sheep", "minecraft:shears"], ["minecraft:white_wool"], "shearing"),
+    ("mechanic:powder_snow", "mechanic", ["minecraft:bucket"], [BLOCK + "minecraft:powder_snow"], ["minecraft:powder_snow_bucket"],
+     "a bucket on powder snow"),
+    ("mechanic:anvil_wear", "mechanic", ["minecraft:anvil"], [], ["minecraft:chipped_anvil", "minecraft:damaged_anvil"], "an anvil wears with use"),
+    ("mechanic:enchanted_book", "mechanic", ["minecraft:book", "minecraft:lapis_lazuli"], ["minecraft:enchanting_table"], ["minecraft:enchanted_book"],
+     "enchanting a book"),
+    ("mechanic:splash_potion", "mechanic", ["minecraft:potion", "minecraft:gunpowder"], ["minecraft:brewing_stand"], ["minecraft:splash_potion"], "brewing"),
+    ("mechanic:lingering_potion", "mechanic", ["minecraft:splash_potion", "minecraft:dragon_breath"], ["minecraft:brewing_stand"],
+     ["minecraft:lingering_potion"], "brewing"),
+    ("mechanic:filled_map", "mechanic", ["minecraft:map"], [], ["minecraft:filled_map"], "a map, opened"),
+    ("mechanic:written_book", "mechanic", ["minecraft:writable_book"], [], ["minecraft:written_book"], "a book, signed"),
+
+    # --- mobs no biome list spawns ---
+    ("mechanic:villagers", "spawn", [], [OVERWORLD],
+     [MOB + "minecraft:villager", MOB + "minecraft:wandering_trader", MOB + "minecraft:iron_golem", MOB + "minecraft:pillager",
+      MOB + "minecraft:vindicator", MOB + "minecraft:evoker", MOB + "minecraft:ravager", MOB + "minecraft:witch", MOB + "minecraft:vex",
+      MOB + "minecraft:cat", MOB + "minecraft:zombie_villager"],
+     "villages, the wandering trader, patrols and raids"),
+    ("mechanic:deep_overworld", "spawn", [], [OVERWORLD], [MOB + "minecraft:warden", MOB + "minecraft:elder_guardian", MOB + "minecraft:guardian",
+                                                           MOB + "minecraft:silverfish", MOB + "minecraft:breeze", MOB + "minecraft:bogged"],
+     "ancient cities, ocean monuments, strongholds, trial chambers"),
+    ("mechanic:end_mobs", "spawn", [], [END], [MOB + "minecraft:ender_dragon", MOB + "minecraft:shulker", MOB + "minecraft:endermite"],
+     "the dragon and the end cities"),
+    ("mechanic:wither", "spawn", [("minecraft:wither_skeleton_skull", 3), ("minecraft:soul_sand|minecraft:soul_soil", 4)], [], [MOB + "minecraft:wither"],
+     "built from skulls and soul sand"),
+    ("mechanic:snow_golem", "spawn", [("minecraft:snow_block", 2), "minecraft:carved_pumpkin"], [], [MOB + "minecraft:snow_golem"], "built"),
+    ("mechanic:dragon_egg", "mechanic", [], [MOB + "minecraft:ender_dragon"], ["minecraft:dragon_egg"], "the first dragon leaves an egg"),
+    ("mechanic:dragon_breath", "mechanic", ["minecraft:glass_bottle"], [MOB + "minecraft:ender_dragon"], ["minecraft:dragon_breath"],
+     "a bottle in the dragon's breath"),
+    ("mechanic:mob_heads", "mechanic", [], [MOB + "minecraft:creeper"],
+     ["minecraft:zombie_head", "minecraft:skeleton_skull", "minecraft:creeper_head", "minecraft:piglin_head"], "a charged creeper's blast"),
+
+    # --- mods (from the pack's earlier progression check, tools/check_progression.py) ---
+    ("mechanic:create_blaze_burner", "mechanic", ["create:empty_blaze_burner"], [MOB + "minecraft:blaze"], ["create:blaze_burner"],
+     "an empty burner catches a blaze"),
+    ("mechanic:mekanism_antimatter", "mechanic", [CHEM + "mekanism:polonium"], ["mekanism:sps_casing", "mekanism:sps_port", "mekanism:supercharged_coil"],
+     [CHEM + "mekanism:antimatter"], "the supercritical phase shifter"),
+    ("mechanic:mekanism_nuclear_waste", "mechanic", [CHEM + "mekanism:fissile_fuel"],
+     ["mekanismgenerators:fission_reactor_casing", "mekanismgenerators:fission_fuel_assembly", "mekanismgenerators:control_rod_assembly"],
+     [CHEM + "mekanism:nuclear_waste"], "the fission reactor"),
+    ("mechanic:hexerei_blood", "mechanic", ["hexerei:blood_sigil"], ["hexerei:mixing_cauldron"], [FLUID + "hexerei:blood_fluid"], "a blood sigil in the cauldron"),
+    ("mechanic:apotheosis_gem_dust", "mechanic", ["apotheosis:gem"], ["minecraft:anvil|minecraft:chipped_anvil|minecraft:damaged_anvil"],
+     ["apotheosis:gem_dust"], "an anvil falls on a gem"),
+    ("mechanic:naturesaura_aura_bottle", "mechanic", ["naturesaura:bottle_two_the_rebottling"], [], ["naturesaura:aura_bottle"],
+     "an empty aura bottle used in the open air fills with the aura of the place"),
+    ("mechanic:ae2_matter_condenser", "mechanic", ["minecraft:cobblestone"], ["ae2:condenser"], ["ae2:matter_ball", "ae2:singularity"],
+     "the matter condenser turns anything into matter balls and singularities"),
+    ("mechanic:ae2_meteorite", "world", [], [OVERWORLD],
+     [BLOCK + "ae2:sky_stone_block", BLOCK + "ae2:mysterious_cube", BLOCK + "ae2:flawless_budding_quartz", BLOCK + "ae2:flawed_budding_quartz",
+      BLOCK + "ae2:chipped_budding_quartz", BLOCK + "ae2:damaged_budding_quartz", BLOCK + "ae2:quartz_block"],
+     "meteorites are built by code, the dump has no file of them"),
+    ("mechanic:ae2_buds", "mechanic", [],
+     [BLOCK + "ae2:flawless_budding_quartz|" + BLOCK + "ae2:flawed_budding_quartz|" + BLOCK + "ae2:chipped_budding_quartz|" + BLOCK + "ae2:damaged_budding_quartz"],
+     [BLOCK + "ae2:quartz_cluster", BLOCK + "ae2:small_quartz_bud", BLOCK + "ae2:medium_quartz_bud", BLOCK + "ae2:large_quartz_bud"],
+     "buds grow on budding quartz"),
+    ("mechanic:extendedae_entro_budding", "mechanic", ["extendedae:entro_seed"], ["ae2:fluix_block"],
+     [BLOCK + "extendedae:entro_budding_fully", BLOCK + "extendedae:entro_budding_mostly", BLOCK + "extendedae:entro_budding_half",
+      BLOCK + "extendedae:entro_budding_hardly"], "an entro seed used on a fluix block (the mod's own description)"),
+    ("mechanic:extendedae_entro_buds", "mechanic", [], [BLOCK + "extendedae:entro_budding_fully|" + BLOCK + "extendedae:entro_budding_mostly"],
+     [BLOCK + "extendedae:entro_cluster", BLOCK + "extendedae:entro_cluster_small", BLOCK + "extendedae:entro_cluster_medium",
+      BLOCK + "extendedae:entro_cluster_large"], "buds grow on budding entroized fluix"),
+    ("mechanic:apotheosis_gems", "mechanic", [], [OVERWORLD], ["apotheosis:gem"],
+     "gems drop from mobs and lie in chests through a loot modifier that names no item"),
+    ("mechanic:malum_spirits", "mechanic", [], ["malum:crude_scythe|malum:soul_stained_steel_scythe"],
+     ["malum:sacred_spirit", "malum:wicked_spirit", "malum:arcane_spirit", "malum:eldritch_spirit", "malum:aerial_spirit", "malum:aqueous_spirit",
+      "malum:earthen_spirit", "malum:infernal_spirit"],
+     "a mob killed with a scythe leaves its spirits; which mob leaves which is in the mod's own files, not in the dump, so every kind is taken as there"),
+    ("mechanic:draconic_dragon_heart", "mechanic", [], [MOB + "minecraft:ender_dragon"], ["draconicevolution:dragon_heart"],
+     "Draconic Evolution lets the dragon drop its heart, by code"),
+    ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
+     "a dark gem thrown into blood"),
+] + [
+    ("mechanic:occultism_bound_book_" + s, "mechanic", ["occultism:book_of_binding_" + s, "occultism:dictionary_of_spirits"], [],
+     ["occultism:book_of_binding_bound_" + s], "binding a book, a crafting recipe made by code")
+    for s in ("foliot", "djinni", "afrit", "marid")
+]
+
+
+# Where something is taken to be when nothing but its name says so: the dimension a mod is about, or a word in the path.
+NAMESPACE_DIMS = {"aether": "aether:the_aether", "undergarden": "undergarden:undergarden", "deeperdarker": "deeperdarker:otherside",
+                  "eternal_starlight": "eternal_starlight:starlight", "incendium": "minecraft:the_nether", "nullscape": "minecraft:the_end"}
+PATH_DIMS = [(r"nether|bastion|fortress|piglin|blaze|crimson|warped|soul_sand", "minecraft:the_nether"),
+             (r"end_city|the_end|(^|[/_:])end([/_]|$)|ender|shulker|chorus", "minecraft:the_end"),
+             (r"otherside", "deeperdarker:otherside"), (r"aether", "aether:the_aether"), (r"undergarden", "undergarden:undergarden")]
+
+
+def guess_dim(name, dims):
+    ns, _, path = name.partition(":")
+    if ns in NAMESPACE_DIMS and NAMESPACE_DIMS[ns] in dims:
+        return NAMESPACE_DIMS[ns]
+    for pattern, dim in PATH_DIMS:
+        if re.search(pattern, path) and dim in dims:
+            return dim
+    return None
+
+
+def exists(node, facts):
+    if node.startswith(FLUID):
+        return node[len(FLUID):] in facts.fluids
+    if node.startswith(BLOCK):
+        return node[len(BLOCK):] in facts.blocks
+    if node.startswith(MOB):
+        return node[len(MOB):] in facts.entities
+    if node.startswith(DIM):
+        return node[len(DIM):] in (facts.worldgen or {}).get("dimensions", {})
+    if node.startswith(CHEM):
+        return node[len(CHEM):] in facts.ids.get("mekanism:chemical", [])
+    if node.startswith(BEE):
+        return True
+    return node.split("[")[0] in facts.items
+
+
+def expand(alt, facts):
+    if alt.startswith("#"):
+        return set(facts.tag("minecraft:item", alt[1:]))
+    return {alt}
+
+
+def rules(facts, book):
+    out = list(RULES)
+    items = facts.items
+    axes = "#minecraft:axes"
+    for item in items:
+        ns, path = item.split(":", 1)
+        # stripping a log or a stem with an axe: the game keeps the pairs in code; the names are regular
+        stripped = "%s:stripped_%s" % (ns, path)
+        if stripped in items:
+            out.append(("strip:" + item, "mechanic", [item], [axes], [stripped], "stripped with an axe"))
+        # concrete powder hardens in water
+        if path.endswith("_concrete_powder") and item[:-len("_powder")] in items:
+            out.append(("harden:" + item, "mechanic", [item], [FLUID + "minecraft:water"], [item[:-len("_powder")]], "concrete powder in water"))
+    # NeoForge's data map of what an axe strips, where the pack has it
+    for d in facts.data_files:
+        if d["file"].endswith("data_maps/block/strippables.json") and isinstance(d.get("json"), dict):
+            for src, v in (d["json"].get("values") or {}).items():
+                dst = v.get("stripped_block") if isinstance(v, dict) else None
+                if isinstance(dst, str) and src in items and dst in items and "%s:stripped_%s" % tuple(src.split(":", 1)) != dst:
+                    out.append(("strip:" + src, "mechanic", [src], [axes], [dst], "stripped with an axe"))
+    # copper ages and takes wax: NeoForge's data maps name the pairs
+    for d in facts.data_files:
+        m = re.search(r"data_maps/block/(oxidizables|waxables)\.json$", d["file"])
+        if not m or not isinstance(d.get("json"), dict):
+            continue
+        for src, v in (d["json"].get("values") or {}).items():
+            dst = v.get("next_oxidation_stage") or v.get("waxed") if isinstance(v, dict) else None
+            if isinstance(dst, str) and src in items and dst in items:
+                if m.group(1) == "waxables":
+                    out.append(("wax:" + src, "mechanic", [src, "minecraft:honeycomb"], [], [dst], "waxed"))
+                else:
+                    out.append(("age:" + src, "mechanic", [src], [], [dst], "copper ages in the open"))
+    return out
