@@ -337,7 +337,20 @@
   "kronwerke.village.journal.rewarded": "Erhalten",
   "kronwerke.village.journal.follow": "Verfolgen",
   "kronwerke.village.journal.unfollow": "Nicht mehr verfolgen",
-  "kronwerke.village.journal.unlocks": "Freigeschaltet",
-  "kronwerke.village.journal.buffs": "Dauerhaft",
-  "kronwerke.village.journal.key": "Das Tagebuch öffnest du mit [%s]."
+  "kronwerke.village.journal.key": "Das Tagebuch öffnest du mit [%s].",
+  "kronwerke.village.journal.quests": "Aufträge",
+  "kronwerke.village.journal.count_short": "%s laufend, %s fertig",
+  "kronwerke.village.journal.offer_short": "Hat eine Aufgabe für dich",
+  "kronwerke.village.journal.offer_hint": "Sprich mit ihr oder ihm: ein Rechtsklick genügt.",
+  "kronwerke.village.journal.none_yet": "Noch keine.",
+  "kronwerke.village.journal.opens": "Öffnet dir",
+  "kronwerke.village.journal.opened": "Hat dir geöffnet",
+  "kronwerke.village.journal.unlocked_n": "%s freigeschaltet",
+  "kronwerke.village.journal.lasting_n": "%s dauerhaft",
+  "kronwerke.village.journal.followed": "verfolgt",
+  "kronwerke.village.journal.task_done": "erledigt",
+  "kronwerke.village.journal.task_open": "offen",
+  "kronwerke.village.journal.back": "Zurück zu: %s. Dort abgeben und abschließen.",
+  "kronwerke.village.journal.owner": "Gehört: %s",
+  "kronwerke.village.journal.meet": "Wen du kennenlernst, bekommt hier eine Seite und einen Reiter mit seinem Gesicht am Rand des Buchs."
 }

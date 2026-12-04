@@ -350,7 +350,20 @@
   "kronwerke.village.journal.rewarded": "Received",
   "kronwerke.village.journal.follow": "Follow",
   "kronwerke.village.journal.unfollow": "Stop following",
-  "kronwerke.village.journal.unlocks": "Unlocked",
-  "kronwerke.village.journal.buffs": "Lasting",
-  "kronwerke.village.journal.key": "Open the journal with [%s]."
+  "kronwerke.village.journal.key": "Open the journal with [%s].",
+  "kronwerke.village.journal.quests": "Quests",
+  "kronwerke.village.journal.count_short": "%s running, %s done",
+  "kronwerke.village.journal.offer_short": "Has a task for you",
+  "kronwerke.village.journal.offer_hint": "Talk to them: a right click is enough.",
+  "kronwerke.village.journal.none_yet": "None yet.",
+  "kronwerke.village.journal.opens": "Opens for you",
+  "kronwerke.village.journal.opened": "Opened for you",
+  "kronwerke.village.journal.unlocked_n": "%s unlocked",
+  "kronwerke.village.journal.lasting_n": "%s lasting",
+  "kronwerke.village.journal.followed": "followed",
+  "kronwerke.village.journal.task_done": "done",
+  "kronwerke.village.journal.task_open": "open",
+  "kronwerke.village.journal.back": "Back to: %s. Hand in and finish there.",
+  "kronwerke.village.journal.owner": "Belongs to: %s",
+  "kronwerke.village.journal.meet": "Everyone you meet gets a page here and a tab with their face at the edge of the book."
 }

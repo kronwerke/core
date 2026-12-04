@@ -3,298 +3,273 @@ package de.kronwerke.core.client.village;
 import java.util.ArrayList;
 import java.util.List;
 
-import de.kronwerke.core.client.ui.KwScreen;
-import de.kronwerke.core.client.ui.Ui;
+import org.lwjgl.glfw.GLFW;
+
 import de.kronwerke.core.village.VillageNet;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The journal: on the left the villagers the player knows with their running and finished
- * quests, on the right the chosen quest with its tasks, how far each is, and what it gives.
- * The foot holds the player's points, lasting effects and what is unlocked. A running quest
- * can be followed from here; the tracker on the screen's edge then shows it.
+ * The journal: an open book (JournalBook) with a register tab for every villager the player
+ * knows. The left page is the villager's (who it is, its quests, what it can open for the
+ * player, the player's points, unlocks and lasting effects at the foot), the right page the
+ * chosen quest's (its tasks and how far each is, what it gives, the button that puts it on the
+ * screen's edge). Choosing another villager or quest turns a page (PageTurn): forward when it
+ * comes later in the book, back when it comes earlier. Nobody met yet: a title page.
  *
- * It only shows what the server last said (ClientVillage.view) and is drawn anew from it
- * every frame, so it moves while it is open.
+ * It shows what the server last said (ClientVillage.view) and is drawn anew from it every
+ * frame, so it changes while it is open. The book is laid at whole GUI pixels and never
+ * scaled, so it is as sharp as the game's interface at every GUI scale.
  */
-public final class JournalScreen extends KwScreen {
-    private static final int LIST_W = 138, ROW = 12, HEAD_ROW = 15;
-
-    private String villager, quest = "";
+public final class JournalScreen extends Screen {
+    /** The villager asked for (its kind), or empty for the followed quest's. */
+    private final String request;
+    private String villager = "", quest = "";
     private boolean picked;
-    private int listScroll, pageScroll, listHeight, pageHeight;
-    /** Where the mouse can click, worked out while drawing: x0, y0, x1, y1 and what it picks. */
-    private final List<Object[]> spots = new ArrayList<>();
-    private int followX0, followY0, followX1, followY1;
-    private boolean canFollow;
+    private int listScroll, pageScroll;
+    private JournalBook book;
+    private PageTurn turn;
+    private final PageTurn.Faces faces = new PageTurn.Faces();
+    /** What the last frame found under the mouse and how far its columns go. */
+    private List<JournalPages.Spot> spots = List.of();
+    private int[] listArea, pageArea;
+    private int listMax, pageMax;
 
     /** At a villager's page (its kind), or with an empty name at the followed quest. */
     public JournalScreen(String villager) {
         super(Component.translatableWithFallback("kronwerke.village.journal", "Tagebuch"));
-        this.villager = villager;
+        this.request = villager;
     }
 
     @Override
-    protected int panelWidth() {
-        return 430;
+    protected void init() {
+        book = JournalBook.of(width, height);
+        // a turn half done in a window of another size would not fit it
+        turn = null;
     }
 
     @Override
-    protected int panelHeight() {
-        return 252;
+    public void removed() {
+        faces.close();
     }
 
-    /** What is shown before the player picked anything: the followed quest, or the villager's first running one. */
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private JournalPages.Spread spread() {
+        return new JournalPages.Spread(villager, quest, listScroll, pageScroll);
+    }
+
+    /** The quest a villager's page opens at: the followed one, else the first running, else the first. */
+    private static String firstQuest(ClientVillage.Villager v, String followed) {
+        String first = "";
+        for (ClientVillage.Quest q : v.quests()) if (q.id().equals(followed)) return q.id();
+        for (ClientVillage.Quest q : v.quests()) if (!q.done()) return q.id();
+        for (ClientVillage.Quest q : v.quests()) return q.id();
+        return first;
+    }
+
+    /** What is shown: until the player picks something, what was asked for; and never a villager or quest the server no longer names. */
     private void choose(ClientVillage.View view) {
-        if (picked) return;
-        if (villager.isEmpty()) {
-            ClientVillage.Villager v = ClientVillage.villagerOf(view.followed());
-            if (v != null) {
-                villager = v.kind();
-                quest = view.followed();
-                return;
+        if (!picked) {
+            String want = request;
+            if (want.isEmpty()) {
+                ClientVillage.Villager f = ClientVillage.villagerOf(view.followed());
+                want = f != null ? f.kind() : view.villagers().isEmpty() ? "" : view.villagers().get(0).kind();
             }
-            if (!view.villagers().isEmpty()) villager = view.villagers().get(0).kind();
-        }
-        for (ClientVillage.Villager v : view.villagers()) {
-            if (!v.kind().equals(villager)) continue;
-            quest = "";
-            for (ClientVillage.Quest q : v.quests()) {
-                if (q.id().equals(view.followed()) || quest.isEmpty()) quest = q.id();
-            }
-            if (!v.quests().isEmpty() && !v.quests().get(0).done() && !v.quests().stream().anyMatch(q -> q.id().equals(view.followed()))) quest = v.quests().get(0).id();
-        }
-    }
-
-    @Override
-    protected void drawContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        ClientVillage.View view = ClientVillage.view();
-        choose(view);
-        spots.clear();
-        canFollow = false;
-        int x0 = left + 10, y0 = top + HEAD + 6, y1 = top + h - 30;
-        int px0 = x0 + LIST_W + 6, px1 = left + w - 10;
-        Ui.inset(g, x0, y0, x0 + LIST_W, y1);
-        Ui.inset(g, px0, y0, px1, y1);
-
-        if (view.villagers().isEmpty()) {
-            String none = tr("village.journal.none", "Du kennst noch niemanden im Dorf.");
-            String hint = tr("village.journal.none_hint", "Sprich die Leute an: ein Rechtsklick genügt.");
-            g.drawString(font, none, px0 + (px1 - px0 - font.width(none)) / 2, y0 + 60, Ui.TEXT, false);
-            g.drawString(font, hint, px0 + (px1 - px0 - font.width(hint)) / 2, y0 + 74, Ui.MUTED, false);
-        } else {
-            list(g, view, x0, y0, y1, mouseX, mouseY);
-            page(g, view, px0, y0, px1, y1, mouseX, mouseY);
-        }
-        foot(g, view, x0, y1 + 7, px1, mouseX, mouseY);
-    }
-
-    // ---- the villagers and their quests ----
-
-    private void list(GuiGraphics g, ClientVillage.View view, int x0, int y0, int y1, int mouseX, int mouseY) {
-        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, listHeight - (y1 - y0 - 8))));
-        g.enableScissor(x0 + 2, y0 + 3, x0 + LIST_W - 2, y1 - 3);
-        int y = y0 + 5 - listScroll;
-        boolean inside = in(mouseX, mouseY, x0, y0 + 3, x0 + LIST_W, y1 - 3);
-        for (ClientVillage.Villager v : view.villagers()) {
-            boolean chosen = v.kind().equals(villager) && quest.isEmpty();
-            boolean over = inside && in(mouseX, mouseY, x0 + 3, y, x0 + LIST_W - 3, y + HEAD_ROW - 2);
-            if (chosen || over) g.blitSprite(Ui.sprite("tab_self"), x0 + 3, y, LIST_W - 6, HEAD_ROW - 2);
-            if (chosen) g.fill(x0 + 3, y, x0 + 4, y + HEAD_ROW - 2, Ui.GOLD);
-            Ui.sign(g, "head", x0 + 7, y + 2, Ui.GOLD);
-            g.drawString(font, Ui.fit(font, v.name(), LIST_W - 40), x0 + 21, y + 3, Ui.GOLD, false);
-            if (v.offer()) {
-                // something new to take: a small mark that breathes
-                int c = Ui.mix(Ui.GOLD_DARK, Ui.GOLD_LIGHT, Ui.pulse(1400));
-                g.fill(x0 + LIST_W - 12, y + 2, x0 + LIST_W - 10, y + 8, c);
-                g.fill(x0 + LIST_W - 12, y + 9, x0 + LIST_W - 10, y + 11, c);
-            }
-            spots.add(new Object[] {x0 + 3, Math.max(y, y0 + 3), x0 + LIST_W - 3, Math.min(y + HEAD_ROW - 2, y1 - 3), v.kind(), ""});
-            y += HEAD_ROW;
-            for (ClientVillage.Quest q : v.quests()) {
-                boolean sel = q.id().equals(quest);
-                boolean ov = inside && in(mouseX, mouseY, x0 + 3, y, x0 + LIST_W - 3, y + ROW - 1);
-                if (sel || ov) g.blitSprite(Ui.sprite("tab_self"), x0 + 3, y, LIST_W - 6, ROW - 1);
-                if (sel) g.fill(x0 + 3, y, x0 + 4, y + ROW - 1, Ui.GOLD);
-                QuestTracker.mark(g, x0 + 12, y + 2, q.done());
-                int colour = q.done() ? Ui.MUTED : q.ready() ? Ui.GOLD_LIGHT : Ui.TEXT;
-                boolean followed = q.id().equals(view.followed());
-                g.drawString(font, Ui.fit(font, q.title(), LIST_W - 36 - (followed ? 10 : 0)), x0 + 23, y + 2, colour, false);
-                if (followed) Ui.sign(g, "goal", x0 + LIST_W - 16, y + 1, Ui.CYAN);
-                spots.add(new Object[] {x0 + 3, Math.max(y, y0 + 3), x0 + LIST_W - 3, Math.min(y + ROW - 1, y1 - 3), v.kind(), q.id()});
-                y += ROW;
-            }
-            y += 4;
-        }
-        g.disableScissor();
-        listHeight = y + listScroll - y0 - 5;
-    }
-
-    // ---- the chosen quest ----
-
-    private void page(GuiGraphics g, ClientVillage.View view, int x0, int y0, int x1, int y1, int mouseX, int mouseY) {
-        ClientVillage.Villager v = null;
-        for (ClientVillage.Villager c : view.villagers()) if (c.kind().equals(villager)) v = c;
-        if (v == null) return;
-        ClientVillage.Quest q = null;
-        for (ClientVillage.Quest c : v.quests()) if (c.id().equals(quest)) q = c;
-        int x = x0 + 9, right = x1 - 9, y = y0 + 8;
-        if (q == null) {
-            g.drawString(font, v.name(), x, y, Ui.GOLD, false);
-            Ui.ornament(g, x, y + 12, right);
-            y += 20;
-            long running = v.quests().stream().filter(c -> !c.done()).count(), done = v.quests().size() - running;
-            g.drawString(font, tr("village.journal.count", "%s laufend, %s abgeschlossen", running, done), x, y, Ui.TEXT, false);
-            y += 12;
-            String more = v.offer() ? tr("village.journal.offer", "Hat eine Aufgabe für dich.") : v.quests().isEmpty() ? tr("village.journal.nothing", "Hat gerade nichts für dich.") : "";
-            if (!more.isEmpty()) g.drawString(font, more, x, y, v.offer() ? Ui.GOLD_LIGHT : Ui.MUTED, false);
+            ClientVillage.Villager v = JournalPages.villager(view, want);
+            if (v == null && !view.villagers().isEmpty()) v = view.villagers().get(0);
+            villager = v == null ? "" : v.kind();
+            quest = v == null ? "" : firstQuest(v, view.followed());
             return;
         }
-        boolean follows = q.id().equals(view.followed());
-        int footH = q.done() ? 0 : 24;
-        pageScroll = Math.max(0, Math.min(pageScroll, Math.max(0, pageHeight - (y1 - y0 - 10 - footH))));
-        g.enableScissor(x0 + 2, y0 + 3, x1 - 2, y1 - 3 - footH);
-        y -= pageScroll;
-        String state = q.done() ? tr("village.journal.done", "fertig") : q.ready() ? tr("village.journal.ready", "bereit") : tr("village.journal.running", "läuft");
-        int chipW = font.width(state) + 10;
-        g.drawString(font, Ui.fit(font, q.title(), right - x - chipW - 6), x, y + 2, Ui.GOLD, false);
-        Ui.chip(g, font, state, right - chipW, y, q.done() ? Ui.GREEN : q.ready() ? Ui.GOLD : Ui.CYAN);
-        Ui.ornament(g, x, y + 15, right);
-        y += 22;
-        for (FormattedCharSequence line : font.split(Component.literal(q.text()), right - x)) {
-            g.drawString(font, line, x, y, Ui.TEXT, false);
-            y += 10;
-        }
-        y += 6;
-        if (!q.tasks().isEmpty()) {
-            g.drawString(font, tr("village.journal.tasks", "Aufgaben"), x, y, Ui.MUTED, false);
-            y += 12;
-            for (ClientVillage.Task t : q.tasks()) {
-                String count = t.need() > 1 ? Ui.number(t.have()) + " / " + Ui.number(t.need()) : "";
-                int cw = font.width(count);
-                QuestTracker.mark(g, x + 1, y + 1, t.done());
-                g.drawString(font, Ui.fit(font, t.label(), right - x - 12 - (cw > 0 ? cw + 6 : 0)), x + 12, y, t.done() ? Ui.MUTED : Ui.TEXT, false);
-                if (cw > 0) g.drawString(font, count, right - cw, y, t.done() ? Ui.GREEN : Ui.TEXT, false);
-                y += 10;
-                if (t.need() > 1) {
-                    Ui.bar(g, x + 12, y, right, 5, (int) (t.have() * 100 / t.need()), t.done() ? Ui.GREEN : Ui.GOLD, !t.done() && !q.done());
-                    y += 8;
-                }
-                y += 2;
-            }
-            y += 4;
-        }
-        if (!q.rewards().isEmpty()) {
-            g.drawString(font, q.done() ? tr("village.journal.rewarded", "Erhalten") : tr("village.journal.rewards", "Belohnung"), x, y, Ui.MUTED, false);
-            y += 12;
-            for (ClientVillage.Reward r : q.rewards()) {
-                if (r.kind().equals("item") && !r.icon().isEmpty()) {
-                    Ui.slotItem(g, r.icon(), x, y);
-                    g.drawString(font, Ui.fit(font, r.label(), right - x - 24), x + 24, y + 5, Ui.TEXT, false);
-                    y += 21;
-                } else {
-                    Ui.sign(g, r.kind().equals("unlock") ? "crown" : r.kind().equals("points") ? "goal" : "shield", x + 4, y + 1, r.kind().equals("unlock") ? Ui.GOLD_LIGHT : Ui.PURPLE);
-                    g.drawString(font, Ui.fit(font, r.label(), right - x - 24), x + 24, y + 2, r.kind().equals("unlock") ? Ui.GOLD_LIGHT : Ui.TEXT, false);
-                    y += 14;
-                }
-            }
-        }
-        g.disableScissor();
-        pageHeight = y + pageScroll - y0 - 8;
-        int seen = y1 - y0 - 10 - footH;
-        if (pageHeight > seen) {
-            // more below or above: a thin bar on the page's edge says so and where the page stands
-            int top = y0 + 4, track = y1 - 4 - footH - top;
-            int thumb = Math.max(8, track * seen / pageHeight);
-            int at = top + (track - thumb) * pageScroll / Math.max(1, pageHeight - seen);
-            g.fill(x1 - 5, top, x1 - 3, top + track, Ui.SHADOW);
-            g.fill(x1 - 5, at, x1 - 3, at + thumb, Ui.GOLD);
-        }
-
-        if (!q.done()) {
-            // the foot of the page: where to go, and the button that puts the quest on the screen's edge
-            int by = y1 - 24;
-            Ui.rule(g, x0 + 6, by - 2, x1 - 6);
-            String label = follows ? tr("village.journal.unfollow", "Nicht mehr verfolgen") : tr("village.journal.follow", "Verfolgen");
-            int bw = font.width(label) + 18;
-            followX0 = right - bw;
-            followY0 = by + 2;
-            followX1 = right;
-            followY1 = by + 20;
-            canFollow = true;
-            boolean over = in(mouseX, mouseY, followX0, followY0, followX1, followY1);
-            g.blitSprite(Ui.sprite(follows ? over ? "button_hover" : "button" : over ? "button_primary_hover" : "button_primary"), followX0, followY0, bw, 18);
-            g.drawString(font, label, followX0 + 9, followY0 + 5, follows ? over ? Ui.GOLD_LIGHT : Ui.TEXT : 0xFF2a1a0c, false);
-            if (q.ready() && !q.auto()) g.drawString(font, Ui.fit(font, tr("village.tracker.back", "Zurück zu: %s", v.name()), followX0 - x - 8), x, by + 7, Ui.GOLD_LIGHT, false);
+        ClientVillage.Villager v = JournalPages.villager(view, villager);
+        if (v == null) {
+            v = view.villagers().isEmpty() ? null : view.villagers().get(0);
+            villager = v == null ? "" : v.kind();
+            quest = v == null ? "" : firstQuest(v, view.followed());
+        } else if (JournalPages.quest(v, quest) == null) {
+            quest = firstQuest(v, view.followed());
         }
     }
 
-    // ---- points, lasting effects, unlocks ----
-
-    private void foot(GuiGraphics g, ClientVillage.View view, int x0, int y, int x1, int mouseX, int mouseY) {
-        int x = x0;
-        for (ClientVillage.Points p : view.points()) {
-            if (x > x1 - 120) break;
-            x += Ui.chip(g, font, p.name() + "  " + Ui.number(p.value()), x, y, Ui.PURPLE) + 5;
-        }
-        int rx = x1;
-        if (!view.unlocks().isEmpty()) {
-            String label = tr("village.journal.unlocks", "Freigeschaltet") + "  " + view.unlocks().size();
-            int cw = font.width(label) + 10;
-            rx -= cw;
-            Ui.chip(g, font, label, rx, y, Ui.GOLD);
-            if (in(mouseX, mouseY, rx, y, rx + cw, y + 12)) hover(view.unlocks().toArray(String[]::new));
-            rx -= 5;
-        }
-        if (!view.buffs().isEmpty()) {
-            String label = tr("village.journal.buffs", "Dauerhaft") + "  " + view.buffs().size();
-            int cw = font.width(label) + 10;
-            rx -= cw;
-            Ui.chip(g, font, label, rx, y, Ui.GREEN);
-            if (in(mouseX, mouseY, rx, y, rx + cw, y + 12)) hover(view.buffs());
-        }
-        if (view.points().isEmpty() && view.unlocks().isEmpty() && view.buffs().isEmpty()) {
-            String key = ClientVillage.JOURNAL.getTranslatedKeyMessage().getString();
-            g.drawString(font, tr("village.journal.key", "Das Tagebuch öffnest du mit [%s].", key), x0 + 2, y + 2, Ui.DIM, false);
-        }
+    private static List<String> kinds(ClientVillage.View view) {
+        List<String> out = new ArrayList<>();
+        for (ClientVillage.Villager v : view.villagers()) out.add(v.kind());
+        return out;
     }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        renderTransparentBackground(g);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        ClientVillage.View view = ClientVillage.view();
+        choose(view);
+        if (turn != null && turn.over()) turn = null;
+        // the turning page's faces are drawn into their pictures before anything of the frame is on the screen
+        if (turn != null) turn.paint(g, faces, book, font, view);
+        renderBackground(g, mouseX, mouseY, partial);
+        List<String> kinds = kinds(view);
+        boolean live = turn == null;
+        // the tab of the new spread comes to the front when the page passes the middle
+        String chosen = live ? villager : turn.progress() < 0.5f ? turn.from.villager() : turn.to.villager();
+        int hoverTab = live ? book.tabAt(kinds, chosen, mouseX, mouseY) : -1;
+        book.drawBase(g, kinds, chosen, hoverTab);
+        JournalPages pages = new JournalPages(font, book, view, JournalPages.SCREEN, mouseX, mouseY, live);
+        if (live) {
+            JournalPages.Spread now = spread();
+            pages.left(g, now);
+            pages.right(g, now);
+        } else {
+            // under the turning page: forward the old left page and the new right one, back the other way round
+            pages.left(g, turn.forward ? turn.from : turn.to);
+            pages.right(g, turn.forward ? turn.to : turn.from);
+        }
+        boolean closeHover = live && book.overClose(mouseX, mouseY);
+        book.drawTop(g, closeHover);
+        if (!live) {
+            turn.draw(g, faces, book);
+            return;
+        }
+        spots = List.copyOf(pages.spots);
+        listArea = pages.listArea;
+        pageArea = pages.pageArea;
+        listMax = pages.listMax;
+        pageMax = pages.pageMax;
+        listScroll = Math.min(listScroll, listMax);
+        pageScroll = Math.min(pageScroll, pageMax);
+        List<Component> tip = new ArrayList<>(pages.tip);
+        if (closeHover) tip = List.of(de.kronwerke.core.Text.t("ui.close", "Schließen (Esc)"));
+        else if (hoverTab >= 0) {
+            ClientVillage.Villager v = JournalPages.villager(view, kinds.get(hoverTab));
+            if (v != null) tip = List.of(Component.literal(v.name()));
+        }
+        if (!tip.isEmpty()) g.renderComponentTooltip(font, tip, mouseX, mouseY);
+    }
+
+    // ---- turning to another spread ----
+
+    private void open(String kind, String questId, boolean forward) {
+        if (kind.equals(villager) && questId.equals(quest)) return;
+        JournalPages.Spread from = spread();
+        if (!kind.equals(villager)) listScroll = 0;
+        pageScroll = 0;
+        villager = kind;
+        quest = questId;
+        picked = true;
+        turn = new PageTurn(from, spread(), forward);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1f));
+    }
+
+    private void openVillager(String kind) {
+        ClientVillage.View view = ClientVillage.view();
+        ClientVillage.Villager v = JournalPages.villager(view, kind);
+        if (v == null || kind.equals(villager)) return;
+        List<String> kinds = kinds(view);
+        open(kind, firstQuest(v, view.followed()), kinds.indexOf(kind) > kinds.indexOf(villager));
+    }
+
+    private void openQuest(String id) {
+        ClientVillage.Villager v = JournalPages.villager(ClientVillage.view(), villager);
+        if (v == null || id.equals(quest)) return;
+        int at = -1, now = -1;
+        for (int i = 0; i < v.quests().size(); i++) {
+            if (v.quests().get(i).id().equals(id)) at = i;
+            if (v.quests().get(i).id().equals(quest)) now = i;
+        }
+        open(villager, id, at > now);
+    }
+
+    /** The next or the previous of a list, or nothing at its end. */
+    private static <T> T step(List<T> list, T now, int by) {
+        int i = list.indexOf(now) + by;
+        return i >= 0 && i < list.size() && list.indexOf(now) >= 0 ? list.get(i) : null;
+    }
+
+    private void follow(String questId) {
+        boolean follows = questId.equals(ClientVillage.view().followed());
+        PacketDistributor.sendToServer(new VillageNet.Act(0, VillageNet.Act.FOLLOW, 0, follows ? "" : questId));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+    }
+
+    // ---- the mouse and the keys ----
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
-            if (canFollow && in((int) mx, (int) my, followX0, followY0, followX1, followY1)) {
-                boolean follows = quest.equals(ClientVillage.view().followed());
-                PacketDistributor.sendToServer(new VillageNet.Act(0, VillageNet.Act.FOLLOW, 0, follows ? "" : quest));
-                minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
-                return true;
-            }
-            for (Object[] s : spots) {
-                if (in((int) mx, (int) my, (int) s[0], (int) s[1], (int) s[2], (int) s[3])) {
-                    villager = (String) s[4];
-                    quest = (String) s[5];
-                    picked = true;
-                    pageScroll = 0;
-                    return true;
-                }
-            }
+        if (button != 0) return super.mouseClicked(mx, my, button);
+        int x = (int) Math.floor(mx), y = (int) Math.floor(my);
+        if (book.overClose(x, y)) {
+            onClose();
+            return true;
+        }
+        ClientVillage.View view = ClientVillage.view();
+        List<String> kinds = kinds(view);
+        int tab = book.tabAt(kinds, villager, x, y);
+        if (tab >= 0) {
+            // a tab clicked while a page turns: that turn is cut short, the next one starts
+            turn = null;
+            openVillager(kinds.get(tab));
+            return true;
+        }
+        // what lies on the pages is known again when they lie still
+        if (turn != null) return true;
+        for (JournalPages.Spot s : spots) {
+            if (!s.in(x, y)) continue;
+            if (s.action().equals("follow")) follow(s.quest());
+            else if (s.action().equals("quest")) openQuest(s.quest());
+            return true;
         }
         return super.mouseClicked(mx, my, button);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (mx < left + 10 + LIST_W + 3) listScroll -= (int) (dy * 12);
-        else pageScroll -= (int) (dy * 12);
+        int x = (int) Math.floor(mx), y = (int) Math.floor(my);
+        if (in(listArea, x, y)) listScroll = Math.max(0, Math.min(listMax, listScroll - (int) Math.round(dy * 13)));
+        else if (in(pageArea, x, y)) pageScroll = Math.max(0, Math.min(pageMax, pageScroll - (int) Math.round(dy * 12)));
         return true;
+    }
+
+    private static boolean in(int[] a, int x, int y) {
+        return a != null && x >= a[0] && x < a[2] && y >= a[1] && y < a[3];
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         if (ClientVillage.JOURNAL.matches(key, scan)) {
             onClose();
+            return true;
+        }
+        ClientVillage.View view = ClientVillage.view();
+        // the arrows leaf through the book: left and right from villager to villager, up and down through the quests
+        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            String next = step(kinds(view), villager, key == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
+            if (next != null) {
+                turn = null;
+                openVillager(next);
+            }
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) {
+            ClientVillage.Villager v = JournalPages.villager(view, villager);
+            if (v != null) {
+                List<String> ids = new ArrayList<>();
+                for (ClientVillage.Quest q : v.quests()) ids.add(q.id());
+                String next = step(ids, quest, key == GLFW.GLFW_KEY_DOWN ? 1 : -1);
+                if (next != null) {
+                    turn = null;
+                    openQuest(next);
+                }
+            }
             return true;
         }
         return super.keyPressed(key, scan, modifiers);
