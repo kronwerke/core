@@ -5,8 +5,8 @@ its fangs over her brow, its forepaws over her shoulders and its tail down the b
 knees. Under it dark leather and a moss green tunic, a crimson sash, tall boots. A black
 braid over her shoulder, a scar through her brow, three red strokes on her cheek. A recurve
 bow in her left hand, a quiver over her back, a knife and a horned skull at her belt. The
-bones she adds to the shared ones are the wolf's ears and tail, the sash's ends, the quiver,
-the trophy and the bow.
+bones she adds to the shared ones are the wolf's muzzle, ears and tail, the sash's ends, the
+quiver, the trophy and the bow.
 """
 import kit
 from body import Body
@@ -15,8 +15,12 @@ from kit import CLEAR, Figure, box, face, grid, lit, metal, pair, parse, ramp, r
 # ------------------------------------------------------------------------------------------
 # colours
 
-WF = ramp('#e2e5ea', '#c3c9d0', '#9ba2ac', '#6e7580')       # the wolf's grey, its belly and flanks
-WS = ramp('#9c958f', '#7c756f', '#5b5652', '#3c3936')       # its darker saddle, down the back
+# the wolf's shades lie close together: fur in layers reads as fur only while its shadows stay soft, and as stone or
+# camouflage once they are hard
+WF = ramp('#e2e1dd', '#c9c7c2', '#b1aea8', '#97948e', '#7c7973')       # the wolf's grey, its flanks, from the light ends of its locks to their roots
+WS = ramp('#968c82', '#7e756c', '#6a625a', '#575049', '#45403b')       # its darker saddle, down the back and over the head, a little warm
+WC = ramp('#fbf5e8', '#e4d9c4', '#c4b49a', '#988870')                  # the cream of its cheeks, its muzzle's sides and its throat
+HIDE = rgb('#7e6452')                                                  # the skin's inside, tanned, where it turns towards her
 LE = ramp('#86644a', '#634834', '#463326', '#2c2019')       # dark leather
 TU = ramp('#74897b', '#57695d', '#3f4e44', '#2a352e')       # the tunic and trousers, a moss grey
 CR = ramp('#e65a62', '#bd3444', '#8c2232', '#5d1522')       # the crimson sash, the war paint, the fletchings
@@ -38,29 +42,63 @@ KEY = {
 # painting
 
 
-def wolf(shades, seed=0, hem=True):
-    """The wolf's fur: locks two pixels wide that lie downwards, each its own shade, parted every few rows."""
+def tufts(w, layer, seed):
+    """The tufts of one layer of fur along its lower edge, column by column: how far each column hangs below the edge,
+    and how far the tuft it belongs to hangs at its middle. Tufts are three to five wide and pointed."""
+    out, i = [], 0
+    while len(out) < w + 10:
+        width, deep = 3 + rnd(i, layer, seed, 3), 1 + rnd(i, layer, seed + 1, 2)
+        out += [(max(0, deep - abs(2 * u - (width - 1)) // 2), deep) for u in range(width)]
+        i += 1
+    s = rnd(layer, 1, seed, 3)
+    return out[s:s + w]
+
+
+def wolf(shades, seed=0, hem=True, tier=5):
+    """The wolf's fur, in layers: each hangs its pointed tufts over the shadow they cast on the next, and is deeper at
+    its roots than at its ends; the middle of a long tuft catches the light, and a lock two pixels wide lies deeper
+    here and there. Light and dark scattered pixel by pixel read as stone or as noise; layers and clusters read as
+    fur. The faces turned from the light show it a shade deeper."""
+    sh = list(shades) + [tone(shades[-1], 0.75)] * (5 - len(shades))
+
     def paint(face, w, h):
         if face == 'bottom':
-            return grid(w, h, shades[3])
-        s = shades if lit(face) or face == 'top' else [shades[1], shades[2], shades[3], shades[3]]
+            return grid(w, h, sh[3])
+        off = 0 if lit(face) or face == 'top' else 1
+        if face == 'top':                                   # seen from above: the ends of the locks, a deeper lock here and there
+            return [[sh[2] if rnd(x // 2, y // 2, seed, 5) == 0 else sh[1] for x in range(w)] for y in range(h)]
+        tips = [tufts(w, r, seed) for r in range(h // tier + 1)]
         px = []
         for y in range(h):
             row = []
             for x in range(w):
-                lock = x // 2 + ((y + rnd(x // 2, 0, seed, 5)) // 5) * 7
-                k = rnd(lock, 1, seed, 5)
-                c = s[0] if k == 0 else s[2] if k == 4 else s[1]
-                if (y + rnd(x // 2, 0, seed, 5)) % 5 == 4:
-                    c = s[2] if c != s[2] else s[3]         # where one lock ends over the next
-                row.append(c)
+                r, v = divmod(y, tier)
+                k = None
+                if r:
+                    t, deep = tips[r - 1][x]
+                    if v < t:
+                        k = 0 if t == deep == 2 and v == 0 else 1      # a tuft of the layer above, its middle catching the light
+                    elif v == t:
+                        k = 2                                   # the soft shadow under it
+                if k is None:
+                    k = 2 if v < tier / 2 - 1 else 1
+                    if v <= tier / 2 and rnd(x // 2, (y + rnd(x // 2, r, seed + 3, 3)) // 3, seed + 2, 7) == 0:
+                        k += 1
+                row.append(sh[max(0, min(4, k + off))])
             px.append(row)
-        if hem and face != 'top':
+        if hem:
+            last = tufts(w, 99, seed)
             for x in range(w):
-                if (x * 5 + seed) % 7 in (1, 4):
-                    px[h - 1][x] = CLEAR
+                for i in range(2 - min(2, last[x][0])):
+                    px[h - 1 - i][x] = CLEAR
         return px
     return paint
+
+
+def blend(face, w, h, a, b, mask):
+    """Two furs on one face, the second where mask(x, y) says."""
+    pa, pb = a(face, w, h), b(face, w, h)
+    return [[pb[y][x] if mask(x, y) else pa[y][x] for x in range(w)] for y in range(h)]
 
 
 def leather(seed):
@@ -180,11 +218,22 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """A leather bracer laced over the sleeve, a fingerless glove, her fingers."""
+    """A leather bracer laced over the sleeve, a fingerless glove, her fingers. Seen end on, the fist shows the glove
+    over her knuckles and her bare fingers curled under it, so it reads as a hand round the bow or the knife."""
     if face == 'top':
         return grid(w, h, TU[2])
     if face == 'bottom':
-        return [[S[2] if x % 2 else LE[2] for x in range(w)] for _ in range(h)]
+        out = []
+        for y in range(h):
+            row = []
+            for x in range(w):
+                if y < 2:
+                    c = LE[1] if y == 0 else LE[2]          # the glove over the knuckles
+                else:
+                    c = S[3] if x % 2 == 1 and x < w - 1 else S[1] if y < h - 1 else S[2]     # a finger each, a crease between
+                row.append(c)
+            out.append(row)
+        return out
     px = kit.cloth(face, w, h, LE, 6)
     for x in range(w):
         for y in range(0, 2):
@@ -192,15 +241,14 @@ def forearm(face, w, h):
     if face in ('front', 'back', 'left', 'right'):
         for y in range(3, h - 5, 2):                        # the bracer's lacing
             px[y][w // 2] = BN[2] if lit(face) else BN[3]
-    for y in range(h - 3, h):                               # the hand
+    for y in range(h - 4, h - 1):                           # the glove over the back of the hand
         for x in range(w):
-            px[y][x] = S[1] if lit(face) else S[2]
-        px[y][w - 1] = S[2] if lit(face) else S[3]
+            px[y][x] = LE[1] if lit(face) else LE[2]
+        px[y][0] = LE[0] if lit(face) else LE[1]
     for x in range(w):
-        px[h - 4][x] = LE[2]
-        px[h - 1][x] = S[2] if lit(face) else S[3]
-        if face == 'front' and x % 2:
-            px[h - 2][x] = S[2]
+        px[h - 4][x] = LE[3]                                # the bracer's lower edge
+        px[h - 2][x] = (LE[0] if x % 2 == 0 else LE[1]) if lit(face) else LE[2]       # the knuckles
+        px[h - 1][x] = (S[1] if x % 2 == 0 or face in ('left', 'right') else S[3]) if lit(face) else (S[2] if x % 2 == 0 else S[3])     # the bare fingers
     return px
 
 
@@ -250,86 +298,242 @@ def toe(face, w, h):
     return px
 
 
+def skin_shape(x, y, w, h):
+    """Whether the wolf's skin down her back covers a pixel of its back face: full across the shoulders, drawn in
+    at the flanks, full again over the haunches, and cut away at its lower end between the haunches and the tail.
+    A rectangle of fur reads as a blanket; the shape of the animal reads as a wolf's skin."""
+    d = min(x, w - 1 - x)                                   # from the nearer side edge
+    if 0.3 * h <= y < 0.6 * h:                              # the flanks
+        inset = 2 if 0.36 * h <= y < 0.54 * h else 1
+        return d >= inset + (1 if rnd(y // 2, 0, 41, 3) == 0 else 0)
+    if y >= h - 4:                                          # the haunches end in the legs; between them and the tail the skin is cut away
+        notch = 4 <= d < 7 + (1 if y >= h - 2 else 0)
+        return not (notch and y >= h - 4 + (d - 4) % 3 // 2)
+    return True
+
+
 def pelt(face, w, h):
-    """The wolf's skin down her back: grey, the dark saddle down the middle, ragged at the end."""
+    """The wolf's skin down her back: the flank's grey, the dark saddle down the middle widening to the haunches,
+    in the hood's shadow at the top, shaped like the animal."""
+    if face == 'top':
+        return grid(w, h, WS[3])
     if face == 'front':                                     # the skin's inside, towards her back
-        return grid(w, h, rgb('#b99a82'))
-    px = wolf(WF, 3, hem=False)(face, w, h)
-    if face == 'back':
-        saddle = wolf(WS, 4, hem=False)('back', w, h)
-        for y in range(h):
-            half = 2 + (y * 3) // h                         # the saddle widens towards the haunches
-            for x in range(w // 2 - half, w // 2 + half):
-                px[y][x] = saddle[y][x]
-    if face not in ('top', 'bottom'):
-        for x in range(w):
-            k = (x * 5 + 3) % 7
-            for y in range(h - 1 - k % 3, h):
-                px[y][x] = CLEAR
-    return px
+        px = grid(w, h, HIDE)
+        return [[px[y][x] if skin_shape(w - 1 - x, y, w, h) else CLEAR for x in range(w)] for y in range(h)]
+    if face != 'back':                                      # its edge, seen only where the skin reaches out to it
+        px = wolf(WF, 3, tier=5)(face, w, h)
+        return [[px[y][x] if skin_shape(0, y, 18, h) else CLEAR for x in range(w)] for y in range(h)]
+    px = blend(face, w, h, wolf(WF, 3, tier=5), wolf(WS, 4, tier=5),
+               lambda x, y: abs(x - (w - 1) / 2) < 2 + y * 2.5 / h + rnd(y // 2, 0, 4, 2) * 0.8)
+    for y in range(3):                                      # the hood's shadow over its upper end
+        px[y] = [tone(c, 0.7 + 0.1 * y) if c[3] else c for c in px[y]]
+    return [[px[y][x] if skin_shape(x, y, w, h) else CLEAR for x in range(w)] for y in range(h)]
 
 
-def hood(face, w, h):
-    """The hood: the wolf's grey, its inside the pale of the skin."""
-    if face == 'back' and w > 2 and h > 2:
-        return wolf(WS, 6, hem=False)('back', w, h)
-    return wolf(WF, 5, hem=False)(face, w, h)
-
-
-def hood_side(inner):
+def hood_side(inner, seed, back=False):
+    """A side of the hood: the wolf's neck and cheek over hers, in two lengths, the one behind lower so the hood reads
+    round. The saddle's dark runs along its top and back, the flank's grey down its middle, and the cream of the
+    wolf's throat along the edge round her face, so the side reads as the side of an animal and not as a grey board."""
     def paint(face, w, h):
+        if back:
+            return hood_side_back(face, w, h, inner, seed)
         if face == inner:
-            return grid(w, h, rgb('#a3866f'))
-        px = wolf(WF, 7, hem=False)(face, w, h)
-        if face == 'front':                                 # the edge round her face: longer fur, lighter
-            px = [[WF[0] if (x + y) % 3 else WF[1] for x in range(w)] for y in range(h)]
+            return grid(w, h, HIDE)
+        if face == 'front':                                 # the edge round her face: the long pale fur of the throat
+            return throat(seed + 1, hem=True)(face, w, h)
+        if face == 'top':
+            return grid(w, h, WS[1])
+        if face == 'bottom':
+            return grid(w, h, WF[3])
+        at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)     # columns from its front edge
+        grey, saddle, cream = wolf(WF, seed), wolf(WS, seed + 2), throat(seed + 3)
+        g, sd, cr = grey(face, w, h), saddle(face, w, h), cream(face, w, h)
+        px = [[None] * w for _ in range(h)]
+        for y in range(h):
+            for i in range(w):
+                x = at(i)
+                edge = 2 + (1 if y > h // 2 else 0) + rnd(y // 3, 0, seed, 2)     # the cream, wider towards the throat
+                rear = w - 4 + rnd(y // 3, 1, seed, 2)
+                top = 3 + rnd(i // 3, 2, seed, 2)
+                px[y][x] = cr[y][x] if i < edge else sd[y][x] if i > rear or y < top else g[y][x]
+                if px[y][x][3]:                             # the hood is round: lighter where it turns to the face, deeper to the back
+                    px[y][x] = tone(px[y][x], 1.06 - 0.12 * i / (w - 1) - (0.06 if y > h - 6 and i > 3 else 0))
+        last = tufts(w, 97, seed)                           # its lower edge hangs in tufts over the shoulder
+        for i in range(w):
+            for k in range(2 - min(2, last[i][0])):
+                px[h - 1 - k][at(i)] = CLEAR
         return px
     return paint
 
 
-def skull(face, w, h):
-    """The top of the wolf's head on hers: the saddle's grey, its eyes shut on either side of the muzzle."""
-    px = wolf(WS, 8, hem=False)(face, w, h)
-    if face == 'front':
-        for y in range(h):
-            for x in range(w):
-                px[y][x] = WS[1] if (x + y) % 4 else WS[0]
-        for x0 in (2, w - 5):                               # the eyes, long and narrow, shut
-            px[h - 2][x0], px[h - 2][x0 + 1], px[h - 2][x0 + 2] = rgb('#1b1515'), rgb('#1b1515'), WS[3]
-            px[h - 3][x0 + 1] = WS[2]
-        for x in range(w):
-            px[h - 1][x] = WF[2]
-    return px
-
-
-def snout(face, w, h):
-    """The wolf's muzzle over her brow, pale beneath, its nose black."""
-    if face == 'bottom':
-        return grid(w, h, WF[2])
-    px = wolf(WS, 9, hem=False)(face, w, h)
-    if face in ('left', 'right'):                           # the pale of the lip along the lower edge
-        for x in range(w):
-            px[h - 1][x] = WF[1]
-            px[h - 2][x] = WF[1] if lit(face) else WF[2]
-    if face == 'front':
-        px = [[WF[1] if y > 1 else WS[1] for _ in range(w)] for y in range(h)]
-        for x in range(w // 2 - 1, w // 2 + 1):
-            px[0][x] = rgb('#151112')
-            px[1][x] = rgb('#151112')
-        px[0][w // 2 - 1] = rgb('#615759')                  # the shine on the nose
-        for x in range(w):
-            px[h - 1][x] = WF[2]
+def hood_side_back(face, w, h, inner, seed):
+    """The back length of a side of the hood: grey under the saddle, deeper as it turns away to the back."""
+    if face == inner or face == 'front':
+        return grid(w, h, HIDE)
     if face == 'top':
-        for y in range(h):
-            px[y][w // 2 - 1] = WS[3] if y < h - 2 else WS[2]
-            px[y][w // 2] = WS[2]
+        return grid(w, h, WS[1])
+    if face == 'bottom':
+        return grid(w, h, WF[3])
+    at = (lambda i: i) if face == 'left' else (lambda i: w - 1 - i)
+    g, sd = wolf(WF, seed)(face, w, h), wolf(WS, seed + 2)(face, w, h)
+    px = [[None] * w for _ in range(h)]
+    for y in range(h):
+        for i in range(w):
+            x = at(i)
+            px[y][x] = sd[y][x] if y < 3 + rnd(i // 3, 2, seed, 2) or i > w - 4 + rnd(y // 3, 1, seed, 2) else g[y][x]
+            if px[y][x][3]:
+                px[y][x] = tone(px[y][x], 0.94 - 0.1 * i / (w - 1))
+    if face in ('left', 'right'):                           # the round of the head at the back: deeper where it turns away
+        for y in range(6):
+            for i in range(max(0, w - (6 - y)), w):
+                px[y][at(i)] = tone(px[y][at(i)], 0.78)
+    last = tufts(w, 98, seed)                               # its lower edge hangs in tufts over the shoulder
+    for i in range(w):
+        for k in range(2 - min(2, last[i][0])):
+            px[h - 1 - k][at(i)] = CLEAR
     return px
+
+
+def throat(seed, hem=False):
+    """The long pale fur of the wolf's throat and cheeks: soft locks, light and lighter, a shadow here and there.
+    Deep shadows in so pale a fur read as dirt."""
+    def paint(face, w, h):
+        off = 0 if lit(face) or face == 'top' else 1
+        px = [[WC[min(3, (0 if (x + y // 3) % 3 == 0 else 2 if rnd(x, y, seed, 7) == 0 else 1) + off)] for x in range(w)] for y in range(h)]
+        if hem and face not in ('top', 'bottom'):
+            for x in range(w):
+                if rnd(x, 0, seed, 2) == 0:
+                    px[h - 1][x] = CLEAR
+                if rnd(x, 1, seed, 3) == 0:
+                    px[0][x] = CLEAR
+        return px
+    return paint
+
+
+def hood_back(face, w, h):
+    """The back of the hood: the wolf's dark nape, a deeper stripe down the spine, darker than the skin below it so
+    head and skin read apart; its upper corners rounded off."""
+    if face == 'front':
+        return grid(w, h, HIDE)
+    if face != 'back':
+        return wolf(WS, 6)(face, w, h)
+    px = wolf(WS, 6)('back', w, h)
+    spine = wolf([WS[2], WS[3], WS[4], WS[4], WS[4]], 7)('back', w, h)
+    for y in range(h):
+        for x in range(w):
+            if abs(x - (w - 1) / 2) < 1.6 + rnd(y // 3, 0, 7, 2) * 0.6:
+                px[y][x] = spine[y][x]
+    for y in range(4):                                      # the round of the head: deeper where it turns away at the corners
+        for x in list(range(4 - y)) + list(range(w - 4 + y, w)):
+            px[y][x] = tone(px[y][x], 0.78)
+    return px
+
+
+def scruff(face, w, h):
+    """The skin of the wolf's neck where the hood falls onto her shoulders behind: a thick fold of dark fur, so the
+    hood's back runs out into the skin below it instead of standing as a wall."""
+    if face == 'front':
+        return grid(w, h, HIDE)
+    if face == 'top':
+        return [[WS[3] if rnd(x // 2, y, 31, 3) == 0 else WS[2] for x in range(w)] for y in range(h)]
+    px = wolf(WS, 31, tier=3)(face, w, h)
+    for x in range(w):                                      # its upper edge ragged where the locks stand up
+        if rnd(x, 0, 31, 3) == 0:
+            px[0][x] = CLEAR
+    return px
+
+
+def ruff(face, w, h):
+    """The wolf's cheek fur, standing off the hood beside her jaw: cream, its ends ragged."""
+    if face in ('back', 'top'):
+        return wolf(WF, 16, tier=3)(face, w, h)
+    return throat(17, hem=True)(face, w, h)
+
+
+EYE = rgb('#2a1c14')
+
+
+def skull(face, w, h):
+    """The top of the wolf's head: the saddle's grey over the crown, its eyes on either side of the muzzle, a pale spot
+    above each the way a wolf's face is marked."""
+    if face == 'bottom':
+        return grid(w, h, WS[3])
+    if face == 'top':
+        px = wolf(WS, 8)(face, w, h)
+        for y in range(h):                                  # the dark line down the middle of its brow
+            px[y][w // 2 - 1] = WS[3]
+            px[y][w // 2] = WS[3]
+        return px
+    if face != 'front':
+        return blend(face, w, h, wolf(WS, 8, hem=False, tier=3), wolf(WC, 9, hem=False, tier=3), lambda x, y: y >= h - 2)
+    px = [[WS[1] if (x + y) % 4 else WS[0] for x in range(w)] for y in range(h)]
+    for y in range(h):
+        px[y][w // 2 - 1], px[y][w // 2] = WS[2], WS[2]
+    cx = w // 2
+    for side in (-1, 1):                                    # the eyes, almond-shaped and slanted, amber under a dark rim
+        x0 = cx + side * 3 - (1 if side < 0 else 0)
+        for dx, dy, c in ((0, 0, EYE), (side, 0, rgb('#c08a28')), (2 * side, -1, EYE), (-side, 1, EYE), (side, 1, EYE)):
+            if 0 <= x0 + dx < w and 0 <= h - 3 + dy < h:
+                px[h - 3 + dy][x0 + dx] = c
+        for dx in (0, side):                                # the pale spot over each eye
+            if 0 <= x0 + dx < w:
+                px[h - 5][x0 + dx] = WC[0]
+        for dx in range(-1, 4):                             # the cream of the cheek under it
+            xx = x0 + dx * side
+            if 0 <= xx < w:
+                px[h - 1][xx] = WC[1]
+    return px
+
+
+def cheek(face, w, h):
+    """A cheek of the wolf, wider than its crown, its fur cream and tufted."""
+    if face in ('top', 'back'):
+        return wolf(WS, 18, tier=3)(face, w, h)
+    return throat(19, hem=face != 'bottom')(face, w, h)
+
+
+def muzzle(face, w, h):
+    """The wolf's muzzle reaching over her brow: dark along its bridge, cream on its sides, the black line of its lip
+    along the lower edge, its teeth under the lip at the front."""
+    if face == 'bottom':
+        return grid(w, h, WC[3])
+    if face == 'top':
+        px = [[WS[1] if rnd(x, y, 10, 4) else WS[0] for x in range(w)] for y in range(h)]
+        for y in range(h):
+            px[y][w // 2 - 1], px[y][w // 2] = WS[2], WS[2]
+        return px
+    if face == 'back':
+        return grid(w, h, WS[2])
+    if face == 'front':
+        px = [[WC[1] if 0 < x < w - 1 else WC[2] for x in range(w)] for _ in range(h)]
+        for x in range(w):
+            px[0][x] = WS[1]
+            px[h - 2][x] = EYE                              # the lip
+            px[h - 1][x] = BN[0] if 0 < x < w - 1 and x % 2 else WC[3]     # its front teeth
+        for y in range(1, h - 2):
+            px[y][w // 2 - 1] = WC[3]                       # the cleft under the nose
+        return px
+    px = blend(face, w, h, wolf(WS, 11, hem=False, tier=3), wolf(WC, 12, hem=False, tier=3), lambda x, y: y >= 2)
+    for x in range(w):
+        px[h - 1][x] = EYE                                  # the lip line runs back to the corner of the mouth
+    return px
+
+
+def bridge(face, w, h):
+    """The ridge of the nose along the top of the muzzle, so it reads round."""
+    if face in ('top', 'front'):
+        return [[WS[0] if rnd(x, y, 13, 4) == 0 else WS[1] for x in range(w)] for y in range(h)]
+    return grid(w, h, WS[1] if lit(face) else WS[2])
 
 
 def wet_nose(face, w, h):
     px = grid(w, h, rgb('#1a1516'))
     if face in ('front', 'top'):
-        px[0][0] = rgb('#5e5456')
+        px[0][0] = rgb('#6e6466')
+        if w > 2:
+            px[0][1] = rgb('#4a4244')
+    if face == 'front' and h > 1:
+        px[h - 1][w // 2 - 1], px[h - 1][w // 2] = rgb('#0c0a0a'), rgb('#0c0a0a')     # the nostrils
     return px
 
 
@@ -338,7 +542,7 @@ def fang(face, w, h):
 
 
 def ear(face, w, h):
-    """An ear, standing and pointed: grey outside, dark at its tip, darker and soft inside."""
+    """An ear, standing and pointed: the saddle's grey outside with a dark tip, cream fur inside."""
     if face in ('front', 'back'):
         inside = face == 'front'
         px = []
@@ -349,12 +553,16 @@ def ear(face, w, h):
                 if edge > 0.01:
                     row.append(CLEAR)
                 elif y < 2:
-                    row.append(WS[3])
+                    row.append(WS[4])
                 elif inside and abs(x - (w - 1) / 2) < (y - 1) * w / (2 * h) - 0.6:
-                    row.append(rgb('#5e4f4a') if y < h - 2 else rgb('#d6d0c8'))
+                    row.append(WC[1] if (x + y) % 3 else WC[2])      # the long pale hairs inside
                 else:
                     row.append(WS[1] if face == 'back' or x < w / 2 else WS[2])
             px.append(row)
+        if inside:
+            for x in range(w):
+                if px[h - 1][x] != CLEAR and abs(x - (w - 1) / 2) < 1:
+                    px[h - 1][x] = rgb('#6a5a52')               # its hollow, deep in
         return px
     if face == 'top':
         return grid(w, h, CLEAR)
@@ -362,7 +570,7 @@ def ear(face, w, h):
     for y in range(h):
         for x in range(w):
             if y < 2:
-                px[y][x] = WS[3]
+                px[y][x] = WS[4]
     if face in ('left', 'right'):                           # its sides slope to the point: nothing stands there above the middle
         for y in range(0, h // 2):
             px[y] = [CLEAR] * w
@@ -371,11 +579,23 @@ def ear(face, w, h):
 
 def paw(face, w, h):
     """A forepaw hanging over her shoulder, the claws white at its end."""
-    px = wolf(WF, 12, hem=False)(face, w, h)
+    px = wolf(WF, 12, hem=False, tier=3)(face, w, h)
     if face not in ('top', 'bottom'):
         for x in range(w):
-            px[h - 1][x] = BN[0] if x % 2 == 0 else WF[3]
-            px[h - 2][x] = WF[2] if lit(face) else WF[3]
+            px[h - 1][x] = BN[0] if x % 2 == 0 else WF[4]
+            px[h - 2][x] = WC[1] if lit(face) else WC[2]
+    return px
+
+
+def hind_leg(face, w, h):
+    """A hind leg of the skin, hanging at a corner of it below her knees: grey, buff on its inside, claws at its end."""
+    if face == 'front':
+        return grid(w, h, HIDE)
+    px = wolf(WF, 24, hem=False, tier=4)(face, w, h)
+    if face in ('back', 'left', 'right'):
+        for x in range(w):
+            px[h - 1][x] = BN[1] if x % 2 == 0 else WF[4]
+            px[h - 2][x] = WF[3]
     return px
 
 
@@ -609,8 +829,9 @@ FIGURE = Figure(
     bones=[     # name, parent, joint from the parent's joint, rotation at rest
         ("hair", "head", (-3.6, 1.25, -2.4), (-8, 0, 8)),         # the braid comes out from under the hood and lies over her right shoulder
         ("hat", "head", (0, 8, 0), None),                        # the wolf's head on hers
-        ("ear_r", "hat", (-2.1, 3.25, 0), (-6, 0, 18)),
-        ("ear_l", "hat", (2.1, 3.25, 0), (-6, 0, -18)),
+        ("snout", "hat", (0, 1, -4.75), (14, 0, 0)),          # the wolf's muzzle, dipping over her brow
+        ("ear_r", "hat", (-2.1, 2.5, -0.5), (-6, 0, 18)),
+        ("ear_l", "hat", (2.1, 2.5, -0.5), (-6, 0, -18)),
         ("tail", "cape", (0, -13.5, 0.75), (12, 0, 0)),
         ("sash", "body", (3.25, 3.5, -1.5), (0, 0, -4)),
         ("trophy", "body", (3.4, 3.25, -2.1), None),
@@ -640,6 +861,8 @@ FIGURE = Figure(
         box("body", "paw_r", (-4.1, 6.25, -3.35), (1.75, 5, 0.75), paw),
         box("body", "paw_l", (2.35, 6.25, -3.35), (1.75, 5, 0.75), paw),
         box("cape", "pelt", (-4.5, -13.5, 0), (9, 14, 1), pelt),
+        box("cape", "hind_leg_r", (-4.75, -16, 0.1), (1.75, 3.5, 0.8), hind_leg),
+        box("cape", "hind_leg_l", (3, -16, 0.1), (1.75, 3.5, 0.8), hind_leg),
         box("tail", "tail", (-1.25, -7, -1), (2.5, 7.5, 2), tail),
         box("quiver", "quiver", (-1.25, -5, -1), (2.5, 9, 2), quiver),
         box("quiver", "arrow_a", (-0.65, 4, -0.5), (0.3, 2.5, 0.3), shaft),
@@ -649,17 +872,32 @@ FIGURE = Figure(
         box("quiver", "fletch_c", (-0.35, 4.75, 0.45), (0.7, 1.75, 0.7), fletching),
         HEAD,
         box("head", "nose", (-0.5, 3, -4.6), (1, 1.5, 0.6), nose),
-        box("head", "hood_r", (-4.6, 0, -4.4), (0.6, 8.75, 8.4), hood_side('left')),
-        box("head", "hood_l", (4, 0, -4.4), (0.6, 8.75, 8.4), hood_side('right')),
-        box("head", "hood_back", (-4.6, 0, 4), (9.2, 8.75, 0.6), hood),
-        box("hat", "hood_top", (-4.6, 0, -4.4), (9.2, 0.75, 9), hood),
-        box("hat", "skull", (-3.25, 0.5, -4.75), (6.5, 2.75, 7), skull),
-        box("hat", "snout", (-1.75, 0.5, -8.25), (3.5, 2.25, 3.5), snout),
-        box("hat", "nose_tip", (-0.75, 2.25, -8.65), (1.5, 0.75, 1.25), wet_nose),
-        box("hat", "fang_r", (-1.5, -0.25, -8), (0.5, 0.75, 0.5), fang),
-        box("hat", "fang_l", (1, -0.25, -8), (0.5, 0.75, 0.5), fang),
-        box("ear_r", "ear_r", (-1.25, 0, -0.4), (2.5, 3.5, 0.8), ear),
-        box("ear_l", "ear_l", (-1.25, 0, -0.4), (2.5, 3.5, 0.8), ear),
+        # the hood: the wolf's neck and cheeks over her head, reaching down onto the mantle, its cheek fur standing off
+        # beside her jaw
+        box("head", "hood_r", (-4.7, -1, -4.4), (0.7, 9.75, 5.4), hood_side('left', 20)),
+        box("head", "hood_l", (4, -1, -4.4), (0.7, 9.75, 5.4), hood_side('right', 21)),
+        box("head", "hood_r_back", (-4.7, -1, 1), (0.7, 9, 3), hood_side('left', 28, back=True)),
+        box("head", "hood_l_back", (4, -1, 1), (0.7, 9, 3), hood_side('right', 29, back=True)),
+        box("head", "hood_back", (-4.7, -1, 4), (9.4, 8.25, 0.7), hood_back),
+        box("head", "scruff", (-0.5, -2, 4.7), (4.7, 3.5, 1.1), scruff),       # on her left: on her right the quiver's mouth stands there
+        box("head", "ruff_r", (-5.4, -1.25, -4.6), (0.9, 5.5, 3.25), ruff),
+        box("head", "ruff_l", (4.5, -1.25, -4.6), (0.9, 5.5, 3.25), ruff),
+        box("hat", "hood_top", (-4.7, 0, -4.4), (9.4, 0.75, 5), wolf(WS, 5)),
+        # the wolf's head on hers: its crown, wider at the cheeks, its neck stepping down behind it so the head reads
+        # round from the side; the muzzle below the line of the crown, a ridge along its bridge, the nose at its tip
+        # and the fangs of the upper jaw over her brow
+        box("hat", "skull", (-3, 0.25, -4.75), (6, 2.5, 5.25), skull),
+        box("hat", "wolf_neck", (-4, -0.25, 0.5), (8, 1.5, 2.25), wolf(WS, 22)),
+        box("hat", "wolf_nape", (-4, -1, 2.75), (8, 1.25, 2), wolf(WS, 30)),
+        box("hat", "cheek_r", (-4.25, 0.1, -4.6), (1.5, 1.75, 2.75), cheek),
+        box("hat", "cheek_l", (2.75, 0.1, -4.6), (1.5, 1.75, 2.75), cheek),
+        box("snout", "muzzle", (-1.5, -1.25, -3.5), (3, 2, 3.75), muzzle),
+        box("snout", "bridge", (-1, 0.75, -3), (2, 0.5, 3.25), bridge),
+        box("snout", "nose_tip", (-0.75, 0, -4), (1.5, 1, 0.75), wet_nose),
+        box("snout", "fang_r", (-1.35, -2, -3.25), (0.45, 0.75, 0.45), fang),
+        box("snout", "fang_l", (0.9, -2, -3.25), (0.45, 0.75, 0.45), fang),
+        box("ear_r", "ear_r", (-1.5, 0, -0.5), (3, 3, 1), ear),
+        box("ear_l", "ear_l", (-1.5, 0, -0.5), (3, 3, 1), ear),
         box("hair", "braid", (-0.75, -8.5, -0.75), (1.5, 8.5, 1.5), braid),
         box("hair", "feather", (-1.75, -6.5, -0.1), (1, 3, 0.2), feather),
         BODY.arms(sleeve, forearm),
