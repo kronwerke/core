@@ -10,7 +10,9 @@ the texture, what sways, what stays upright), the painted texture (texture.png),
 animation sampled twenty times a second (anim/<name>.json: angles per bone as in anim.py,
 without the sway: the game adds that itself), the spoken lines with the time of every word
 (lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
-may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
+may do by itself and how long everything takes (acts.json). A villager's gestures for conversations
+(see villagers/__init__.py) are written like the idles and listed in acts.json by their moment.
+File names: small letters, digits and _.
 """
 import hashlib
 import json
@@ -100,9 +102,22 @@ def export(kind):
         lines[name] = {"voice": sound, "animation": name, "lead": line.LEAD, "text": line.TEXT, "words": [list(w) for w in line.WORDS], "pages": [list(p) for p in line.PAGES]}
     for name in v.ACTS:
         write(os.path.join(base, "anim", name + ".json"), animation(villagers.act(v, name)))
-    write(os.path.join(base, "acts.json"), {
-        "idles": [{"name": n, "seconds": villagers.act(v, n).seconds, "big": tier == "big", "weight": weight} for n, (_, tier, weight) in v.ACTS.items()],
-        "lines": {name: line.SECONDS for name, line in v.LINES.items()}})
+    acts = {"idles": [{"name": n, "seconds": villagers.act(v, n).seconds, "big": tier == "big", "weight": weight} for n, (_, tier, weight) in v.ACTS.items()],
+            "lines": {name: line.SECONDS for name, line in v.LINES.items()}}
+    gestures = getattr(v, "GESTURES", {})
+    if gestures:
+        names = list(v.ACTS) + [n for moment in gestures.values() for n in moment]
+        twice = sorted({n for n in names if names.count(n) > 1})
+        if twice:
+            raise SystemExit("%s: these names stand for more than one movement: %s" % (kind, ", ".join(twice)))
+        acts["gestures"] = {}
+        for moment, named in gestures.items():
+            acts["gestures"][moment] = []
+            for name in named:
+                tr = villagers.act(v, name)
+                write(os.path.join(base, "anim", name + ".json"), animation(tr))
+                acts["gestures"][moment].append({"name": name, "seconds": tr.seconds})
+    write(os.path.join(base, "acts.json"), acts)
     write(os.path.join(base, "lines.json"), {"name": v.NAME, "lines": lines})
 
 
