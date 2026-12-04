@@ -160,6 +160,12 @@ RULES = [
       "mysticalagriculture:imperium_sword|mysticalagriculture:supremium_sword"],
      ["mysticalagriculture:cognizant_dust"],
      "the wither and the dragon drop it when killed with an essence weapon enchanted with Mystical Enlightenment (the mod's guide)"),
+    ("mechanic:mysticalagriculture_soulium_ore", "world", [], [BLOCK + "mysticalagriculture:soulstone"], [BLOCK + "mysticalagriculture:soulium_ore"],
+     "soulium ore lies in the soulstone veins of the nether (the mod's guide; its feature places it by code)"),
+    ("mechanic:naturesaura_birth_spirit", "mechanic", [],
+     [MOB + "minecraft:cow|" + MOB + "minecraft:sheep|" + MOB + "minecraft:pig|" + MOB + "minecraft:chicken", "naturesaura:aura_bottle"],
+     ["naturesaura:birth_spirit"],
+     "animals bred where there is an excess of aura leave spirits of birthing (the mod's book); the bottle stands for having aura to spare"),
     ("mechanic:evilcraft_dark_power_gem", "mechanic", ["evilcraft:dark_gem", FLUID + "evilcraft:blood"], [], ["evilcraft:dark_power_gem"],
      "a dark gem thrown into blood"),
 ] + [

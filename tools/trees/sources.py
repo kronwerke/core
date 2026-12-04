@@ -466,14 +466,21 @@ class World:
 
     def trade_rules(self):
         n = 0
+        sites = self.f.professions
         for prof, offers in (self.f.trades or {}).items():
             trader = MOB + ("minecraft:wandering_trader" if prof == "wandering_trader" else "minecraft:villager")
+            tools = [g(trader)]
+            # a villager takes its profession at the job site block, which must be set down (dumps before
+            # professions.json leave it out)
+            site = [i for b in sites.get(prof, ()) for i in [self.blocks.get(b, {}).get("item")] if i in self.items]
+            if site:
+                tools.append(g(*site, label="job site"))
             for o in offers:
                 ins = [g(o["a"]["id"], count=o["a"].get("n", 1))]
                 if "b" in o:
                     ins.append(g(o["b"]["id"], count=o["b"].get("n", 1)))
                 n += 1
-                self.add("trade:%s:%d" % (prof, n), "trade", ins=ins, tools=[g(trader)],
+                self.add("trade:%s:%d" % (prof, n), "trade", ins=ins, tools=tools,
                          outs=[Out(o["out"]["id"], o["out"].get("n", 1), 1.0)], note="%s, level %s" % (prof, o.get("level")))
 
     def quest_rules(self):

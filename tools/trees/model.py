@@ -411,7 +411,9 @@ class Pack:
         st = self.stage(node)
         ways = [self.way(ri, stage) for ri in self.makers.get(node, ())]
         rank = {self.rules[ri].id: self.rule_rank(ri, self.rule_first(ri) or stage) for ri in self.makers.get(node, ())}
-        ways.sort(key=lambda w: (w["kind"] == "quest", w["soft"], not w["possible"], w["first_stage"] or NEVER, rank.get(w["rule"], 0), w["rule"]))
+        # breaking the thing's own block says nothing about how it is had: such ways come last
+        ways.sort(key=lambda w: (w["kind"] == "quest", w["soft"], not w["possible"], w["first_stage"] or NEVER,
+                                 w["kind"] in ("break", "place", "variant"), rank.get(w["rule"], 0), w["rule"]))
         possible = node in self.usable[stage]
         blockers = []
         if not possible:

@@ -116,5 +116,9 @@ class Facts:
         return self._json("trades.json", {})
 
     @property
+    def professions(self):
+        return self._json("professions.json", {})
+
+    @property
     def quests(self):
         return self._json("quests.json", {"quests": [], "tables": {}})
