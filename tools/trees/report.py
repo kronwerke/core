@@ -296,7 +296,10 @@ class Analysis:
             st = p.stage(it)
             nat = p.natural.get(it)
             if st > 1 and nat is not None and nat < st:
-                rows.append((it, st, nat))
+                usable = p.usable[nat]
+                how = next((p.rules[ri].id for ri in p.makers.get(it, ()) if p.rules[ri].kind in ("recipe", "mechanic", "ritual")
+                            and all(any(m in usable for m in grp.nodes) for grp in p.rules[ri].ins + p.rules[ri].tools)), "")
+                rows.append((it, st, nat, how))
         rows.sort(key=lambda x: (-(x[1] - x[2]), x[0]))
         self.easy = rows
 
@@ -391,7 +394,7 @@ def write(pack, out=None, lists=None):
     w("| rings of recipes with no way in | %d |" % len(a.rings))
     w("| recipe outputs of a lower stage than the recipe's inputs allow (harmless) | %d |" % len(a.down))
     w("| ... of which the output has no other way at its own stage | %d |" % len(a.down_only))
-    w("| locked items easier than their stage (everything they need is open earlier) | %d |" % len(a.easy))
+    w("| locked items easier than their stage (a recipe of theirs needs only what is open earlier) | %d |" % len(a.easy))
     w("| ... by two stages or more | %d |" % sum(1 for x in a.easy if x[1] - x[2] >= 2))
     w("| locked items that are there before their stage (drops, loot, by-products) | %d |" % len(a.leak))
     w("| items that only become possible, or possible earlier, with locked items carried into recipes | %d |" % len(a.carry))
@@ -484,7 +487,7 @@ def write(pack, out=None, lists=None):
     # 6
     w("## 6. Locked items that are easier than their stage (%d)" % len(a.easy))
     w("")
-    w("Everything one of their recipes needs is open at an earlier stage; only the item's own lock holds them. These are the gates of each stage. By two stages or more:")
+    w("Everything one of their recipes needs is open at an earlier stage; only the item's own lock (and the hold of the recipe) keeps them back. Drops and loot are in section 7. By two stages or more:")
     w("")
     big = [x for x in a.easy if x[1] - x[2] >= 2]
     c = collections.Counter((x[1], x[2]) for x in a.easy)
@@ -492,8 +495,8 @@ def write(pack, out=None, lists=None):
     w("")
     w("Two stages or more, by mod: %s" % by_mod(big, limit=30))
     w("")
-    for it, st, nat in big[:60]:
-        w("- `%s`: stage %d, everything for it is open at stage %d" % (it, st, nat))
+    for it, st, nat, how in big[:60]:
+        w("- `%s`: stage %d, everything `%s` needs is open at stage %d" % (it, st, how, nat))
     w("")
 
     # 7
@@ -544,7 +547,7 @@ def write(pack, out=None, lists=None):
     write_list(lists, "rings.tsv", ["size", "members"], [(len(r), " ".join(r)) for r in a.rings])
     write_list(lists, "downgrades.tsv", ["rule", "type", "gives", "stage", "usable_from", "waits_for", "waits_for_stage", "item_first"],
                [(x["rule"], x["type"], x["gives"], x["stage"], x["usable_from"], x["waits_for"], x["waits_for_stage"], x["item_first"]) for x in a.down])
-    write_list(lists, "easier.tsv", ["item", "stage", "could_be_made_at"], a.easy)
+    write_list(lists, "easier.tsv", ["item", "stage", "could_be_made_at", "by"], a.easy)
     write_list(lists, "leaks.tsv", ["item", "stage", "there_from", "rule", "kind", "type"],
                [(x["node"], x["stage"], x["there_from"], x["rule"], x["kind"], x["type"]) for x in a.leak])
     write_list(lists, "set_aside.tsv", ["item", "stage", "why"], [(r[0], r[1], k) for k, rs in sorted(a.aside.items()) for r in rs])

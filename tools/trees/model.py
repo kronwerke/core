@@ -301,9 +301,10 @@ class Pack:
             self.rank[s] = {n: i for i, n in enumerate(order)}
             for n in usable:
                 self.first.setdefault(n, s)
-            # what a stage would give if nothing of it were locked: its own lock and the hold of its recipes left aside
+            # what a stage could make if nothing of it were locked: its own lock and the hold of its recipes left
+            # aside. Only what players make counts; what drops or lies in chests early is a leak (report.py)
             for ri, r in enumerate(self.rules):
-                if all(any(m in usable for m in grp.nodes) for grp in r.ins + r.tools):
+                if r.kind in ("recipe", "mechanic", "ritual") and all(any(m in usable for m in grp.nodes) for grp in r.ins + r.tools):
                     for o in r.outs:
                         self.natural.setdefault(o.node, s)
             for n in self.reach(s, carried=True)[0]:
