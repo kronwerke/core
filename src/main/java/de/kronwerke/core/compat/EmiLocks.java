@@ -7,6 +7,7 @@ import de.kronwerke.core.lock.ClientUnlocks;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiReloadManager;
+import dev.emi.emi.search.EmiSearch;
 import dev.emi.emi.screen.EmiScreenManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -115,6 +116,8 @@ public final class EmiLocks {
         // while EMI reloads there is no list yet; the reload ends with a bakeFiltered of its own
         if (!EmiReloadManager.isLoaded()) return;
         EmiStackList.bakeFiltered();
+        // a search that is typed in was run on the list before: run it again, or an item just unlocked stays out of its results
+        EmiSearch.update();
         EmiScreenManager.forceRecalculate();
     }
 }
