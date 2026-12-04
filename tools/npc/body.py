@@ -38,6 +38,7 @@ GIRTH = {
     ("female", "stout"): ((9, 5), (9, 5.5, 0.5), 3.5, 4),
     ("male", "slim"): ((8, 4), (7.5, 4, 0), 3, 3.5),
     ("male", "stout"): ((10, 5), (10.5, 6, 1), 4, 4.5),
+    ("male", "broad"): ((11, 5.5), (9, 5, 0), 4.5, 4.5),        # wide in the shoulders, narrow in the hips: built by work, not by food
 }
 # a woman's chest: (width, height, depth) of the box, which hangs tilted from its upper edge
 CHEST = {"slim": (7, 3, 1), "stout": (8, 3.5, 1.5)}
@@ -68,7 +69,7 @@ class Body:
     """One build of the shared skeleton.
 
     sex       "female" or "male": a woman has a waist, narrower arms and a chest
-    girth     "slim" or "stout"
+    girth     "slim" or "stout", for a man also "broad"
     height    model units taller (or, below zero, shorter) than the plain build; legs and torso share it
     posture   "upright" or "aged"
     """
