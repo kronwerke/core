@@ -12,6 +12,7 @@ without the sway: the game adds that itself), the spoken lines with the time of 
 (lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
 may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -22,6 +23,7 @@ from kit import rects, texels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "npc"))
+VOICES = os.path.join(HERE, "voices.json")
 RATE = 20
 FACES = ("front", "back", "right", "left", "top", "bottom")
 
@@ -66,8 +68,23 @@ def voice(source, kind, line):
     name = "voice/" + line + ".ogg"
     out = os.path.join(OUT, kind, name)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(source):       # an encoding differs every time: only when the recording is new
+    # An encoding differs every time, so a voice is encoded only when its recording is new. Which
+    # recording a file was made from is kept by its content in voices.json beside this file: file
+    # dates say nothing after a checkout. A file that exists without an entry is taken as it is.
+    stamps = {}
+    if os.path.exists(VOICES):
+        with open(VOICES) as f:
+            stamps = json.load(f)
+    with open(source, "rb") as f:
+        made_from = hashlib.sha256(f.read()).hexdigest()
+    key = kind + "/" + name
+    if not os.path.exists(out) or stamps.get(key, made_from) != made_from:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", source, "-ac", "1", "-ar", "44100", "-c:a", "libvorbis", "-q:a", "5", out], check=True)
+    if stamps.get(key) != made_from:
+        stamps[key] = made_from
+        with open(VOICES, "w") as f:
+            json.dump(stamps, f, indent=1, sort_keys=True)
+            f.write("\n")
     return name
 
 
