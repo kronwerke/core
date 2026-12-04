@@ -777,6 +777,22 @@ public final class Facts {
             counts.addProperty("trade_offers", offers);
             counts.addProperty("trade_offers_failed", failed);
             counts.addProperty("trades_cut_short", System.nanoTime() > until);
+            // a villager takes a profession only at its job site block
+            try (JsonWriter w = json("professions.json")) {
+                w.beginObject();
+                for (Map.Entry<ResourceKey<VillagerProfession>, VillagerProfession> e : BuiltInRegistries.VILLAGER_PROFESSION.entrySet()) {
+                    Set<String> blocks = new TreeSet<>();
+                    BuiltInRegistries.POINT_OF_INTEREST_TYPE.holders().forEach(poi -> {
+                        if (e.getValue().heldJobSite().test(poi)) {
+                            for (var state : poi.value().matchingStates()) blocks.add(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+                        }
+                    });
+                    w.name(e.getKey().location().toString()).beginArray();
+                    for (String b : blocks) w.value(b);
+                    w.endArray();
+                }
+                w.endObject();
+            }
         }
 
         private void quests() throws IOException {
