@@ -111,15 +111,21 @@ class Pack:
     def set_stages(self, stage_dir=None, moves=None):
         st = self.f.stages
         self.dumped_stages = stage_dir is None and not moves
+        dims = None
         if stage_dir:
-            items = {}
+            # Core locks a dimension by the "dimensions" of the stage file that names it, so the files
+            # of a working copy bring their dimensions with them
+            items, dims = {}, {}
             for name in sorted(os.listdir(stage_dir)):
                 m = re.fullmatch(r"stage(\d+)\.json", name)
                 if not m:
                     continue
                 with open(os.path.join(stage_dir, name), encoding="utf-8") as fh:
-                    for it in json.load(fh).get("items", []):
-                        items[it] = min(items.get(it, NEVER), int(m.group(1)))
+                    data = json.load(fh)
+                for it in data.get("items", []):
+                    items[it] = min(items.get(it, NEVER), int(m.group(1)))
+                for d in data.get("dimensions", []):
+                    dims[d] = min(dims.get(d, NEVER), int(m.group(1)))
         else:
             items = dict(st["items"])
         for it, n in (moves or {}).items():
@@ -133,6 +139,8 @@ class Pack:
             m = re.search(r"stage(\d+)$", s)
             if m:
                 self.dim_stage[d] = int(m.group(1))
+        if dims is not None:
+            self.dim_stage = {d: n for d, n in dims.items() if n > 1}
         # Core: a fluid whose bucket is locked is locked with it, and locks.fluids names the rest
         self.fluid_stage = {}
         for fl, info in self.f.fluids.items():

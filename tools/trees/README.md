@@ -66,7 +66,7 @@ out, and a name that fits only one item works too. Other things carry a prefix:
 | what asks for X | `uses X` |
 | everything wrong in the whole pack | `report --out report.md --lists lists/` |
 | which recipe types were read, partly read, not read | `coverage` (`--full` for the reasons) |
-| what if X were in another stage | any command with `--move X=3` (`--move X=1` unlocks it); `--stages <folder>` takes the `stageN.json` files of a working copy of the pack instead of the dump's |
+| what if X were in another stage | any command with `--move X=3` (`--move X=1` unlocks it); `--stages <folder>` takes the `stageN.json` files of a working copy of the pack instead of the dump's, their items and their dimensions |
 
 `can` answers with the first stage X can be had at, what it would be with the sources the tool
 only assumes (see below) and with locked items carried into recipes, every way to it (usable
