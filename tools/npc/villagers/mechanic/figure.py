@@ -5,8 +5,6 @@ up, a small boiler on his back whose pipe stands over his left shoulder, and a s
 long as his arm on the right one. The bones he adds to the shared ones are the cap's ear
 flaps, the scarf's end, the boiler's wheel and the spanner.
 """
-import math
-
 import kit
 from body import Body
 from kit import CLEAR, Figure, box, disc, face, fur, fur_hem, grain, grid, knit, lit, metal, pair, parse, quilt, ramp, rgb, rnd, seam, tone
@@ -28,7 +26,6 @@ CR = ramp('#faf0da', '#e6d6b8', '#c6b290', '#9c886c')       # its cream bands
 H = ramp('#6e4c3a', '#523828', '#3a261b', '#261811')        # hair, near black
 S = ramp('#ffdcc0', '#f4c3a0', '#dea480', '#bf8262')        # skin, ruddy with the cold
 EMBER = ramp('#fff4b0', '#ffc64c', '#f6842c', '#b43e18')    # what burns in the boiler
-OIL = rgb('#5e4d42')
 KEY = {
     'a': S[0], 'b': S[1], 'c': S[2], 'd': S[3],
     'g': H[0], 'H': H[1], 'h': H[2], 'j': H[3],
@@ -200,7 +197,7 @@ def apron(face, w, h):
     for x, c in ((6, ST[1]), (7, ST[2]), (10, R[1]), (w - 8, B[1]), (w - 7, B[2])):       # a gauge of steel, a red pencil, a brass rule
         px[top - 2][x], px[top - 1][x] = c, c
     px[top - 3][6], px[top - 3][w - 8] = ST[0], B[0]
-    stains(px, 7, 6)
+    stains(px, 7, 4)
     return px
 
 
@@ -382,6 +379,8 @@ def flap(face, w, h):
 
 def lens(face, w, h):
     """A goggle: a brass rim round dark glass that catches the sky."""
+    if face == 'back':                                 # lies against the cap's band
+        return grid(w, h, CLEAR)
     if face != 'front':
         return metal(B)(face, w, h)
     glass = ramp('#bfe6ee', '#4d8c9c', '#2a5564', '#173640')
@@ -523,13 +522,13 @@ FIGURE = Figure(
         ("flap_r", "hat", (-4.75, -1.5, 0), (0, 0, 4)),
         ("flap_l", "hat", (4.75, -1.5, 0), (0, 0, -4)),
         ("scarf", "body", (2.5, 10.75, -3.1), (-3, 0, -4)),
-        ("gear", "body", (0, 8.6, 6.2), None),
+        ("gear", "body", (0, 8.6, 6.25), None),
         ("spanner", "fore_r", (0, -5, 0), None),
     ],
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
         BODY.legs(thigh, shin),
         BODY.over("shin", "boot", boot, out=0.4, rows=(2.5, 6)),
-        pair("shin", "toe", (-2.65, -5.5, -3.6), (5.3, 1.75, 1.6), toe),
+        pair("shin", "toe", (-2.65, -6, -3.6), (5.3, 1.75, 1.6), toe),
         BODY.torso(torso),
         BODY.waist(waist),
         box("body", "bib", (-3.5, 4.5, -3), (7, 5.5, 0.5), bib),

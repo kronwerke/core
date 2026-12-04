@@ -338,7 +338,7 @@ def card(boxes, villager, out, letters=None):
     for i, (angle, name) in enumerate(((0, "front"), (90, "side"), (180, "back"), (-35, "three-quarter"))):
         sheet.paste(view(boxes, pose, angle, plain=DARK, look=tall / 2, zoom=fit(tall)), (i * w, 0))
         label(sheet, name, i * w + w // 2, h + 14, letters, (150, 154, 170, 255))
-    sheet.paste(close_up(boxes, pose, -12), (w * 4, 0))
+    sheet.paste(close_up(boxes, pose, -12, plain=(DARK[1], DARK[1])), (w * 4, 0))
     label(sheet, villager.NAME, w * 4 + h // 2, h + 14, letters)
     sheet.save(out)
 

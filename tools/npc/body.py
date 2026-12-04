@@ -59,6 +59,11 @@ def joint(upper, lower, rows=2):
     return paint
 
 
+def sides(paint):
+    """A painter for the right and one for the left: the same one unless two are given."""
+    return paint if isinstance(paint, tuple) else (paint, paint)
+
+
 class Body:
     """One build of the shared skeleton.
 
@@ -121,7 +126,7 @@ class Body:
             self.joints[bone] = (tuple(a + b for a, b in zip(pivot, shift)), rest)
             moved[bone] = shift
         for name, (bone, corner, size) in self.own.items():                # what hangs on a moved joint moves with it
-            for up in (bone, bone.replace("fore", "arm")):
+            for up in {bone, bone.replace("fore", "arm")}:
                 if up in moved:
                     corner = tuple(a + b for a, b in zip(corner, moved[up]))
             self.own[name] = (bone, corner, size)
@@ -153,19 +158,21 @@ class Body:
         return self._box("head", "head", paint)
 
     def arms(self, upper, fore, joined=True):
-        """Both arms: `upper` paints the upper arm, `fore` the forearm with the hand at its lower end.
+        """Both arms: `upper` paints the upper arm, `fore` the forearm with the hand at its lower end. Either can be
+        two painters, (right, left), for a figure whose sides differ.
 
         The two halves of a limb lie in each other for half a unit either way at the joint, so no gap opens
         when it bends. `joined` gives the lower half the upper one's pixels there, so the two never show
         through each other; the sorceress, painted before this was done, is the one figure without it.
         """
-        fore = joint(upper, fore) if joined else fore
-        return [self._box("arm_r", "arm_r", upper), self._box("fore_r", "fore_r", fore), self._box("arm_l", "arm_l", upper), self._box("fore_l", "fore_l", fore)]
+        return [self._box(part + side, part + side, joint(u, f) if joined and part == "fore" else f if part == "fore" else u)
+                for side, u, f in zip(("_r", "_l"), sides(upper), sides(fore)) for part in ("arm", "fore")]
 
     def legs(self, thigh, shin):
-        """Both legs: `thigh` paints the upper leg, `shin` the lower with the foot at its lower end; joined at the knee as the arms are at the elbow."""
-        shin = joint(thigh, shin)
-        return [self._box("leg_r", "leg_r", thigh), self._box("shin_r", "shin_r", shin), self._box("leg_l", "leg_l", thigh), self._box("shin_l", "shin_l", shin)]
+        """Both legs: `thigh` paints the upper leg, `shin` the lower with the foot at its lower end, or two painters each as
+        for the arms; joined at the knee as the arms are at the elbow."""
+        return [self._box(part + side, part + side, joint(t, s) if part == "shin" else t)
+                for side, t, s in zip(("_r", "_l"), sides(thigh), sides(shin)) for part in ("leg", "shin")]
 
     def over(self, own, name, paint, out, rows=None, glow=0):
         """A box laid round one of the body's own: a collar, a cuff, a boot's shaft.
