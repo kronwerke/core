@@ -312,6 +312,7 @@ def jammed():
     tr.key("gear_fix", 0, 0, 0, 12)
     show(tr, "gear_fix", (jam, whack + 0.05))
     tr.key("gear", 0, 0, 0, 0)
+    tr.key("gear", jam + 0.06, 0, 0, 0)                              # wound back while it is not seen, to spin down to where it rocks
     tr.key("gear", whack - 0.1, 0, 0, -1440)
     for t, a in ((whack + 0.05, -1300), (whack + 0.6, -620), (whack + 1.3, -180), (whack + 2.0, -20), (whack + 2.4, 0), (tr.seconds, 0)):
         tr.key("gear", round(t, 2), 0, 0, a)
@@ -391,10 +392,13 @@ def spring():
     for t in np.arange(5.9, 8.2, 0.05):
         place_at(tr, round(t, 2), "spring", on_fist(round(t, 2)), np.eye(3))
     tr.size("spring", 0, 1.4, 1.4, 1.4)
-    for t, k in ((2.4, 1.0), (3.1, 0.4), (3.75, 0.38), (3.82, 1.5), (3.92, 0.7), (4.05, 1.3), (4.2, 0.8), (4.35, 1.2), (4.5, 0.85), (4.65, 1.12), (4.8, 0.92),
-                 (5.0, 1.06), (5.2, 0.97), (5.4, 1.0), (tr.seconds, 1.0)):
+    for t, k in ((2.4, 1.0), (3.1, 0.4), (3.75, 0.38), (3.85, 1.0), (tr.seconds, 1.0)):
         tr.size("spring", t, 1.4, 1.4 * k, 1.4)
-    show(tr, "spring", (0.8, 8.1))
+    for t, k in ((0, 1.0), (3.85, 1.5), (3.92, 0.7), (4.05, 1.3), (4.2, 0.8), (4.35, 1.2), (4.5, 0.85), (4.65, 1.12), (4.8, 0.92), (5.0, 1.06), (5.2, 0.97),
+                 (5.4, 1.0), (tr.seconds, 1.0)):                       # on his nose it boings out and settles
+        tr.size("spring_nose", t, 1.4, 1.4 * k, 1.4)
+    show(tr, "spring", (0.8, 3.85), (5.85, 8.1))
+    show(tr, "spring_nose", (3.85, 5.85))
     tr.show("eyes2", [(0, None), (3.9, "eyes_cross"), (6.1, None)])
     tr.show("eyes", [(0, None), (1.3, "eyes_half"), (2.1, None), (3.1, "eyes_half"), (3.85, "eyes_wide"), (3.9, None), (6.1, None), (6.15, "eyes_shut"),
                      (6.3, "eyes_wide"), (6.6, "eyes_happy"), (8.2, None)] + blinks([8.9]))

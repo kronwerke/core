@@ -739,7 +739,7 @@ def glint(face, w, h):
     return grid(w, h, rgb('#ffffff'))
 
 
-SMEAR = ["......OOO", "...OOOOOO", "OOOOOOO..", ".OOOO...."]
+SMEAR = ["......OOO", "...OOOOOO", "OOOOOOO.."]
 
 
 def smear(face, w, h):
@@ -820,6 +820,7 @@ FIGURE = Figure(
         ("bolt1", "root", (0, 0, 0), None), ("bolt2", "root", (0, 0, 0), None), ("bolt3", "root", (0, 0, 0), None),
         ("stuck", "root", (0, 0, 0), None),                # the spanner when he has let go of it
         ("snowball", "root", (0, 0, 0), None), ("spring", "root", (0, 0, 0), None),
+        ("spring_nose", "head", (0, 3.25, -5.0), (90, 0, 0)),     # the same spring on his nose, so it goes where his head goes
         ("chunk1", "root", (0, 0, 0), None), ("chunk2", "root", (0, 0, 0), None), ("chunk3", "root", (0, 0, 0), None),
         ("spark1", "root", (0, 0, 0), None), ("spark2", "root", (0, 0, 0), None), ("spark3", "root", (0, 0, 0), None),
         ("spark4", "root", (0, 0, 0), None), ("spark5", "root", (0, 0, 0), None),
@@ -872,7 +873,7 @@ FIGURE = Figure(
         box("spanner", "spanner_jaw_b", (1, 13, -0.5), (1.75, 3, 1), steel),
         face(HEAD, FACE, KEY, EYES, MOUTHS, eyes_at=(1, 4), mouth_at=(5, 12)),
         [over_face(HEAD, name, rows, KEY, 1, 4, "eyes2") for name, rows in EYES2.items()],
-        over_face(HEAD, "smear", SMEAR, {'O': OIL, '.': CLEAR}, 7, 8, "smear", depth=0.06),
+        over_face(HEAD, "smear", SMEAR, {"O": OIL, ".": CLEAR}, 7, 9, "smear"),               # rows 9 to 11: between the eyes and the mouth
         # props
         prop("gear_fix", "gear_fix", (-2.75, -2.75, -0.2), (5.5, 5.5, 0.5), cog),
         [[prop("steam%d" % i, "steam%d" % i, (-1.25, -1.25, -1.25), (2.5, 2.5, 2.5), puff(STEAM)),
@@ -916,6 +917,7 @@ FIGURE = Figure(
         prop("hat", "splat_crumb", (-1.25, 1.9, -4.7), (3.0, 1.0, 2.4), lump(SNOW, 82)),
         [prop("chunk%d" % i, "chunk%d" % i, (-0.45, -0.45, -0.45), (0.9, 0.9, 0.9), lump(SNOW, 82 + i)) for i in (1, 2, 3)],
         prop("spring", "spring", (-0.8, 0, -0.8), (1.6, 3.5, 1.6), coil),
+        prop("spring_nose", "spring_nose", (-0.8, 0, -0.8), (1.6, 3.5, 1.6), coil),
         [prop("spark%d" % i, "spark%d" % i, (-0.2, -0.2, -0.2), (0.4, 0.4, 0.4), spark, glow=1) for i in (1, 2, 3, 4, 5)],
     ],
     sway={
