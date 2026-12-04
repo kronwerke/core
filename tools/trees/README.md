@@ -6,7 +6,7 @@ in the way, and a report on the whole pack. Everything comes from a dump that a 
 writes after KubeJS, Almost Unified and Core's stage locks have done their work, so the tool
 sees the recipes as players get them, the held back ones included.
 
-Python 3.10 or later, nothing to install, no network. The first run on a dump takes under a minute
+Python 3 (run with 3.13), nothing to install, no network. The first run on a dump takes under a minute
 and leaves a cache next to the dump; later runs take a few seconds.
 
 ## Making a dump
