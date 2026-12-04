@@ -3,6 +3,7 @@ package de.kronwerke.core.compat;
 import com.gabinx.chapters.stage.ClientStageCache;
 import com.gabinx.chapters.stage.ClientStageIndices;
 import de.kronwerke.core.KronwerkeCore;
+import de.kronwerke.core.lock.ClientUnlocks;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.runtime.EmiReloadManager;
@@ -10,6 +11,7 @@ import dev.emi.emi.screen.EmiScreenManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
 import java.util.ArrayList;
@@ -51,14 +53,14 @@ public final class EmiLocks {
             for (EmiStack stack : all) {
                 // a stage that is not open, or one of the village's locks that hides what it holds (show: hide)
                 if (CHAPTERS && hidden(stack, has, next)) continue;
-                if (stack.getKey() instanceof Item item && de.kronwerke.core.lock.ClientUnlocks.hidden(item)) continue;
+                if (stack.getKey() instanceof Item item && ClientUnlocks.hidden(item)) continue;
                 keep.add(stack);
             }
             int hidden = all.size() - keep.size();
             if (hidden > 0) EmiStackList.filteredStacks = List.copyOf(keep);
             if (hidden != lastHidden) {
                 lastHidden = hidden;
-                KronwerkeCore.LOGGER.info("Stage locks in EMI: {} of {} stacks hidden, next stage {}", hidden, all.size(), next);
+                KronwerkeCore.LOGGER.info("Locks in EMI: {} of {} stacks hidden, next stage {}", hidden, all.size(), next);
             }
         } catch (RuntimeException e) {
             // the stages changed under the reload thread's hands: again on the client's thread
@@ -103,7 +105,12 @@ public final class EmiLocks {
         return first;
     }
 
-    /** The player's stages changed (ClientLocks, on the client's thread): derive the shown list again. */
+    /** Whether one of the village's locks holds the stack for this player: EMI then draws it by itself, with its padlock (EmiMarkedStackMixin). */
+    public static boolean marked(ItemStack stack) {
+        return ClientUnlocks.active() && ClientUnlocks.locking(stack) != null;
+    }
+
+    /** The player's stages or unlocks changed (ClientLocks, ClientUnlocks; on the client's thread): derive the shown list again. */
     public static void refresh() {
         // while EMI reloads there is no list yet; the reload ends with a bakeFiltered of its own
         if (!EmiReloadManager.isLoaded()) return;

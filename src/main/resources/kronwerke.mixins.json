@@ -141,6 +141,7 @@
     "ChaptersJeiBatchMixin",
     "EmiStackListMixin",
     "EmiKeepMixin",
+    "EmiMarkedStackMixin",
     "JemiSlotPositionMixin",
     "ClientReadTimeoutMixin",
     "CreativeTabsAccessor",
