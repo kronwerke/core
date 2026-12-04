@@ -101,6 +101,9 @@ MACHINES = {
         cauldron_filling="mixing_cauldron", cauldron_emptying="mixing_cauldron", dipper="candle_dipper",
         drying_rack="herb_drying_rack|*_drying_rack"),
     **_ns("forbidden_arcanus", clibano_combustion="clibano_core"),
+    # the accumulator of a dark temple cannot be taken along (breaking it gives its core); the sanguinary one made
+    # from that core runs the same recipes on blood
+    **_ns("evilcraft", environmental_accumulator="environmental_accumulator|sanguinary_environmental_accumulator"),
     **_ns("irons_spellbooks", alchemist_cauldron_brew="alchemist_cauldron",
         alchemist_cauldron_fill="alchemist_cauldron", alchemist_cauldron_empty="alchemist_cauldron"),
     **_ns("reliquary", alkahestry_crafting="alkahestry_tome"),

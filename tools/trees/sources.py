@@ -493,8 +493,11 @@ class World:
             tier = j.get("forge_tier", 1)
             res = j.get("result") or {}
             tools = [g(*[BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % t for t in range(tier, 6)]), g("forbidden_arcanus:darkstone_pedestal")]
-            if isinstance(res.get("result_item"), dict) and res["result_item"].get("id") in self.items:
-                outs = [Out(res["result_item"]["id"], res["result_item"].get("count", 1), 1.0)]
+            item = res.get("result_item")
+            # a stack, or the bare id of what a transmute_input result turns the main ingredient into
+            item = {"id": item} if isinstance(item, str) else item
+            if isinstance(item, dict) and item.get("id") in self.items:
+                outs = [Out(item["id"], item.get("count", 1), 1.0)]
             elif isinstance(res.get("result_tier"), int):
                 t = res["result_tier"]
                 tools[0] = g(BLOCK + "forbidden_arcanus:hephaestus_forge_tier_%d" % (t - 1)) if t > 1 else tools[0]

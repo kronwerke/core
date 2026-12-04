@@ -272,6 +272,25 @@ RULES = [
      "time crystals grow on the budding block like amethyst"),
     ("mechanic:evilcraft_dark_temple", "world", [], [OVERWORLD], [BLOCK + "evilcraft:environmental_accumulator"],
      "dark temples stand in the overworld with an environmental accumulator on top (the block's info: found at dark temples)"),
+    ("mechanic:create_connected_charged_battery", "mechanic", ["create_connected:kinetic_battery"], [], ["create_connected:charged_kinetic_battery"],
+     "a kinetic battery charged by rotation"),
+    ("mechanic:botania_dice_of_fate", "mechanic", ["botania:dice_of_fate"], [],
+     ["botania:ring_of_thor", "botania:ring_of_loki", "botania:ring_of_odin", "botania:key_of_the_kings_law", "botania:eye_of_the_flugel"],
+     "the dice of fate rolled gives one of the relics (the lexicon)"),
+    ("mechanic:botania_mana_enchanter", "mechanic", ["minecraft:lapis_block"], ["botania:wand_of_the_forest"], ["botania:mana_enchanter"],
+     "a lapis block struck with the wand of the forest (the lexicon)"),
+    ("mechanic:naturesaura_ancient_tree", "grow", [], [BLOCK + "naturesaura:ancient_sapling"],
+     [BLOCK + "naturesaura:ancient_log", BLOCK + "naturesaura:ancient_leaves"], "the ancient sapling grows into an ancient tree by code"),
+    ("mechanic:forbidden_arcanus_edelwood_water", "mechanic", ["forbidden_arcanus:edelwood_bucket"], [FLUID + "minecraft:water"],
+     ["forbidden_arcanus:edelwood_water_bucket"], "an edelwood bucket filled like a bucket (CapacityBucketItem)"),
+    ("mechanic:forbidden_arcanus_edelwood_lava", "mechanic", ["forbidden_arcanus:edelwood_bucket"], [FLUID + "minecraft:lava"],
+     ["forbidden_arcanus:edelwood_lava_bucket"], "an edelwood bucket filled like a bucket (CapacityBucketItem)"),
+    ("mechanic:forbidden_arcanus_edelwood_milk", "mechanic", ["forbidden_arcanus:edelwood_bucket"], [MOB + "minecraft:cow|" + MOB + "minecraft:goat"],
+     ["forbidden_arcanus:edelwood_milk_bucket"], "an edelwood bucket used on a cow (CapacityMilkBucketItem)"),
+    ("mechanic:forbidden_arcanus_edelwood_snow", "mechanic", ["forbidden_arcanus:edelwood_bucket"], [BLOCK + "minecraft:powder_snow"],
+     ["forbidden_arcanus:edelwood_powder_snow_bucket"], "an edelwood bucket used on powder snow (SolidCapacityBucketItem)"),
+    ("mechanic:ae2_facade", "mechanic", ["ae2:cable_anchor", "#c:stones"], [], ["ae2:facade"],
+     "a cable anchor and a block in a grid, a crafting recipe made by code (ae2:special/facade)"),
     ("mechanic:mahoutsukai_mystic_staff", "mechanic", [], ["mahoutsukai:scroll_mystic_staff"], ["mahoutsukai:mystic_staff"],
      "the scroll of the mystic staff summons it for mana (MysticStaffSpellScroll)"),
 ] + [
@@ -307,7 +326,11 @@ NOT_MEANT = [
     (r"aether:(boss_doorway|treasure_doorway|locked|trapped)_.*|aether:chest_mimic|aether:aether_portal_frame|malum:weeping_well_.*",
      "a dungeon's or portal's own block, unbreakable or made by the dungeon"),
     (r"megacells:.*(mana|source|soul|experience)_.*|ironfurnaces:.*(allthemodium|vibranium|unobtainium).*|pneumaticcraft:thaumcraft_upgrade|"
-     r"hostilenetworks:twilight_prediction", "for a mod that is not in the pack"),
+     r"hostilenetworks:twilight_prediction|create_connected:fan_(chocolate_coating|enriched|exploding|glooming|honey_coating|purifying|"
+     r"resonance|sculking|seething|soul_stripping|transmutation)_catalyst", "for a mod that is not in the pack"),
+    (r"create_connected:fan_withering_catalyst", "switched off in the mod itself"),
+    (r"create_connected:copycat_.*", "replaced by Copycats+, which takes Create Connected's copycats over"),
+    (r"evilcraft:environmental_accumulator", "stands only in dark temples; breaking it gives its core"),
 ]
 
 
@@ -412,6 +435,23 @@ def rules(facts, book):
                     "a blank pattern encoded at the pattern encoding terminal"))
     out.append(("encode:advanced_ae:adv_processing_pattern", "mechanic", ["ae2:processing_pattern"], ["advanced_ae:adv_pattern_encoder"],
                 ["advanced_ae:adv_processing_pattern"], "a processing pattern run through the advanced pattern encoder"))
+    # Create: a casing used on a shaft, cogwheel or cross connector encases it in the world (EncasingRegistry)
+    for casing in ("andesite", "brass"):
+        for part, base in (("encased_shaft", "create:shaft"), ("encased_cogwheel", "create:cogwheel"),
+                           ("encased_large_cogwheel", "create:large_cogwheel"),
+                           ("encased_cross_connector", "create_connected:cross_connector")):
+            ns = base.split(":")[0]
+            out.append(("encase:%s:%s_%s" % (ns, casing, part), "mechanic", [base, "create:%s_casing" % casing], [],
+                        ["%s:%s_%s" % (ns, casing, part)], "a casing used on it in the world"))
+    # Steam 'n' Rails: the variants of a smokestack or a headstock are picked with the cycle menu key (the blocks' tooltips)
+    for item in items:
+        if item.startswith("railways:") and ("smokestack_" in item or "_headstock_" in item):
+            base = item
+            while "_" in base.split(":")[1]:
+                base = base.rsplit("_", 1)[0]
+                if base in items:
+                    out.append(("cycle:" + item, "mechanic", [base], [], [item], "picked with the cycle menu key"))
+                    break
     # dyed in a grid by recipes made by code
     for c in COLORS:
         out.append(("dye:minecraft:%s_shulker_box" % c, "mechanic", ["minecraft:shulker_box", "minecraft:%s_dye" % c], [],
