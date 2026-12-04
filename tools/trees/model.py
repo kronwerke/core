@@ -525,7 +525,9 @@ class Pack:
                 out["end"] = "%d way(s), not opened at this depth" % len(makers)
                 return out
             opened.add(n)
+            # luck (chests, structures, trades) after the ways that can be repeated
             order = sorted(makers, key=lambda ri: (self.rules[ri].kind == "quest", self.rules[ri].soft, self.rule_first(ri) or NEVER,
+                                                   self.rules[ri].kind in ("chest", "structure", "loot", "trade"),
                                                    self.rule_rank(ri, self.rule_first(ri) or look), self.rules[ri].id))
             if stage:
                 order = [ri for ri in order if (self.rule_first(ri) or NEVER) <= stage] or order[:1]
