@@ -71,6 +71,15 @@ public final class LockIndex {
         });
     }
 
+    /** How many of the game's items a lock catches by its items (not by an enchantment): 0 for a lock with items hints at a slip in the data. */
+    public int caught(LockRule rule) {
+        int n = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            for (LockRule r : of(item)) if (r == rule) n++;
+        }
+        return n;
+    }
+
     /** The first lock that catches the stack and is not lifted by these unlocks, or null. */
     public LockRule locking(ItemStack stack, Set<String> unlocks) {
         if (rules.isEmpty() || stack.isEmpty()) return null;

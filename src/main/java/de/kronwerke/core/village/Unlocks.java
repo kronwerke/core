@@ -3,12 +3,14 @@ package de.kronwerke.core.village;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.lock.LockIndex;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.Texts;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -51,7 +53,23 @@ public final class Unlocks {
 
     /** The locks were read again: every game is told, and what a game worked out is forgotten there. */
     static void rebuild(MinecraftServer server) {
-        index = new LockIndex(Village.data().locks());
+        LockIndex fresh = new LockIndex(Village.data().locks());
+        index = fresh;
+        // one line per lock, so a slip in the data (a mod id spelt wrong) shows in the log at once
+        for (LockRule r : fresh.rules()) {
+            int items = r.hasItems() ? fresh.caught(r) : 0;
+            KronwerkeCore.LOGGER.info("village: lock {} (lifted by {}): {} items, {} dimensions{}", r.id(), r.unlock(), items, r.dimensions().size(),
+                    r.hasEnchant() ? ", enchantments above level " + r.enchantAbove() : "");
+            if (r.hasItems() && items == 0) KronwerkeCore.LOGGER.warn("village: lock {} names items, but none of this server's items is among them", r.id());
+            if (server == null) continue;
+            for (String d : r.dimensions()) {
+                ResourceLocation dim = ResourceLocation.tryParse(d);
+                boolean known = dim != null && (server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).containsKey(dim)
+                        || server.levelKeys().stream().anyMatch(k -> k.location().equals(dim)));
+                if (!known)
+                    KronwerkeCore.LOGGER.warn("village: lock {} names the dimension {}, which this server does not know", r.id(), d);
+            }
+        }
         if (server != null) for (ServerPlayer p : server.getPlayerList().getPlayers()) sync(p);
     }
 
