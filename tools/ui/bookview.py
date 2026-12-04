@@ -178,26 +178,39 @@ def task_row(sc, f, ui, x, y, right, label, have, need, icon, lang):
 def portrait(ui, kind, x, y, w, h):
     """The villager as a sketch pasted into the book: a frame of paper corners, a snowy ground in ink, the figure."""
     fig, _ = sources.figure(kind)
-    ui.rect(x, y, x + w, y + h, PAPER[3])
-    ui.rect(x + 1, y + 1, x + w - 1, y + h - 1, PAPER[0])
-    # the backdrop: a pale winter sky band and two hills, a few flakes
-    ui.rect(x + 1, y + 1, x + w - 1, y + h * 2 // 3, mix(PAPER[0], (214, 228, 240, 255), 0.35))
-    gy = y + h - 16
-    for xx in range(x + 1, x + w - 1):
-        t = (xx - x) / w
-        hill = int(round(gy - 6 - 5 * np.sin(t * 3.1 + 0.4)))
-        ui.rect(xx, hill, xx + 1, y + h - 1, PAPER[0])
-        ui.px(xx, hill, INK_FADE)
-    for fx, fy in ((6, 8), (w - 9, 14), (12, 30), (w - 7, 40), (5, 52)):
-        ui.px(x + fx, y + fy, INK_FADE)
-    # the figure stands on its little shadow
-    ui.rect(x + w // 2 - 11, y + h - 9, x + w // 2 + 11, y + h - 7, PAPER[2])
+    ui.blit(portrait_back(w, h), x, y)
     clip = Pix(w - 4, h - 4)
     clip.blit(fig, (w - 4 - fig.w) // 2, h - 11 - fig.h)
     ui.blit(clip, x + 2, y + 2)
-    for cx, cy, pts in ((x - 1, y - 1, ((0, 0), (5, 0), (0, 5))), (x + w + 1, y - 1, ((0, 0), (-5, 0), (0, 5))),
-                        (x - 1, y + h + 1, ((0, 0), (5, 0), (0, -5))), (x + w + 1, y + h + 1, ((0, 0), (-5, 0), (0, -5)))):
-        ui.poly([(cx + a, cy + b) for a, b in pts], PAPER[4])
+    ui.blit(portrait_corners(w, h), x - 1, y - 1)
+
+
+def portrait_back(w, h):
+    """The portrait's paper and backdrop: a pale winter sky band and two hills in ink, a few flakes, the figure's shadow."""
+    p = Pix(w, h)
+    p.rect(0, 0, w, h, PAPER[3])
+    p.rect(1, 1, w - 1, h - 1, PAPER[0])
+    p.rect(1, 1, w - 1, h * 2 // 3, mix(PAPER[0], (214, 228, 240, 255), 0.35))
+    gy = h - 16
+    for xx in range(1, w - 1):
+        t = xx / w
+        hill = int(round(gy - 6 - 5 * np.sin(t * 3.1 + 0.4)))
+        p.rect(xx, hill, xx + 1, h - 1, PAPER[0])
+        p.px(xx, hill, INK_FADE)
+    for fx, fy in ((6, 8), (w - 9, 14), (12, 30), (w - 7, 40), (5, 52)):
+        p.px(fx, fy, INK_FADE)
+    # the figure stands on its little shadow
+    p.rect(w // 2 - 11, h - 9, w // 2 + 11, h - 7, PAPER[2])
+    return p
+
+
+def portrait_corners(w, h):
+    """The four paper corners that hold the portrait, over its edges and the figure; from one pixel outside it to two."""
+    p = Pix(w + 3, h + 3)
+    for cx, cy, pts in ((0, 0, ((0, 0), (5, 0), (0, 5))), (w + 2, 0, ((0, 0), (-5, 0), (0, 5))),
+                        (0, h + 2, ((0, 0), (5, 0), (0, -5))), (w + 2, h + 2, ((0, 0), (-5, 0), (0, -5)))):
+        p.poly([(cx + a, cy + b) for a, b in pts], PAPER[4])
+    return p
 
 
 def villager_page(sc, f, ui, rect, kind, quest_id, lang, compact=False):
@@ -447,13 +460,27 @@ def journal_empty(sc, f, ui, bk, lang):
         row, col = divmod(i, 5)
         fx = fx0 + col * 26 + (13 if row else 0)
         fy = y + row * 26
-        for k in range(0, 22, 3):
-            ui.px(fx + k, fy, INK_FADE)
-            ui.px(fx + k, fy + 21, INK_FADE)
-            ui.px(fx, fy + k, INK_FADE)
-            ui.px(fx + 21, fy + k, INK_FADE)
+        ui.blit(dotted_frame(), fx, fy)
         ui.text(f, '?', fx + 9, fy + 7, PAPER[4])
     ui.text(f, 'Das Tagebuch öffnest du mit [,].' if de else 'Open the journal with [,].', x, y1 - 22, INK_FADE)
+
+
+def dotted_frame(n=22):
+    """A frame pencilled in dots, for a face still to be met."""
+    p = Pix(n, n)
+    for k in range(0, n, 3):
+        p.px(k, 0, INK_FADE)
+        p.px(k, n - 1, INK_FADE)
+        p.px(0, k, INK_FADE)
+        p.px(n - 1, k, INK_FADE)
+    return p
+
+
+def emblem(r=35):
+    """The title vignette on its own, its middle at r, r."""
+    p = Pix(2 * r + 1, 2 * r + 1)
+    draw_emblem(p, r, r)
+    return p
 
 
 def draw_emblem(ui, cx, cy):
