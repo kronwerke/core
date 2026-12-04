@@ -309,7 +309,7 @@ Why a file of its own in the world's folder, and not the player's own data:
 A new season: the file carries the number of the season it belongs to. When the season's
 number (main's, told to the side worlds with its state) is higher, the file is put aside as
 `<uuid>.season<N>.json` and the player starts empty. `/kwnpc reset <player>` does the same
-for one player at any time.
+for one player at any time, keeping the old file as `<uuid>.reset-<time>.json`.
 
 ## What travels between the servers
 
