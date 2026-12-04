@@ -43,11 +43,12 @@ KEY = {
 
 
 def tufts(w, layer, seed):
-    """How far the locks of one layer of fur hang below its edge, column by column: pointed tufts three to five wide."""
+    """The tufts of one layer of fur along its lower edge, column by column: how far each column hangs below the edge,
+    and how far the tuft it belongs to hangs at its middle. Tufts are three to five wide and pointed."""
     out, i = [], 0
-    while len(out) < w + 8:
+    while len(out) < w + 10:
         width, deep = 3 + rnd(i, layer, seed, 3), 1 + rnd(i, layer, seed + 1, 2)
-        out += [max(0, deep - abs(2 * u - (width - 1)) // 2) for u in range(width)]
+        out += [(max(0, deep - abs(2 * u - (width - 1)) // 2), deep) for u in range(width)]
         i += 1
     s = rnd(layer, 1, seed, 3)
     return out[s:s + w]
@@ -55,39 +56,40 @@ def tufts(w, layer, seed):
 
 def wolf(shades, seed=0, hem=True, tier=5):
     """The wolf's fur, in layers: each hangs its pointed tufts over the shadow they cast on the next, and is deeper at
-    its roots than at its ends, with a strand here and there a shade deeper or lighter. Shades scattered pixel by pixel
-    read as stone; layers read as fur. The faces turned from the light show it a shade deeper."""
+    its roots than at its ends; the middle of a long tuft catches the light, and a lock two pixels wide lies deeper
+    here and there. Light and dark scattered pixel by pixel read as stone or as noise; layers and clusters read as
+    fur. The faces turned from the light show it a shade deeper."""
     sh = list(shades) + [tone(shades[-1], 0.75)] * (5 - len(shades))
 
     def paint(face, w, h):
         if face == 'bottom':
             return grid(w, h, sh[3])
         off = 0 if lit(face) or face == 'top' else 1
-        if face == 'top':                                   # seen from above: the ends of the locks
-            return [[sh[2] if rnd(x, y, seed, 5) == 0 else sh[0] if rnd(x, y, seed + 1, 6) == 0 else sh[1] for x in range(w)] for y in range(h)]
+        if face == 'top':                                   # seen from above: the ends of the locks, a deeper lock here and there
+            return [[sh[2] if rnd(x // 2, y // 2, seed, 5) == 0 else sh[1] for x in range(w)] for y in range(h)]
         tips = [tufts(w, r, seed) for r in range(h // tier + 1)]
         px = []
         for y in range(h):
             row = []
             for x in range(w):
                 r, v = divmod(y, tier)
-                if r and v < tips[r - 1][x]:
-                    k = 0 if v == tips[r - 1][x] - 1 and rnd(x, r, seed + 1, 3) == 0 else 1
-                elif r and v == tips[r - 1][x]:
-                    k = 3 if rnd(x, r, seed + 4, 3) else 2      # the shadow under a tuft
-                else:
-                    k = 2 if v < tier / 2 else 1
-                    s = rnd(x, (y + rnd(x, r, seed + 3, 5)) // 3, seed + 2, 13)
-                    if s == 0:
+                k = None
+                if r:
+                    t, deep = tips[r - 1][x]
+                    if v < t:
+                        k = 0 if t == deep == 2 and v == 0 else 1      # a tuft of the layer above, its middle catching the light
+                    elif v == t:
+                        k = 2                                   # the soft shadow under it
+                if k is None:
+                    k = 2 if v < tier / 2 - 1 else 1
+                    if v <= tier / 2 and rnd(x // 2, (y + rnd(x // 2, r, seed + 3, 3)) // 3, seed + 2, 7) == 0:
                         k += 1
-                    elif s == 1:
-                        k -= 1
                 row.append(sh[max(0, min(4, k + off))])
             px.append(row)
         if hem:
             last = tufts(w, 99, seed)
             for x in range(w):
-                for i in range(2 - min(2, last[x])):
+                for i in range(2 - min(2, last[x][0])):
                     px[h - 1 - i][x] = CLEAR
         return px
     return paint
@@ -296,16 +298,36 @@ def toe(face, w, h):
     return px
 
 
+def skin_shape(x, y, w, h):
+    """Whether the wolf's skin down her back covers a pixel of its back face: full across the shoulders, drawn in
+    at the flanks, full again over the haunches, and cut away at its lower end between the haunches and the tail.
+    A rectangle of fur reads as a blanket; the shape of the animal reads as a wolf's skin."""
+    d = min(x, w - 1 - x)                                   # from the nearer side edge
+    if 0.3 * h <= y < 0.6 * h:                              # the flanks
+        inset = 2 if 0.36 * h <= y < 0.54 * h else 1
+        return d >= inset + (1 if rnd(y // 2, 0, 41, 3) == 0 else 0)
+    if y >= h - 4:                                          # the haunches end in the legs; between them and the tail the skin is cut away
+        notch = 4 <= d < 7 + (1 if y >= h - 2 else 0)
+        return not (notch and y >= h - 4 + (d - 4) % 3 // 2)
+    return True
+
+
 def pelt(face, w, h):
-    """The wolf's skin down her back: grey, the dark saddle down the middle widening to the haunches, ragged at the end."""
-    if face == 'front':                                     # the skin's inside, towards her back
-        return grid(w, h, HIDE)
+    """The wolf's skin down her back: the flank's grey, the dark saddle down the middle widening to the haunches,
+    in the hood's shadow at the top, shaped like the animal."""
     if face == 'top':
-        return grid(w, h, WS[2])
-    if face != 'back':
-        return wolf(WF, 3, tier=5)(face, w, h)
-    return blend(face, w, h, wolf(WF, 3, tier=5), wolf(WS, 4, tier=5),
-                 lambda x, y: abs(x - (w - 1) / 2) < 2.5 + y * 2.5 / h + rnd(y, 0, 4, 2) * 0.8)
+        return grid(w, h, WS[3])
+    if face == 'front':                                     # the skin's inside, towards her back
+        px = grid(w, h, HIDE)
+        return [[px[y][x] if skin_shape(w - 1 - x, y, w, h) else CLEAR for x in range(w)] for y in range(h)]
+    if face != 'back':                                      # its edge, seen only where the skin reaches out to it
+        px = wolf(WF, 3, tier=5)(face, w, h)
+        return [[px[y][x] if skin_shape(0, y, 18, h) else CLEAR for x in range(w)] for y in range(h)]
+    px = blend(face, w, h, wolf(WF, 3, tier=5), wolf(WS, 4, tier=5),
+               lambda x, y: abs(x - (w - 1) / 2) < 2 + y * 2.5 / h + rnd(y // 2, 0, 4, 2) * 0.8)
+    for y in range(3):                                      # the hood's shadow over its upper end
+        px[y] = [tone(c, 0.7 + 0.1 * y) if c[3] else c for c in px[y]]
+    return [[px[y][x] if skin_shape(x, y, w, h) else CLEAR for x in range(w)] for y in range(h)]
 
 
 def hood_side(inner, seed, back=False):
@@ -318,7 +340,7 @@ def hood_side(inner, seed, back=False):
         if face == inner:
             return grid(w, h, HIDE)
         if face == 'front':                                 # the edge round her face: the long pale fur of the throat
-            return throat(seed + 1)(face, w, h)
+            return throat(seed + 1, hem=True)(face, w, h)
         if face == 'top':
             return grid(w, h, WS[1])
         if face == 'bottom':
@@ -336,6 +358,10 @@ def hood_side(inner, seed, back=False):
                 px[y][x] = cr[y][x] if i < edge else sd[y][x] if i > rear or y < top else g[y][x]
                 if px[y][x][3]:                             # the hood is round: lighter where it turns to the face, deeper to the back
                     px[y][x] = tone(px[y][x], 1.06 - 0.12 * i / (w - 1) - (0.06 if y > h - 6 and i > 3 else 0))
+        last = tufts(w, 97, seed)                           # its lower edge hangs in tufts over the shoulder
+        for i in range(w):
+            for k in range(2 - min(2, last[i][0])):
+                px[h - 1 - k][at(i)] = CLEAR
         return px
     return paint
 
@@ -354,9 +380,17 @@ def hood_side_back(face, w, h, inner, seed):
     for y in range(h):
         for i in range(w):
             x = at(i)
-            px[y][x] = sd[y][x] if y < 2 + rnd(i // 3, 2, seed, 2) or i > w - 3 + rnd(y // 3, 1, seed, 2) else g[y][x]
+            px[y][x] = sd[y][x] if y < 3 + rnd(i // 3, 2, seed, 2) or i > w - 4 + rnd(y // 3, 1, seed, 2) else g[y][x]
             if px[y][x][3]:
                 px[y][x] = tone(px[y][x], 0.94 - 0.1 * i / (w - 1))
+    if face in ('left', 'right'):                           # the round of the head at the back: deeper where it turns away
+        for y in range(6):
+            for i in range(max(0, w - (6 - y)), w):
+                px[y][at(i)] = tone(px[y][at(i)], 0.78)
+    last = tufts(w, 98, seed)                               # its lower edge hangs in tufts over the shoulder
+    for i in range(w):
+        for k in range(2 - min(2, last[i][0])):
+            px[h - 1 - k][at(i)] = CLEAR
     return px
 
 
@@ -377,16 +411,35 @@ def throat(seed, hem=False):
 
 
 def hood_back(face, w, h):
-    """The back of the hood: the saddle, a darker stripe down the spine."""
+    """The back of the hood: the wolf's dark nape, a deeper stripe down the spine, darker than the skin below it so
+    head and skin read apart; its upper corners rounded off."""
     if face == 'front':
         return grid(w, h, HIDE)
     if face != 'back':
         return wolf(WS, 6)(face, w, h)
-    spine = wolf([WS[1], WS[2], WS[3], WS[4], WS[4]], 7)('back', w, h)
-    px = blend(face, w, h, wolf(WF, 23), wolf(WS, 6), lambda x, y: abs(x - (w - 1) / 2) < 3.5 + rnd(y // 3, 0, 6, 2))
-    for y in range(h):                                      # the saddle down its middle, darkest along the spine
-        for x in (w // 2 - 1, w // 2):
-            px[y][x] = spine[y][x]
+    px = wolf(WS, 6)('back', w, h)
+    spine = wolf([WS[2], WS[3], WS[4], WS[4], WS[4]], 7)('back', w, h)
+    for y in range(h):
+        for x in range(w):
+            if abs(x - (w - 1) / 2) < 1.6 + rnd(y // 3, 0, 7, 2) * 0.6:
+                px[y][x] = spine[y][x]
+    for y in range(4):                                      # the round of the head: deeper where it turns away at the corners
+        for x in list(range(4 - y)) + list(range(w - 4 + y, w)):
+            px[y][x] = tone(px[y][x], 0.78)
+    return px
+
+
+def scruff(face, w, h):
+    """The skin of the wolf's neck where the hood falls onto her shoulders behind: a thick fold of dark fur, so the
+    hood's back runs out into the skin below it instead of standing as a wall."""
+    if face == 'front':
+        return grid(w, h, HIDE)
+    if face == 'top':
+        return [[WS[3] if rnd(x // 2, y, 31, 3) == 0 else WS[2] for x in range(w)] for y in range(h)]
+    px = wolf(WS, 31, tier=3)(face, w, h)
+    for x in range(w):                                      # its upper edge ragged where the locks stand up
+        if rnd(x, 0, 31, 3) == 0:
+            px[0][x] = CLEAR
     return px
 
 
@@ -826,6 +879,7 @@ FIGURE = Figure(
         box("head", "hood_r_back", (-4.7, -1, 1), (0.7, 9, 3), hood_side('left', 28, back=True)),
         box("head", "hood_l_back", (4, -1, 1), (0.7, 9, 3), hood_side('right', 29, back=True)),
         box("head", "hood_back", (-4.7, -1, 4), (9.4, 8.25, 0.7), hood_back),
+        box("head", "scruff", (-0.5, -2, 4.7), (4.7, 3.5, 1.1), scruff),       # on her left: on her right the quiver's mouth stands there
         box("head", "ruff_r", (-5.4, -1.25, -4.6), (0.9, 5.5, 3.25), ruff),
         box("head", "ruff_l", (4.5, -1.25, -4.6), (0.9, 5.5, 3.25), ruff),
         box("hat", "hood_top", (-4.7, 0, -4.4), (9.4, 0.75, 5), wolf(WS, 5)),
