@@ -3,6 +3,7 @@ package de.kronwerke.core.client.ui;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.kronwerke.core.KronwerkeCore;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -170,8 +171,10 @@ public final class Works {
     public static void nameplate(GuiGraphics g, Font font, int x, int y, boolean withName) {
         int w = nameplateWidth(font, withName);
         blit(g, NAMEPLATE, x, y, w, 21);
-        int cx = withName ? x + 12 : x + 13;
-        blit(g, CROWN, cx - 7, y + 4, 15, 13);
+        // the crown's middle on cx, its foot on the plate's lower edge; the sprite says how large it is
+        int cx = withName ? x + 12 : x + 13, base = y + 16;
+        var crown = Minecraft.getInstance().getGuiSprites().getSprite(CROWN).contents();
+        blit(g, CROWN, cx - crown.width() / 2, base - crown.height(), crown.width(), crown.height());
         if (withName) g.drawString(font, bold("KRONWERKE"), x + 22, y + 7, ENGRAVE, false);
     }
 

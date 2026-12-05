@@ -39,10 +39,17 @@ STEAM_FRAMES = 12
 
 
 def crown():
-    """The crown of the name plate, cut to its pixels; drawn by worksview.crown_mark, whose crown it is."""
-    p = Pix(15, 13)
-    A.crown_mark(p, 7, 12)
-    return p
+    """The crown of the name plate as worksview.crown_mark draws it (the crown is the logo's, drawn
+    where the crowns are drawn): cut to its pixels, as wide on both sides of its middle and ending
+    on the row above its base, so the screens set it with its middle on cx and its foot on base,
+    whatever size the crown has."""
+    cx, base = 20, 30
+    p = Pix(41, 31)
+    A.crown_mark(p, cx, base)
+    al = p.a[..., 3] > 0
+    ys, xs = np.nonzero(al)
+    half = int(max(cx - xs.min(), xs.max() - cx))
+    return p.crop(cx - half, int(ys.min()), cx + half + 1, base)
 
 
 def obelisk():
