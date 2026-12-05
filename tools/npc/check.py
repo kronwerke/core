@@ -117,6 +117,75 @@ def effects(list_, where, kind, quests, anims, unlocks, problems):
             problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json and no villager names")
 
 
+def research(root, kind, unlocks, points, quests, problems):
+    """A research tree (<kind>/research.json): its nodes must hang together and give what can be given."""
+    path = os.path.join(root, kind, "research.json")
+    tree = load(path, problems)
+    if tree is None:
+        return
+    where = f"{kind}/research.json"
+    if tree.get("points") not in points:
+        problems.append(f"{where}: is paid in the points {tree.get('points')}, which village.json does not name")
+    own = set(unlocks)
+    for name, u in (tree.get("unlocks") or {}).items():
+        if not isinstance(u, dict) or not both_languages(u.get("name")):
+            problems.append(f"{where}: the unlock {name} needs a \"name\" in German and English")
+        own.add(name)
+    for i, lock in enumerate(tree.get("locks") or []):
+        if not lock.get("unlock") or not lock.get("items"):
+            problems.append(f"{where}: lock {lock.get('id', i)} names no unlock or catches nothing")
+        for field in ("name", "text"):
+            if not both_languages(lock.get(field)):
+                problems.append(f"{where}: lock {lock.get('id', i)}: \"{field}\" is missing in German or English")
+        own.add(lock.get("unlock"))
+    branches = tree.get("branches") or {}
+    for name, b in branches.items():
+        if not both_languages((b or {}).get("name")):
+            problems.append(f"{where}: the branch {name} needs a \"name\" in German and English")
+    nodes = tree.get("nodes") or {}
+    for nid, n in nodes.items():
+        at = f"{where}: node {nid}"
+        if n.get("branch") not in branches:
+            problems.append(f"{at} is in the branch {n.get('branch')}, which is not there")
+        for field in ("name", "text"):
+            if not both_languages(n.get(field)):
+                problems.append(f"{at}: \"{field}\" is missing in German or English")
+        if not (isinstance(n.get("cost"), int) and n["cost"] > 0):
+            problems.append(f"{at}: cost is a whole number of points above 0")
+        if "stage" in n and n["stage"] not in (1, 2, 3, 4, 5):
+            problems.append(f"{at}: stage is 1 to 5")
+        for need in n.get("needs", []):
+            if need not in nodes:
+                problems.append(f"{at} needs the node {need}, which is not there")
+            elif nodes[need].get("stage", 1) > n.get("stage", 1):
+                problems.append(f"{at} opens in stage {n.get('stage', 1)} but needs {need}, which opens in stage {nodes[need]['stage']}")
+        condition(n.get("if"), at, quests, problems, own)
+        for g in n.get("gives", []):
+            if not isinstance(g, dict) or not any(k in g for k in REWARDS):
+                problems.append(f"{at} gives something of no known kind: {json.dumps(g)}")
+            elif "unlock" in g and g["unlock"] not in own:
+                problems.append(f"{at} gives the unlock {g['unlock']}, which no lock lifts and nobody names")
+    # a node that needs itself, over any number of steps, can never be bought
+    state = {}
+
+    def visit(nid):
+        if state.get(nid) == 1:
+            return True
+        if state.get(nid) == 2:
+            return False
+        state[nid] = 1
+        loop = any(visit(m) for m in nodes.get(nid, {}).get("needs", []) if m in nodes)
+        state[nid] = 2
+        return loop
+
+    for nid in nodes:
+        if visit(nid):
+            problems.append(f"{where}: node {nid} needs itself over its needs")
+            break
+    total = sum(n.get("cost", 0) for n in nodes.values() if isinstance(n.get("cost"), int))
+    print(f"{where}: {len(nodes)} nodes in {len(branches)} branches, {total} points in all")
+
+
 def check(root):
     problems = []
     if not os.path.isdir(root):
@@ -283,6 +352,9 @@ def check(root):
                 problems.append(f"{kind}: no node or choice finishes the quest {qid}")
             if any(t.get("type") == "give" for t in q.get("tasks", [])) and f'"hand_in": "{qid}"' not in used:
                 problems.append(f"{kind}: the quest {qid} wants things handed over, but no node or choice has hand_in for it")
+
+    for kind in kinds:
+        research(root, kind, unlocks, (load(os.path.join(root, SHARED, "village.json"), []) or {}).get("points") or {}, quests, problems)
 
     settings = load(os.path.join(root, SHARED, "village.json"), problems)
     for name, text in ((settings or {}).get("points") or {}).items():

@@ -259,6 +259,38 @@ What it catches (animals, not monsters, bosses or other players' pets), what it 
 how it is made is the item's own design (the scientist's questline in `npc/scientist` and its
 overview).
 
+## A research tree: `<kind>/research.json`
+
+The scientist pays in research points, and they are meant to be spent on a research tree. No
+Core reads the tree yet; `research.json` is its design as data, in the form the machine is to
+read, and `check.py` checks it (nodes that hang together, what they give, the sum of the costs).
+
+```json
+{
+  "points": "research",
+  "branches": {"body": {"name": {"de": "Körper", "en": "Body"}, "text": {...}, "column": 0}},
+  "nodes": {
+    "body_heart_1": {"branch": "body", "row": 0, "name": {...}, "text": {...}, "cost": 10, "stage": 1,
+                     "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]},
+    "body_heart_2": {"branch": "body", "row": 1, "name": {...}, "text": {...}, "cost": 20, "stage": 2,
+                     "needs": ["body_heart_1"], "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]}
+  },
+  "unlocks": {"cosmetic.research_drone": {"name": {...}, "text": {...}}},
+  "locks": [ ...what the tree would lock, in the form of village/locks.json... ]
+}
+```
+
+- `points`: the kind of points it is bought with (village.json names them).
+- A node can be bought when the season's stage is at least its `stage`, every node in `needs`
+  is bought, its `if` (a condition, optional) holds and the player has `cost` points. Buying
+  spends the points and gives `gives`: rewards as a quest has them (attribute, effect,
+  unlock, item, points, counter, command). Nodes are not sold back.
+- `branch`, `row` and the branch's `column` place a node in the screen that will show the tree.
+- `unlocks` names the cosmetics the tree gives, as a villager's quests.json does.
+- `locks` are what the tree's unlocks would close. They are moved into `village/locks.json` when
+  the tree is built and not before: a lock that nothing can lift would close its items for
+  everybody.
+
 ## Locks and unlocks: `village/locks.json`
 
 An unlock is a name a player has or has not. A lock names what it closes and the unlock
