@@ -63,6 +63,7 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.BooleanValue CHEAP_TNT_EXPOSURE;
     public static final ModConfigSpec.IntValue GOAL_PAUSE_TICKS;
     public static final ModConfigSpec.BooleanValue STRUCTURE_STARTS_LOADED_ONLY;
+    public static final ModConfigSpec.IntValue TRACKER_REFRESH_TICKS;
     public static final ModConfigSpec.IntValue SPAWN_RADIUS;
     public static final ModConfigSpec.IntValue ARRIVAL_GRACE;
     public static final ModConfigSpec.IntValue SLEEP_PERCENT;
@@ -310,6 +311,8 @@ public final class KronwerkeConfig {
                 .defineInRange("goalPauseTicks", 5, 0, 40);
         STRUCTURE_STARTS_LOADED_ONLY = b.comment("Structure checks outside world generation (advancements asking whether a player is in a structure, structure mobs in natural spawning, mods) read structure starts only from chunks that are loaded. Vanilla reads a start chunk that is not loaded from disk on the server thread, which with players flying through the world held the server for seconds. A start chunk that is not loaded counts as no structure there until it is; world generation is not touched.")
                 .define("structureStartsLoadedOnly", true);
+        TRACKER_REFRESH_TICKS = b.comment("A moving player checks which entities it can see every this many ticks, and at once when it moves into another chunk section. Vanilla checks every entity of the dimension for every moving player on every tick, which with 60 players and thousands of entities was a tenth of the tick. 0 or 1 checks every time like vanilla.")
+                .defineInRange("trackerRefreshTicks", 10, 0, 40);
         b.pop();
 
         b.push("testing");

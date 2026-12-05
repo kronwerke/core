@@ -54,6 +54,7 @@
     "LodestoneCurioCacheMixin",
     "LootrTickerMixin",
     "StructureStartLoadedMixin",
+    "TrackerMoveMixin",
     "MahouLivingMixin",
     "MalumWellLoadedMixin",
     "MekanismInputLocksMixin",
