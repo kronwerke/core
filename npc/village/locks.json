@@ -157,6 +157,57 @@
         "en": "A little creature of embers and slag with big eyes waddles beside you, sneezes sparks, warms its hands at torches, dozes off when you stand still and proudly hammers along on a tiny anvil when you craft."
       },
       "cosmetics": ["emberling"]
+    },
+    {
+      "id": "huntress_trail_1",
+      "unlock": "huntress_trail_1",
+      "from": "huntress",
+      "name": {"de": "Spuren der Oberwelt: Pyramide und Gefängnis", "en": "Overworld tracks: pyramid and prison"},
+      "text": {"de": "Ihre erste Jagd: Zombies, Skelette, Spinnen.", "en": "Her first hunt: zombies, skeletons, spiders."},
+      "items": ["cataclysm:desert_eye", "cataclysm:cursed_eye", "cataclysm:necklace_of_the_desert"]
+    },
+    {
+      "id": "huntress_trail_2",
+      "unlock": "huntress_trail_2",
+      "from": "huntress",
+      "name": {"de": "Spuren in Tiefsee, Fabrik und Nether", "en": "Tracks in the deep sea, the factory and the Nether"},
+      "text": {"de": "Ihr Kopfgeld im Nether, ab Stufe zwei.", "en": "Her bounty in the Nether, from stage two."},
+      "items": [
+        "cataclysm:abyss_eye",
+        "cataclysm:abyssal_sacrifice",
+        "cataclysm:mech_eye",
+        "cataclysm:flame_eye",
+        "cataclysm:burning_ashes",
+        "cataclysm:monstrous_eye"
+      ]
+    },
+    {
+      "id": "huntress_trail_3",
+      "unlock": "huntress_trail_3",
+      "from": "huntress",
+      "name": {"de": "Spuren von Sturm und Leere, kleine Bestien", "en": "Tracks of storm and void, little beasts"},
+      "text": {"de": "Besiege Ignis für sie, ab Stufe drei.", "en": "Defeat Ignis for her, from stage three."},
+      "items": [
+        "cataclysm:storm_eye",
+        "cataclysm:void_eye",
+        "cataclysm:remnant_skull",
+        "cataclysm:netherite_effigy",
+        "cataclysm:modern_remnant_bucket",
+        "cataclysm:netherite_ministrosity_bucket",
+        "cataclysm:the_baby_leviathan_bucket"
+      ]
+    },
+    {
+      "id": "huntress_ghost_pup",
+      "unlock": "cosmetic.ghost_pup",
+      "from": "huntress",
+      "name": {"de": "Geisterwelpe", "en": "Ghost pup"},
+      "text": {"de": "Ihre letzte Jagd: die Sturmkaiserin.", "en": "Her last hunt: the Storm Empress."},
+      "look": {
+        "de": "Ein durchscheinender Wolfswelpe läuft neben dir her, stolpert über die eigenen Pfoten, setzt sich, wenn du stehst, jagt Schneeflocken und heult nachts den Mond an, noch etwas zu hoch.",
+        "en": "A translucent wolf pup trots beside you, trips over its own paws, sits down when you stop, chases snowflakes and howls at the moon at night, still a little too high."
+      },
+      "cosmetics": ["ghost_pup"]
     }
   ]
 }
