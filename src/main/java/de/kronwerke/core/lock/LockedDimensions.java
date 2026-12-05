@@ -82,8 +82,8 @@ public final class LockedDimensions {
         return has.has(stage) ? null : stage;
     }
 
-    /** Whether a dimension's stage is open for the server as a whole (the community reached it). */
-    private static boolean openForAll(ResourceLocation dim) {
+    /** Whether a dimension's stage is open for the server as a whole (the community reached it). The boss gate asks it too. */
+    public static boolean openForAll(ResourceLocation dim) {
         ResourceLocation stage = table().get(dim);
         if (stage == null || !stage.getPath().startsWith("stage")) return stage == null;
         try {
