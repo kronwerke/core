@@ -729,7 +729,7 @@
       "next": "more"
     },
     "after": {
-      "text": {"de": "Die Formel steht. Jetzt verstehe ich alles. Außer Pilze.", "en": "The formula stands. Now I understand everything. Except mushrooms."},
+      "text": {"de": "Die Formel steht. Jetzt verstehe ich alles. Außer Pilzen.", "en": "The formula stands. Now I understand everything. Except mushrooms."},
       "anim": "hum",
       "do": [{"flag": "scientist_formula_told"}],
       "next": "lab"

@@ -134,8 +134,8 @@
     },
     "master": {
       "text": {
-        "de": "Meister. Ich hab dir nichts mehr beizubringen. Aber ein Sandwich hätte ich noch.",
-        "en": "Master. I've nothing left to teach you. But I do have a sandwich left."
+        "de": "Mit Meisterbrief und Flügeln. Ich hab dir nichts mehr beizubringen. Aber ein Sandwich hätte ich noch.",
+        "en": "A master's letter and wings. I've nothing left to teach you. But I do have a sandwich left."
       },
       "anim": "sandwich",
       "choices": [
@@ -482,8 +482,8 @@
     },
     "wings_done": {
       "text": {
-        "de": "Uhrwerk-Flügel. Messing, Zahnräder, Segeltuch und ein bisschen Mut. Du bist jetzt Meister. Flieg.",
-        "en": "Clockwork wings. Brass, gears, sailcloth and a bit of courage. You're a master now. Fly."
+        "de": "Uhrwerk-Flügel. Messing, Zahnräder, Segeltuch und ein bisschen Mut. Ich trau mich nicht, aber du. Flieg.",
+        "en": "Clockwork wings. Brass, gears, sailcloth and a bit of courage. I don't dare, but you do. Fly."
       },
       "anim": "proud",
       "do": [{"finish": "mechanic/wings"}]
