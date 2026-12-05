@@ -172,8 +172,11 @@
               {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
               {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
               {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
-              {"active": "clockmaker/week_1", "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}]},
-              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "create:electron_tube"}}]},
+              {
+                "active": "clockmaker/week_1",
+                "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}, {"has": {"item": "create:cuckoo_clock"}}]
+              },
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:clockwork_bearing"}}, {"has": {"item": "create:electron_tube"}}]},
               {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
               {
                 "active": "clockmaker/week_4",
@@ -302,8 +305,11 @@
               {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
               {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
               {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
-              {"active": "clockmaker/week_1", "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}]},
-              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "create:electron_tube"}}]},
+              {
+                "active": "clockmaker/week_1",
+                "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}, {"has": {"item": "create:cuckoo_clock"}}]
+              },
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:clockwork_bearing"}}, {"has": {"item": "create:electron_tube"}}]},
               {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
               {
                 "active": "clockmaker/week_4",
@@ -553,8 +559,8 @@
     },
     "week_1_offer": {
       "text": {
-        "de": "Diese Woche baue ich das Gangwerk der Dorfuhr neu. Vierundzwanzig Zahnräder und acht große, sauber geschnitten.",
-        "en": "This week I'm rebuilding the going train of the village clock. Twenty-four cogwheels and eight large ones, cleanly cut."
+        "de": "Diese Woche baue ich das Gangwerk der Dorfuhr neu. Sechzehn Zahnräder, vier große und eine Kuckucksuhr für die Wirtsstube.",
+        "en": "This week I'm rebuilding the going train of the village clock. Sixteen cogwheels, four large ones and a cuckoo clock for the inn."
       },
       "choices": [
         {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_1"}, "do": [{"start": "clockmaker/week_1"}]},
@@ -568,8 +574,8 @@
     },
     "week_2_offer": {
       "text": {
-        "de": "Eine Uhr ohne Unruh ist nur ein Kasten. Zwei Präzisionsgetriebe und acht Elektronenröhren, dann schlägt sie wieder.",
-        "en": "A clock without a balance is just a box. Two precision mechanisms and eight electron tubes, then it beats again."
+        "de": "Eine Uhr ohne Zeiger ist nur ein Kasten. Zwei Uhrwerk-Lager für die Zeiger der Dorfuhr und acht Elektronenröhren, dann schlägt sie wieder.",
+        "en": "A clock without hands is just a box. Two clockwork bearings for the village clock's hands and eight electron tubes, then it beats again."
       },
       "choices": [
         {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_2"}, "do": [{"start": "clockmaker/week_2"}]},

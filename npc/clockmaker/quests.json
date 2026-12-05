@@ -186,8 +186,9 @@
       "requires": {"done": "clockmaker/hello", "stage": 1, "not": {"stage": 2}},
       "repeat": "weekly",
       "tasks": [
-        {"id": "cogs", "type": "give", "item": "create:cogwheel", "count": 24},
-        {"id": "large", "type": "give", "item": "create:large_cogwheel", "count": 8}
+        {"id": "cogs", "type": "give", "item": "create:cogwheel", "count": 16},
+        {"id": "large", "type": "give", "item": "create:large_cogwheel", "count": 4},
+        {"id": "cuckoo", "type": "give", "item": "create:cuckoo_clock", "count": 1}
       ],
       "rewards": [
         {"item": "minecraft:experience_bottle", "count": 8},
@@ -199,7 +200,7 @@
       ]
     },
     "week_2": {
-      "title": {"de": "Wochenwerk: Die Unruh", "en": "Week's work: the balance"},
+      "title": {"de": "Wochenwerk: Die Zeiger", "en": "Week's work: the hands"},
       "text": {
         "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
         "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
@@ -207,7 +208,7 @@
       "requires": {"done": "clockmaker/hello", "stage": 2, "not": {"stage": 3}},
       "repeat": "weekly",
       "tasks": [
-        {"id": "mechanisms", "type": "give", "item": "create:precision_mechanism", "count": 2},
+        {"id": "bearings", "type": "give", "item": "create:clockwork_bearing", "count": 2},
         {"id": "tubes", "type": "give", "item": "create:electron_tube", "count": 8}
       ],
       "rewards": [
