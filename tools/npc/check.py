@@ -6,8 +6,8 @@ It looks at what is written by hand (docs/VILLAGE.md): every villager's talk.jso
 quests.json, village/locks.json and village/village.json, and a research tree
 (<kind>/research.json) where there is one. A conversation must lead somewhere, a line it
 names must be recorded, a movement must exist, a quest that is named must be there, tasks
-and rewards must be of a known kind, an unlock that is given must lift a lock or be named by
-a villager, and a lock must catch something and name its unlock. Ends with status 1 if
+and rewards must be of a known kind, an unlock that is given must lift a lock (or be named
+by a feature), and a lock must catch something and name its unlock. Ends with status 1 if
 anything is wrong, so the workflow that makes the zip stops before a broken set is released.
 """
 import datetime
@@ -77,7 +77,7 @@ def condition(cond, where, quests, problems, unlocks=None):
         elif key == "unlock" and unlocks is not None:
             for u in names(value):
                 if u not in unlocks:
-                    problems.append(f"{where}: the condition asks for the unlock {u}, which nothing gives a name (no lock lifts it, no villager names it)")
+                    problems.append(f"{where}: the condition asks for the unlock {u}, which lifts no lock of village/locks.json")
         elif key == "weekday":
             for d in names(value):
                 if d.lower() not in WEEKDAYS:
@@ -98,7 +98,6 @@ def condition(cond, where, quests, problems, unlocks=None):
 
 
 def effects(list_, where, kind, quests, anims, unlocks, problems):
-    """unlocks: every unlock that has a name (lifts a lock or is named by a villager)."""
     if list_ is None:
         return
     if not isinstance(list_, list):
@@ -114,7 +113,7 @@ def effects(list_, where, kind, quests, anims, unlocks, problems):
         if key == "anim" and value not in anims:
             problems.append(f"{where}: the movement {value} is not among {kind}'s (anim/{value}.json)")
         if key == "unlock" and value not in unlocks:
-            problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json and no villager names")
+            problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json")
 
 
 def research(root, kind, unlocks, points, quests, problems):
@@ -127,13 +126,9 @@ def research(root, kind, unlocks, points, quests, problems):
     if tree.get("points") not in points:
         problems.append(f"{where}: is paid in the points {tree.get('points')}, which village.json does not name")
     own = set(unlocks)
-    for name, u in (tree.get("unlocks") or {}).items():
-        if not isinstance(u, dict) or not both_languages(u.get("name")):
-            problems.append(f"{where}: the unlock {name} needs a \"name\" in German and English")
-        own.add(name)
     for i, lock in enumerate(tree.get("locks") or []):
-        if not lock.get("unlock") or not lock.get("items"):
-            problems.append(f"{where}: lock {lock.get('id', i)} names no unlock or catches nothing")
+        if not lock.get("unlock") or not (lock.get("items") or lock.get("feature") is True):
+            problems.append(f"{where}: lock {lock.get('id', i)} names no unlock, or catches nothing and is no feature")
         for field in ("name", "text"):
             if not both_languages(lock.get(field)):
                 problems.append(f"{where}: lock {lock.get('id', i)}: \"{field}\" is missing in German or English")
@@ -164,7 +159,7 @@ def research(root, kind, unlocks, points, quests, problems):
             if not isinstance(g, dict) or not any(k in g for k in REWARDS):
                 problems.append(f"{at} gives something of no known kind: {json.dumps(g)}")
             elif "unlock" in g and g["unlock"] not in own:
-                problems.append(f"{at} gives the unlock {g['unlock']}, which no lock lifts and nobody names")
+                problems.append(f"{at} gives the unlock {g['unlock']}, which no lock lifts, here or in village/locks.json")
     # a node that needs itself, over any number of steps, can never be bought
     state = {}
 
@@ -199,8 +194,12 @@ def check(root):
         if not lock.get("unlock"):
             problems.append(f"{name}: names no unlock")
         unlocks.add(lock.get("unlock"))
-        if not lock.get("items") and not lock.get("dimensions") and "enchant" not in lock:
-            problems.append(f"{name}: catches nothing")
+        catches = lock.get("items") or lock.get("dimensions") or "enchant" in lock
+        if lock.get("feature") is True:
+            if catches:
+                problems.append(f"{name}: is a feature, which catches nothing, but names what it would catch")
+        elif not catches:
+            problems.append(f"{name}: catches nothing (a feature that code reads by name says \"feature\": true)")
         for item in lock.get("items", []) + lock.get("except", []):
             body = item[1:] if item[:1] in "#@" else item
             if not body or (not item.startswith("@") and ":" not in body):
@@ -217,7 +216,6 @@ def check(root):
 
     quests = {}
     files = {}
-    locked = set(unlocks)
     for kind in kinds:
         if not NAME.match(kind):
             problems.append(f"{kind}: a villager's folder has small letters, digits and _ only")
@@ -228,18 +226,6 @@ def check(root):
             if not NAME.match(name):
                 problems.append(f"{kind}/{name}: a quest's name has small letters, digits and _ only")
             quests[f"{kind}/{name}"] = q
-        # unlocks that lift no lock (a cosmetic, a title): the villager gives them a name
-        for name, u in ((data or {}).get("unlocks") or {}).items():
-            where = f"{kind}/quests.json: the unlock {name}"
-            if not isinstance(u, dict) or not both_languages(u.get("name")):
-                problems.append(f"{where} needs a \"name\" in German and English")
-            if isinstance(u, dict) and "text" in u and not both_languages(u["text"]):
-                problems.append(f"{where}: its \"text\" is missing in German or English")
-            if name in unlocks and name not in locked:
-                problems.append(f"{where} is named by another villager already")
-            if name in locked:
-                problems.append(f"{where} lifts a lock of village/locks.json, which names it already")
-            unlocks.add(name)
 
     for qid, q in quests.items():
         for field in ("title", "text"):
@@ -277,7 +263,7 @@ def check(root):
             if not isinstance(r, dict) or not any(k in r for k in REWARDS):
                 problems.append(f"quest {qid}: a reward of no known kind: {json.dumps(r)}")
             elif "unlock" in r and r["unlock"] not in unlocks:
-                problems.append(f"quest {qid}: rewards the unlock {r['unlock']}, which lifts no lock of village/locks.json and no villager names")
+                problems.append(f"quest {qid}: rewards the unlock {r['unlock']}, which lifts no lock of village/locks.json")
             elif "counter" in r and not isinstance(r["counter"], str):
                 problems.append(f"quest {qid}: a counter reward names its counter: {{\"counter\": \"name\", \"count\": 1}}")
             elif "command" in r and "text" not in r:

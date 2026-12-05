@@ -215,25 +215,6 @@ A reward may carry `text`, its line in the journal.
 A counter as a reward makes a line out of quests that repeat: the daily quests raise a counter,
 and a later quest wants it at 10 with a `counter` task, which the journal shows as progress.
 
-Unlocks that lift no lock: a cosmetic or a title is an unlock like any other (a reward, an
-effect, a condition), but nothing in `village/locks.json` names it. The villager that gives it
-names it in its `quests.json`, beside its quests, so the journal, the message and the
-commands say what it is:
-
-```json
-{
-  "quests": { ... },
-  "unlocks": {
-    "cosmetic.time_wreath": {"name": {"de": "Zeitkranz", "en": "Wreath of time"}, "text": {"de": "Ein Reif aus Uhrwerk über dem Kopf.", "en": "A ring of clockwork above the head."}},
-    "title.punctual": {"name": {"de": "Pünktlich", "en": "Punctual"}}
-  }
-}
-```
-
-`cosmetic.<name>` is what the mirror will offer, `title.<name>` what a player may wear beside
-the name; neither is shown in the game yet, they are only kept and named. One name belongs to
-one villager; `check.py` says so when two name it, or when a lock names it already.
-
 Explored chunks: a chunk counts as seen once the player was within `explore.radius` chunks
 of it (village.json, default 3). Chunks past the world's edge do not count. The Nether and
 the End are counted on their own servers under their dimension's id; a side world that is
@@ -275,8 +256,7 @@ read, and `check.py` checks it (nodes that hang together, what they give, the su
     "body_heart_2": {"branch": "body", "row": 1, "name": {...}, "text": {...}, "cost": 20, "stage": 2,
                      "needs": ["body_heart_1"], "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]}
   },
-  "unlocks": {"cosmetic.research_drone": {"name": {...}, "text": {...}}},
-  "locks": [ ...what the tree would lock, in the form of village/locks.json... ]
+  "locks": [ ...what the tree would lock and the cosmetics it names, in the form of village/locks.json... ]
 }
 ```
 
@@ -286,10 +266,9 @@ read, and `check.py` checks it (nodes that hang together, what they give, the su
   spends the points and gives `gives`: rewards as a quest has them (attribute, effect,
   unlock, item, points, counter, command). Nodes are not sold back.
 - `branch`, `row` and the branch's `column` place a node in the screen that will show the tree.
-- `unlocks` names the cosmetics the tree gives, as a villager's quests.json does.
-- `locks` are what the tree's unlocks would close. They are moved into `village/locks.json` when
-  the tree is built and not before: a lock that nothing can lift would close its items for
-  everybody.
+- `locks` are what the tree's unlocks would close, and the features that name the cosmetics it
+  gives. They are moved into `village/locks.json` when the tree is built and not before: a lock
+  that nothing can lift would close its items for everybody.
 
 ## Locks and unlocks: `village/locks.json`
 
@@ -338,6 +317,27 @@ that lifts it.
 Several locks can catch one thing; the player needs all their unlocks, and is told about
 the first one that is missing. Levels of enchantments are simply several locks (above 1,
 above 2, ...).
+
+A feature is an entry with `"feature": true` that catches nothing: its unlock is read by name
+somewhere else (a cosmetic at the mirror, an ability such as travelling by the map). The entry
+gives that unlock its name for the journal and the chat, and its sentence; for a cosmetic the
+sentence says what it looks like. A feature names no items, dimensions or enchantments, and it
+is not sent to the games. Cosmetics are unlocks named `cosmetic.<name>`.
+
+```json
+{
+  "id": "innkeeper_kitchen_spirits",
+  "unlock": "cosmetic.kitchen_spirits",
+  "from": "innkeeper",
+  "name": {"de": "Küchengeister", "en": "Kitchen spirits"},
+  "text": {"de": "Topf, Pfanne und Kelle schweben um dich herum ...", "en": "A pot, a pan and a ladle float round you ..."},
+  "feature": true
+}
+```
+
+Titles are features as well, unlocks named `title.<name>`: the `name` is the title a player may
+wear beside their own, the sentence says how it was earned. Nothing shows a title in the game
+yet; it is kept and named.
 
 What a lock does is what a stage lock does, through the same code (`lock/LockedItems`,
 `LockedAccessories`, `LockedDimensions`): the item can be picked up and carried but not
@@ -464,8 +464,7 @@ the player's file.
 
 ## Writing a questline
 
-1. `npc/<kind>/quests.json`: the quests, each with `requires` naming the one before, and the
-   names of the cosmetics and titles it gives (`unlocks`).
+1. `npc/<kind>/quests.json`: the quests, each with `requires` naming the one before.
 2. `npc/<kind>/talk.json`: for every quest three nodes are usual: the offer (a choice with
    `start`), the wait (shown while it is `active`; a choice with `hand_in` if things are to
    be handed over), and the end (shown when it is `ready`; `finish` in its `do`). `start`

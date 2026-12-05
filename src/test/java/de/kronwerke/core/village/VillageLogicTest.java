@@ -449,6 +449,17 @@ class VillageLogicTest {
     }
 
     @Test
+    void aFeatureCatchesNothingAndNamesItsUnlock() {
+        LockRule f = LockRule.parse(json("{'id': 'clockmaker_title_punctual', 'unlock': 'title.punctual', 'from': 'clockmaker', 'name': {'de': 'Pünktlich', 'en': 'Punctual'}, 'text': 'T', 'feature': true}"), 0);
+        assertTrue(f.feature());
+        assertFalse(f.hasItems());
+        assertFalse(f.catchesItem("minecraft:stick", tag -> true));
+        assertFalse(f.catchesEnchant("minecraft:mending", 5, tag -> true));
+        assertEquals(f, LockRule.parse(f.toJson(), 1));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'feature': true, 'items': ['minecraft:stick']}"), 0));
+    }
+
+    @Test
     void aLockThatDoesNotFitIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'items': ['minecraft:stick']}"), 0));
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x'}"), 0));

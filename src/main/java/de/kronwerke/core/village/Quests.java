@@ -16,6 +16,7 @@ import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
 import de.kronwerke.core.village.logic.Cond;
+import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
 import de.kronwerke.core.village.logic.Seen;
@@ -717,7 +718,11 @@ public final class Quests {
         }
         o.add("points", points);
         JsonArray unlocks = new JsonArray();
-        for (String name : s.unlocks) unlocks.add(data.unlockName(name, lang));
+        for (String name : s.unlocks) {
+            LockRule r = data.lockOf(name);
+            String label = r == null ? "" : Texts.pick(r.name(), lang);
+            unlocks.add(label.isEmpty() ? name : label);
+        }
         o.add("unlocks", unlocks);
         JsonArray buffs = new JsonArray();
         for (Map.Entry<String, Integer> e : s.effects.entrySet()) {
@@ -804,7 +809,11 @@ public final class Quests {
         if (r.has("text")) return Component.literal(Texts.pick(r.get("text"), lang));
         int count = r.has("count") ? r.get("count").getAsInt() : 1;
         if (r.has("item")) return Component.literal(count + "x ").append(plain(Text.item(r.get("item").getAsString())));
-        if (r.has("unlock")) return Text.t("village.reward.unlock", "Freischaltung: %s", Village.data().unlockName(r.get("unlock").getAsString(), lang));
+        if (r.has("unlock")) {
+            LockRule lock = Village.data().lockOf(r.get("unlock").getAsString());
+            String name = lock == null ? "" : Texts.pick(lock.name(), lang);
+            return Text.t("village.reward.unlock", "Freischaltung: %s", name.isEmpty() ? r.get("unlock").getAsString() : name);
+        }
         if (r.has("points")) return Component.literal(count + " " + Village.data().pointName(r.get("points").getAsString(), lang));
         if (r.has("effect") || r.has("attribute")) return Text.t("village.reward.lasting", "Dauerhaft: %s", buffLabel(r));
         return null;
