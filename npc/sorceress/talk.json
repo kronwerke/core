@@ -1,87 +1,664 @@
 {
-  "note": "Stand-in questline of the sorceress. It exists to carry the unlock of Eternal Starlight and to try the machine; every text and task here is a placeholder until her real questline is written. Only the greeting is a recorded line.",
-  "standin": true,
   "name": {"de": "Magierin", "en": "Sorceress"},
   "start": [
-    {"if": {"done": "sorceress/the_gate"}, "go": "open"},
-    {"if": {"ready": "sorceress/the_gate"}, "go": "gate_done"},
-    {"if": {"active": "sorceress/the_gate"}, "go": "gate_wait"},
-    {"if": {"ready": "sorceress/first_light"}, "go": "light_done"},
-    {"if": {"active": "sorceress/first_light"}, "go": "light_wait"},
-    {"if": {"done": "sorceress/first_light"}, "go": "gate_offer"},
-    {"go": "hello"}
+    {"if": {"ready": "sorceress/piece_of_sky"}, "go": "piece_of_sky_done"},
+    {"if": {"ready": "sorceress/gatekeeper"}, "go": "gatekeeper_done"},
+    {"if": {"ready": "sorceress/old_ruins"}, "go": "old_ruins_done"},
+    {"if": {"ready": "sorceress/elven_light"}, "go": "elven_light_done"},
+    {"if": {"ready": "sorceress/pocket_portal"}, "go": "pocket_portal_done"},
+    {"if": {"ready": "sorceress/four_runes"}, "go": "four_runes_done"},
+    {"if": {"ready": "sorceress/nether_fire"}, "go": "nether_fire_done"},
+    {"if": {"ready": "sorceress/witches"}, "go": "witches_done"},
+    {"if": {"ready": "sorceress/first_lesson"}, "go": "first_lesson_done"},
+    {"if": {"active": "sorceress/piece_of_sky"}, "go": "piece_of_sky_wait"},
+    {"if": {"active": "sorceress/gatekeeper"}, "go": "gatekeeper_wait"},
+    {"if": {"active": "sorceress/old_ruins"}, "go": "old_ruins_wait"},
+    {"if": {"active": "sorceress/elven_light"}, "go": "elven_light_wait"},
+    {"if": {"active": "sorceress/pocket_portal"}, "go": "pocket_portal_wait"},
+    {"if": {"active": "sorceress/four_runes"}, "go": "four_runes_wait"},
+    {"if": {"active": "sorceress/nether_fire"}, "go": "nether_fire_wait"},
+    {"if": {"active": "sorceress/witches"}, "go": "witches_wait"},
+    {"if": {"active": "sorceress/first_lesson"}, "go": "first_lesson_wait"},
+    {"if": {"not": {"flag": "met_sorceress"}}, "go": "hello"},
+    {"if": {"available": "sorceress/piece_of_sky"}, "go": "piece_of_sky_offer"},
+    {"if": {"available": "sorceress/gatekeeper"}, "go": "gatekeeper_offer"},
+    {"if": {"available": "sorceress/old_ruins"}, "go": "old_ruins_offer"},
+    {"if": {"available": "sorceress/elven_light"}, "go": "elven_light_offer"},
+    {"if": {"available": "sorceress/pocket_portal"}, "go": "pocket_portal_offer"},
+    {"if": {"available": "sorceress/four_runes"}, "go": "four_runes_offer"},
+    {"if": {"available": "sorceress/nether_fire"}, "go": "nether_fire_offer"},
+    {"if": {"available": "sorceress/witches"}, "go": "witches_offer"},
+    {"if": {"available": "sorceress/first_lesson"}, "go": "first_lesson_offer"},
+    {"if": {"done": "sorceress/gatekeeper", "not": {"stage": 4}}, "go": "stage4"},
+    {"if": {"done": "sorceress/pocket_portal", "not": {"stage": 3}}, "go": "stage3"},
+    {"if": {"done": "sorceress/witches", "not": {"stage": 2}}, "go": "stage2"},
+    {"if": {"done": "sorceress/piece_of_sky"}, "go": "after"},
+    {"go": "idle"}
   ],
   "nodes": {
     "hello": {
       "line": "greeting",
-      "text": {"en": "Ah, there you are. Welcome to Kronwerke, traveller. Winter still lies deep over the land, but something stirs beneath the ice. Come closer, we have much to do."},
+      "text": {
+        "en": "Ah, there you are. Welcome to Kronwerke, traveller. Winter still lies deep over the land, but something stirs beneath the ice. Come closer, we have much to do."
+      },
+      "do": [{"flag": "met_sorceress"}],
       "choices": [
         {"text": {"de": "Was liegt hinter dem Portal?", "en": "What lies behind the portal?"}, "go": "about"},
-        {"text": {"de": "Ich helfe dir.", "en": "I will help you."}, "if": {"available": "sorceress/first_light"}, "do": [{"start": "sorceress/first_light"}], "go": "light_task"},
+        {
+          "text": {"de": "Was kann ich lernen?", "en": "What can I learn?"},
+          "if": {"available": "sorceress/first_lesson"},
+          "go": "first_lesson_offer"
+        },
         {"text": {"de": "Bis bald.", "en": "See you."}}
       ]
     },
     "about": {
-      "text": {"de": "Ein Himmel ohne Sonne, voller Sterne, die nie untergehen. Eternal Starlight. Der Weg dorthin ist versiegelt, und ich öffne ihn nur, wem ich traue.", "en": "A sky without a sun, full of stars that never set. Eternal Starlight. The way there is sealed, and I open it only for those I trust."},
+      "text": {
+        "de": "Ein Himmel ohne Sonne, voller Sterne, die nie untergehen: Eternal Starlight. Ich habe das Tor versiegelt, und hindurch darf nur, wer Sternenmagie halten kann. Ich bringe es dir bei, Stufe für Stufe.",
+        "en": "A sky without a sun, full of stars that never set: Eternal Starlight. I sealed the gate, and only those who can hold starlight magic may pass. I will teach you, level by level."
+      },
       "anim": "look_around",
-      "next": "ask"
-    },
-    "ask": {
-      "text": {"de": "Nun, wie steht es mit dir?", "en": "Well, what about you?"},
       "choices": [
-        {"text": {"de": "Ich helfe dir.", "en": "I will help you."}, "if": {"available": "sorceress/first_light"}, "do": [{"start": "sorceress/first_light"}], "go": "light_task"},
-        {"text": {"de": "Ich überlege es mir.", "en": "I will think about it."}}
+        {
+          "text": {"de": "Was kann ich lernen?", "en": "What can I learn?"},
+          "if": {"available": "sorceress/first_lesson"},
+          "go": "first_lesson_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
       ]
     },
-    "light_task": {
-      "text": {"de": "Gut. Bring mir acht Glowstonestaub, und halte mir die Untoten vom Leib: drei von ihnen sollten fürs Erste reichen.", "en": "Good. Bring me eight glowstone dust, and keep the undead away from me: three of them should do for a start."},
-      "anim": "warm_hands"
+    "taken": {
+      "text": {
+        "de": "Wunderbar. Was du brauchst, steht in deinem Journal.",
+        "en": "Wonderful. What you need is in your journal."
+      }
     },
-    "light_wait": {
-      "text": {"de": "Hast du, worum ich dich gebeten habe?", "en": "Do you have what I asked for?"},
+    "first_lesson_offer": {
+      "text": {
+        "de": "Magie ist wie Kälte. Zu viel auf einmal, und deine Finger gehorchen dir nicht mehr. Bring mir sechzehn Lapislazuli und vier Bücher, dann fangen wir mit Stufe zwei an.",
+        "en": "Magic is like the cold. Too much at once, and your fingers stop listening. Bring me sixteen lapis lazuli and four books, and we start with level two."
+      },
       "choices": [
-        {"text": {"de": "Hier ist Glowstonestaub.", "en": "Here is glowstone dust."}, "if": {"has": {"item": "minecraft:glowstone_dust"}}, "do": [{"hand_in": "sorceress/first_light"}], "go": "light_given"},
-        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
-        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
-      ]
-    },
-    "light_given": {
-      "text": {"de": "Das nehme ich. Komm wieder, wenn alles getan ist.", "en": "I will take that. Come back when everything is done."},
-      "anim": "hat_fix"
-    },
-    "light_done": {
-      "text": {"de": "Staub, der leuchtet, und Ruhe vor den Untoten. Du hältst Wort. Nimm das, du wirst es brauchen.", "en": "Dust that glows, and peace from the undead. You keep your word. Take this, you will need it."},
-      "anim": "snowflake",
-      "do": [{"finish": "sorceress/first_light"}],
-      "next": "gate_offer"
-    },
-    "gate_offer": {
-      "text": {"de": "Für das Siegel brauche ich mehr als Staub. Sieh dich in der Welt um und bring mir zwei Enderperlen. Dann öffne ich dir den Weg.", "en": "For the seal I need more than dust. Look around the world and bring me two ender pearls. Then I open the way for you."},
-      "choices": [
-        {"text": {"de": "Ich mache mich auf den Weg.", "en": "I am on my way."}, "if": {"available": "sorceress/the_gate"}, "do": [{"start": "sorceress/the_gate"}]},
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/first_lesson"},
+          "do": [{"start": "sorceress/first_lesson"}],
+          "go": "taken"
+        },
         {"text": {"de": "Später.", "en": "Later."}}
       ]
     },
-    "gate_wait": {
-      "text": {"de": "Die Welt ist groß. Hast du die Perlen?", "en": "The world is wide. Do you have the pearls?"},
+    "first_lesson_wait": {
+      "text": {
+        "de": "Lapis und Bücher. Die Bücher bitte ohne Eselsohren.",
+        "en": "Lapis and books. The books without dog-ears, please."
+      },
       "choices": [
-        {"text": {"de": "Hier sind Enderperlen.", "en": "Here are ender pearls."}, "if": {"has": {"item": "minecraft:ender_pearl"}}, "do": [{"hand_in": "sorceress/the_gate"}], "go": "gate_given"},
-        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "minecraft:lapis_lazuli"}}, {"has": {"item": "minecraft:book"}}]},
+          "do": [{"hand_in": "sorceress/first_lesson"}],
+          "go": "first_lesson_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
         {"text": {"de": "Noch nicht.", "en": "Not yet."}}
       ]
     },
-    "gate_given": {
-      "text": {"de": "Gut. Komm wieder, wenn du genug von der Welt gesehen hast.", "en": "Good. Come back when you have seen enough of the world."},
-      "anim": "hat_fix"
+    "first_lesson_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/first_lesson"},
+          "go": "first_lesson_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
     },
-    "gate_done": {
-      "text": {"de": "Es ist so weit. Das Siegel bricht, und Eternal Starlight steht dir offen: der Weg und alles, was von dort kommt.", "en": "It is time. The seal breaks, and Eternal Starlight is open to you: the way and everything that comes from there."},
-      "anim": "donut",
-      "do": [{"finish": "sorceress/the_gate"}]
+    "first_lesson_done": {
+      "text": {
+        "de": "Spürst du das Kribbeln? Ab jetzt gehorchen dir Verzauberungen bis Stufe zwei.",
+        "en": "Feel that tingle? From now on, enchantments up to level two obey you."
+      },
+      "do": [{"finish": "sorceress/first_lesson"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/witches"},
+          "go": "witches_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
     },
-    "open": {
-      "text": {"de": "Der Weg steht dir offen. Geh, und bring mir Geschichten mit.", "en": "The way is open to you. Go, and bring me stories."},
-      "anim": "hum"
+    "witches_offer": {
+      "text": {
+        "de": "Hexen. Rühren in Kesseln und nennen das Magie. Leg drei von ihnen das Handwerk und bring mir vier Quelljuwelen, dann zeige ich dir Stufe drei.",
+        "en": "Witches. Stirring cauldrons and calling it magic. Put three of them out of business and bring me four source gems, then I show you level three."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/witches"},
+          "do": [{"start": "sorceress/witches"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "witches_wait": {
+      "text": {
+        "de": "Drei Hexen, vier Quelljuwelen. Und trink nichts aus ihren Kesseln.",
+        "en": "Three witches, four source gems. And drink nothing from their cauldrons."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"has": {"item": "ars_nouveau:source_gem"}},
+          "do": [{"hand_in": "sorceress/witches"}],
+          "go": "witches_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "witches_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/witches"},
+          "go": "witches_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "witches_done": {
+      "text": {
+        "de": "Sehr gut. Stufe drei gehört dir. Für mehr brauchen wir Feuer, das nie ausgeht.",
+        "en": "Very good. Level three is yours. For more, we need fire that never goes out."
+      },
+      "do": [{"finish": "sorceress/witches"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/nether_fire"},
+          "go": "nether_fire_offer"
+        },
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"not": {"available": "sorceress/nether_fire"}},
+          "go": "stage2"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "nether_fire_offer": {
+      "text": {
+        "de": "Unter meinem Portal liegt ein Siegel, und es braucht Licht, das nie ausgeht. Bring mir sechzehn Glowstonestaub und acht Lohenstaub, und verjag vier Lohen, die halten sich für unsterblich.",
+        "en": "Beneath my portal lies a seal, and it needs light that never goes out. Bring me sixteen glowstone dust and eight blaze powder, and chase off four blazes, they think they are immortal."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/nether_fire"},
+          "do": [{"start": "sorceress/nether_fire"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "nether_fire_wait": {
+      "text": {
+        "de": "Glowstonestaub, Lohenstaub, vier Lohen. Und pass auf deine Augenbrauen auf.",
+        "en": "Glowstone dust, blaze powder, four blazes. And mind your eyebrows."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "minecraft:glowstone_dust"}}, {"has": {"item": "minecraft:blaze_powder"}}]},
+          "do": [{"hand_in": "sorceress/nether_fire"}],
+          "go": "nether_fire_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "nether_fire_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/nether_fire"},
+          "go": "nether_fire_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "nether_fire_done": {
+      "text": {
+        "de": "Siehst du, wie es glimmt? Das Siegel erinnert sich wieder, wofür es da ist.",
+        "en": "See how it glows? The seal remembers what it is for."
+      },
+      "do": [{"finish": "sorceress/nether_fire"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/four_runes"},
+          "go": "four_runes_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "four_runes_offer": {
+      "text": {
+        "de": "Ein Siegel hat vier Ecken, und jede Ecke braucht eine Rune. Wasser, Feuer, Erde und Luft, aus dem Runenaltar. Dafür lernst du Stufe vier.",
+        "en": "A seal has four corners, and every corner needs a rune. Water, fire, earth and air, from the runic altar. In return you learn level four."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/four_runes"},
+          "do": [{"start": "sorceress/four_runes"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "four_runes_wait": {
+      "text": {
+        "de": "Vier Runen. Und nein, Runen aus Keksteig zählen nicht. Ich habe es probiert.",
+        "en": "Four runes. And no, runes made of cookie dough do not count. I tried."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [
+              {"has": {"item": "botania:rune_of_water"}},
+              {"has": {"item": "botania:rune_of_fire"}},
+              {"has": {"item": "botania:rune_of_earth"}},
+              {"has": {"item": "botania:rune_of_air"}}
+            ]
+          },
+          "do": [{"hand_in": "sorceress/four_runes"}],
+          "go": "four_runes_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "four_runes_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/four_runes"},
+          "go": "four_runes_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "four_runes_done": {
+      "text": {
+        "de": "Wasser, Feuer, Erde, Luft. Perfekt. Stufe vier gehorcht dir jetzt.",
+        "en": "Water, fire, earth, air. Perfect. Level four obeys you now."
+      },
+      "do": [{"finish": "sorceress/four_runes"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/pocket_portal"},
+          "go": "pocket_portal_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "pocket_portal_offer": {
+      "text": {
+        "de": "Ich baue ein Taschenportal, das dich überallhin begleitet. Rein für die Forschung. Bring mir vier Enderperlen, einen Kuchen und acht Honigkekse, damit es weiß, wo die Küche ist.",
+        "en": "I am building a pocket portal that goes everywhere with you. Purely for research. Bring me four ender pearls, a cake and eight honey cookies, so it knows where the kitchen is."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/pocket_portal"},
+          "do": [{"start": "sorceress/pocket_portal"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "pocket_portal_wait": {
+      "text": {
+        "de": "Enderperlen, Kuchen, Honigkekse. Und wehe, der Kuchen kommt angebissen an.",
+        "en": "Ender pearls, cake, honey cookies. And woe to you if the cake arrives bitten."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [
+              {"has": {"item": "minecraft:ender_pearl"}},
+              {"has": {"item": "minecraft:cake"}},
+              {"has": {"item": "farmersdelight:honey_cookie"}}
+            ]
+          },
+          "do": [{"hand_in": "sorceress/pocket_portal"}],
+          "go": "pocket_portal_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "pocket_portal_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/pocket_portal"},
+          "go": "pocket_portal_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "pocket_portal_done": {
+      "text": {
+        "de": "Es funktioniert! Reicht dir meine Hand einen Donut, nimm ihn, greift sie nach deinem Hut, lauf.",
+        "en": "It works! If my hand offers you a donut, take it, if it reaches for your hat, run."
+      },
+      "do": [{"finish": "sorceress/pocket_portal"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/elven_light"},
+          "go": "elven_light_offer"
+        },
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"not": {"available": "sorceress/elven_light"}},
+          "go": "stage3"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "elven_light_offer": {
+      "text": {
+        "de": "Die Elfen hinter dem Portal aus Lebensholz tauschen fast alles, wenn man höflich fragt. Bring mir vier Feenstaub und zwei Drachensteine, damit das Tor die Sterne sehen kann.",
+        "en": "The elves behind the livingwood portal trade almost anything if you ask politely. Bring me four pixie dust and two dragonstones, so the gate can see the stars."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/elven_light"},
+          "do": [{"start": "sorceress/elven_light"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "elven_light_wait": {
+      "text": {
+        "de": "Feenstaub und Drachensteine. Sei höflich zu den Elfen, sie sind nachtragend.",
+        "en": "Pixie dust and dragonstones. Be polite to the elves, they hold grudges."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "botania:pixie_dust"}}, {"has": {"item": "botania:dragonstone"}}]},
+          "do": [{"hand_in": "sorceress/elven_light"}],
+          "go": "elven_light_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "elven_light_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/elven_light"},
+          "go": "elven_light_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "elven_light_done": {
+      "text": {
+        "de": "Wunderschön. Jetzt fehlt nur noch jemand, der weiß, wo die alten Tore stehen.",
+        "en": "Beautiful. Now all we need is someone who knows where the old gates stand."
+      },
+      "do": [{"finish": "sorceress/elven_light"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/old_ruins"},
+          "go": "old_ruins_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "old_ruins_offer": {
+      "text": {
+        "de": "Draußen in der Welt stehen Ruinen alter Portale, und in einer davon wacht der Torwächter. Such eine Ruine und bring mir zwei Enderaugen, dann lehre ich dich Stufe fünf.",
+        "en": "Out in the world stand ruins of old portals, and in one of them the Gatekeeper keeps watch. Find a ruin and bring me two eyes of ender, then I teach you level five."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/old_ruins"},
+          "do": [{"start": "sorceress/old_ruins"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "old_ruins_wait": {
+      "text": {
+        "de": "Eine Ruine und zwei Enderaugen. Den Torwächter lässt du vorerst in Ruhe.",
+        "en": "A ruin and two eyes of ender. Leave the Gatekeeper alone for now."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"has": {"item": "minecraft:ender_eye"}},
+          "do": [{"hand_in": "sorceress/old_ruins"}],
+          "go": "old_ruins_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "old_ruins_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/old_ruins"},
+          "go": "old_ruins_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "old_ruins_done": {
+      "text": {
+        "de": "Du hast ihn gesehen, oder? Stufe fünf gehört dir. Jetzt bist du bereit für ihn.",
+        "en": "You saw him, did you not? Level five is yours. Now you are ready for him."
+      },
+      "do": [{"finish": "sorceress/old_ruins"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/gatekeeper"},
+          "go": "gatekeeper_offer"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "gatekeeper_offer": {
+      "text": {
+        "de": "Der Torwächter prüft jeden, der nach Starlight will. Er ist stur, aber fair, ein bisschen wie ich vor dem Frühstück. Besiege ihn, und ich öffne dir das Tor.",
+        "en": "The Gatekeeper tests everyone who wants to go to Starlight. He is stubborn but fair, a little like me before breakfast. Defeat him, and I open the gate for you."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich stelle mich ihm.", "en": "I will face him."},
+          "if": {"available": "sorceress/gatekeeper"},
+          "do": [{"start": "sorceress/gatekeeper"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "gatekeeper_wait": {
+      "text": {
+        "de": "Der Torwächter wartet. Nimm Goldäpfel mit, er schlägt gern zu.",
+        "en": "The Gatekeeper is waiting. Bring golden apples, he likes to hit."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "gatekeeper_done": {
+      "text": {
+        "de": "Er hat dich anerkannt. Das Siegel bricht, das Tor steht dir offen, und alles, was von dort kommt, gehorcht dir.",
+        "en": "He has accepted you. The seal breaks, the gate is open to you, and everything that comes from there obeys you."
+      },
+      "do": [{"finish": "sorceress/gatekeeper"}],
+      "choices": [
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"available": "sorceress/piece_of_sky"},
+          "go": "piece_of_sky_offer"
+        },
+        {
+          "text": {"de": "Und die nächste Lektion?", "en": "And the next lesson?"},
+          "if": {"not": {"available": "sorceress/piece_of_sky"}},
+          "go": "stage4"
+        },
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
+    },
+    "piece_of_sky_offer": {
+      "text": {
+        "de": "Jetzt kommt das Schönste. Geh nach Starlight, besiege den Sternengolem in seiner Schmiede und bring mir je acht rote und blaue Sternenkristalle. Ich nähe dir ein Stück Himmel.",
+        "en": "Now comes the best part. Go to Starlight, defeat the Starlight Golem in its forge and bring me eight red and eight blue starlight crystals. I will sew you a piece of sky."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin bereit.", "en": "I am ready."},
+          "if": {"available": "sorceress/piece_of_sky"},
+          "do": [{"start": "sorceress/piece_of_sky"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "piece_of_sky_wait": {
+      "text": {
+        "de": "Den Golem und je acht rote und blaue Splitter. Nadel und Faden liegen bereit.",
+        "en": "The golem and eight red and eight blue shards. Needle and thread are ready."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [
+              {"has": {"item": "eternal_starlight:red_starlight_crystal_shard"}},
+              {"has": {"item": "eternal_starlight:blue_starlight_crystal_shard"}}
+            ]
+          },
+          "do": [{"hand_in": "sorceress/piece_of_sky"}],
+          "go": "piece_of_sky_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "piece_of_sky_given": {
+      "text": {
+        "de": "Danke. Ich lege es zu den anderen Sachen. Den Donuts nicht zu nah.",
+        "en": "Thank you. I will put it with the other things. Not too close to the donuts."
+      },
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "sorceress/piece_of_sky"},
+          "go": "piece_of_sky_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "piece_of_sky_done": {
+      "text": {
+        "de": "Dein Sternenmantel. Und weil du jetzt Sternenmagie trägst, gehorchen dir Verzauberungen jeder Stufe.",
+        "en": "Your star cloak. And because you carry starlight magic now, enchantments of every level obey you."
+      },
+      "do": [{"finish": "sorceress/piece_of_sky"}]
+    },
+    "stage2": {
+      "text": {
+        "de": "Für die nächste Lektion brauchen wir Feuer aus dem Nether. Komm wieder, wenn Stufe zwei offen ist.",
+        "en": "For the next lesson we need fire from the Nether. Come back when stage two is open."
+      }
+    },
+    "stage3": {
+      "text": {
+        "de": "Für das Tor brauchen wir Dinge aus Alfheim, und das öffnet erst Stufe drei. Bis dahin: üben.",
+        "en": "For the gate we need things from Alfheim, and only stage three opens it. Until then: practise."
+      }
+    },
+    "stage4": {
+      "text": {
+        "de": "Starlight steht dir offen, sieh dich in Ruhe um. Meine letzte Bitte hat Zeit bis Stufe vier.",
+        "en": "Starlight is open to you, look around at your leisure. My last request can wait until stage four."
+      }
+    },
+    "after": {
+      "text": {
+        "de": "Du bist mein liebster Lehrling. Sag es niemandem, sonst wollen alle Donuts.",
+        "en": "You are my favourite apprentice. Tell no one, or everyone will want donuts."
+      }
+    },
+    "idle": {
+      "text": {
+        "de": "Schön, dich zu sehen. Setz dich ruhig, der Tee ist gleich fertig.",
+        "en": "Good to see you. Sit down, the tea is almost ready."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Bis bald.", "en": "See you."}}
+      ]
     }
   }
 }

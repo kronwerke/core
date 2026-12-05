@@ -5,11 +5,75 @@
       "unlock": "starlight",
       "from": "sorceress",
       "name": {"de": "Eternal Starlight", "en": "Eternal Starlight"},
-      "text": {"de": "Hilf ihr, dann öffnet sie dir den Weg.", "en": "Help her and she opens the way."},
+      "text": {"de": "Bestehe die Prüfung des Torwächters.", "en": "Pass the Gatekeeper's trial."},
       "items": ["@eternal_starlight"],
       "except": ["eternal_starlight:book"],
       "dimensions": ["eternal_starlight:starlight"],
       "show": "mark"
+    },
+    {
+      "id": "sorceress_enchant_2",
+      "unlock": "enchant_2",
+      "from": "sorceress",
+      "name": {"de": "Verzauberungen der Stufe II", "en": "Enchantments of level II"},
+      "text": {"de": "Ihre erste Lektion: Lapis und Bücher.", "en": "Her first lesson: lapis and books."},
+      "enchant": {"above": 1}
+    },
+    {
+      "id": "sorceress_enchant_3",
+      "unlock": "enchant_3",
+      "from": "sorceress",
+      "name": {"de": "Verzauberungen der Stufe III", "en": "Enchantments of level III"},
+      "text": {"de": "Zweite Lektion: Hexen und Quelljuwelen.", "en": "Second lesson: witches and source gems."},
+      "enchant": {"above": 2}
+    },
+    {
+      "id": "sorceress_enchant_4",
+      "unlock": "enchant_4",
+      "from": "sorceress",
+      "name": {"de": "Verzauberungen der Stufe IV", "en": "Enchantments of level IV"},
+      "text": {"de": "Vier Runen, ab Stufe zwei.", "en": "Four runes, from stage two."},
+      "enchant": {"above": 3}
+    },
+    {
+      "id": "sorceress_enchant_5",
+      "unlock": "enchant_5",
+      "from": "sorceress",
+      "name": {"de": "Verzauberungen der Stufe V", "en": "Enchantments of level V"},
+      "text": {"de": "Die alten Ruinen, ab Stufe drei.", "en": "The old ruins, from stage three."},
+      "enchant": {"above": 4}
+    },
+    {
+      "id": "sorceress_enchant_6",
+      "unlock": "enchant_6",
+      "from": "sorceress",
+      "name": {"de": "Verzauberungen ab Stufe VI", "en": "Enchantments of level VI and up"},
+      "text": {"de": "Ihr letzter Auftrag, in Starlight.", "en": "Her last task, in Starlight."},
+      "enchant": {"above": 5}
+    },
+    {
+      "id": "sorceress_pocket_portal",
+      "unlock": "cosmetic.pocket_portal",
+      "from": "sorceress",
+      "name": {"de": "Taschenportal", "en": "Pocket portal"},
+      "text": {"de": "Ein Fenster für Donuts, ab Stufe zwei.", "en": "A window for donuts, from stage two."},
+      "look": {
+        "de": "Ein kleines Portal schwebt neben dir; ab und zu greift die Hand der Magierin heraus, reicht dir einen Donut oder schnappt nach deinem Hut.",
+        "en": "A small portal floats beside you; now and then the sorceress's hand reaches out of it, hands you a donut or snatches at your hat."
+      },
+      "cosmetics": ["pocket_portal"]
+    },
+    {
+      "id": "sorceress_star_cloak",
+      "unlock": "cosmetic.star_cloak",
+      "from": "sorceress",
+      "name": {"de": "Sternenmantel", "en": "Star cloak"},
+      "text": {"de": "Ihr letzter Auftrag, in Starlight.", "en": "Her last task, in Starlight."},
+      "look": {
+        "de": "Ein Umhang, dessen Innenseite ein Fenster in den Himmel von Starlight ist: Die Sterne stehen im Raum, Sternbilder zeichnen sich selbst, und beim Springen bläht er sich auf und lässt Sternenstaub fallen.",
+        "en": "A cloak whose lining is a window into the sky of Starlight: the stars hang in depth, constellations draw themselves, and when you jump it billows and sheds stardust."
+      },
+      "cosmetics": ["star_cloak"]
     }
   ]
 }

@@ -1,29 +1,143 @@
 {
-  "note": "Stand-in questline of the sorceress: two short quests that end in the unlock of Eternal Starlight. Placeholders until her real questline (a few hours long) is written.",
-  "standin": true,
   "quests": {
-    "first_light": {
-      "title": {"de": "Ein erstes Licht", "en": "A first light"},
-      "text": {"de": "Die Magierin braucht Glowstonestaub für ihr Siegel und will Ruhe vor den Untoten.", "en": "The sorceress needs glowstone dust for her seal and wants peace from the undead."},
+    "first_lesson": {
+      "title": {"de": "Die erste Lektion", "en": "The first lesson"},
+      "text": {
+        "de": "Die Magierin bringt dir bei, stärkere Magie zu halten. Für die erste Lektion braucht sie Lapislazuli und Bücher. Danach kannst du Gegenstände mit Verzauberungen der Stufe II benutzen.",
+        "en": "The sorceress teaches you to hold stronger magic. For the first lesson she needs lapis lazuli and books. Afterwards you can use items with enchantments of level II."
+      },
       "requires": {"stage": 1},
       "tasks": [
-        {"id": "dust", "type": "give", "item": "minecraft:glowstone_dust", "count": 8},
-        {"id": "undead", "type": "kill", "entity": "#minecraft:undead", "count": 3, "text": {"de": "Besiegen: Untote", "en": "Defeat: undead"}}
+        {"id": "lapis", "type": "give", "item": "minecraft:lapis_lazuli", "count": 16},
+        {"id": "books", "type": "give", "item": "minecraft:book", "count": 4}
+      ],
+      "rewards": [{"unlock": "enchant_2"}, {"item": "minecraft:experience_bottle", "count": 8}]
+    },
+    "witches": {
+      "title": {"de": "Pfusch mit Kesseln", "en": "Bungling with cauldrons"},
+      "text": {
+        "de": "Die Magierin will, dass du drei Hexen das Handwerk legst und ihr vier Quelljuwelen bringst. Danach kannst du Verzauberungen der Stufe III benutzen.",
+        "en": "The sorceress wants you to put three witches out of business and bring her four source gems. Afterwards you can use enchantments of level III."
+      },
+      "requires": {"done": "sorceress/first_lesson", "stage": 1},
+      "tasks": [
+        {"id": "witches", "type": "kill", "entity": "minecraft:witch", "count": 3},
+        {"id": "source", "type": "give", "item": "ars_nouveau:source_gem", "count": 4}
+      ],
+      "rewards": [{"unlock": "enchant_3"}, {"item": "minecraft:experience_bottle", "count": 8}]
+    },
+    "nether_fire": {
+      "title": {"de": "Feuer, das nie ausgeht", "en": "Fire that never goes out"},
+      "text": {
+        "de": "Das Siegel unter dem Portal der Magierin braucht Licht aus dem Nether: Glowstonestaub, Lohenstaub und vier besiegte Lohen.",
+        "en": "The seal beneath the sorceress's portal needs light from the Nether: glowstone dust, blaze powder and four defeated blazes."
+      },
+      "requires": {"done": "sorceress/witches", "stage": 2},
+      "tasks": [
+        {"id": "glowstone", "type": "give", "item": "minecraft:glowstone_dust", "count": 16},
+        {"id": "powder", "type": "give", "item": "minecraft:blaze_powder", "count": 8},
+        {"id": "blazes", "type": "kill", "entity": "minecraft:blaze", "count": 4}
+      ],
+      "rewards": [{"item": "minecraft:experience_bottle", "count": 16}]
+    },
+    "four_runes": {
+      "title": {"de": "Vier Ecken des Siegels", "en": "Four corners of the seal"},
+      "text": {
+        "de": "Die Magierin braucht je eine Rune des Wassers, des Feuers, der Erde und der Luft aus dem Runenaltar. Danach kannst du Verzauberungen der Stufe IV benutzen.",
+        "en": "The sorceress needs one rune each of water, fire, earth and air from the runic altar. Afterwards you can use enchantments of level IV."
+      },
+      "requires": {"done": "sorceress/nether_fire", "stage": 2},
+      "tasks": [
+        {"id": "water", "type": "give", "item": "botania:rune_of_water", "count": 1},
+        {"id": "fire", "type": "give", "item": "botania:rune_of_fire", "count": 1},
+        {"id": "earth", "type": "give", "item": "botania:rune_of_earth", "count": 1},
+        {"id": "air", "type": "give", "item": "botania:rune_of_air", "count": 1}
+      ],
+      "rewards": [{"unlock": "enchant_4"}, {"item": "minecraft:experience_bottle", "count": 16}]
+    },
+    "pocket_portal": {
+      "title": {"de": "Ein Fenster für Donuts", "en": "A window for donuts"},
+      "text": {
+        "de": "Die Magierin baut ein Taschenportal, das dich überallhin begleitet. Angeblich für die Forschung. Es braucht Enderperlen und etwas Süßes.",
+        "en": "The sorceress is building a pocket portal that goes everywhere with you. For research, supposedly. It needs ender pearls and something sweet."
+      },
+      "requires": {"done": "sorceress/four_runes", "stage": 2},
+      "tasks": [
+        {"id": "pearls", "type": "give", "item": "minecraft:ender_pearl", "count": 4},
+        {"id": "cake", "type": "give", "item": "minecraft:cake", "count": 1},
+        {"id": "cookies", "type": "give", "item": "farmersdelight:honey_cookie", "count": 8}
       ],
       "rewards": [
-        {"item": "minecraft:experience_bottle", "count": 4}
+        {"unlock": "cosmetic.pocket_portal"},
+        {
+          "item": "minecraft:cookie",
+          "count": 1,
+          "name": {"de": "Fast ein Donut", "en": "Almost a donut"},
+          "lore": [
+            {"de": "Von der Magierin, für %player%.", "en": "From the sorceress, for %player%."},
+            {"de": "Sie arbeitet noch am Loch.", "en": "She is still working on the hole."}
+          ]
+        }
       ]
     },
-    "the_gate": {
-      "title": {"de": "Das Siegel", "en": "The seal"},
-      "text": {"de": "Sieh dich in der Welt um und bring der Magierin zwei Enderperlen. Dann öffnet sie den Weg nach Eternal Starlight.", "en": "Look around the world and bring the sorceress two ender pearls. Then she opens the way to Eternal Starlight."},
-      "requires": {"done": "sorceress/first_light"},
+    "elven_light": {
+      "title": {"de": "Licht der Elfen", "en": "Light of the elves"},
+      "text": {
+        "de": "Damit das Tor die Sterne sehen kann, braucht die Magierin Feenstaub und Drachensteine aus Alfheim.",
+        "en": "So that the gate can see the stars, the sorceress needs pixie dust and dragonstones from Alfheim."
+      },
+      "requires": {"done": "sorceress/pocket_portal", "stage": 3},
       "tasks": [
-        {"id": "pearls", "type": "give", "item": "minecraft:ender_pearl", "count": 2},
-        {"id": "world", "type": "explore", "dimension": "minecraft:overworld", "count": 150}
+        {"id": "pixie", "type": "give", "item": "botania:pixie_dust", "count": 4},
+        {"id": "dragonstone", "type": "give", "item": "botania:dragonstone", "count": 2}
+      ],
+      "rewards": [{"item": "minecraft:experience_bottle", "count": 24}]
+    },
+    "old_ruins": {
+      "title": {"de": "Die alten Ruinen", "en": "The old ruins"},
+      "text": {
+        "de": "Finde eine der alten Portalruinen von Eternal Starlight in der Oberwelt und bring der Magierin zwei Enderaugen. Danach kannst du Verzauberungen der Stufe V benutzen.",
+        "en": "Find one of the old Eternal Starlight portal ruins in the overworld and bring the sorceress two eyes of ender. Afterwards you can use enchantments of level V."
+      },
+      "requires": {"done": "sorceress/elven_light", "stage": 3},
+      "tasks": [
+        {
+          "id": "ruins",
+          "type": "visit",
+          "structure": "#eternal_starlight:portal_ruins",
+          "text": {"de": "Besuchen: eine Portalruine von Eternal Starlight", "en": "Visit: an Eternal Starlight portal ruin"}
+        },
+        {"id": "eyes", "type": "give", "item": "minecraft:ender_eye", "count": 2}
+      ],
+      "rewards": [{"unlock": "enchant_5"}, {"item": "minecraft:experience_bottle", "count": 16}]
+    },
+    "gatekeeper": {
+      "title": {"de": "Die Prüfung des Torwächters", "en": "The Gatekeeper's trial"},
+      "text": {
+        "de": "Besiege den Torwächter in einer Portalruine. Dann öffnet die Magierin dir das Tor nach Eternal Starlight, und alles, was von dort kommt, kannst du benutzen.",
+        "en": "Defeat the Gatekeeper at a portal ruin. Then the sorceress opens the gate to Eternal Starlight for you, and you can use everything that comes from there."
+      },
+      "requires": {"done": "sorceress/old_ruins", "stage": 3},
+      "tasks": [{"id": "gatekeeper", "type": "kill", "entity": "eternal_starlight:the_gatekeeper", "count": 1}],
+      "rewards": [{"unlock": "starlight"}, {"item": "minecraft:experience_bottle", "count": 32}]
+    },
+    "piece_of_sky": {
+      "title": {"de": "Ein Stück Himmel", "en": "A piece of sky"},
+      "text": {
+        "de": "In Eternal Starlight: Besiege den Sternengolem in seiner Schmiede und bring der Magierin rote und blaue Sternenkristalle. Danach kannst du Verzauberungen jeder Stufe benutzen.",
+        "en": "In Eternal Starlight: defeat the Starlight Golem in its forge and bring the sorceress red and blue starlight crystals. Afterwards you can use enchantments of every level."
+      },
+      "requires": {"done": "sorceress/gatekeeper", "stage": 4},
+      "tasks": [
+        {"id": "starlight", "type": "visit", "dimension": "eternal_starlight:starlight"},
+        {"id": "golem", "type": "kill", "entity": "eternal_starlight:starlight_golem", "count": 1},
+        {"id": "red", "type": "give", "item": "eternal_starlight:red_starlight_crystal_shard", "count": 8},
+        {"id": "blue", "type": "give", "item": "eternal_starlight:blue_starlight_crystal_shard", "count": 8}
       ],
       "rewards": [
-        {"unlock": "starlight"}
+        {"unlock": "enchant_6"},
+        {"unlock": "cosmetic.star_cloak"},
+        {"item": "minecraft:experience_bottle", "count": 32}
       ]
     }
   }
