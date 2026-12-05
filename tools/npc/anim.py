@@ -105,6 +105,19 @@ class Tracks:
         return pose
 
 
+def speech(words, lead):
+    """The mouth to a recorded line, for Tracks.show("mouth", ...): one small opening on a word, a second on a long one,
+    a wide one now and then; shut between. words: [(start, end)] in seconds into the recording, which sets in at lead."""
+    mouth = [(0, None)]
+    for n, (a, e) in enumerate(words):
+        long = e - a
+        first = "mouth_wide" if long > 0.5 else "mouth_o" if n % 6 == 4 else "mouth_open"
+        mouth += [(lead + a, first), (lead + a + min(long, 0.13), None)]
+        if long > 0.42:
+            mouth += [(lead + a + 0.27, "mouth_open"), (lead + a + 0.27 + 0.11, None)]
+    return mouth
+
+
 def place(figure, pose):
     """Every bone's turn and place in the world for a pose: {bone: (3x3, origin)} in model units."""
     world = {}
