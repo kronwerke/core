@@ -1,0 +1,217 @@
+{
+  "note": "The cartographer. Dry, exact and a little impatient; hates blank spots and scribbles; draws while the player walks. Her quests want places, not things, so there is nothing to hand over: a quest is ready the moment the last place is seen. The gap nodes say which realm has to open first.",
+  "name": {"de": "Kartografin", "en": "Cartographer"},
+  "start": [
+    {"if": {"done": "cartographer/whole_world"}, "go": "after"},
+    {"if": {"ready": "cartographer/whole_world"}, "go": "whole_world_done"},
+    {"if": {"active": "cartographer/whole_world"}, "go": "whole_world_wait"},
+    {"if": {"available": "cartographer/whole_world"}, "go": "whole_world_offer"},
+    {"if": {"ready": "cartographer/end_coast"}, "go": "end_coast_done"},
+    {"if": {"active": "cartographer/end_coast"}, "go": "end_coast_wait"},
+    {"if": {"available": "cartographer/end_coast"}, "go": "end_coast_offer"},
+    {"if": {"done": "cartographer/above_below"}, "go": "gap_star"},
+    {"if": {"ready": "cartographer/above_below"}, "go": "above_below_done"},
+    {"if": {"active": "cartographer/above_below"}, "go": "above_below_wait"},
+    {"if": {"available": "cartographer/above_below"}, "go": "above_below_offer"},
+    {"if": {"done": "cartographer/under_fire"}, "go": "gap_steel"},
+    {"if": {"ready": "cartographer/under_fire"}, "go": "under_fire_done"},
+    {"if": {"active": "cartographer/under_fire"}, "go": "under_fire_wait"},
+    {"if": {"available": "cartographer/under_fire"}, "go": "under_fire_offer"},
+    {"if": {"done": "cartographer/old_stones"}, "go": "gap_brass"},
+    {"if": {"ready": "cartographer/old_stones"}, "go": "old_stones_done"},
+    {"if": {"active": "cartographer/old_stones"}, "go": "old_stones_wait"},
+    {"if": {"available": "cartographer/old_stones"}, "go": "old_stones_offer"},
+    {"if": {"ready": "cartographer/four_winds"}, "go": "four_winds_done"},
+    {"if": {"active": "cartographer/four_winds"}, "go": "four_winds_wait"},
+    {"if": {"available": "cartographer/four_winds"}, "go": "four_winds_offer"},
+    {"if": {"ready": "cartographer/blank_spots"}, "go": "blank_spots_done"},
+    {"if": {"active": "cartographer/blank_spots"}, "go": "blank_spots_wait"},
+    {"go": "hello"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {"de": "Du da. Meine Karte ist fast leer, und du siehst aus, als hättest du gute Stiefel. Lust, für mich zu laufen?", "en": "You there. My map is almost blank, and you look like you have good boots. Fancy walking for me?"},
+      "choices": [
+        {"text": {"de": "Was für eine Karte?", "en": "What map?"}, "go": "about"},
+        {"text": {"de": "Ich laufe für dich.", "en": "I will walk for you."}, "if": {"available": "cartographer/blank_spots"}, "go": "blank_spots_offer"},
+        {"text": {"de": "Ich bleibe lieber hier.", "en": "I'd rather stay here."}}
+      ]
+    },
+    "about": {
+      "text": {"de": "Die Karte der ganzen Welt, bis zum Rand, Nether und End inklusive. Ich zeichne, du läufst. Und wenn sie fertig ist, trägt dich die Karte selbst.", "en": "The map of the whole world, to the very edge, Nether and End included. I draw, you walk. And once it's finished, the map itself will carry you."},
+      "choices": [
+        {"text": {"de": "Dann laufe ich los.", "en": "Then I'm off."}, "if": {"available": "cartographer/blank_spots"}, "go": "blank_spots_offer"},
+        {"text": {"de": "Klingt nach viel Lauferei.", "en": "Sounds like a lot of walking."}}
+      ]
+    },
+
+    "blank_spots_offer": {
+      "text": {"de": "Fang klein an: Erkunde 400 Chunks, finde ein Dorf und steig auf einen Berg. Ich zeichne mit, du läufst.", "en": "Start small: explore 400 chunks, find a village and climb a mountain. I draw, you walk."},
+      "choices": [
+        {"text": {"de": "Ich laufe los.", "en": "I'm off."}, "if": {"available": "cartographer/blank_spots"}, "do": [{"start": "cartographer/blank_spots"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "blank_spots_wait": {
+      "text": {"de": "Meine Feder wartet. Da fehlt noch was.", "en": "My pen is waiting. Something is still missing."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "blank_spots_done": {
+      "text": {"de": "Ordentliche Striche, kaum Gekrakel. Hier, ein Kompass der Natur: Der findet dir jede Gegend.", "en": "Neat strokes, hardly any scribble. Here, a Nature's Compass: it finds you any kind of land."},
+      "do": [{"finish": "cartographer/blank_spots"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/four_winds"}, "go": "four_winds_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "four_winds_offer": {
+      "text": {"de": "Jetzt die vier Winde: eine Wüste, ein Dschungel, rote Tafelberge und eine Pilzinsel. Alles weit weg vom Schnee, der Kompass hilft dir.", "en": "Now the four winds: a desert, a jungle, red badlands and a mushroom island. All of it far from the snow, the compass will help."},
+      "choices": [
+        {"text": {"de": "In alle Richtungen.", "en": "In every direction."}, "if": {"available": "cartographer/four_winds"}, "do": [{"start": "cartographer/four_winds"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "four_winds_wait": {
+      "text": {"de": "Meine Ränder sind noch weiß. Das tut weh.", "en": "My edges are still blank. It hurts."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "four_winds_done": {
+      "text": {"de": "Vier Winde auf Papier, und du hast dich kein einziges Mal verlaufen. Nimm den Warpstein, damit kommst du von überall zu deinen Wegsteinen.", "en": "Four winds on paper, and you didn't get lost once. Take the warp stone, it takes you to your waystones from anywhere."},
+      "do": [{"finish": "cartographer/four_winds"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/old_stones"}, "go": "old_stones_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "old_stones_offer": {
+      "text": {"de": "Auf meiner Karte fehlen die alten Bauwerke. Finde mir Prüfungskammern, eine antike Stadt, ein Ozeanmonument und einen Plünderer-Außenposten. Und sei leise in der antiken Stadt, da schläft was.", "en": "My map is missing the old structures. Find me trial chambers, an ancient city, an ocean monument and a pillager outpost. And be quiet in the ancient city, something sleeps there."},
+      "choices": [
+        {"text": {"de": "Ganz leise.", "en": "Very quietly."}, "if": {"available": "cartographer/old_stones"}, "do": [{"start": "cartographer/old_stones"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "old_stones_wait": {
+      "text": {"de": "Ich hab schon Platz auf dem Blatt gelassen. Und?", "en": "I've left room on the sheet already. Well?"},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "old_stones_done": {
+      "text": {"de": "Jetzt hat meine Karte Geschichte. Und die Reiseschuhe aus den alten Truhen darfst du jetzt tragen, ich zeig dir, wie man darin nicht stolpert.", "en": "Now my map has history. And you may wear the travel shoes from the old chests now, I'll show you how not to trip in them."},
+      "do": [{"finish": "cartographer/old_stones"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/under_fire"}, "go": "under_fire_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_brass": {
+      "text": {"de": "Weiter komme ich erst, wenn das Nether-Portal brennt. Da unten hab ich nur eine Flamme gemalt.", "en": "I can only go on once the Nether portal burns. Down there I've only drawn a flame."}
+    },
+
+    "under_fire_offer": {
+      "text": {"de": "Endlich, der Nether! Erkunde 800 Chunks, finde eine Festung und eine Bastion und lauf durch Karmesinwald, Wirrwald, Seelensandtal und Basaltdeltas. Und pass auf das Papier auf, das brennt da unten schneller als du.", "en": "Finally, the Nether! Explore 800 chunks, find a fortress and a bastion and walk through crimson forest, warped forest, soul sand valley and basalt deltas. And mind the paper, it burns faster than you down there."},
+      "choices": [
+        {"text": {"de": "Ich nehm Wasser mit.", "en": "I'll bring water."}, "if": {"available": "cartographer/under_fire"}, "do": [{"start": "cartographer/under_fire"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "under_fire_wait": {
+      "text": {"de": "Riecht nach Schwefel, sieht aber noch nicht nach Karte aus.", "en": "Smells of brimstone, but doesn't look like a map yet."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "under_fire_done": {
+      "text": {"de": "Eine Karte aus Feuer, und nicht mal angesengt. Ab jetzt darfst du Schreiterschuhe und Hoppel-Hausschuhe tragen, Lava und tiefe Stürze schrecken dich nicht mehr.", "en": "A map of fire, and not even singed. From now on you may wear strider shoes and bunny hoppers, lava and deep falls won't scare you any more."},
+      "do": [{"finish": "cartographer/under_fire"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/above_below"}, "go": "above_below_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_steel": {
+      "text": {"de": "Über und unter der Welt ist noch alles weiß. Komm wieder, wenn das Stahlwerk steht.", "en": "Above and below the world it's all still blank. Come back when the Steel Works stand."}
+    },
+
+    "above_below_offer": {
+      "text": {"de": "Jetzt oben und unten: 300 Chunks im Aether, 400 im Undergarden und 200 in der Otherside. Und schau noch mal in den Nether, bis 2500 Chunks.", "en": "Now above and below: 300 chunks of the Aether, 400 of the Undergarden and 200 of the Otherside. And look into the Nether again, up to 2500 chunks."},
+      "choices": [
+        {"text": {"de": "Rauf und runter.", "en": "Up and down."}, "if": {"available": "cartographer/above_below"}, "do": [{"start": "cartographer/above_below"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "above_below_wait": {
+      "text": {"de": "Oben ist noch Wolke, unten noch Tinte. Weiter!", "en": "Up top it's still cloud, down below still ink. Keep going!"},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "above_below_done": {
+      "text": {"de": "Oben, unten, alles auf Papier. Zum Dank: die Wolke in der Flasche und der Heliumflamingo, damit läufst du auch durch die Luft.", "en": "Above, below, all of it on paper. My thanks: the cloud in a bottle and the helium flamingo, now you walk through the air as well."},
+      "do": [{"finish": "cartographer/above_below"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/end_coast"}, "go": "end_coast_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_star": {
+      "text": {"de": "Ein Rand fehlt noch, das End. Komm wieder, wenn das Sternwerk steht und das Portal offen ist.", "en": "One edge is still missing, the End. Come back when the Star Works stand and the portal is open."}
+    },
+
+    "end_coast_offer": {
+      "text": {"de": "Das End, der letzte weiße Fleck! Erkunde 1200 Chunks auf den äußeren Inseln und finde eine Endstadt. Da sollen Schiffe in der Luft stehen, das will ich gezeichnet sehen.", "en": "The End, the last blank spot! Explore 1200 chunks on the outer islands and find an end city. They say ships hang in the air out there, I want that drawn."},
+      "choices": [
+        {"text": {"de": "Ich spring durchs Tor.", "en": "Through the gateway I go."}, "if": {"available": "cartographer/end_coast"}, "do": [{"start": "cartographer/end_coast"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "end_coast_wait": {
+      "text": {"de": "Ich hab das Blatt schon ganz schwarz gemacht, für den Himmel da draußen. Fehlt nur noch der Rest.", "en": "I've already inked the sheet black, for the sky out there. Only the rest is missing."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "end_coast_done": {
+      "text": {"de": "Inseln im Nichts, sauber vermessen. Der Warpantrieb und das Chorus-Totem gehören ab jetzt zu deiner Ausrüstung.", "en": "Islands in nothing, neatly measured. The warp drive and the chorus totem are part of your kit from now on."},
+      "do": [{"finish": "cartographer/end_coast"}],
+      "choices": [
+        {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/whole_world"}, "go": "whole_world_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "whole_world_offer": {
+      "text": {"de": "Jetzt das Meisterstück: die ganze Welt. Steh an allen vier Ecken, finde ein Waldanwesen und erkunde 12 000 Chunks Oberwelt, 4000 im Nether und 2500 im End. Dann bring ich dir bei, wie die Karte dich trägt.", "en": "Now the masterpiece: the whole world. Stand at all four corners, find a woodland mansion and explore 12,000 chunks of the overworld, 4,000 of the Nether and 2,500 of the End. Then I'll teach you how the map carries you."},
+      "choices": [
+        {"text": {"de": "Bis an den Rand.", "en": "To the very edge."}, "if": {"available": "cartographer/whole_world"}, "do": [{"start": "cartographer/whole_world"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "whole_world_wait": {
+      "text": {"de": "Die Welt ist groß, und meine Karte ist geduldig. Ich nicht.", "en": "The world is big, and my map is patient. I'm not."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is missing?"}, "journal": true},
+        {"text": {"de": "Bin unterwegs.", "en": "On my way."}}
+      ]
+    },
+    "whole_world_done": {
+      "text": {"de": "Die ganze Welt, von Rand zu Rand: Ab jetzt trägt dich meine Karte alle zwanzig Minuten an jeden Ort unter freiem Himmel. Und nimm meinen Umhang, der zeichnet weiter, wo du gehst.", "en": "The whole world, edge to edge: from now on my map carries you to any place under the open sky, every twenty minutes. And take my cloak, it keeps drawing wherever you go."},
+      "do": [{"finish": "cartographer/whole_world"}]
+    },
+    "after": {
+      "text": {"de": "Na, wohin heute? Sag Bescheid, wenn du einen weißen Fleck findest. Ich glaub's dir zwar nicht, aber sag Bescheid.", "en": "So, where to today? Tell me if you find a blank spot. I won't believe you, but tell me."}
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "note": "The gardener's questline: Mystical Agriculture tier by tier, with Productive Bees bred alongside. The stages still open each tier's essence for everybody; what she teaches per player is the planting of each tier's resource seeds (the inferium tier stays free), then insanium and awakened supremium, the highest essence there is. Every tier quest wants the essence of its own tier (proof that the player can refine it), essence grown from the tier before (proof that the player farms it) and, from the third tier on, honeycombs of a bee species that needs the stage it opens in. Overview and reasons: renders/questlines/gardener.md.",
+  "quests": {
+    "frozen_beds": {
+      "title": {"de": "Beete im Frost", "en": "Beds in the frost"},
+      "text": {"de": "Die Gärtnerin will mitten im Winter etwas wachsen lassen. Bring ihr 32 Inferiumessenz (aus Inferiumerz und Inferiumpflanzen von Mystical Agriculture), acht Inferiumsamen und 16 Knochenmehl.", "en": "The gardener wants something to grow in the middle of winter. Bring her 32 inferium essence (from inferium ore and inferium crops of Mystical Agriculture), eight inferium seeds and 16 bone meal."},
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "essence", "type": "give", "item": "mysticalagriculture:inferium_essence", "count": 32},
+        {"id": "seeds", "type": "give", "item": "mysticalagriculture:inferium_seeds", "count": 8},
+        {"id": "bonemeal", "type": "give", "item": "minecraft:bone_meal", "count": 16}
+      ],
+      "rewards": [
+        {"unlock": "gardener_growth"},
+        {"item": "mysticalagriculture:inferium_growth_accelerator", "count": 2}
+      ]
+    },
+    "four_elements": {
+      "title": {"de": "Die vier Elemente", "en": "The four elements"},
+      "text": {"de": "Für die nächste Stufe braucht der Boden alle vier Elemente. Bring der Gärtnerin je 24 Luft-, Erd-, Wasser- und Feueressenz. Die Samen dafür entstehen am Infusionsaltar aus ihren Agglomeratio und Inferiumessenz.", "en": "For the next tier the soil needs all four elements. Bring the gardener 24 each of air, earth, water and fire essence. Their seeds are made at the infusion altar from their agglomeratio and inferium essence."},
+      "requires": {"done": "gardener/frozen_beds", "stage": 1},
+      "tasks": [
+        {"id": "air", "type": "give", "item": "mysticalagriculture:air_essence", "count": 24},
+        {"id": "earth", "type": "give", "item": "mysticalagriculture:earth_essence", "count": 24},
+        {"id": "water", "type": "give", "item": "mysticalagriculture:water_essence", "count": 24},
+        {"id": "fire", "type": "give", "item": "mysticalagriculture:fire_essence", "count": 24}
+      ],
+      "rewards": [
+        {"item": "mysticalagriculture:infusion_crystal", "count": 1},
+        {"item": "mysticalagriculture:prosperity_shard", "count": 8}
+      ]
+    },
+    "prudentium": {
+      "title": {"de": "Die zweite Stufe", "en": "The second tier"},
+      "text": {"de": "Zeig der Gärtnerin, dass du die erste Stufe beherrschst: 16 Prudentiumessenz (vier Inferiumessenz und ein Infusionskristall ergeben eine) und je 32 Stein-, Eis- und Holzessenz. Danach darfst du die Samen der Stufe Prudentium pflanzen.", "en": "Show the gardener that you master the first tier: 16 prudentium essence (four inferium essence and an infusion crystal make one) and 32 each of stone, ice and wood essence. Then you may plant the seeds of the prudentium tier."},
+      "requires": {"done": "gardener/four_elements", "stage": 2},
+      "tasks": [
+        {"id": "prudentium", "type": "give", "item": "mysticalagriculture:prudentium_essence", "count": 16},
+        {"id": "stone", "type": "give", "item": "mysticalagriculture:stone_essence", "count": 32},
+        {"id": "ice", "type": "give", "item": "mysticalagriculture:ice_essence", "count": 32},
+        {"id": "wood", "type": "give", "item": "mysticalagriculture:wood_essence", "count": 32}
+      ],
+      "rewards": [
+        {"unlock": "gardener_prudentium"}
+      ]
+    },
+    "frost_bees": {
+      "title": {"de": "Frostbienen", "en": "Frosty bees"},
+      "text": {"de": "Die Bienen der Gärtnerin sind im Frost eingeschlafen. In Schneenestern verschneiter Gegenden leben Schweißbienen (Productive Bees); gib einer Eis oder Schnee, dann wird sie zur Frostbiene. Bring der Gärtnerin 16 Waben von Frostbienen aus einem fortgeschrittenen Bienenstock.", "en": "The gardener's bees fell asleep in the frost. Sweat bees live in snow nests of snowy lands (Productive Bees); give one ice or snow and it becomes a frosty bee. Bring the gardener 16 frosty honeycombs from an advanced beehive."},
+      "requires": {"done": "gardener/prudentium", "stage": 2},
+      "tasks": [
+        {"id": "combs", "type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:frosty\"]", "count": 16, "text": {"de": "Abgeben: Waben von Frostbienen", "en": "Hand over: frosty honeycombs"}}
+      ],
+      "rewards": [
+        {"item": "productivebees:honey_treat", "count": 16},
+        {"item": "mysticalagriculture:prudentium_growth_accelerator", "count": 2}
+      ]
+    },
+    "tertium": {
+      "title": {"de": "Die dritte Stufe", "en": "The third tier"},
+      "text": {"de": "Zeig der Gärtnerin die zweite Stufe: 16 Tertiumessenz, 32 Kohle- und 32 Naturessenz, 16 Farbessenz und 16 Waben von Wohlstandsbienen. Eine Wohlstandsbiene wird aus einer Kristallbiene (Quarznester im Nether), der du einen Prosperiumblock gibst. Danach darfst du die Samen der Stufe Tertium pflanzen.", "en": "Show the gardener the second tier: 16 tertium essence, 32 coal and 32 nature essence, 16 dye essence and 16 prosperity honeycombs. A prosperity bee comes from a crystalline bee (quartz nests in the Nether) that you give a block of prosperity. Then you may plant the seeds of the tertium tier."},
+      "requires": {"done": "gardener/frost_bees", "stage": 3},
+      "tasks": [
+        {"id": "tertium", "type": "give", "item": "mysticalagriculture:tertium_essence", "count": 16},
+        {"id": "coal", "type": "give", "item": "mysticalagriculture:coal_essence", "count": 32},
+        {"id": "nature", "type": "give", "item": "mysticalagriculture:nature_essence", "count": 32},
+        {"id": "dye", "type": "give", "item": "mysticalagriculture:dye_essence", "count": 16},
+        {"id": "combs", "type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:prosperity\"]", "count": 16, "text": {"de": "Abgeben: Waben von Wohlstandsbienen", "en": "Hand over: prosperity honeycombs"}}
+      ],
+      "rewards": [
+        {"unlock": "gardener_tertium"}
+      ]
+    },
+    "imperium": {
+      "title": {"de": "Die vierte Stufe", "en": "The fourth tier"},
+      "text": {"de": "Zeig der Gärtnerin die dritte Stufe: 12 Imperiumessenz, 32 Eisen- und 32 Redstoneessenz, 16 Glowstoneessenz und 16 Waben von Enderbienen, die im End in Endstein-Nestern leben. Danach darfst du die Samen der Stufe Imperium pflanzen.", "en": "Show the gardener the third tier: 12 imperium essence, 32 iron and 32 redstone essence, 16 glowstone essence and 16 ender honeycombs from the ender bees that live in end stone nests in the End. Then you may plant the seeds of the imperium tier."},
+      "requires": {"done": "gardener/tertium", "stage": 4},
+      "tasks": [
+        {"id": "imperium", "type": "give", "item": "mysticalagriculture:imperium_essence", "count": 12},
+        {"id": "iron", "type": "give", "item": "mysticalagriculture:iron_essence", "count": 32},
+        {"id": "redstone", "type": "give", "item": "mysticalagriculture:redstone_essence", "count": 32},
+        {"id": "glowstone", "type": "give", "item": "mysticalagriculture:glowstone_essence", "count": 16},
+        {"id": "combs", "type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:ender\"]", "count": 16, "text": {"de": "Abgeben: Waben von Enderbienen", "en": "Hand over: ender honeycombs"}}
+      ],
+      "rewards": [
+        {"unlock": "gardener_imperium"}
+      ]
+    },
+    "supremium": {
+      "title": {"de": "Die fünfte Stufe", "en": "The fifth tier"},
+      "text": {"de": "Zeig der Gärtnerin die vierte Stufe: acht Supremiumessenz, 32 Gold- und 32 Lapislazuliessenz, 16 Erfahrungsessenz und 16 Waben von Diamantbienen. Eine Diamantbiene schlüpft, wenn du eine Enderbiene mit einer Lapisbiene kreuzt. Danach darfst du die Samen der Stufe Supremium pflanzen.", "en": "Show the gardener the fourth tier: eight supremium essence, 32 gold and 32 lapis lazuli essence, 16 experience essence and 16 diamond honeycombs. A diamond bee hatches when you cross an ender bee with a lapis bee. Then you may plant the seeds of the supremium tier."},
+      "requires": {"done": "gardener/imperium", "stage": 5},
+      "tasks": [
+        {"id": "supremium", "type": "give", "item": "mysticalagriculture:supremium_essence", "count": 8},
+        {"id": "gold", "type": "give", "item": "mysticalagriculture:gold_essence", "count": 32},
+        {"id": "lapis", "type": "give", "item": "mysticalagriculture:lapis_lazuli_essence", "count": 32},
+        {"id": "experience", "type": "give", "item": "mysticalagriculture:experience_essence", "count": 16},
+        {"id": "combs", "type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:diamond\"]", "count": 16, "text": {"de": "Abgeben: Waben von Diamantbienen", "en": "Hand over: diamond honeycombs"}}
+      ],
+      "rewards": [
+        {"unlock": "gardener_supremium"}
+      ]
+    },
+    "insanium": {
+      "title": {"de": "Wahnsinn im Beet", "en": "Madness in the bed"},
+      "text": {"de": "Das Letzte, was die Gärtnerin lehrt: Insanium und erwecktes Supremium. Bring ihr 16 Supremiumessenz, je 24 Diamant- und Smaragdessenz, acht Netheritessenz, einen Meister-Infusionskristall und acht Waben von Smaragdbienen (Diamantbiene mit Schleimbiene aus dem Sumpf kreuzen).", "en": "The last thing the gardener teaches: insanium and awakened supremium. Bring her 16 supremium essence, 24 each of diamond and emerald essence, eight netherite essence, a master infusion crystal and eight emerald honeycombs (cross a diamond bee with a slimy bee from the swamp)."},
+      "requires": {"done": "gardener/supremium", "stage": 5},
+      "tasks": [
+        {"id": "supremium", "type": "give", "item": "mysticalagriculture:supremium_essence", "count": 16},
+        {"id": "diamond", "type": "give", "item": "mysticalagriculture:diamond_essence", "count": 24},
+        {"id": "emerald", "type": "give", "item": "mysticalagriculture:emerald_essence", "count": 24},
+        {"id": "netherite", "type": "give", "item": "mysticalagriculture:netherite_essence", "count": 8},
+        {"id": "crystal", "type": "give", "item": "mysticalagriculture:master_infusion_crystal", "count": 1},
+        {"id": "combs", "type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:emerald\"]", "count": 8, "text": {"de": "Abgeben: Waben von Smaragdbienen", "en": "Hand over: emerald honeycombs"}}
+      ],
+      "rewards": [
+        {"unlock": "gardener_insanium"},
+        {"unlock": "cosmetic.blossom_trail"}
+      ]
+    }
+  }
+}

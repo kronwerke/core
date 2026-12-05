@@ -1,0 +1,112 @@
+{
+  "note": "The cartographer's questline: the player explores the world for her map, the overworld first, the Nether once it is open (stage 2), above and below (stage 3) and the End (stage 4), and ends at the four corners of the world. On the way she unlocks the tools of a traveller per player (Nature's Compass, warping to waystones, the travel artifacts realm by realm); at the end the map itself: travel by the JourneyMap map (a feature, built elsewhere; docs/VILLAGE.md) and her cloak. Explored chunks count from the first day, so a player who travels anyway is ahead. Overview and reasons: renders/questlines/cartographer.md.",
+  "quests": {
+    "blank_spots": {
+      "title": {"de": "Weiße Flecken", "en": "Blank spots"},
+      "text": {"de": "Die Karte der Kartografin ist fast leer. Erkunde 400 Chunks der Oberwelt, besuche ein Dorf und steig auf einen Berg.", "en": "The cartographer's map is almost blank. Explore 400 chunks of the overworld, visit a village and climb a mountain."},
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "chunks", "type": "explore", "dimension": "minecraft:overworld", "count": 400},
+        {"id": "village", "type": "visit", "dimension": "minecraft:overworld", "structure": "#minecraft:village", "text": {"de": "Besuchen: ein Dorf", "en": "Visit: a village"}},
+        {"id": "mountain", "type": "visit", "dimension": "minecraft:overworld", "biome": "#c:is_mountain", "text": {"de": "Besuchen: einen Berg", "en": "Visit: a mountain"}}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_compass"},
+        {"item": "naturescompass:naturescompass", "count": 1}
+      ]
+    },
+    "four_winds": {
+      "title": {"de": "Die vier Winde", "en": "The four winds"},
+      "text": {"de": "Die Kartografin will die Ränder ihrer Karte füllen, weit weg vom Schnee. Erkunde 1500 Chunks der Oberwelt und besuche eine Wüste, einen Dschungel, ein Tafelland (Badlands) und eine Pilzinsel. Der Kompass der Natur findet sie dir.", "en": "The cartographer wants the edges of her map filled, far from the snow. Explore 1500 chunks of the overworld and visit a desert, a jungle, badlands and a mushroom island. Nature's Compass finds them for you."},
+      "requires": {"done": "cartographer/blank_spots", "stage": 1},
+      "tasks": [
+        {"id": "chunks", "type": "explore", "dimension": "minecraft:overworld", "count": 1500},
+        {"id": "desert", "type": "visit", "dimension": "minecraft:overworld", "biome": "#c:is_desert", "text": {"de": "Besuchen: eine Wüste", "en": "Visit: a desert"}},
+        {"id": "jungle", "type": "visit", "dimension": "minecraft:overworld", "biome": "#c:is_jungle", "text": {"de": "Besuchen: einen Dschungel", "en": "Visit: a jungle"}},
+        {"id": "badlands", "type": "visit", "dimension": "minecraft:overworld", "biome": "#minecraft:is_badlands", "text": {"de": "Besuchen: ein Tafelland (Badlands)", "en": "Visit: badlands"}},
+        {"id": "mushrooms", "type": "visit", "dimension": "minecraft:overworld", "biome": "minecraft:mushroom_fields", "text": {"de": "Besuchen: eine Pilzinsel", "en": "Visit: a mushroom island"}}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_warp"},
+        {"item": "waystones:warp_stone", "count": 1}
+      ]
+    },
+    "old_stones": {
+      "title": {"de": "Alte Steine", "en": "Old stones"},
+      "text": {"de": "Auf der Karte fehlen die alten Bauwerke. Erkunde 3000 Chunks der Oberwelt und besuche Prüfungskammern, eine antike Stadt, ein Ozeanmonument und einen Plünderer-Außenposten.", "en": "The old structures are missing from the map. Explore 3000 chunks of the overworld and visit trial chambers, an ancient city, an ocean monument and a pillager outpost."},
+      "requires": {"done": "cartographer/four_winds", "stage": 1},
+      "tasks": [
+        {"id": "chunks", "type": "explore", "dimension": "minecraft:overworld", "count": 3000},
+        {"id": "trial", "type": "visit", "dimension": "minecraft:overworld", "structure": "minecraft:trial_chambers", "text": {"de": "Besuchen: Prüfungskammern", "en": "Visit: trial chambers"}},
+        {"id": "city", "type": "visit", "dimension": "minecraft:overworld", "structure": "minecraft:ancient_city", "text": {"de": "Besuchen: eine antike Stadt", "en": "Visit: an ancient city"}},
+        {"id": "monument", "type": "visit", "dimension": "minecraft:overworld", "structure": "#minecraft:on_ocean_explorer_maps", "text": {"de": "Besuchen: ein Ozeanmonument", "en": "Visit: an ocean monument"}},
+        {"id": "outpost", "type": "visit", "dimension": "minecraft:overworld", "structure": "minecraft:pillager_outpost", "text": {"de": "Besuchen: einen Plünderer-Außenposten", "en": "Visit: a pillager outpost"}}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_boots"}
+      ]
+    },
+    "under_fire": {
+      "title": {"de": "Unter Feuer", "en": "Under fire"},
+      "text": {"de": "Der Nether ist offen, und die Karte hat dort nur eine gemalte Flamme. Erkunde 800 Chunks im Nether, besuche eine Netherfestung und eine Bastion und lauf durch Karmesinwald, Wirrwald, Seelensandtal und Basaltdeltas.", "en": "The Nether is open, and the map has only a painted flame there. Explore 800 chunks of the Nether, visit a Nether fortress and a bastion and walk through a crimson forest, a warped forest, a soul sand valley and basalt deltas."},
+      "requires": {"done": "cartographer/old_stones", "stage": 2},
+      "tasks": [
+        {"id": "chunks", "type": "explore", "dimension": "minecraft:the_nether", "count": 800},
+        {"id": "fortress", "type": "visit", "dimension": "minecraft:the_nether", "structure": "#ars_additions:nether_fortress", "text": {"de": "Besuchen: eine Netherfestung", "en": "Visit: a Nether fortress"}},
+        {"id": "bastion", "type": "visit", "dimension": "minecraft:the_nether", "structure": "minecraft:bastion_remnant", "text": {"de": "Besuchen: eine Bastionsruine", "en": "Visit: a bastion remnant"}},
+        {"id": "crimson", "type": "visit", "dimension": "minecraft:the_nether", "biome": "minecraft:crimson_forest"},
+        {"id": "warped", "type": "visit", "dimension": "minecraft:the_nether", "biome": "minecraft:warped_forest"},
+        {"id": "soul", "type": "visit", "dimension": "minecraft:the_nether", "biome": "minecraft:soul_sand_valley"},
+        {"id": "basalt", "type": "visit", "dimension": "minecraft:the_nether", "biome": "minecraft:basalt_deltas"}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_fire"}
+      ]
+    },
+    "above_below": {
+      "title": {"de": "Oben und unten", "en": "Above and below"},
+      "text": {"de": "Über und unter der Welt ist die Karte noch weiß. Erkunde 300 Chunks im Aether, 400 im Undergarden und 200 in der Otherside, und im Nether insgesamt 2500 Chunks.", "en": "Above and below the world the map is still blank. Explore 300 chunks of the Aether, 400 of the Undergarden and 200 of the Otherside, and 2500 chunks of the Nether in all."},
+      "requires": {"done": "cartographer/under_fire", "stage": 3},
+      "tasks": [
+        {"id": "aether", "type": "explore", "dimension": "aether:the_aether", "count": 300},
+        {"id": "undergarden", "type": "explore", "dimension": "undergarden:undergarden", "count": 400},
+        {"id": "otherside", "type": "explore", "dimension": "deeperdarker:otherside", "count": 200},
+        {"id": "nether", "type": "explore", "dimension": "minecraft:the_nether", "count": 2500}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_air"}
+      ]
+    },
+    "end_coast": {
+      "title": {"de": "Die Küste am Ende", "en": "The coast at the end"},
+      "text": {"de": "Das End ist der letzte weiße Fleck. Erkunde 1200 Chunks im End, auf den äußeren Inseln hinter den Endtoren, und besuche eine Endstadt.", "en": "The End is the last blank spot. Explore 1200 chunks of the End, on the outer islands beyond the end gateways, and visit an end city."},
+      "requires": {"done": "cartographer/above_below", "stage": 4},
+      "tasks": [
+        {"id": "chunks", "type": "explore", "dimension": "minecraft:the_end", "count": 1200},
+        {"id": "city", "type": "visit", "dimension": "minecraft:the_end", "structure": "minecraft:end_city", "text": {"de": "Besuchen: eine Endstadt", "en": "Visit: an end city"}}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_ender"}
+      ]
+    },
+    "whole_world": {
+      "title": {"de": "Die ganze Welt", "en": "The whole world"},
+      "text": {"de": "Das Meisterstück der Kartografin: die ganze Welt. Steh an allen vier Ecken der Oberwelt (die Koordinaten stehen bei jeder Aufgabe), besuche ein Waldanwesen und erkunde 12 000 Chunks der Oberwelt, 4000 im Nether und 2500 im End.", "en": "The cartographer's masterpiece: the whole world. Stand at all four corners of the overworld (each task gives the coordinates), visit a woodland mansion and explore 12,000 chunks of the overworld, 4,000 of the Nether and 2,500 of the End."},
+      "requires": {"done": "cartographer/end_coast", "stage": 4},
+      "tasks": [
+        {"id": "northwest", "type": "visit", "dimension": "minecraft:overworld", "pos": [-12000, -11100], "radius": 300, "text": {"de": "Besuchen: die Nordwestecke (-12000, -11100)", "en": "Visit: the north-west corner (-12000, -11100)"}},
+        {"id": "northeast", "type": "visit", "dimension": "minecraft:overworld", "pos": [11700, -11100], "radius": 300, "text": {"de": "Besuchen: die Nordostecke (11700, -11100)", "en": "Visit: the north-east corner (11700, -11100)"}},
+        {"id": "southwest", "type": "visit", "dimension": "minecraft:overworld", "pos": [-12000, 12600], "radius": 300, "text": {"de": "Besuchen: die Südwestecke (-12000, 12600)", "en": "Visit: the south-west corner (-12000, 12600)"}},
+        {"id": "southeast", "type": "visit", "dimension": "minecraft:overworld", "pos": [11700, 12600], "radius": 300, "text": {"de": "Besuchen: die Südostecke (11700, 12600)", "en": "Visit: the south-east corner (11700, 12600)"}},
+        {"id": "mansion", "type": "visit", "dimension": "minecraft:overworld", "structure": "minecraft:mansion", "text": {"de": "Besuchen: ein Waldanwesen", "en": "Visit: a woodland mansion"}},
+        {"id": "overworld", "type": "explore", "dimension": "minecraft:overworld", "count": 12000},
+        {"id": "nether", "type": "explore", "dimension": "minecraft:the_nether", "count": 4000},
+        {"id": "end", "type": "explore", "dimension": "minecraft:the_end", "count": 2500}
+      ],
+      "rewards": [
+        {"unlock": "cartographer_map_travel"},
+        {"unlock": "cosmetic.map_cloak"}
+      ]
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "note": "The gardener. Cheerful, chatty, talks to her plants and calls her bees 'meine Mädels'; Hilde is her turnip. Every quest has an offer, a wait and a done node; 'given' answers every hand-in. The gap nodes say which stage the next tier waits for.",
+  "name": {"de": "Gärtnerin", "en": "Gardener"},
+  "start": [
+    {"if": {"done": "gardener/insanium"}, "go": "after"},
+    {"if": {"ready": "gardener/insanium"}, "go": "insanium_done"},
+    {"if": {"active": "gardener/insanium"}, "go": "insanium_wait"},
+    {"if": {"available": "gardener/insanium"}, "go": "insanium_offer"},
+    {"if": {"ready": "gardener/supremium"}, "go": "supremium_done"},
+    {"if": {"active": "gardener/supremium"}, "go": "supremium_wait"},
+    {"if": {"available": "gardener/supremium"}, "go": "supremium_offer"},
+    {"if": {"done": "gardener/imperium"}, "go": "gap_chaos"},
+    {"if": {"ready": "gardener/imperium"}, "go": "imperium_done"},
+    {"if": {"active": "gardener/imperium"}, "go": "imperium_wait"},
+    {"if": {"available": "gardener/imperium"}, "go": "imperium_offer"},
+    {"if": {"done": "gardener/tertium"}, "go": "gap_star"},
+    {"if": {"ready": "gardener/tertium"}, "go": "tertium_done"},
+    {"if": {"active": "gardener/tertium"}, "go": "tertium_wait"},
+    {"if": {"available": "gardener/tertium"}, "go": "tertium_offer"},
+    {"if": {"done": "gardener/frost_bees"}, "go": "gap_steel"},
+    {"if": {"ready": "gardener/frost_bees"}, "go": "frost_bees_done"},
+    {"if": {"active": "gardener/frost_bees"}, "go": "frost_bees_wait"},
+    {"if": {"available": "gardener/frost_bees"}, "go": "frost_bees_offer"},
+    {"if": {"ready": "gardener/prudentium"}, "go": "prudentium_done"},
+    {"if": {"active": "gardener/prudentium"}, "go": "prudentium_wait"},
+    {"if": {"available": "gardener/prudentium"}, "go": "prudentium_offer"},
+    {"if": {"done": "gardener/four_elements"}, "go": "gap_brass"},
+    {"if": {"ready": "gardener/four_elements"}, "go": "four_elements_done"},
+    {"if": {"active": "gardener/four_elements"}, "go": "four_elements_wait"},
+    {"if": {"available": "gardener/four_elements"}, "go": "four_elements_offer"},
+    {"if": {"ready": "gardener/frozen_beds"}, "go": "frozen_beds_done"},
+    {"if": {"active": "gardener/frozen_beds"}, "go": "frozen_beds_wait"},
+    {"go": "hello"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {"de": "Oh, Besuch! Vorsicht, nicht auf Hilde treten, das ist meine Rübe. Hilfst du mir, mitten im Winter etwas wachsen zu lassen?", "en": "Oh, a visitor! Careful, don't step on Hilda, she's my turnip. Will you help me grow something in the middle of winter?"},
+      "choices": [
+        {"text": {"de": "Was wächst denn im Winter?", "en": "What grows in winter?"}, "go": "about"},
+        {"text": {"de": "Ich helfe dir.", "en": "I will help you."}, "if": {"available": "gardener/frozen_beds"}, "go": "frozen_beds_offer"},
+        {"text": {"de": "Vielleicht später.", "en": "Maybe later."}}
+      ]
+    },
+    "about": {
+      "text": {"de": "Essenz, mein Schatz! Samen, aus denen Erz und Edelsteine wachsen. Ich zeig dir alles, Stufe für Stufe, bis hinauf zum Insanium.", "en": "Essence, my dear! Seeds that grow ore and gems. I'll show you all of it, tier by tier, all the way up to insanium."},
+      "choices": [
+        {"text": {"de": "Dann fangen wir an.", "en": "Then let's begin."}, "if": {"available": "gardener/frozen_beds"}, "go": "frozen_beds_offer"},
+        {"text": {"de": "Klingt verrückt.", "en": "Sounds mad."}}
+      ]
+    },
+    "given": {
+      "text": {"de": "Oh, wie schön! Ab ins Körbchen damit.", "en": "Oh, lovely! Into the basket with it."},
+      "choices": [
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/frozen_beds"}, "go": "frozen_beds_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/four_elements"}, "go": "four_elements_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/prudentium"}, "go": "prudentium_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/frost_bees"}, "go": "frost_bees_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/tertium"}, "go": "tertium_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/imperium"}, "go": "imperium_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/supremium"}, "go": "supremium_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "gardener/insanium"}, "go": "insanium_done"},
+        {"text": {"de": "Bis gleich.", "en": "See you in a bit."}}
+      ]
+    },
+
+    "frozen_beds_offer": {
+      "text": {"de": "Zuerst die Grundlage: Inferium. Bring mir 32 Inferiumessenz, acht Inferiumsamen und 16 Knochenmehl. Dann zeig ich dir, wie man Pflanzen Beine macht.", "en": "First the basics: inferium. Bring me 32 inferium essence, eight inferium seeds and 16 bone meal. Then I'll show you how to make plants run."},
+      "choices": [
+        {"text": {"de": "Ich grab schon mal.", "en": "I'll start digging."}, "if": {"available": "gardener/frozen_beds"}, "do": [{"start": "gardener/frozen_beds"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "frozen_beds_wait": {
+      "text": {"de": "Und, hat's gekeimt? Zeig her!", "en": "Well, did it sprout? Show me!"},
+      "choices": [
+        {"text": {"de": "Hier, aus meinem Beet.", "en": "Here, from my bed."}, "if": {"any": [{"has": {"item": "mysticalagriculture:inferium_essence"}}, {"has": {"item": "mysticalagriculture:inferium_seeds"}}, {"has": {"item": "minecraft:bone_meal"}}]}, "do": [{"hand_in": "gardener/frozen_beds"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "frozen_beds_done": {
+      "text": {"de": "Das ist ein Anfang! Hier, Wachstumsbeschleuniger: Stell sie unter dein Beet, dann wächst alles schneller.", "en": "That's a start! Here, growth accelerators: put them under your bed and everything grows faster."},
+      "do": [{"finish": "gardener/frozen_beds"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/four_elements"}, "go": "four_elements_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "four_elements_offer": {
+      "text": {"de": "Für die nächste Stufe braucht der Boden alle vier Elemente. Je 24 Essenz von Luft, Erde, Wasser und Feuer, bitte. Die Samen dafür machst du am Infusionsaltar.", "en": "For the next tier the soil needs all four elements. 24 essence each of air, earth, water and fire, please. You make their seeds at the infusion altar."},
+      "choices": [
+        {"text": {"de": "Vier Elemente, kommt.", "en": "Four elements, coming."}, "if": {"available": "gardener/four_elements"}, "do": [{"start": "gardener/four_elements"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "four_elements_wait": {
+      "text": {"de": "Luft, Erde, Wasser, Feuer. Was hast du schon?", "en": "Air, earth, water, fire. What have you got so far?"},
+      "choices": [
+        {"text": {"de": "Hier, Essenz.", "en": "Here, essence."}, "if": {"any": [{"has": {"item": "mysticalagriculture:air_essence"}}, {"has": {"item": "mysticalagriculture:earth_essence"}}, {"has": {"item": "mysticalagriculture:water_essence"}}, {"has": {"item": "mysticalagriculture:fire_essence"}}]}, "do": [{"hand_in": "gardener/four_elements"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "four_elements_done": {
+      "text": {"de": "Riech mal: So riecht ein Boden, der bereit ist. Nimm den Kristall, damit veredelst du deine Essenz.", "en": "Smell that: that's soil that is ready. Take the crystal, it refines your essence."},
+      "do": [{"finish": "gardener/four_elements"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/prudentium"}, "go": "prudentium_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_brass": {
+      "text": {"de": "Die zweite Stufe zeig ich dir, wenn das Messingwerk steht. Bis dahin: gießen, ernten, gießen.", "en": "I'll show you the second tier once the Brass Works stand. Until then: water, harvest, water."}
+    },
+
+    "prudentium_offer": {
+      "text": {"de": "Jetzt die zweite Stufe! Bring mir 16 Prudentiumessenz und je 32 Essenz von Stein, Eis und Holz. Dann zeig ich dir die Samen für Kohle, Tiere und Farben.", "en": "Now the second tier! Bring me 16 prudentium essence and 32 each of stone, ice and wood essence. Then I'll show you the seeds for coal, animals and dyes."},
+      "choices": [
+        {"text": {"de": "Auf zur zweiten Stufe.", "en": "On to the second tier."}, "if": {"available": "gardener/prudentium"}, "do": [{"start": "gardener/prudentium"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "prudentium_wait": {
+      "text": {"de": "Hilde fragt, wie weit du bist. Ich auch.", "en": "Hilda asks how far along you are. So do I."},
+      "choices": [
+        {"text": {"de": "Hier, Essenz.", "en": "Here, essence."}, "if": {"any": [{"has": {"item": "mysticalagriculture:prudentium_essence"}}, {"has": {"item": "mysticalagriculture:stone_essence"}}, {"has": {"item": "mysticalagriculture:ice_essence"}}, {"has": {"item": "mysticalagriculture:wood_essence"}}]}, "do": [{"hand_in": "gardener/prudentium"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "prudentium_done": {
+      "text": {"de": "Du hast den grünen Daumen! Ab jetzt darfst du die Samen der zweiten Stufe pflanzen.", "en": "You've got the green thumb! From now on you may plant the seeds of the second tier."},
+      "do": [{"finish": "gardener/prudentium"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/frost_bees"}, "go": "frost_bees_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "frost_bees_offer": {
+      "text": {"de": "Meine Mädels sind im Frost eingeschlafen, aber im Schnee nisten Schweißbienen. Gib einer Eis, dann wird sie zur Frostbiene. Bring mir 16 Waben von Frostbienen.", "en": "My girls fell asleep in the frost, but sweat bees nest in the snow. Give one some ice and it turns into a frosty bee. Bring me 16 frosty honeycombs."},
+      "choices": [
+        {"text": {"de": "Ich hol mir Eis.", "en": "I'll get some ice."}, "if": {"available": "gardener/frost_bees"}, "do": [{"start": "gardener/frost_bees"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "frost_bees_wait": {
+      "text": {"de": "Summt es schon bei dir? Zeig mal!", "en": "Is it buzzing at yours yet? Show me!"},
+      "choices": [
+        {"text": {"de": "Hier, Frostwaben.", "en": "Here, frosty combs."}, "if": {"has": {"item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:frosty\"]"}}, "do": [{"hand_in": "gardener/frost_bees"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "frost_bees_done": {
+      "text": {"de": "Summ, summ, meine Mädels sind wieder da! Nimm die Leckerlis, damit lockst du die nächsten.", "en": "Buzz, buzz, my girls are back! Take the treats, they'll lure the next ones."},
+      "do": [{"finish": "gardener/frost_bees"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/tertium"}, "go": "tertium_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_steel": {
+      "text": {"de": "Für die dritte Stufe brauchen wir das Stahlwerk. Komm dann wieder, ich halte dir ein Beet frei.", "en": "For the third tier we need the Steel Works. Come back then, I'll keep a bed free for you."}
+    },
+
+    "tertium_offer": {
+      "text": {"de": "Dritte Stufe, jetzt wird's metallisch! Bring mir Tertiumessenz, Essenz von Kohle, Natur und Farbe und 16 Waben von Wohlstandsbienen. Die kriegst du, wenn du einer Kristallbiene aus dem Nether einen Prosperiumblock gibst.", "en": "Third tier, now it gets metallic! Bring me tertium essence, coal, nature and dye essence and 16 prosperity honeycombs. You get those by giving a crystalline bee from the Nether a block of prosperity."},
+      "choices": [
+        {"text": {"de": "Ich such die Kristallbiene.", "en": "I'll find the crystalline bee."}, "if": {"available": "gardener/tertium"}, "do": [{"start": "gardener/tertium"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "tertium_wait": {
+      "text": {"de": "Wie wächst die zweite Stufe? Zeig her!", "en": "How's the second tier growing? Show me!"},
+      "choices": [
+        {"text": {"de": "Hier, aus dem Beet.", "en": "Here, from the bed."}, "if": {"any": [{"has": {"item": "mysticalagriculture:tertium_essence"}}, {"has": {"item": "mysticalagriculture:coal_essence"}}, {"has": {"item": "mysticalagriculture:nature_essence"}}, {"has": {"item": "mysticalagriculture:dye_essence"}}, {"has": {"item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:prosperity\"]"}}]}, "do": [{"hand_in": "gardener/tertium"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "tertium_done": {
+      "text": {"de": "Eisen aus dem Beet, wer hätte das gedacht! Die Samen der dritten Stufe gehören jetzt dir.", "en": "Iron from a flower bed, who'd have thought! The seeds of the third tier are yours now."},
+      "do": [{"finish": "gardener/tertium"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/imperium"}, "go": "imperium_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_star": {
+      "text": {"de": "Die vierte Stufe will Sternenlicht. Komm wieder, wenn das Sternwerk steht und das End offen ist.", "en": "The fourth tier wants starlight. Come back when the Star Works stand and the End is open."}
+    },
+
+    "imperium_offer": {
+      "text": {"de": "Vierte Stufe, Imperium! Bring mir Imperiumessenz, Essenz von Eisen, Redstone und Glowstone und 16 Waben von Enderbienen. Die nisten im End im Endstein, sei nett zu ihnen.", "en": "Fourth tier, imperium! Bring me imperium essence, iron, redstone and glowstone essence and 16 ender honeycombs. They nest in end stone in the End, be nice to them."},
+      "choices": [
+        {"text": {"de": "Ich flieg ins End.", "en": "Off to the End."}, "if": {"available": "gardener/imperium"}, "do": [{"start": "gardener/imperium"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "imperium_wait": {
+      "text": {"de": "Glänzt die dritte Stufe schon? Zeig mal!", "en": "Is the third tier shining yet? Show me!"},
+      "choices": [
+        {"text": {"de": "Hier, aus dem Beet.", "en": "Here, from the bed."}, "if": {"any": [{"has": {"item": "mysticalagriculture:imperium_essence"}}, {"has": {"item": "mysticalagriculture:iron_essence"}}, {"has": {"item": "mysticalagriculture:redstone_essence"}}, {"has": {"item": "mysticalagriculture:glowstone_essence"}}, {"has": {"item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:ender\"]"}}]}, "do": [{"hand_in": "gardener/imperium"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "imperium_done": {
+      "text": {"de": "Gold wächst bei dir jetzt wie Unkraut. Die Samen der vierten Stufe sind deine.", "en": "Gold grows like weeds for you now. The seeds of the fourth tier are yours."},
+      "do": [{"finish": "gardener/imperium"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/supremium"}, "go": "supremium_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "gap_chaos": {
+      "text": {"de": "Die letzte Stufe braucht das Chaoswerk. Bis dahin: Bienen kreuzen! Ender mit Lapis gibt Diamant, nur so als Tipp.", "en": "The last tier needs the Chaos Works. Until then: cross your bees! Ender with lapis makes diamond, just saying."}
+    },
+
+    "supremium_offer": {
+      "text": {"de": "Fünfte Stufe, Supremium! Supremiumessenz, Essenz von Gold, Lapis und Erfahrung und 16 Waben von Diamantbienen. Ender mit Lapis kreuzen, dann klappt das.", "en": "Fifth tier, supremium! Supremium essence, gold, lapis and experience essence and 16 diamond honeycombs. Cross ender with lapis and it works."},
+      "choices": [
+        {"text": {"de": "Ich kreuze los.", "en": "I'll start crossing."}, "if": {"available": "gardener/supremium"}, "do": [{"start": "gardener/supremium"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "supremium_wait": {
+      "text": {"de": "Die vierte Stufe will ich sehen. Hast du was?", "en": "I want to see the fourth tier. Got anything?"},
+      "choices": [
+        {"text": {"de": "Hier, aus dem Beet.", "en": "Here, from the bed."}, "if": {"any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:gold_essence"}}, {"has": {"item": "mysticalagriculture:lapis_lazuli_essence"}}, {"has": {"item": "mysticalagriculture:experience_essence"}}, {"has": {"item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:diamond\"]"}}]}, "do": [{"hand_in": "gardener/supremium"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "supremium_done": {
+      "text": {"de": "Diamanten im Gemüsebeet! Die Samen der fünften Stufe gehören dir.", "en": "Diamonds in the vegetable patch! The seeds of the fifth tier are yours."},
+      "do": [{"finish": "gardener/supremium"}],
+      "choices": [
+        {"text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"}, "if": {"available": "gardener/insanium"}, "go": "insanium_offer"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+
+    "insanium_offer": {
+      "text": {"de": "Und jetzt das Verrückteste, was ich kenne: Insanium. Dafür will ich Supremiumessenz, Essenz von Diamant, Smaragd und Netherit, einen Meister-Infusionskristall und Waben von Smaragdbienen. Danach kann ich dir nichts mehr beibringen.", "en": "And now the maddest thing I know: insanium. For that I want supremium essence, diamond, emerald and netherite essence, a master infusion crystal and emerald honeycombs. After that there's nothing left I can teach you."},
+      "choices": [
+        {"text": {"de": "Ich bin bereit.", "en": "I am ready."}, "if": {"available": "gardener/insanium"}, "do": [{"start": "gardener/insanium"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "insanium_wait": {
+      "text": {"de": "Ich bin so aufgeregt, Hilde auch! Zeig her!", "en": "I'm so excited, Hilda too! Show me!"},
+      "choices": [
+        {"text": {"de": "Hier, das Beste aus meinem Beet.", "en": "Here, the best of my bed."}, "if": {"any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:diamond_essence"}}, {"has": {"item": "mysticalagriculture:emerald_essence"}}, {"has": {"item": "mysticalagriculture:netherite_essence"}}, {"has": {"item": "mysticalagriculture:master_infusion_crystal"}}, {"has": {"item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:emerald\"]"}}]}, "do": [{"hand_in": "gardener/insanium"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "insanium_done": {
+      "text": {"de": "Du hast es geschafft, Insanium gehört dir! Und meine Mädels wollen ab jetzt mit dir gehen, wo du läufst, blüht es.", "en": "You did it, insanium is yours! And my girls want to go with you from now on, flowers bloom wherever you walk."},
+      "do": [{"finish": "gardener/insanium"}]
+    },
+    "after": {
+      "text": {"de": "Hilde lässt grüßen. Die Rübe, du weißt schon.", "en": "Hilda says hello. The turnip, you know."}
+    }
+  }
+}
