@@ -53,14 +53,24 @@ public final class Unlocks {
 
     /** The locks were read again: every game is told, and what a game worked out is forgotten there. */
     static void rebuild(MinecraftServer server) {
+        if (server != null) LockIndex.registries = server::registryAccess;
         LockIndex fresh = new LockIndex(Village.data().locks());
         index = fresh;
         // one line per lock, so a slip in the data (a mod id spelt wrong) shows in the log at once
         for (LockRule r : fresh.rules()) {
             int items = r.hasItems() ? fresh.caught(r) : 0;
-            KronwerkeCore.LOGGER.info("village: lock {} (lifted by {}): {} items, {} dimensions{}", r.id(), r.unlock(), items, r.dimensions().size(),
-                    r.hasEnchant() ? ", enchantments above level " + r.enchantAbove() : "");
+            KronwerkeCore.LOGGER.info("village: lock {} (lifted by {}): {} items, {} dimensions{}{}{}", r.id(), r.unlock(), items, r.dimensions().size(),
+                    r.hasEnchant() ? ", enchantments above level " + r.enchantAbove() : "",
+                    r.hasComponent() ? ", " + r.component().id() + " of " + String.join(", ", r.component().values()) : "",
+                    r.cosmetics().isEmpty() ? "" : ", cosmetics " + String.join(", ", r.cosmetics()));
             if (r.hasItems() && items == 0) KronwerkeCore.LOGGER.warn("village: lock {} names items, but none of this server's items is among them", r.id());
+            if (r.hasComponent()) {
+                for (String c : java.util.stream.Stream.concat(java.util.stream.Stream.of(r.component().id()), r.component().inside().stream()).toList()) {
+                    ResourceLocation type = ResourceLocation.tryParse(c);
+                    if (type == null || !net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.containsKey(type))
+                        KronwerkeCore.LOGGER.warn("village: lock {} names the data component {}, which this server does not know", r.id(), c);
+                }
+            }
             if (server == null) continue;
             for (String d : r.dimensions()) {
                 ResourceLocation dim = ResourceLocation.tryParse(d);

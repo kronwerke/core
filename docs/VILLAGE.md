@@ -242,6 +242,24 @@ that lifts it.
 - `enchant`: `{"above": 1}` locks every item that carries an enchantment of a level above 1.
   `"of": ["minecraft:mending", "#c:..."]` narrows it to those enchantments. Only the
   enchantments that work on the item count, not the ones stored in a book.
+- `component`: locks items by what a data component of theirs holds, for things one item id
+  covers in many grades (Apotheosis' rarities on every affix item, the purity of its gems):
+
+  ```json
+  "component": {"id": "apotheosis:purity", "values": ["flawless", "perfect"], "inside": ["apotheosis:socketed_gems"]}
+  ```
+
+  `id` is the component, `values` what it may not hold, written as the component's codec
+  writes it (a rarity is `"apotheosis:epic"`, a purity `"perfect"`; `/data get entity @s
+  SelectedItem` shows it). `inside` names components that carry other items (a container,
+  the gems in an item's sockets): an item is caught as well when one of the items it carries
+  has the component with one of the values, so a gem that cannot be used cannot be used set
+  into a sword either. Like enchantments, grades are several locks, each naming its grade and
+  the ones above it.
+- `cosmetics`: names of cosmetics the lock holds (`["ghost_pup"]`). Nothing in the game is
+  closed by it yet; the mirror will offer a cosmetic once no lock holds it. Its unlock is
+  called `cosmetic.<name>`, its `name` is the cosmetic's name, and `look` says in a sentence
+  per language what it looks like.
 - `unlock`: the name that lifts the lock. `from`: the villager the player learns it from.
 - `name`: what is locked, in a few words (the journal shows it as a reward). `text`: the
   short sentence for the player. It follows "Learn this from: Sorceress." in the action bar,
@@ -252,6 +270,10 @@ that lifts it.
 Several locks can catch one thing; the player needs all their unlocks, and is told about
 the first one that is missing. Levels of enchantments are simply several locks (above 1,
 above 2, ...).
+
+Which of the server's items and data components a lock names, and how many items it catches,
+is written to the log for every lock when the data is read; a name nothing answers to is a
+warning there.
 
 What a lock does is what a stage lock does, through the same code (`lock/LockedItems`,
 `LockedAccessories`, `LockedDimensions`): the item can be picked up and carried but not
