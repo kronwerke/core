@@ -137,14 +137,5 @@
       ],
       "rewards": [{"unlock": "cosmetic.clockwork_wings"}]
     }
-  },
-  "unlocks": {
-    "cosmetic.clockwork_wings": {
-      "name": {"de": "Uhrwerk-Flügel", "en": "Clockwork wings"},
-      "text": {
-        "de": "Flügel aus Messing, Zahnrädern, Kolben und Segeltuch: Im Stand sind sie gefaltet und ticken, beim Fallen und Gleiten klappen sie Glied für Glied aus, mit Dampfstößen.",
-        "en": "Wings of brass, gears, pistons and sailcloth: folded and ticking while you stand, they unfold link by link with puffs of steam when you fall and glide."
-      }
-    }
   }
 }

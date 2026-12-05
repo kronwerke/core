@@ -318,7 +318,7 @@
           "id": "days",
           "type": "counter",
           "name": "clockmaker_days",
-          "count": 10,
+          "count": 8,
           "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
         },
         {
@@ -343,7 +343,7 @@
           "id": "days",
           "type": "counter",
           "name": "clockmaker_days",
-          "count": 18,
+          "count": 14,
           "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
         },
         {
@@ -368,7 +368,7 @@
           "id": "days",
           "type": "counter",
           "name": "clockmaker_days",
-          "count": 25,
+          "count": 20,
           "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
         },
         {
@@ -472,31 +472,5 @@
       ],
       "rewards": [{"unlock": "title.first_bloom"}]
     }
-  },
-  "unlocks": {
-    "cosmetic.time_wreath": {
-      "name": {"de": "Zeitkranz", "en": "Wreath of time"},
-      "text": {
-        "de": "Ein Reif aus Uhrwerk über dem Kopf, dessen Zeiger die echte Uhrzeit zeigen. Beim Sprinten bleiben für einen Moment sepiafarbene Nachbilder stehen.",
-        "en": "A ring of clockwork above the head whose hands show the real time. When you sprint, sepia afterimages stay behind for a moment."
-      }
-    },
-    "cosmetic.hourglass": {
-      "name": {"de": "Sanduhr", "en": "Hourglass"},
-      "text": {
-        "de": "Eine kleine Sanduhr schwebt über deiner Schulter. Im Stehen rieselt der Sand, beim Springen dreht sie sich einmal um.",
-        "en": "A small hourglass floats above your shoulder. While you stand the sand trickles, when you jump it turns over once."
-      }
-    },
-    "title.punctual": {"name": {"de": "Pünktlich", "en": "Punctual"}},
-    "title.clockwork": {"name": {"de": "Uhrwerk", "en": "Clockwork"}},
-    "title.in_time": {"name": {"de": "Im Takt", "en": "In time"}},
-    "title.timeless": {"name": {"de": "Zeitlos", "en": "Timeless"}},
-    "title.from_day_one": {"name": {"de": "Von Anfang an", "en": "From day one"}},
-    "title.winterproof": {"name": {"de": "Winterfest", "en": "Winterproof"}},
-    "title.ray_of_light": {"name": {"de": "Lichtblick", "en": "Ray of light"}},
-    "title.helau": {"name": {"de": "Helau", "en": "Helau"}},
-    "title.sweetheart": {"name": {"de": "Herzblatt", "en": "Sweetheart"}},
-    "title.first_bloom": {"name": {"de": "Erste Blüte", "en": "First bloom"}}
   }
 }

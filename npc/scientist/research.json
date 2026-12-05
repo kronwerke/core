@@ -1,5 +1,5 @@
 {
-  "note": "The design of the scientist's research tree; no Core reads it yet. A node is bought with research points (village.json) once its stage is open and the nodes it needs are bought; buying spends the points and gives what the node gives, which are rewards as quests have them. Sized for a season: the scientist's quests give 210 points without catches, 280 with, 300 with the starlight catch, and his weekly measurements up to about 95 more; the whole tree costs 380, so a player who does everything gets it all in the last week and most players choose. The locks are what the knowledge nodes would close; they go into village/locks.json when the tree is built, not before, or nobody could lift them.",
+  "note": "The design of the scientist's research tree; no Core reads it yet. A node is bought with research points (village.json) once its stage is open and the nodes it needs are bought; buying spends the points and gives what the node gives, which are rewards as quests have them. Sized for a season: the scientist's quests give 210 points without catches, 280 with, 300 with the starlight catch, and his weekly measurements up to about 95 more; the whole tree costs 380, so a player who does everything gets it all in the last week and most players choose. The locks are what the knowledge nodes would close and the features that name its cosmetics; they go into village/locks.json when the tree is built, not before, or nobody could lift them.",
   "points": "research",
   "branches": {
     "body": {
@@ -214,36 +214,6 @@
       "gives": [{"unlock": "cosmetic.research_drone"}]
     }
   },
-  "unlocks": {
-    "cosmetic.formula_trail": {
-      "name": {"de": "Formelspur", "en": "Formula trail"},
-      "text": {
-        "de": "Wo du gehst, leuchten Formeln aus Kreide auf dem Boden auf und verblassen nach ein paar Sekunden.",
-        "en": "Where you walk, chalk formulas light up on the ground and fade after a few seconds."
-      }
-    },
-    "cosmetic.static_sparks": {
-      "name": {"de": "Funkenschlag", "en": "Static"},
-      "text": {
-        "de": "Kleine blaue Funken knistern dir um die Hände, wenn du etwas herstellst, und springen über, wenn du jemandem die Hand gibst.",
-        "en": "Small blue sparks crackle around your hands when you craft, and jump across when you shake someone's hand."
-      }
-    },
-    "cosmetic.atom_orbit": {
-      "name": {"de": "Atommodell", "en": "Atom model"},
-      "text": {
-        "de": "Drei winzige leuchtende Elektronen kreisen auf schiefen Bahnen um deinen Kopf, schneller, wenn du rennst.",
-        "en": "Three tiny glowing electrons circle your head on tilted orbits, faster when you run."
-      }
-    },
-    "cosmetic.research_drone": {
-      "name": {"de": "Forschungsdrohne", "en": "Research drone"},
-      "text": {
-        "de": "Eine kleine Drohne umkreist dich und tastet den Block, den du ansiehst, mit einem Gitter aus Licht ab. Sie ist nur zum Anschauen: Sie verrät nichts, was du nicht selbst siehst.",
-        "en": "A small drone circles you and scans the block you look at with a grid of light. It is only to look at: it reveals nothing you don't see yourself."
-      }
-    }
-  },
   "locks": [
     {
       "id": "research_simulation",
@@ -268,6 +238,50 @@
       "name": {"de": "Beute-Fabrikator", "en": "Loot fabricator"},
       "text": {"de": "Ein Knoten seines Forschungsbaums, ab Stufe 4.", "en": "A node of his research tree, from stage 4."},
       "items": ["hostilenetworks:loot_fabricator"]
+    },
+    {
+      "id": "research_formula_trail",
+      "unlock": "cosmetic.formula_trail",
+      "from": "scientist",
+      "name": {"de": "Formelspur", "en": "Formula trail"},
+      "text": {
+        "de": "Wo du gehst, leuchten Formeln aus Kreide auf dem Boden auf und verblassen nach ein paar Sekunden.",
+        "en": "Where you walk, chalk formulas light up on the ground and fade after a few seconds."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_static_sparks",
+      "unlock": "cosmetic.static_sparks",
+      "from": "scientist",
+      "name": {"de": "Funkenschlag", "en": "Static"},
+      "text": {
+        "de": "Kleine blaue Funken knistern dir um die Hände, wenn du etwas herstellst, und springen über, wenn du jemandem die Hand gibst.",
+        "en": "Small blue sparks crackle around your hands when you craft, and jump across when you shake someone's hand."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_atom_orbit",
+      "unlock": "cosmetic.atom_orbit",
+      "from": "scientist",
+      "name": {"de": "Atommodell", "en": "Atom model"},
+      "text": {
+        "de": "Drei winzige leuchtende Elektronen kreisen auf schiefen Bahnen um deinen Kopf, schneller, wenn du rennst.",
+        "en": "Three tiny glowing electrons circle your head on tilted orbits, faster when you run."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_drone",
+      "unlock": "cosmetic.research_drone",
+      "from": "scientist",
+      "name": {"de": "Forschungsdrohne", "en": "Research drone"},
+      "text": {
+        "de": "Eine kleine Drohne umkreist dich und tastet den Block, den du ansiehst, mit einem Gitter aus Licht ab. Sie ist nur zum Anschauen: Sie verrät nichts, was du nicht selbst siehst.",
+        "en": "A small drone circles you and scans the block you look at with a grid of light. It is only to look at: it reveals nothing you don't see yourself."
+      },
+      "feature": true
     }
   ]
 }

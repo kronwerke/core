@@ -337,14 +337,5 @@
       ],
       "rewards": [{"unlock": "cosmetic.rift"}, {"points": "research", "count": 30}]
     }
-  },
-  "unlocks": {
-    "cosmetic.rift": {
-      "name": {"de": "Riss", "en": "Rift"},
-      "text": {
-        "de": "Hinter dir steht ein Riss in der Wirklichkeit, durch den man das Nichts am Rand der Welt sieht. Ab und zu glitcht deine Figur für einen Augenblick.",
-        "en": "Behind you stands a rift in reality, through which you see the nothing at the edge of the world. Now and then your figure glitches for a moment."
-      }
-    }
   }
 }

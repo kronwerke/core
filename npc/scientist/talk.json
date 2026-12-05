@@ -109,23 +109,123 @@
           "text": {"de": "Ich habe Proben dabei.", "en": "I've brought samples."},
           "if": {
             "any": [
-              {"active": "scientist/intrusion"},
-              {"active": "scientist/study_magic"},
-              {"active": "scientist/study_mechanics"},
-              {"active": "scientist/study_nether"},
-              {"active": "scientist/study_sky"},
-              {"active": "scientist/study_machines"},
-              {"active": "scientist/study_depths"},
-              {"active": "scientist/study_order"},
-              {"active": "scientist/study_spirits"},
-              {"active": "scientist/study_end"},
-              {"active": "scientist/study_stars"},
-              {"active": "scientist/formula"},
-              {"active": "scientist/series_1"},
-              {"active": "scientist/series_2"},
-              {"active": "scientist/series_3"},
-              {"active": "scientist/series_4"},
-              {"active": "scientist/series_5"}
+              {"active": "scientist/intrusion", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "minecraft:powder_snow_bucket"}}]},
+              {
+                "active": "scientist/study_magic",
+                "any": [
+                  {"has": {"item": "ars_nouveau:source_gem"}},
+                  {"has": {"item": "botania:mana_powder"}},
+                  {"has": {"item": "naturesaura:gold_leaf"}},
+                  {"has": {"item": "mysticalagriculture:inferium_essence"}},
+                  {"has": {"item": "irons_spellbooks:arcane_essence"}}
+                ]
+              },
+              {
+                "active": "scientist/study_mechanics",
+                "any": [
+                  {"has": {"item": "create:andesite_alloy"}},
+                  {"has": {"item": "create:polished_rose_quartz"}},
+                  {"has": {"item": "create:zinc_ingot"}},
+                  {"has": {"item": "silentgear:blueprint_paper"}}
+                ]
+              },
+              {
+                "active": "scientist/study_nether",
+                "any": [
+                  {"has": {"item": "minecraft:blaze_rod"}},
+                  {"has": {"item": "evilcraft:dark_gem"}},
+                  {"has": {"item": "forbidden_arcanus:arcane_crystal"}},
+                  {"has": {"item": "hexerei:mandrake_root"}},
+                  {"has": {"item": "justdirethings:ferricore_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_sky",
+                "any": [
+                  {"has": {"item": "aether:ambrosium_shard"}},
+                  {"has": {"item": "aether:zanite_gemstone"}},
+                  {"has": {"item": "aether:golden_amber"}},
+                  {"has": {"item": "aether:swet_ball"}},
+                  {"has": {"item": "aether:aechor_petal"}}
+                ]
+              },
+              {
+                "active": "scientist/study_machines",
+                "any": [
+                  {"has": {"item": "create:precision_mechanism"}},
+                  {"has": {"item": "botania:manasteel_ingot"}},
+                  {"has": {"item": "mekanism:alloy_infused"}},
+                  {"has": {"item": "pneumaticcraft:ingot_iron_compressed"}},
+                  {"has": {"item": "occultism:spirit_attuned_gem"}}
+                ]
+              },
+              {
+                "active": "scientist/study_depths",
+                "any": [
+                  {"has": {"item": "undergarden:cloggrum_ingot"}},
+                  {"has": {"item": "undergarden:utherium_crystal"}},
+                  {"has": {"item": "undergarden:regalium_crystal"}},
+                  {"has": {"item": "deeperdarker:soul_dust"}},
+                  {"has": {"item": "deeperdarker:sculk_bone"}}
+                ]
+              },
+              {
+                "active": "scientist/study_order",
+                "any": [
+                  {"has": {"item": "ae2:fluix_crystal"}},
+                  {"has": {"item": "mekanism:alloy_reinforced"}},
+                  {"has": {"item": "powah:steel_energized"}},
+                  {"has": {"item": "fluxnetworks:flux_dust"}},
+                  {"has": {"item": "enderio:dark_steel_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_spirits",
+                "any": [
+                  {"has": {"item": "occultism:afrit_essence"}},
+                  {"has": {"item": "malum:arcane_spirit"}},
+                  {"has": {"item": "eidolon_repraised:soul_shard"}},
+                  {"has": {"item": "theurgy:mercury_shard"}},
+                  {"has": {"item": "botania:elementium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_end",
+                "any": [
+                  {"has": {"item": "minecraft:chorus_fruit"}},
+                  {"has": {"item": "minecraft:shulker_shell"}},
+                  {"has": {"item": "minecraft:dragon_breath"}},
+                  {"has": {"item": "draconicevolution:draconium_dust"}}
+                ]
+              },
+              {
+                "active": "scientist/study_stars",
+                "any": [
+                  {"has": {"item": "botania:gaia_spirit"}},
+                  {"has": {"item": "mysticalagriculture:imperium_essence"}},
+                  {"has": {"item": "justdirethings:eclipsealloy_ingot"}},
+                  {"has": {"item": "nuclearcraft:thorium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/formula",
+                "any": [
+                  {"has": {"item": "mysticalagriculture:supremium_essence"}},
+                  {"has": {"item": "mysticalagradditions:insanium_essence"}},
+                  {"has": {"item": "justdirethings:time_crystal"}}
+                ]
+              },
+              {"active": "scientist/series_1", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "ars_nouveau:source_gem"}}]},
+              {"active": "scientist/series_2", "any": [{"has": {"item": "aether:ambrosium_shard"}}, {"has": {"item": "botania:manasteel_ingot"}}]},
+              {"active": "scientist/series_3", "any": [{"has": {"item": "ae2:fluix_crystal"}}, {"has": {"item": "undergarden:utherium_crystal"}}]},
+              {
+                "active": "scientist/series_4",
+                "any": [{"has": {"item": "minecraft:chorus_fruit"}}, {"has": {"item": "draconicevolution:draconium_dust"}}]
+              },
+              {
+                "active": "scientist/series_5",
+                "any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:imperium_essence"}}]
+              }
             ]
           },
           "do": [
@@ -243,23 +343,123 @@
           "text": {"de": "Ich habe Proben dabei.", "en": "I've brought samples."},
           "if": {
             "any": [
-              {"active": "scientist/intrusion"},
-              {"active": "scientist/study_magic"},
-              {"active": "scientist/study_mechanics"},
-              {"active": "scientist/study_nether"},
-              {"active": "scientist/study_sky"},
-              {"active": "scientist/study_machines"},
-              {"active": "scientist/study_depths"},
-              {"active": "scientist/study_order"},
-              {"active": "scientist/study_spirits"},
-              {"active": "scientist/study_end"},
-              {"active": "scientist/study_stars"},
-              {"active": "scientist/formula"},
-              {"active": "scientist/series_1"},
-              {"active": "scientist/series_2"},
-              {"active": "scientist/series_3"},
-              {"active": "scientist/series_4"},
-              {"active": "scientist/series_5"}
+              {"active": "scientist/intrusion", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "minecraft:powder_snow_bucket"}}]},
+              {
+                "active": "scientist/study_magic",
+                "any": [
+                  {"has": {"item": "ars_nouveau:source_gem"}},
+                  {"has": {"item": "botania:mana_powder"}},
+                  {"has": {"item": "naturesaura:gold_leaf"}},
+                  {"has": {"item": "mysticalagriculture:inferium_essence"}},
+                  {"has": {"item": "irons_spellbooks:arcane_essence"}}
+                ]
+              },
+              {
+                "active": "scientist/study_mechanics",
+                "any": [
+                  {"has": {"item": "create:andesite_alloy"}},
+                  {"has": {"item": "create:polished_rose_quartz"}},
+                  {"has": {"item": "create:zinc_ingot"}},
+                  {"has": {"item": "silentgear:blueprint_paper"}}
+                ]
+              },
+              {
+                "active": "scientist/study_nether",
+                "any": [
+                  {"has": {"item": "minecraft:blaze_rod"}},
+                  {"has": {"item": "evilcraft:dark_gem"}},
+                  {"has": {"item": "forbidden_arcanus:arcane_crystal"}},
+                  {"has": {"item": "hexerei:mandrake_root"}},
+                  {"has": {"item": "justdirethings:ferricore_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_sky",
+                "any": [
+                  {"has": {"item": "aether:ambrosium_shard"}},
+                  {"has": {"item": "aether:zanite_gemstone"}},
+                  {"has": {"item": "aether:golden_amber"}},
+                  {"has": {"item": "aether:swet_ball"}},
+                  {"has": {"item": "aether:aechor_petal"}}
+                ]
+              },
+              {
+                "active": "scientist/study_machines",
+                "any": [
+                  {"has": {"item": "create:precision_mechanism"}},
+                  {"has": {"item": "botania:manasteel_ingot"}},
+                  {"has": {"item": "mekanism:alloy_infused"}},
+                  {"has": {"item": "pneumaticcraft:ingot_iron_compressed"}},
+                  {"has": {"item": "occultism:spirit_attuned_gem"}}
+                ]
+              },
+              {
+                "active": "scientist/study_depths",
+                "any": [
+                  {"has": {"item": "undergarden:cloggrum_ingot"}},
+                  {"has": {"item": "undergarden:utherium_crystal"}},
+                  {"has": {"item": "undergarden:regalium_crystal"}},
+                  {"has": {"item": "deeperdarker:soul_dust"}},
+                  {"has": {"item": "deeperdarker:sculk_bone"}}
+                ]
+              },
+              {
+                "active": "scientist/study_order",
+                "any": [
+                  {"has": {"item": "ae2:fluix_crystal"}},
+                  {"has": {"item": "mekanism:alloy_reinforced"}},
+                  {"has": {"item": "powah:steel_energized"}},
+                  {"has": {"item": "fluxnetworks:flux_dust"}},
+                  {"has": {"item": "enderio:dark_steel_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_spirits",
+                "any": [
+                  {"has": {"item": "occultism:afrit_essence"}},
+                  {"has": {"item": "malum:arcane_spirit"}},
+                  {"has": {"item": "eidolon_repraised:soul_shard"}},
+                  {"has": {"item": "theurgy:mercury_shard"}},
+                  {"has": {"item": "botania:elementium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_end",
+                "any": [
+                  {"has": {"item": "minecraft:chorus_fruit"}},
+                  {"has": {"item": "minecraft:shulker_shell"}},
+                  {"has": {"item": "minecraft:dragon_breath"}},
+                  {"has": {"item": "draconicevolution:draconium_dust"}}
+                ]
+              },
+              {
+                "active": "scientist/study_stars",
+                "any": [
+                  {"has": {"item": "botania:gaia_spirit"}},
+                  {"has": {"item": "mysticalagriculture:imperium_essence"}},
+                  {"has": {"item": "justdirethings:eclipsealloy_ingot"}},
+                  {"has": {"item": "nuclearcraft:thorium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/formula",
+                "any": [
+                  {"has": {"item": "mysticalagriculture:supremium_essence"}},
+                  {"has": {"item": "mysticalagradditions:insanium_essence"}},
+                  {"has": {"item": "justdirethings:time_crystal"}}
+                ]
+              },
+              {"active": "scientist/series_1", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "ars_nouveau:source_gem"}}]},
+              {"active": "scientist/series_2", "any": [{"has": {"item": "aether:ambrosium_shard"}}, {"has": {"item": "botania:manasteel_ingot"}}]},
+              {"active": "scientist/series_3", "any": [{"has": {"item": "ae2:fluix_crystal"}}, {"has": {"item": "undergarden:utherium_crystal"}}]},
+              {
+                "active": "scientist/series_4",
+                "any": [{"has": {"item": "minecraft:chorus_fruit"}}, {"has": {"item": "draconicevolution:draconium_dust"}}]
+              },
+              {
+                "active": "scientist/series_5",
+                "any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:imperium_essence"}}]
+              }
             ]
           },
           "do": [
@@ -474,6 +674,7 @@
           },
           "go": "series_done"
         },
+        {"text": {"de": "Und sonst?", "en": "And otherwise?"}, "go": "more"},
         {"text": {"de": "Bis bald.", "en": "See you soon."}}
       ]
     },

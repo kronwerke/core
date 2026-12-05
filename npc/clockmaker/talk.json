@@ -167,22 +167,31 @@
           "text": {"de": "Hier, für dich.", "en": "Here, for you."},
           "if": {
             "any": [
-              {"active": "clockmaker/hello"},
-              {"active": "clockmaker/tuesday"},
-              {"active": "clockmaker/wednesday"},
-              {"active": "clockmaker/thursday"},
-              {"active": "clockmaker/friday"},
-              {"active": "clockmaker/week_1"},
-              {"active": "clockmaker/week_2"},
-              {"active": "clockmaker/week_3"},
-              {"active": "clockmaker/week_4"},
-              {"active": "clockmaker/week_5"},
-              {"active": "clockmaker/wreath"},
-              {"active": "clockmaker/winter_end"},
-              {"active": "clockmaker/candlemas"},
-              {"active": "clockmaker/carnival"},
-              {"active": "clockmaker/valentine"},
-              {"active": "clockmaker/early_spring"}
+              {"active": "clockmaker/hello", "has": {"item": "minecraft:clock"}},
+              {"active": "clockmaker/tuesday", "has": {"item": "#minecraft:coals"}},
+              {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
+              {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
+              {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
+              {"active": "clockmaker/week_1", "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}]},
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "create:electron_tube"}}]},
+              {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
+              {
+                "active": "clockmaker/week_4",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "minecraft:chorus_fruit"}}]
+              },
+              {
+                "active": "clockmaker/week_5",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "mysticalagriculture:supremium_essence"}}]
+              },
+              {
+                "active": "clockmaker/wreath",
+                "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "minecraft:gold_ingot"}}, {"has": {"item": "minecraft:clock"}}]
+              },
+              {"active": "clockmaker/winter_end", "has": {"item": "minecraft:snowball"}},
+              {"active": "clockmaker/candlemas", "has": {"item": "#minecraft:candles"}},
+              {"active": "clockmaker/carnival", "any": [{"has": {"item": "minecraft:carved_pumpkin"}}, {"has": {"item": "minecraft:cookie"}}]},
+              {"active": "clockmaker/valentine", "any": [{"has": {"item": "minecraft:cake"}}, {"has": {"item": "#minecraft:small_flowers"}}]},
+              {"active": "clockmaker/early_spring", "has": {"item": "#minecraft:small_flowers"}}
             ]
           },
           "do": [
@@ -288,22 +297,31 @@
           "text": {"de": "Hier, für dich.", "en": "Here, for you."},
           "if": {
             "any": [
-              {"active": "clockmaker/hello"},
-              {"active": "clockmaker/tuesday"},
-              {"active": "clockmaker/wednesday"},
-              {"active": "clockmaker/thursday"},
-              {"active": "clockmaker/friday"},
-              {"active": "clockmaker/week_1"},
-              {"active": "clockmaker/week_2"},
-              {"active": "clockmaker/week_3"},
-              {"active": "clockmaker/week_4"},
-              {"active": "clockmaker/week_5"},
-              {"active": "clockmaker/wreath"},
-              {"active": "clockmaker/winter_end"},
-              {"active": "clockmaker/candlemas"},
-              {"active": "clockmaker/carnival"},
-              {"active": "clockmaker/valentine"},
-              {"active": "clockmaker/early_spring"}
+              {"active": "clockmaker/hello", "has": {"item": "minecraft:clock"}},
+              {"active": "clockmaker/tuesday", "has": {"item": "#minecraft:coals"}},
+              {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
+              {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
+              {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
+              {"active": "clockmaker/week_1", "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}]},
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "create:electron_tube"}}]},
+              {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
+              {
+                "active": "clockmaker/week_4",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "minecraft:chorus_fruit"}}]
+              },
+              {
+                "active": "clockmaker/week_5",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "mysticalagriculture:supremium_essence"}}]
+              },
+              {
+                "active": "clockmaker/wreath",
+                "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "minecraft:gold_ingot"}}, {"has": {"item": "minecraft:clock"}}]
+              },
+              {"active": "clockmaker/winter_end", "has": {"item": "minecraft:snowball"}},
+              {"active": "clockmaker/candlemas", "has": {"item": "#minecraft:candles"}},
+              {"active": "clockmaker/carnival", "any": [{"has": {"item": "minecraft:carved_pumpkin"}}, {"has": {"item": "minecraft:cookie"}}]},
+              {"active": "clockmaker/valentine", "any": [{"has": {"item": "minecraft:cake"}}, {"has": {"item": "#minecraft:small_flowers"}}]},
+              {"active": "clockmaker/early_spring", "has": {"item": "#minecraft:small_flowers"}}
             ]
           },
           "do": [
@@ -407,6 +425,7 @@
           "if": {"ready": "clockmaker/early_spring"},
           "go": "early_spring_done"
         },
+        {"text": {"de": "Und sonst?", "en": "And otherwise?"}, "go": "more"},
         {"text": {"de": "Bis später.", "en": "See you later."}}
       ]
     },
@@ -638,8 +657,8 @@
     },
     "clockwork_offer": {
       "text": {
-        "de": "Zehn Tagwerke und ein Wochenwerk. Dann hast du dir etwas verdient, das mitzählt.",
-        "en": "Ten day's works and one week's work. Then you've earned something that counts along."
+        "de": "Acht Tagwerke und ein Wochenwerk. Dann hast du dir etwas verdient, das mitzählt.",
+        "en": "Eight day's works and one week's work. Then you've earned something that counts along."
       },
       "choices": [
         {
@@ -661,8 +680,8 @@
     },
     "in_time_offer": {
       "text": {
-        "de": "Achtzehn Tagwerke und zwei Wochenwerke. Wer so oft kommt, gibt hier den Takt an.",
-        "en": "Eighteen day's works and two week's works. Whoever comes that often sets the beat here."
+        "de": "Vierzehn Tagwerke und zwei Wochenwerke. Wer so oft kommt, gibt hier den Takt an.",
+        "en": "Fourteen day's works and two week's works. Whoever comes that often sets the beat here."
       },
       "choices": [
         {
@@ -684,8 +703,8 @@
     },
     "wreath_offer": {
       "text": {
-        "de": "Fünfundzwanzig Tagwerke und vier Wochenwerke. Und für das, was ich dir dann baue: vier Präzisionsgetriebe, acht Goldbarren und eine Uhr.",
-        "en": "Twenty-five day's works and four week's works. And for what I'll build you then: four precision mechanisms, eight gold ingots and a clock."
+        "de": "Zwanzig Tagwerke und vier Wochenwerke. Und für das, was ich dir dann baue: vier Präzisionsgetriebe, acht Goldbarren und eine Uhr.",
+        "en": "Twenty day's works and four week's works. And for what I'll build you then: four precision mechanisms, eight gold ingots and a clock."
       },
       "choices": [
         {
