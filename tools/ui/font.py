@@ -7,7 +7,8 @@ nothing else). minecraft:default is a list of bitmap sheets; the first sheet tha
 character draws it. This reads them in the game's order and measures every glyph the way
 BitmapProvider does: the width is the last column with any pixel plus one, the advance one
 more than that. A space is 4 wide. The shadow is the colour at a quarter, one pixel right and
-down; bold draws the glyph again one pixel to the right and advances one more.
+down; bold draws the glyph again one pixel to the right and advances one more, a space too
+(GlyphInfo.getAdvance(bold) adds the bold offset to every glyph, the space provider's as well).
 """
 import glob
 import io
@@ -77,7 +78,7 @@ class Font:
     def advance(self, ch, bold=False):
         if ch not in self.glyphs:
             raise KeyError('the font has no %r (it would come from unifont)' % ch)
-        return self.glyphs[ch][2] + (1 if bold and ch != ' ' else 0)
+        return self.glyphs[ch][2] + (1 if bold else 0)
 
     def width(self, s, bold=False):
         return sum(self.advance(ch, bold) for ch in s)
@@ -97,7 +98,7 @@ class Font:
                 pix.mask_at(mask, x, y + up, col)
                 if bold:
                     pix.mask_at(mask, x + 1, y + up, col)
-            x += adv + (1 if bold and ch != ' ' else 0)
+            x += adv + (1 if bold else 0)
         return x - x0
 
     def fit(self, s, w):

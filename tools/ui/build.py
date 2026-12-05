@@ -2,7 +2,8 @@
 """Paints the design of the new Kronwerke menus: the journal as a book, and the Kronwerke menu in
 two directions (A: a switch cabinet of the works, B: one book for everything), each page at GUI
 scale 3 in a 1920x1080 window over the world, one at the smallest GUI the screens get, the
-motion that matters most for each, and the sheets of the parts they are made of.
+motion that matters most for each, the sheets of the parts they are made of, and a sheet of
+the crowns beside the logo (kronen.png).
 
     build.py [OUT]           everything into OUT (default: $KW_HOME/renders/menue-neu)
     build.py OUT --no-motion the pictures and sheets only (the clips take a few minutes)
@@ -10,8 +11,8 @@ motion that matters most for each, and the sheets of the parts they are made of.
 Inputs that are not painted here (see sources.py): the vanilla client jar (KW_CLIENT_JAR) for
 the game's font and the default skins, the item icons Core's probe exported (KW_ICONS), the
 villagers' npc folder (KW_NPC), the pack (KW_PACK) for its own item textures, and a picture of
-the world (KW_WORLD_PICTURE). Nothing here goes into the mod yet; the sprites it writes are the
-ones the screens would load.
+the world (KW_WORLD_PICTURE). The journal's sprites go into Core's assets with sprites.py; the
+sheets here show them and the other parts.
 """
 import os
 import sys
