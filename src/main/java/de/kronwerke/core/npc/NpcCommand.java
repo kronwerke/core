@@ -14,8 +14,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Puts the villagers of the spawn into the world and tells them what to play, for whoever
  * builds the spawn: {@code /kwnpc spawn <kind>} where you stand, facing the way you face,
- * {@code /kwnpc act <line:name|anim:name>} for the nearest one, {@code /kwnpc remove} takes
- * the nearest one away again.
+ * {@code /kwnpc act <line:name|anim:name>} for the nearest one (a line without a movement of
+ * its own is said over what the figure does), {@code /kwnpc remove} takes the nearest one away
+ * again.
  */
 public final class NpcCommand {
     private NpcCommand() {

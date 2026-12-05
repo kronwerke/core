@@ -24,7 +24,8 @@ import net.minecraft.world.phys.Vec3;
  * its rest, the animation that plays, what never stops swaying, and for the head a look at
  * whoever stands near. The sums and the order of the turns are those of tools/npc/anim.py, so
  * a preview drawn there and the figure here stand the same. When one animation gives way to
- * another, the figure eases from where it was into the new one instead of jumping.
+ * another, the figure eases from where it was into the new one instead of jumping. While it says
+ * a line over what it does (a phrase), the mouth is that line's, whatever the movement shows.
  *
  * The model's units are a sixteenth of a block, x to the figure's left, y up, z to its back.
  */
@@ -64,7 +65,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         if (act.startsWith("line:")) {
             NpcAssets.Lines lines = NpcAssets.lines(kind);
             NpcAssets.Line line = lines == null ? null : lines.lines().get(act.substring(5));
-            return line == null ? null : NpcAssets.anim(kind, line.animation());
+            return line == null || line.animation() == null ? null : NpcAssets.anim(kind, line.animation());
         }
         return act.startsWith("anim:") ? NpcAssets.anim(kind, act.substring(5)) : null;
     }
@@ -166,6 +167,8 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         }
 
         String blink = anim == null ? blink(entity, clock) : null;
+        NpcAssets.Line said = saying(entity, partialTick);
+        String mouth = said == null ? null : said.mouthAt(((int) entity.level().getGameTime() - entity.sayStart() + partialTick) / 20f);
 
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
@@ -175,7 +178,10 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         float sheet = model.textureSize();
         Vector3f p = new Vector3f(), normal = new Vector3f();
         for (NpcAssets.Cube cube : model.cubes()) {
-            if (cube.group() != null && !cube.name().equals(anim != null ? anim.shown(cube.group(), at) : cube.group().equals("eyes") ? blink : null)) continue;
+            if (cube.group() != null) {
+                String shown = said != null && cube.group().equals("mouth") ? mouth : anim != null ? anim.shown(cube.group(), at) : cube.group().equals("eyes") ? blink : null;
+                if (!cube.name().equals(shown)) continue;
+            }
             NpcAssets.Bone bone = model.bones().get(cube.bone());
             int lit = cube.glow() ? LightTexture.FULL_BRIGHT : light;
             for (int f = 0; f < 6; f++) {
@@ -194,6 +200,16 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         }
         pose.popPose();
         super.render(entity, entityYaw, partialTick, pose, buffers, light);
+    }
+
+    /** The line the figure says over what it does, while its voice lasts; null if none. */
+    private static NpcAssets.Line saying(NpcEntity entity, float partialTick) {
+        if (entity.said().isEmpty()) return null;
+        NpcAssets.Lines lines = NpcAssets.lines(entity.kind());
+        NpcAssets.Line line = lines == null ? null : lines.lines().get(entity.said());
+        if (line == null || line.animation() != null) return null;
+        float at = ((int) entity.level().getGameTime() - entity.sayStart() + partialTick) / 20f;
+        return at >= 0 && at <= line.end() + 0.2f ? line : null;
     }
 
     /** At rest she blinks now and then: a tenth of a second every few seconds, at her own beat. */

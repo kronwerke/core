@@ -77,8 +77,33 @@ public final class NpcAssets {
         }
     }
 
-    /** A spoken line: the file of its voice, the animation that goes with it, when the voice sets in, and when each word is said. */
-    public record Line(String voice, String animation, float lead, String text, float[][] words, int[][] pages) {
+    /**
+     * A spoken line: the file of its voice, the animation that goes with it, when the voice sets in, the text recorded (German)
+     * and the text per language of the game ("de_de", "en_us"; may be empty), when each word of the recorded text is said, which
+     * of its words share the speech box (may be empty: the box cuts its own pages), and the moment of a conversation it is for.
+     *
+     * A line without an animation (a phrase) has no movement of its own: it is spoken over whatever the figure does, and
+     * `mouth` says what lies over the face when, in seconds since the line began.
+     */
+    public record Line(String voice, String animation, float lead, String text, Map<String, String> texts, float[][] words, int[][] pages, List<Shown> mouth,
+            String moment) {
+        /** The text in a language of the game, falling back as NpcText.pick does, and to the recorded text last. */
+        public String text(String language) {
+            String t = NpcText.pick(texts, language);
+            return t != null ? t : text;
+        }
+
+        /** What of the mouth's group is to be seen a moment into the line, or null for the face as painted. */
+        public String mouthAt(float seconds) {
+            String now = null;
+            for (Shown s : mouth) if (s.time() <= seconds + 1e-4f) now = s.name();
+            return now;
+        }
+
+        /** Seconds since the line began at which the voice has said its last word. */
+        public float end() {
+            return lead + (words.length == 0 ? 0f : words[words.length - 1][1]);
+        }
     }
 
     public record Lines(String name, Map<String, Line> lines) {
@@ -111,7 +136,8 @@ public final class NpcAssets {
     }
 
     public static Lines lines(String kind) {
-        return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "lines.json")).map(NpcAssets::lines)).orElse(null);
+        return LINES.computeIfAbsent(kind, k -> Optional.ofNullable(read(k, "lines.json"))
+                .map(o -> NpcLines.read(o, (line, x) -> KronwerkeCore.LOGGER.warn("npc: cannot read the line {} of {}", line, k, x)))).orElse(null);
     }
 
     /** A villager's file as the server sent it; null while it has not come. */
@@ -201,18 +227,5 @@ public final class NpcAssets {
         Map<String, float[]> values = new HashMap<>();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("values").entrySet()) values.put(e.getKey(), floats(e.getValue()));
         return new Anim(o.get("seconds").getAsFloat(), o.get("rate").getAsFloat(), rots, moves, sizes, shown, values);
-    }
-
-    private static Lines lines(JsonObject o) {
-        Map<String, Line> lines = new HashMap<>();
-        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("lines").entrySet()) {
-            JsonObject l = e.getValue().getAsJsonObject();
-            float[][] pages = rows(l.get("pages"));
-            int[][] p = new int[pages.length][2];
-            for (int i = 0; i < p.length; i++) p[i] = new int[] {(int) pages[i][0], (int) pages[i][1]};
-            lines.put(e.getKey(), new Line(l.has("voice") ? l.get("voice").getAsString() : "", l.get("animation").getAsString(),
-                    l.get("lead").getAsFloat(), l.get("text").getAsString(), rows(l.get("words")), p));
-        }
-        return new Lines(o.get("name").getAsString(), lines);
     }
 }
