@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Hm. Dich kenn ich nicht. Ich bin der Schmied. Am Feuer ist's warm, aber wer bleibt, packt mit an. Bring mir gutes Material, und ich mach dir Ausrüstung, die was taugt.", "en": "Hm. Don't know you. I'm the smith. It's warm by the fire, but whoever stays pulls their weight. Bring me good material, and I'll make you gear worth having."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Hm. Kundschaft.", "en": "Hm. Customer."},
+  {"id": "approach_2", "moment": "approach", "de": "Nicht zu nah. Funken.", "en": "Not too close. Sparks."},
+  {"id": "approach_3", "moment": "approach", "de": "Moment. Erst das Eisen.", "en": "Wait. Iron first."},
+  {"id": "approach_4", "moment": "approach", "de": "Bleib da. Bin gleich so weit.", "en": "Stay there. Nearly done."},
+
+  {"id": "greet_1", "moment": "greet", "de": "Was brauchst du?", "en": "What do you need?"},
+  {"id": "greet_2", "moment": "greet", "de": "Raus damit. Ich hör zu.", "en": "Out with it. I'm listening."},
+  {"id": "greet_3", "moment": "greet", "de": "Wenn's um Stahl geht, bist du hier richtig.", "en": "If it's about steel, you've come to the right place."},
+  {"id": "greet_4", "moment": "greet", "de": "Zeig her. Was hast du da?", "en": "Let's see. What've you got?"},
+
+  {"id": "give_1", "moment": "give", "de": "Hier. Mach das. Dann reden wir weiter.", "en": "Here. Do this. Then we'll talk."},
+  {"id": "give_2", "moment": "give", "de": "Gute Arbeit braucht gutes Material. Besorg es.", "en": "Good work needs good material. Go and get it."},
+  {"id": "give_3", "moment": "give", "de": "Wird hart. Du schaffst das.", "en": "It'll be hard. You'll manage."},
+
+  {"id": "done_1", "moment": "done", "de": "Gut. Ehrliche Arbeit.", "en": "Good. Honest work."},
+  {"id": "done_2", "moment": "done", "de": "Hm. Besser, als ich dachte.", "en": "Hm. Better than I thought."},
+  {"id": "done_3", "moment": "done", "de": "Das taugt was. Du auch.", "en": "That's decent. So are you."},
+  {"id": "done_4", "moment": "done", "de": "Sauber. Daraus mach ich was.", "en": "Clean. I can make something of that."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Nein. Noch nicht.", "en": "No. Not yet."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Halbe Sachen schmiede ich nicht.", "en": "I don't forge half a job."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Zu früh. Das Eisen ist noch nicht heiß genug.", "en": "Too soon. The iron's not hot enough yet."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Komm wieder, wenn du so weit bist.", "en": "Come back when you're ready."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Pass auf deine Klinge auf.", "en": "Look after your blade."},
+  {"id": "farewell_2", "moment": "farewell", "de": "Na dann.", "en": "Right then."},
+  {"id": "farewell_3", "moment": "farewell", "de": "Halt die Hände warm.", "en": "Keep your hands warm."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Der Amboss wartet.", "en": "The anvil's waiting."}
+]}

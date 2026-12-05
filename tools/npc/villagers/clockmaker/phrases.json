@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Willkommen, willkommen. Ich bin der Uhrmacher von Kronwerke. Draußen steht der Winter still, aber meine Uhren nicht. Komm jeden Tag vorbei, und jede Woche, dann hab ich immer etwas für dich.", "en": "Welcome, welcome. I'm the clockmaker of Kronwerke. Outside, the winter stands still, but my clocks never do. Drop by every day, and every week, and I'll always have something for you."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Ah. Pünktlich auf die Minute.", "en": "Ah. Right on the minute."},
+  {"id": "approach_2", "moment": "approach", "de": "Tick, tack, tick, tack. Oh, hallo.", "en": "Tick, tock, tick, tock. Oh, hello."},
+  {"id": "approach_3", "moment": "approach", "de": "Einen Augenblick. Genau einen.", "en": "One moment. Precisely one."},
+  {"id": "approach_4", "moment": "approach", "de": "Oh, Besuch. Wie schön.", "en": "Oh, a visitor. How lovely."},
+
+  {"id": "greet_1", "moment": "greet", "de": "Komm, komm. Was kann ein alter Mann für dich tun?", "en": "Come, come. What can an old man do for you?"},
+  {"id": "greet_2", "moment": "greet", "de": "Die Zeit läuft, aber für dich hab ich immer ein paar Minuten.", "en": "Time runs on, but I always have a few minutes for you."},
+  {"id": "greet_3", "moment": "greet", "de": "Meine Uhr sagt, es ist Zeit für ein kleines Gespräch.", "en": "My watch says it's time for a little chat."},
+  {"id": "greet_4", "moment": "greet", "de": "Da bist du ja. Ich hatte dich schon vor drei Minuten erwartet.", "en": "There you are. I expected you three minutes ago."},
+
+  {"id": "give_1", "moment": "give", "de": "Jeder Tag hat seine Aufgabe. Hier ist deine.", "en": "Every day has its task. Here is yours."},
+  {"id": "give_2", "moment": "give", "de": "Nimm dir Zeit dafür. Aber nicht zu viel.", "en": "Take your time with it. But not too much."},
+  {"id": "give_3", "moment": "give", "de": "Ich hab's dir aufgeschrieben, ganz ordentlich. Mit Uhrzeit.", "en": "I've written it down for you, nice and neat. With the time."},
+
+  {"id": "done_1", "moment": "done", "de": "Tadellos. Wie ein frisch geöltes Uhrwerk.", "en": "Impeccable. Like freshly oiled clockwork."},
+  {"id": "done_2", "moment": "done", "de": "Sehr schön. So bleibt alles im Takt.", "en": "Very good. That keeps everything in step."},
+  {"id": "done_3", "moment": "done", "de": "Danke, mein Kind. Das war gut angelegte Zeit.", "en": "Thank you, my dear. Time well spent."},
+  {"id": "done_4", "moment": "done", "de": "Wunderbar. Genau so, wie ich es ausgerechnet hatte.", "en": "Wonderful. Exactly as I'd calculated."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Geduld, mein Kind. Alles zu seiner Zeit.", "en": "Patience, my dear. All in good time."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Nein, nein. Die Zeiger stehen noch nicht richtig.", "en": "No, no. The hands aren't where they should be."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Hm, da fehlt noch ein Rädchen.", "en": "Hm, there's still a little cog missing."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Es ist noch nicht so weit. Und die Uhr stell ich nicht vor.", "en": "It's not time yet. And I won't set the clock forward."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Bis morgen, mein Kind.", "en": "Until tomorrow, my dear."},
+  {"id": "farewell_2", "moment": "farewell", "de": "Vergiss die Zeit nicht.", "en": "Don't lose track of time."},
+  {"id": "farewell_3", "moment": "farewell", "de": "Na, dann los. Die Zeit wartet nicht.", "en": "Off you go, then. Time waits for no one."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Auf bald. Und sei pünktlich.", "en": "Until next time. And be punctual."}
+]}

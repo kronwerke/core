@@ -1,0 +1,30 @@
+{"lines": [
+  {"id": "approach_1", "moment": "approach", "de": "Ah, wie gerufen.", "en": "Ah, right on cue."},
+  {"id": "approach_2", "moment": "approach", "de": "Dachte ich mir doch, dass du's bist.", "en": "I had a feeling it was you."},
+  {"id": "approach_3", "moment": "approach", "de": "Oh, Besuch!", "en": "Oh, company!"},
+  {"id": "approach_4", "moment": "approach", "de": "Na, kalte Nase?", "en": "Cold nose, hm?"},
+
+  {"id": "greet_1", "moment": "greet", "de": "Der Tee ist noch warm. Was führt dich her?", "en": "The tea's still warm. What brings you here?"},
+  {"id": "greet_2", "moment": "greet", "de": "Du siehst aus, als hättest du Fragen. Ich hab vielleicht Antworten.", "en": "You look like someone with questions. I might have answers."},
+  {"id": "greet_3", "moment": "greet", "de": "Schön, dich zu sehen. Die Sterne haben schon nach dir gefragt.", "en": "Good to see you. The stars were asking after you."},
+  {"id": "greet_4", "moment": "greet", "de": "Donut? Nein? Gut, mehr für mich. Was gibt's?", "en": "Donut? No? More for me, then. What's up?"},
+
+  {"id": "give_1", "moment": "give", "de": "Ich hätte da etwas für dich. Ganz harmlos. Fast.", "en": "I have something for you. Perfectly harmless. Almost."},
+  {"id": "give_2", "moment": "give", "de": "Das hier vertraue ich nicht jedem an.", "en": "I wouldn't trust this to just anyone."},
+  {"id": "give_3", "moment": "give", "de": "Schau dir das an. Ich glaube, du bist so weit.", "en": "Have a look at this. I think you're ready."},
+
+  {"id": "done_1", "moment": "done", "de": "Wunderbar! Ich wusste, dass ich mich auf dich verlassen kann.", "en": "Wonderful! I knew I could count on you."},
+  {"id": "done_2", "moment": "done", "de": "Oh, sieh dir das an. Sogar der Kristall freut sich.", "en": "Oh, look at that. Even the crystal's pleased."},
+  {"id": "done_3", "moment": "done", "de": "Gut gemacht. Das ist einen Donut wert. Einen halben.", "en": "Well done. That's worth a donut. Half a donut."},
+  {"id": "done_4", "moment": "done", "de": "Ich bin beeindruckt. Und das passiert nicht oft.", "en": "I'm impressed. And that doesn't happen often."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Noch nicht. Manche Türen öffnen sich erst, wenn man bereit ist.", "en": "Not yet. Some doors only open once you're ready."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Geduld. Auch der Schnee fällt nicht auf einmal.", "en": "Patience. Even snow doesn't fall all at once."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Etwas fehlt noch. Ich spüre das.", "en": "Something's still missing. I can feel it."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Hm, nein. Noch nicht ganz. Komm bald wieder, ja?", "en": "Hm, no. Not quite yet. Come back soon, will you?"},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Bis bald, du.", "en": "See you soon, you."},
+  {"id": "farewell_2", "moment": "farewell", "de": "Bis zum nächsten Tee!", "en": "Until the next cup of tea!"},
+  {"id": "farewell_3", "moment": "farewell", "de": "Geh nur. Die Sterne passen auf dich auf.", "en": "Off you go. The stars will keep an eye on you."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Und tritt mir nicht auf den Schneemann!", "en": "And mind my snowman!"}
+]}

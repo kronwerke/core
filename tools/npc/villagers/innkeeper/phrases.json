@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Komm rein, komm rein, bevor du mir erfrierst! Ich bin die Wirtin, das hier ist mein Gasthaus. Koch mir meine Rezepte nach, Schätzchen, und jedes Gericht macht dich ein Stück stärker. Für immer!", "en": "Come in, come in, before you freeze! I'm the innkeeper, and this is my inn. Cook my recipes for me, love, and every dish makes you a little stronger. For good!"},
+
+  {"id": "approach_1", "moment": "approach", "de": "Rein oder raus, du lässt die Kälte rein!", "en": "In or out, you're letting the cold in!"},
+  {"id": "approach_2", "moment": "approach", "de": "Na, Schätzchen? Hunger?", "en": "Hello, love. Hungry?"},
+  {"id": "approach_3", "moment": "approach", "de": "Du bist ja blau vor Kälte!", "en": "Look at you, you're blue with cold!"},
+  {"id": "approach_4", "moment": "approach", "de": "Da ist ja mein Stammgast!", "en": "There's my favourite regular!"},
+
+  {"id": "greet_1", "moment": "greet", "de": "Setz dich, iss was, dann reden wir.", "en": "Sit down, eat something, then we'll talk."},
+  {"id": "greet_2", "moment": "greet", "de": "Was soll's denn sein, Herzchen? Du bist ja ganz dünn geworden!", "en": "What'll it be, sweetheart? Look at you, you're wasting away!"},
+  {"id": "greet_3", "moment": "greet", "de": "Na, wieder durchgefroren? Erzähl, was liegt dir auf dem Herzen?", "en": "Frozen through again? Go on, what's on your mind?"},
+  {"id": "greet_4", "moment": "greet", "de": "Schnell, in der Küche brennt's! Nein, Spaß. Was gibt's?", "en": "Quick, the kitchen's on fire! Only joking. What is it?"},
+
+  {"id": "give_1", "moment": "give", "de": "Ich hab da ein Rezept, aber mir fehlen die Hände dafür.", "en": "I've got a recipe, but not the hands for it."},
+  {"id": "give_2", "moment": "give", "de": "Koch mir das, Schätzchen. Davon wirst du groß und stark.", "en": "Cook me this, love. It'll make you big and strong."},
+  {"id": "give_3", "moment": "give", "de": "Hier, das ist für dich. Und nicht naschen, bevor's fertig ist!", "en": "Here, this is for you. And no nibbling before it's done!"},
+
+  {"id": "done_1", "moment": "done", "de": "Mmh, riecht das gut! Du hast ja richtig Talent.", "en": "Mmm, that smells good! You've got a real gift."},
+  {"id": "done_2", "moment": "done", "de": "Na bitte! Ich wusste doch, dass du kochen kannst.", "en": "There you go! I knew you could cook."},
+  {"id": "done_3", "moment": "done", "de": "Das schmeckt ja wie bei meiner Oma. Und die war streng!", "en": "That tastes just like my gran's. And she was strict!"},
+  {"id": "done_4", "moment": "done", "de": "Wunderbar! Komm her, lass dich drücken.", "en": "Wonderful! Come here, give us a hug."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Nix da. Erst wenn alles auf dem Tisch steht.", "en": "Nothing doing. Not till it's all on the table."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Halb gar ist noch nicht fertig, Schätzchen.", "en": "Half-baked isn't done, love."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Finger weg! Das ist noch nicht so weit.", "en": "Hands off! It's not ready yet."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Nicht so hastig! Gutes Essen braucht seine Zeit.", "en": "Not so fast! Good food takes time."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Und zieh dir was Warmes an!", "en": "And put something warm on!"},
+  {"id": "farewell_2", "moment": "farewell", "de": "Und iss unterwegs was Ordentliches!", "en": "And eat properly while you're out there!"},
+  {"id": "farewell_3", "moment": "farewell", "de": "Komm gut heim, Herzchen.", "en": "Get home safe, sweetheart."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Meine Tür steht dir immer offen.", "en": "My door's always open to you."}
+]}

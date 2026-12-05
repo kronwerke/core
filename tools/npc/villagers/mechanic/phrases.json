@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Na, sieh mal an, ein neues Gesicht! Komm, wärm dich am Kessel. Ich bin der Mechaniker hier in Kronwerke. Hilf mir ein bisschen, und ich bring dir alles bei, vom Greifarm bis zum Reaktor.", "en": "Well, look at that, a new face! Come and warm up by the boiler. I'm the mechanic here in Kronwerke. Lend me a hand, and I'll teach you everything, from mechanical arms to reactors."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Hallo! Komm ruhig rüber!", "en": "Hey there! Come on over!"},
+  {"id": "approach_2", "moment": "approach", "de": "Moment, nur noch die eine Schraube.", "en": "Hang on, just this one bolt."},
+  {"id": "approach_3", "moment": "approach", "de": "Vorsicht, der Kessel ist heiß!", "en": "Careful, the boiler's hot!"},
+  {"id": "approach_4", "moment": "approach", "de": "Na, auch unterwegs bei der Kälte?", "en": "Out and about in this cold, eh?"},
+
+  {"id": "greet_1", "moment": "greet", "de": "Na, Kumpel! Was darf's sein? Zahnräder, Kolben, ein bisschen Dampf?", "en": "Hey, friend! What'll it be? Gears, pistons, a bit of steam?"},
+  {"id": "greet_2", "moment": "greet", "de": "Schön, dass du da bist. Der Kessel hat schon nach dir gepfiffen.", "en": "Good to see you. The boiler's been whistling for you."},
+  {"id": "greet_3", "moment": "greet", "de": "Na, was macht die Kunst? Brauchst du was?", "en": "So, how are things? Need anything?"},
+  {"id": "greet_4", "moment": "greet", "de": "Ah, genau zur rechten Zeit! Was kann ich für dich tun?", "en": "Ah, perfect timing! What can I do for you?"},
+
+  {"id": "give_1", "moment": "give", "de": "Ich hab einen Plan. Mir fehlen nur noch die Teile.", "en": "I've got a plan. All I'm missing is the parts."},
+  {"id": "give_2", "moment": "give", "de": "Hier, schau dir das an. Ist ordentlich Arbeit, aber es lohnt sich.", "en": "Here, take a look. It's a fair bit of work, but it's worth it."},
+  {"id": "give_3", "moment": "give", "de": "Dafür braucht's ruhige Hände. Also deine.", "en": "This needs steady hands. So, yours."},
+
+  {"id": "done_1", "moment": "done", "de": "Hervorragend! Das läuft wie geschmiert.", "en": "Brilliant! Running like a dream."},
+  {"id": "done_2", "moment": "done", "de": "Hörst du das? So klingt eine glückliche Maschine.", "en": "Hear that? That's the sound of a happy machine."},
+  {"id": "done_3", "moment": "done", "de": "Saubere Arbeit. Moment, mir ist die Brille beschlagen.", "en": "Lovely work. Hang on, my goggles have fogged up."},
+  {"id": "done_4", "moment": "done", "de": "Genau so! Du hast ja Öl im Blut.", "en": "That's the stuff! You've got oil in your veins."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Langsam, langsam. Ein Zahnrad nach dem anderen.", "en": "Easy, easy. One cog at a time."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Nee, so läuft das nicht. Noch nicht.", "en": "Nope, it won't run like that. Not yet."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Geduld, Kumpel. Der Kessel hat noch nicht genug Druck.", "en": "Patience, friend. The boiler hasn't got the pressure yet."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Wenn ich das jetzt anschalte, fliegt uns alles um die Ohren. Später.", "en": "If I switch that on now, it'll blow up in our faces. Later."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Mach's gut, Kumpel!", "en": "Take care, friend!"},
+  {"id": "farewell_2", "moment": "farewell", "de": "Und immer schön ölen!", "en": "And keep everything oiled!"},
+  {"id": "farewell_3", "moment": "farewell", "de": "Lass dich bald wieder blicken!", "en": "Don't be a stranger!"},
+  {"id": "farewell_4", "moment": "farewell", "de": "So, zurück an die Arbeit.", "en": "Right, back to work."}
+]}
