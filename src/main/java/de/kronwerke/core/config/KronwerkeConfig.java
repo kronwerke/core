@@ -210,7 +210,7 @@ public final class KronwerkeConfig {
                         "cataclysm:ender_guardian", "cataclysm:ender_golem", "cataclysm:netherite_monstrosity", "cataclysm:ignis",
                         "cataclysm:the_harbinger", "cataclysm:the_leviathan", "cataclysm:maledictus", "cataclysm:ancient_remnant",
                         "cataclysm:scylla", "cataclysm:wadjet", "cataclysm:the_watcher",
-                        "mowziesmobs:frostmaw", "mowziesmobs:wroughtnaut", "mowziesmobs:umvuthi", "mowziesmobs:sculptor",
+                        "mowziesmobs:frostmaw", "mowziesmobs:ferrous_wroughtnaut", "mowziesmobs:umvuthi", "mowziesmobs:sculptor",
                         "draconicevolution:draconic_guardian", "minecraft:ender_dragon", "minecraft:wither"), o -> o instanceof String);
         BOSS_HEALTH_PER_PLAYER = b.comment("Extra health per player beyond the first, as a fraction of the base (0.5 = plus 50 percent each).")
                 .defineInRange("healthPerPlayer", 0.6, 0.0, 10.0);

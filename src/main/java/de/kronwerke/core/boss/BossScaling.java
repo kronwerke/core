@@ -56,6 +56,8 @@ public final class BossScaling {
                 // Draconic Evolution calls its Chaos Guardian draconic_guardian. Configs written
                 // before 0.39.41 carry the name it never had, so he neither scaled nor got his hint.
                 if (id.equals("draconicevolution:chaos_guardian")) id = CHAOS_GUARDIAN;
+                // Mowzie's Mobs calls the Wroughtnaut ferrous_wroughtnaut; the list carried a name it never had until 0.43
+                if (id.equals("mowziesmobs:wroughtnaut")) id = "mowziesmobs:ferrous_wroughtnaut";
                 ResourceLocation rl = ResourceLocation.tryParse(id);
                 if (rl != null) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(rl).ifPresent(b::add);
             }
