@@ -31,7 +31,7 @@ public final class AdminScreen extends KwScreen {
             "Wer gerade online ist", "Startsperre, Warteschlange, Sperren, Netzwerk"};
     private static final ItemStack[] ICONS = {new ItemStack(Items.CLOCK), new ItemStack(Items.BEACON),
             new ItemStack(Items.PLAYER_HEAD), new ItemStack(Items.AMETHYST_CLUSTER), new ItemStack(Items.COMPASS), new ItemStack(Items.REPEATER)};
-    private static final int SIDE = 104, FOOT = 30, ROW = 24;
+    private static final int SIDE = 104, FOOT = 30, ROW = 24, REFRESH_W = 100;
 
     private static int tab;
     private KwNetwork.AdminPayload data;
@@ -108,7 +108,10 @@ public final class AdminScreen extends KwScreen {
             case 5 -> initServer();
             default -> initPlayers();
         }
-        addRenderableWidget(FlatButton.of(lx() + iw() - 12 - 90, bot() - FOOT + 6, 90, "Aktualisieren", () -> send("refresh", "")).icon(new ItemStack(Items.RECOVERY_COMPASS)).tip("Holt den Stand neu vom Server"));
+        // the team's footer is full with its field and buttons: there the refresh keeps only its compass
+        int rw = tab == 2 ? 24 : REFRESH_W;
+        addRenderableWidget(FlatButton.of(lx() + iw() - 12 - rw, bot() - FOOT + 6, rw, tab == 2 ? "" : "Aktualisieren", () -> send("refresh", "")).icon(new ItemStack(Items.RECOVERY_COMPASS))
+                .tip(tab == 2 ? new String[]{"Aktualisieren", "Holt den Stand neu vom Server"} : new String[]{"Holt den Stand neu vom Server"}));
     }
 
     // ---- tabs --------------------------------------------------------------------------
@@ -245,20 +248,25 @@ public final class AdminScreen extends KwScreen {
 
     private void initPlayers() {
         int y = listTop - scroll;
-        int bw = 48;
+        // TP, bypass, mode, spawn, kick: each as wide as its longest word
+        int[] bw = {32, 66, 62, 46, 44};
+        int all = 0;
+        for (int b : bw) all += b + 4;
         for (KwNetwork.PlayerRow pr : data.players()) {
             if (visible(y)) {
-                int bx = cx + cw - 5 * (bw + 4) + 4 - 6;
-                addRenderableWidget(FlatButton.confirm(bx + 4 * (bw + 4), y + 3, bw, "Kick", "Sicher?", FlatButton.Style.DANGER, () -> send("kick", pr.name())).tip("Wirft " + pr.name() + " vom Server"));
+                int bx = cx + cw - all + 4 - 6;
+                int[] at = new int[bw.length];
+                for (int i = 0, x = bx; i < bw.length; x += bw[i] + 4, i++) at[i] = x;
+                addRenderableWidget(FlatButton.confirm(at[4], y + 3, bw[4], "Kick", "Sicher?", FlatButton.Style.DANGER, () -> send("kick", pr.name())).tip("Wirft " + pr.name() + " vom Server"));
                 if (!pr.server().isEmpty()) {
                     // on another server: a kick reaches them there, the rest does not
                     y += ROW;
                     continue;
                 }
-                addRenderableWidget(FlatButton.of(bx, y + 3, bw, "TP", () -> send("tp", pr.name())).tip("Teleportiert dich zu " + pr.name()));
-                addRenderableWidget(FlatButton.of(bx + bw + 4, y + 3, bw, pr.bypass() ? "Bypass aus" : "Bypass", () -> send("bypass", pr.name())).tip("Stufen-Sperren für diesen Spieler"));
-                addRenderableWidget(FlatButton.of(bx + 2 * (bw + 4), y + 3, bw, pr.creative() ? "Überleben" : "Kreativ", () -> send("mode", pr.name())).tip("Spielmodus wechseln"));
-                addRenderableWidget(FlatButton.of(bx + 3 * (bw + 4), y + 3, bw, "Spawn", () -> send("spawn", pr.name())).tip("Schickt den Spieler zum Spawn"));
+                addRenderableWidget(FlatButton.of(at[0], y + 3, bw[0], "TP", () -> send("tp", pr.name())).tip("Teleportiert dich zu " + pr.name()));
+                addRenderableWidget(FlatButton.of(at[1], y + 3, bw[1], pr.bypass() ? "Bypass aus" : "Bypass", () -> send("bypass", pr.name())).tip("Stufen-Sperren für diesen Spieler"));
+                addRenderableWidget(FlatButton.of(at[2], y + 3, bw[2], pr.creative() ? "Überleben" : "Kreativ", () -> send("mode", pr.name())).tip("Spielmodus wechseln"));
+                addRenderableWidget(FlatButton.of(at[3], y + 3, bw[3], "Spawn", () -> send("spawn", pr.name())).tip("Schickt den Spieler zum Spawn"));
             }
             y += ROW;
         }
@@ -351,7 +359,7 @@ public final class AdminScreen extends KwScreen {
         }
         if (!data.message().getString().isEmpty()) {
             int msgX = tab == 2 ? cx + 166 + 226 : cx;
-            int msgW = lx() + iw() - 12 - 90 - 8 - msgX;
+            int msgW = lx() + iw() - 12 - (tab == 2 ? 24 : REFRESH_W) - 8 - msgX;
             g.drawString(font, Ui.fit(font, data.message(), msgW), msgX, bot() - FOOT + 11, data.error() ? 0xFFff6b6b : 0xFF7fd88a, true);
         }
     }
@@ -472,8 +480,8 @@ public final class AdminScreen extends KwScreen {
         gateName.setMaxLength(16);
         gateName.setHint(Component.literal("Name für die Liste").withColor(Works.ON_WOOD_FAINT & 0xFFFFFF));
         addRenderableWidget(gateName);
-        addRenderableWidget(FlatButton.of(cx + 134, y + 25, 70, "Auf die Liste", () -> send("gate_allow", gateName.getValue().trim())));
-        addRenderableWidget(FlatButton.of(cx + 208, y + 25, 70, "Von der Liste", () -> send("gate_deny", gateName.getValue().trim())));
+        addRenderableWidget(FlatButton.of(cx + 134, y + 25, 82, "Auf die Liste", () -> send("gate_allow", gateName.getValue().trim())));
+        addRenderableWidget(FlatButton.of(cx + 220, y + 25, 82, "Von der Liste", () -> send("gate_deny", gateName.getValue().trim())));
         y = y0() + s(70);
         limit = new EditBox(font, cx + cw - 120, y + 2, 30, 10, Component.literal("Limit"));
         limit.setBordered(false);
@@ -494,7 +502,8 @@ public final class AdminScreen extends KwScreen {
         section(g, "Startsperre", y);
         g.drawString(font, Ui.fit(font, (s.gateOn() ? "An" : "Aus") + (s.beta() ? ", Beta" : "") + ". Liste: " + (s.gateList().isEmpty() ? "leer" : s.gateList()), cw - 180),
                 cx, y + 12, Works.ON_WOOD_SOFT, true);
-        Works.recess(g, cx, y + 25, cx + 128, y + 43);
+        int fy = y0() + s(12) + 30;
+        Works.recess(g, cx, fy - 5, cx + 128, fy + 13);
         y = y0() + s(58);
         section(g, "Warteschlange", y);
         g.drawString(font, Ui.fit(font, s.queue(), cw - 130), cx, y + 14, Works.ON_WOOD_SOFT, true);
@@ -512,7 +521,7 @@ public final class AdminScreen extends KwScreen {
         heading(g, "Spieler", data.players().size() + " online");
         g.enableScissor(cx, listTop, cx + cw, listBottom);
         int y = listTop - scroll;
-        int textW = cw - 5 * 52 - 6;
+        int textW = cw - (32 + 66 + 62 + 46 + 44 + 5 * 4) - 6;
         for (KwNetwork.PlayerRow pr : data.players()) {
             Works.recess(g, cx, y + 1, cx + cw, y + ROW - 1);
             face(g, pr.name(), cx + 4, y + 4, 16);

@@ -71,7 +71,7 @@ public final class QueueScreen extends KwScreen {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(FlatButton.of(left + w / 2 - 60, boardBottom() - 26, 120, Text.t("queue.leave", "Warteschlange verlassen").getString(), () -> {
+        addRenderableWidget(FlatButton.of(left + w / 2 - 75, boardBottom() - 26, 150, Text.t("queue.leave", "Warteschlange verlassen").getString(), () -> {
             connection.disconnect(Text.t("queue.left", "Du hast die Warteschlange verlassen."));
         }));
     }
