@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * The owner's hands on a player's state of the village, under /kwnpc (docs/VILLAGE.md,
  * "Commands"): look at it, give and take unlocks, start, advance, finish and reset quests,
- * raise counters and points, and start a player empty.
+ * raise counters and points, count a catch, and start a player empty.
  *
  * A quest is named kind/name; as a command's word it is written kind.name, because a
  * command's word holds no slash.
@@ -177,6 +177,20 @@ public final class VillageCommand {
                             c.getSource().sendSuccess(() -> Component.literal((what.equals("counter") ? "Counter " : "Points ") + name + " of " + p.getGameProfile().getName() + ": " + now), true);
                             return 1;
                         }))));
+    }
+
+    /** Counts a catch of that animal for the player, as the item that catches does: for support, and to try a catch task before the item exists. */
+    public static LiteralArgumentBuilder<CommandSourceStack> caught() {
+        return Commands.literal("caught").then(Commands.argument("player", GameProfileArgument.gameProfile())
+                .then(Commands.argument("animal", net.minecraft.commands.arguments.EntityArgument.entity()).executes(c -> {
+                    ServerPlayer p = online(c);
+                    if (p == null) return 0;
+                    net.minecraft.world.entity.Entity animal = net.minecraft.commands.arguments.EntityArgument.getEntity(c, "animal");
+                    boolean counted = Quests.caught(p, animal);
+                    c.getSource().sendSuccess(() -> Component.literal(counted ? "Counted a catch of " + animal.getType().getDescription().getString() + " for " + p.getGameProfile().getName()
+                            : p.getGameProfile().getName() + " caught this " + animal.getType().getDescription().getString() + " before; it counts once"), true);
+                    return counted ? 1 : 0;
+                })));
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> reset() {

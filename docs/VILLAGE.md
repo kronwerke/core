@@ -236,6 +236,9 @@ offered a task that cannot be done. What the item has to do for the machine:
   counts nothing, while another player may catch the same animal for their own quest.
 - Machines and fake players never count.
 
+`/kwnpc caught <player> <animal>` counts a catch the same way, for support and to try a quest's
+catch tasks before the item exists.
+
 What it catches (animals, not monsters, bosses or other players' pets), what it looks like and
 how it is made is the item's own design (the scientist's questline in `npc/scientist` and its
 overview).
@@ -450,6 +453,7 @@ All under `/kwnpc`, for operators (level 2):
 /kwnpc quest advance <player> <quest> [task] [amount]
 /kwnpc counter <player> <name> <amount>            raises a named counter (a negative amount lowers it)
 /kwnpc points <player> <name> <amount>
+/kwnpc caught <player> <animal>                    counts a catch of that animal, as the item that catches does (once per animal)
 /kwnpc reset <player>                              everything of the player
 /kwnpc reload                                      reads all data again and tells the games; passed on to the other servers
 /kwnpc pull <set>                                  fetches a set and puts it in place; passed on to the other servers

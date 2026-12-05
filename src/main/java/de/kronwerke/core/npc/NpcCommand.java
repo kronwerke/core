@@ -64,6 +64,7 @@ public final class NpcCommand {
                 .then(VillageCommand.quest())
                 .then(VillageCommand.counter("counter"))
                 .then(VillageCommand.counter("points"))
+                .then(VillageCommand.caught())
                 .then(VillageCommand.reset())
                 .then(Commands.literal("remove").executes(c -> {
                     NpcEntity npc = nearest(c.getSource());
