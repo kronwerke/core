@@ -182,6 +182,12 @@ def check(root):
                 problems.append(f"quest {qid}: rewards the unlock {r['unlock']}, which lifts no lock of village/locks.json")
             elif "command" in r and "text" not in r:
                 pass                        # a command that shows nothing in the journal is fine
+            if isinstance(r, dict) and "item" in r:
+                if "name" in r and not both_languages(r["name"]):
+                    problems.append(f"quest {qid}: the name of the reward {r['item']} is missing in German or English")
+                for line in r.get("lore", []):
+                    if not both_languages(line):
+                        problems.append(f"quest {qid}: a line under the reward {r['item']} is missing in German or English")
 
     for kind in kinds:
         talk = load(os.path.join(root, kind, "talk.json"), problems)

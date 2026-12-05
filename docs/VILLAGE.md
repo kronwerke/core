@@ -197,6 +197,7 @@ Rewards.
 | Reward | Gives |
 | --- | --- |
 | `{"item": "minecraft:diamond", "count": 2}` | items (what does not fit is dropped at the player's feet) |
+| `{"item": "cataclysm:lacrima", "name": {...}, "lore": [{...}], "glint": true}` | an item as a keepsake: its own name and lines under it, in the player's language, `%player%` and `%date%` filled in; `glint` makes it shine like an enchanted one |
 | `{"unlock": "starlight"}` | an unlock |
 | `{"points": "research", "count": 10}` | named points |
 | `{"effect": "minecraft:haste", "level": 1}` | an effect that stays: it is put back after death, milk and on every server |
