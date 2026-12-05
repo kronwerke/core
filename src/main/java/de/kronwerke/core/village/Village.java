@@ -135,7 +135,8 @@ public final class Village {
             }
         });
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> Quests.hurt(e.getEntity(), e.getSource()));
-        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> Quests.died(e.getEntity(), e.getSource()));
+        // last, so a death another mod calls off (a boss that rises for its next phase) is not counted
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, LivingDeathEvent.class, e -> Quests.died(e.getEntity(), e.getSource()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.ItemCraftedEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && real(p)) Quests.crafted(p, e.getCrafting());
         });
