@@ -17,7 +17,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * edge, and how often that happens is part of the measurement.
  *
  * A settler flies to its spot and stands there on the ground, like a player in a base; a
- * traveller crosses the test area at elytra speed and turns back at its edge.
+ * traveller crosses the test area and turns back at its edge: below a block per tick on the
+ * ground, like a player on foot or on a horse, faster at elytra height.
+ *
+ * Like a client, a bot confirms every chunk batch the server sends it. Without that the server
+ * sends one batch and then no chunk at all, and the load test leaves out building the chunk
+ * packets, which a real player causes for every chunk it walks into.
  */
 public final class LoadBot extends ServerPlayer {
     final boolean traveller;
@@ -25,6 +30,12 @@ public final class LoadBot extends ServerPlayer {
     private double heading;
     private boolean arrived;
     long waited; // ticks spent at the edge of the loaded world
+    // chunks per tick the bot asks for when it confirms a batch, about what a fast PC asks for
+    private static final float CHUNKS_PER_TICK = 16f;
+    // below this speed (blocks per tick) a traveller runs on the ground
+    public static final double GROUND_SPEED = 1.0;
+    private int chunkBatches; // batches sent and not yet confirmed
+    BotConnection botConnection;
 
     LoadBot(MinecraftServer server, ServerLevel level, GameProfile profile, boolean traveller,
             double centerX, double centerZ, double radius, double speed, double flyY, double targetX, double targetZ) {
@@ -40,8 +51,23 @@ public final class LoadBot extends ServerPlayer {
         this.heading = RandomSource.create().nextDouble() * Math.PI * 2;
     }
 
+    /**
+     * Leaves the way a client does when its connection ends: the server and every mod run what
+     * they run for a player that disconnects.
+     */
+    void leave() {
+        if (botConnection != null) botConnection.close();
+        connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("load test over")));
+    }
+
+    /** The server sent this bot a whole chunk batch; it confirms it on its next tick. */
+    public void chunkBatchSent() {
+        chunkBatches++;
+    }
+
     @Override
     public void tick() {
+        for (; chunkBatches > 0; chunkBatches--) connection.chunkSender.onChunkBatchReceivedByClient(CHUNKS_PER_TICK);
         if (traveller) wander();
         else if (!arrived) approach();
         else if (tickCount % 20 == 0) serverLevel().getChunkSource().move(this);
@@ -93,7 +119,18 @@ public final class LoadBot extends ServerPlayer {
         } else if (random.nextInt(200) == 0) {
             heading += (random.nextDouble() - 0.5) * 1.5;
         }
-        step(getX() + Math.cos(heading) * speed, flyY, getZ() + Math.sin(heading) * speed);
+        double x = getX() + Math.cos(heading) * speed, z = getZ() + Math.sin(heading) * speed;
+        if (speed >= GROUND_SPEED || serverLevel().dimensionType().hasCeiling()) {
+            step(x, flyY, z);
+            return;
+        }
+        LevelChunk chunk = ready(x, z) ? chunkAt(x, z) : null;
+        if (chunk == null) {
+            waited++;
+            serverLevel().getChunkSource().move(this);
+            return;
+        }
+        step(x, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x) & 15, Mth.floor(z) & 15) + 1, z);
     }
 
     /**
