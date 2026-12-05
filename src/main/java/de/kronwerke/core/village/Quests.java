@@ -16,6 +16,7 @@ import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
 import de.kronwerke.core.village.logic.Cond;
+import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -35,9 +36,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -415,6 +418,38 @@ public final class Quests {
 
     static void killed(ServerPlayer p, EntityType<?> type) {
         count(p, "kill", t -> matches(type, t.str("entity")), 1);
+    }
+
+    /** Bosses as the tag of all mods and Core's own list of bosses that grow with the group name them. */
+    private static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+    private static final Fighters FIGHTERS = new Fighters();
+
+    static boolean boss(LivingEntity e) {
+        return e.getType().is(BOSSES) || de.kronwerke.core.boss.BossScaling.bossTypes().contains(e.getType());
+    }
+
+    /** Something was hurt: a player who hurts a boss is remembered as one of its fighters. */
+    static void hurt(LivingEntity target, DamageSource source) {
+        if (!(target.level() instanceof ServerLevel level) || !(source.getEntity() instanceof ServerPlayer p) || !Village.real(p) || !boss(target)) return;
+        FIGHTERS.hurt(target.getUUID(), p.getUUID(), level.getGameTime());
+    }
+
+    /** Something died: it counts for whoever killed it, and a boss for everybody who fought it in the last minute, on this server. */
+    static void died(LivingEntity dead, DamageSource source) {
+        if (!(dead.level() instanceof ServerLevel level)) return;
+        Set<ServerPlayer> credited = new java.util.LinkedHashSet<>();
+        if (source.getEntity() instanceof ServerPlayer p && Village.real(p)) credited.add(p);
+        if (boss(dead)) {
+            for (UUID id : FIGHTERS.died(dead.getUUID(), level.getGameTime())) {
+                ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+                if (p != null && Village.real(p)) credited.add(p);
+            }
+        }
+        for (ServerPlayer p : credited) killed(p, dead.getType());
+    }
+
+    static void forgetFights(MinecraftServer server) {
+        FIGHTERS.forgetOld(server.overworld().getGameTime());
     }
 
     static void crafted(ServerPlayer p, ItemStack made) {

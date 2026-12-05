@@ -16,6 +16,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.kronwerke.core.village.logic.Cond;
+import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -351,6 +352,26 @@ class VillageLogicTest {
         assertEquals(r, back);
         LockRule c = LockRule.parse(json("{'id': 'c', 'unlock': 'v', 'component': {'id': 'a:rarity', 'values': ['a:epic'], 'inside': ['a:gems']}, 'cosmetics': ['wings'], 'look': {'de': 'L', 'en': 'L'}}"), 0);
         assertEquals(c, LockRule.parse(c.toJson(), 3));
+    }
+
+    // ---- who fought a boss ----
+
+    @Test
+    void aBossCountsForEveryoneWhoFoughtItLately() {
+        Fighters f = new Fighters();
+        java.util.UUID boss = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID();
+        java.util.UUID ann = java.util.UUID.randomUUID(), ben = java.util.UUID.randomUUID(), cid = java.util.UUID.randomUUID();
+        f.hurt(boss, ann, 100);
+        f.hurt(boss, ben, 100);
+        f.hurt(boss, ann, 2000);                 // ann fights on
+        f.hurt(other, cid, 2000);
+        java.util.List<java.util.UUID> won = f.died(boss, 2100);
+        assertTrue(won.contains(ann), "still fighting");
+        assertFalse(won.contains(ben), "hit it once, more than a minute ago");
+        assertTrue(f.died(boss, 2100).isEmpty(), "a boss dies once");
+        assertEquals(1, f.size());
+        f.forgetOld(2000 + Fighters.MEMORY + 1);
+        assertEquals(0, f.size(), "a boss nobody fought for a minute is forgotten");
     }
 
     // ---- a player's state ----

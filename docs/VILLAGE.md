@@ -179,12 +179,18 @@ writes) and `count` (default 1).
 | --- | --- | --- |
 | `give` | `item` (id or `#tag`), `count` | that many were handed over in a conversation (`hand_in`); they are taken |
 | `have` | `item`, `count` | the player carries that many (looked at when asked; nothing is taken) |
-| `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began |
+| `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began; a boss counts for everybody who fought it (below) |
 | `visit` | any of `dimension`, `pos` ([x, z] or [x, y, z]) with `radius`, `biome` (id or `#tag`), `structure` (id or `#tag`) | the player was once at a place where all that is given holds |
 | `explore` | `dimension`, `count` (chunks) | the player has seen that many chunks of the dimension, ever |
 | `craft` | `item`, `count` | the player has crafted or smelted that many since the quest began |
 | `talk` | `npc` (a kind) | the player has talked to that villager since the quest began |
 | `counter` | `name`, `count`, optionally `"fresh": true` | the named counter is at least that (`fresh`: counted from the quest's start) |
+
+A boss falls to a group, so a kill of a boss counts for every player who hurt it in the last
+minute before it died (on the server it died on), not only for whoever struck the last blow,
+and also when it died of something else (a fall, a pet). A boss is an entity of the tag
+`#c:bosses` (the mods put their bosses there) or of Core's list of bosses that grow with the
+group (`bosses.scaling` in `kronwerke-common.toml`). Any other kill counts for the killer only.
 
 Rewards.
 
