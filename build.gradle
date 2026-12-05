@@ -63,6 +63,7 @@ dependencies {
     // the shared network (share/): each mod's layer only loads when the mod is there
     compileOnly "maven.modrinth:mekanism:${mekanism_version}"
     compileOnly "maven.modrinth:ae2:${ae2_version}"
+    compileOnly("maven.modrinth:immersiveengineering:${ie_version}") { transitive = false }
     compileOnly "curse.maven:flux-networks-248020:${flux_file}"
     compileOnly "maven.modrinth:powah:${powah_version}"
     compileOnly "maven.modrinth:functional-storage:${functionalstorage_version}"

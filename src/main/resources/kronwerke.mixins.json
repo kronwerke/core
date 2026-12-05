@@ -55,6 +55,8 @@
     "LootrTickerMixin",
     "StructureStartLoadedMixin",
     "TrackerMoveMixin",
+    "BlendingScanMixin",
+    "IeVeinIndexMixin",
     "MahouLivingMixin",
     "MalumWellLoadedMixin",
     "MekanismInputLocksMixin",
