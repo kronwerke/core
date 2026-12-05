@@ -57,6 +57,10 @@ public final class Unlocks {
         index = fresh;
         // one line per lock, so a slip in the data (a mod id spelt wrong) shows in the log at once
         for (LockRule r : fresh.rules()) {
+            if (r.feature()) {
+                KronwerkeCore.LOGGER.info("village: feature {} (lifted by {}): read by name, catches nothing", r.id(), r.unlock());
+                continue;
+            }
             int items = r.hasItems() ? fresh.caught(r) : 0;
             KronwerkeCore.LOGGER.info("village: lock {} (lifted by {}): {} items, {} dimensions{}", r.id(), r.unlock(), items, r.dimensions().size(),
                     r.hasEnchant() ? ", enchantments above level " + r.enchantAbove() : "");
@@ -85,6 +89,7 @@ public final class Unlocks {
         JsonObject names = new JsonObject();
         Village.Data data = Village.data();
         for (LockRule r : index.rules()) {
+            if (r.feature()) continue;              // catches nothing a game could show
             locks.add(r.toJson());
             if (!r.from().isEmpty() && data.names().containsKey(r.from())) names.add(r.from(), data.names().get(r.from()));
         }

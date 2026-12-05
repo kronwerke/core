@@ -186,6 +186,19 @@ writes) and `count` (default 1).
 | `talk` | `npc` (a kind) | the player has talked to that villager since the quest began |
 | `counter` | `name`, `count`, optionally `"fresh": true` | the named counter is at least that (`fresh`: counted from the quest's start) |
 
+An `item` (of `give`, `have`, `craft` and of the condition `has`) is an id, a `#tag`, or an id
+with components the item must carry, written as the game's commands write them:
+
+```json
+{"type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:frosty\"]", "count": 16}
+```
+
+Several components are parted by commas; a value is JSON, a bare word is a string. A stack
+matches when every named component, written by its codec, is that value; components the spec
+does not name are not looked at. This is for mods that make many kinds out of one item (the
+honeycombs and spawn eggs of Productive Bees). The journal names such an item as the stack with
+those components ("Frosty Honeycomb").
+
 Rewards.
 
 | Reward | Gives |
@@ -252,6 +265,23 @@ that lifts it.
 Several locks can catch one thing; the player needs all their unlocks, and is told about
 the first one that is missing. Levels of enchantments are simply several locks (above 1,
 above 2, ...).
+
+A feature is an entry with `"feature": true` that catches nothing: its unlock is read by name
+somewhere else (a cosmetic at the mirror, an ability such as travelling by the map). The entry
+gives that unlock its name for the journal and the chat, and its sentence; for a cosmetic the
+sentence says what it looks like. A feature names no items, dimensions or enchantments, and it
+is not sent to the games. Cosmetics are unlocks named `cosmetic.<name>`.
+
+```json
+{
+  "id": "innkeeper_kitchen_spirits",
+  "unlock": "cosmetic.kitchen_spirits",
+  "from": "innkeeper",
+  "name": {"de": "Küchengeister", "en": "Kitchen spirits"},
+  "text": {"de": "Topf, Pfanne und Kelle schweben um dich herum ...", "en": "A pot, a pan and a ladle float round you ..."},
+  "feature": true
+}
+```
 
 What a lock does is what a stage lock does, through the same code (`lock/LockedItems`,
 `LockedAccessories`, `LockedDimensions`): the item can be picked up and carried but not

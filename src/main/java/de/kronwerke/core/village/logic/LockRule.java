@@ -13,9 +13,12 @@ import com.google.gson.JsonObject;
  * One lock of village/locks.json: what it catches (items by id, by mod or by tag, but for
  * its exceptions; dimensions; enchantments above a level) and the unlock that lifts it. The matching is
  * plain text against text, so the server, the game and the tests use the same.
+ *
+ * A feature catches nothing here: its unlock is read by name elsewhere (a cosmetic, an
+ * ability), and the entry gives that unlock its name and its sentence.
  */
 public record LockRule(String id, String unlock, String from, JsonElement name, JsonElement text, List<String> items, List<String> except, List<String> dimensions,
-        int enchantAbove, List<String> enchantOf, boolean hide) {
+        int enchantAbove, List<String> enchantOf, boolean hide, boolean feature) {
 
     /** Reads a lock; throws IllegalArgumentException with what is wrong. */
     public static LockRule parse(JsonObject o, int place) {
@@ -35,11 +38,14 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
             above = Math.max(0, e.get("above").getAsInt());
             of = strings(e.get("of"));
         }
-        if (items.isEmpty() && dims.isEmpty() && above < 0) throw new IllegalArgumentException("lock " + id + " catches nothing");
+        boolean feature = o.has("feature") && o.get("feature").getAsBoolean();
+        boolean catches = !items.isEmpty() || !dims.isEmpty() || above >= 0;
+        if (!catches && !feature) throw new IllegalArgumentException("lock " + id + " catches nothing");
+        if (catches && feature) throw new IllegalArgumentException("lock " + id + " is a feature and catches nothing, but names what it would catch");
         String show = o.has("show") ? o.get("show").getAsString() : "mark";
         if (!show.equals("mark") && !show.equals("hide")) throw new IllegalArgumentException("lock " + id + ": show is \"mark\" or \"hide\"");
         return new LockRule(id, o.get("unlock").getAsString(), o.has("from") ? o.get("from").getAsString() : "", o.get("name"), o.get("text"), items, except, dims, above, of,
-                show.equals("hide"));
+                show.equals("hide"), feature);
     }
 
     /** Whether the lock is lifted for somebody with these unlocks. */
@@ -121,6 +127,7 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
             o.add("enchant", e);
         }
         o.addProperty("show", hide ? "hide" : "mark");
+        if (feature) o.addProperty("feature", true);
         return o;
     }
 }
