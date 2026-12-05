@@ -35,8 +35,8 @@
   "nodes": {
     "hello": {
       "text": {
-        "de": "Leise, du verscheuchst die Spuren. Ich bin die Jägerin hier. Ich jage alles, was groß genug ist, um zurückzubeißen.",
-        "en": "Quiet, you are scaring off the tracks. I am the huntress here. I hunt anything big enough to bite back."
+        "de": "Leise, du verscheuchst mir das Wild. Ich bin die Jägerin hier. Ich jage alles, was groß genug ist, um zurückzubeißen.",
+        "en": "Quiet, you are scaring off the game. I am the huntress here. I hunt anything big enough to bite back."
       },
       "do": [{"flag": "met_huntress"}],
       "choices": [
@@ -51,7 +51,7 @@
     },
     "about": {
       "text": {
-        "de": "Ich führe eine Liste mit allem, was ich je erlegt habe. Fast voll. Eine fehlt mir seit drei Wintern, und die erzähle ich dir, wenn du so weit bist.",
+        "de": "Ich führe eine Liste mit allem, was ich je erlegt habe. Fast voll. Eine fehlt mir seit drei Wintern, und von der erzähle ich dir, wenn du so weit bist.",
         "en": "I keep a list of everything I have ever brought down. Almost full. One has been missing for three winters, and I tell you about her when you are ready."
       },
       "choices": [
