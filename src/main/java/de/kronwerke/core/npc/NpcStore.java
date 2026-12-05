@@ -244,10 +244,12 @@ public final class NpcStore {
 
     /**
      * What the server reads itself and no game is sent: a villager's conversation and quests (a game is told what
-     * to show, line by line), what the figure does by itself, and the folder of what belongs to no single villager.
+     * to show, line by line), what the figure does by itself, a research tree, and the folder of what belongs to no
+     * single villager.
      */
     static boolean serverOnly(String path) {
-        return path.startsWith(de.kronwerke.core.village.Village.SHARED + "/") || path.endsWith("/talk.json") || path.endsWith("/quests.json") || path.endsWith("/acts.json");
+        return path.startsWith(de.kronwerke.core.village.Village.SHARED + "/") || path.endsWith("/talk.json") || path.endsWith("/quests.json") || path.endsWith("/acts.json")
+                || path.endsWith("/research.json");
     }
 
     private static synchronized int scan() {

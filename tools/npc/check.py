@@ -3,21 +3,24 @@
     python3 tools/npc/check.py [folder]        (default: npc/ at the repository's root)
 
 It looks at what is written by hand (docs/VILLAGE.md): every villager's talk.json and
-quests.json, village/locks.json and village/village.json. A conversation must lead
-somewhere, a line it names must be recorded, a movement must exist, a quest that is named
-must be there, tasks and rewards must be of a known kind, and a lock must catch something
-and name its unlock. Ends with status 1 if anything is wrong, so the workflow that makes
-the zip stops before a broken set is released.
+quests.json, village/locks.json and village/village.json, and a research tree
+(<kind>/research.json) where there is one. A conversation must lead somewhere, a line it
+names must be recorded, a movement must exist, a quest that is named must be there, tasks
+and rewards must be of a known kind, an unlock that is given must lift a lock or be named by
+a villager, and a lock must catch something and name its unlock. Ends with status 1 if
+anything is wrong, so the workflow that makes the zip stops before a broken set is released.
 """
+import datetime
 import json
 import os
 import re
 import sys
 
-CONDITIONS = {"done", "active", "ready", "available", "unlock", "flag", "knows", "stage", "has", "counter", "points", "not", "any", "all"}
+CONDITIONS = {"done", "active", "ready", "available", "unlock", "flag", "knows", "stage", "has", "counter", "points", "weekday", "date", "exists", "not", "any", "all"}
 EFFECTS = {"start", "hand_in", "finish", "give", "unlock", "anim", "flag", "unflag", "counter", "points", "command"}
-TASKS = {"give": "item", "have": "item", "craft": "item", "kill": "entity", "explore": "dimension", "talk": "npc", "counter": "name", "visit": None}
-REWARDS = {"item", "unlock", "points", "effect", "attribute", "command"}
+TASKS = {"give": "item", "have": "item", "craft": "item", "kill": "entity", "catch": "entity", "explore": "dimension", "talk": "npc", "counter": "name", "visit": None}
+REWARDS = {"item", "unlock", "points", "effect", "attribute", "command", "counter"}
+WEEKDAYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
 NAME = re.compile(r"^[a-z0-9_]+$")
 SHARED = "village"
 
@@ -50,7 +53,15 @@ def names(value):
     return [value] if isinstance(value, str) else list(value) if isinstance(value, list) else []
 
 
-def condition(cond, where, quests, problems):
+def a_date(text):
+    try:
+        datetime.date.fromisoformat(text)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def condition(cond, where, quests, problems, unlocks=None):
     if cond is None:
         return
     if not isinstance(cond, dict):
@@ -63,11 +74,23 @@ def condition(cond, where, quests, problems):
             for q in names(value):
                 if q not in quests:
                     problems.append(f"{where}: the condition names the quest {q}, which does not exist")
+        elif key == "unlock" and unlocks is not None:
+            for u in names(value):
+                if u not in unlocks:
+                    problems.append(f"{where}: the condition asks for the unlock {u}, which nothing gives a name (no lock lifts it, no villager names it)")
+        elif key == "weekday":
+            for d in names(value):
+                if d.lower() not in WEEKDAYS:
+                    problems.append(f"{where}: \"{d}\" is no weekday (mon to sun)")
+        elif key == "date":
+            sides = [value] if isinstance(value, str) else [value.get(k) for k in ("from", "to") if k in value] if isinstance(value, dict) else [None]
+            if not sides or any(not a_date(d) for d in sides):
+                problems.append(f"{where}: a date is \"2027-02-14\" or {{\"from\": ..., \"to\": ...}} with such days")
         elif key == "not":
-            condition(value, where, quests, problems)
+            condition(value, where, quests, problems, unlocks)
         elif key in ("any", "all"):
             for c in value if isinstance(value, list) else []:
-                condition(c, where, quests, problems)
+                condition(c, where, quests, problems, unlocks)
         elif key == "has" and not (isinstance(value, dict) and "item" in value):
             problems.append(f"{where}: \"has\" needs an item")
         elif key in ("counter", "points") and not (isinstance(value, dict) and "name" in value):
@@ -75,6 +98,7 @@ def condition(cond, where, quests, problems):
 
 
 def effects(list_, where, kind, quests, anims, unlocks, problems):
+    """unlocks: every unlock that has a name (lifts a lock or is named by a villager)."""
     if list_ is None:
         return
     if not isinstance(list_, list):
@@ -90,7 +114,7 @@ def effects(list_, where, kind, quests, anims, unlocks, problems):
         if key == "anim" and value not in anims:
             problems.append(f"{where}: the movement {value} is not among {kind}'s (anim/{value}.json)")
         if key == "unlock" and value not in unlocks:
-            problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json")
+            problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json and no villager names")
 
 
 def check(root):
@@ -124,6 +148,7 @@ def check(root):
 
     quests = {}
     files = {}
+    locked = set(unlocks)
     for kind in kinds:
         if not NAME.match(kind):
             problems.append(f"{kind}: a villager's folder has small letters, digits and _ only")
@@ -134,14 +159,29 @@ def check(root):
             if not NAME.match(name):
                 problems.append(f"{kind}/{name}: a quest's name has small letters, digits and _ only")
             quests[f"{kind}/{name}"] = q
+        # unlocks that lift no lock (a cosmetic, a title): the villager gives them a name
+        for name, u in ((data or {}).get("unlocks") or {}).items():
+            where = f"{kind}/quests.json: the unlock {name}"
+            if not isinstance(u, dict) or not both_languages(u.get("name")):
+                problems.append(f"{where} needs a \"name\" in German and English")
+            if isinstance(u, dict) and "text" in u and not both_languages(u["text"]):
+                problems.append(f"{where}: its \"text\" is missing in German or English")
+            if name in unlocks and name not in locked:
+                problems.append(f"{where} is named by another villager already")
+            if name in locked:
+                problems.append(f"{where} lifts a lock of village/locks.json, which names it already")
+            unlocks.add(name)
 
     for qid, q in quests.items():
         for field in ("title", "text"):
             if not both_languages(q.get(field)):
                 problems.append(f"quest {qid}: \"{field}\" is missing in German or English")
-        condition(q.get("requires"), f"quest {qid}", quests, problems)
+        condition(q.get("requires"), f"quest {qid}", quests, problems, unlocks)
         if q.get("finish", "talk") not in ("talk", "auto"):
             problems.append(f"quest {qid}: finish is \"talk\" or \"auto\"")
+        rep = q.get("repeat")
+        if rep is not None and rep not in ("daily", "weekly") and not (isinstance(rep, int) and not isinstance(rep, bool) and rep > 0):
+            problems.append(f"quest {qid}: repeat is \"daily\", \"weekly\" or a number of seconds above 0")
         seen = set()
         for i, t in enumerate(q.get("tasks", [])):
             tid = t.get("id", f"t{i}")
@@ -161,14 +201,16 @@ def check(root):
                 problems.append(f"quest {qid}: task {tid} wants a talk with {t.get('npc')}, who is no villager here")
             if "text" in t and not both_languages(t["text"]):
                 problems.append(f"quest {qid}: the text of task {tid} is missing in German or English")
-            wants_text = kind_ == "counter" or (kind_ == "kill" and str(t.get("entity", "")).startswith("#")) or (kind_ == "visit" and ("structure" in t or str(t.get("biome", "")).startswith("#")))
+            wants_text = kind_ == "counter" or (kind_ in ("kill", "catch") and str(t.get("entity", "")).startswith("#")) or (kind_ == "visit" and ("structure" in t or str(t.get("biome", "")).startswith("#")))
             if wants_text and "text" not in t:
                 problems.append(f"quest {qid}: task {tid} needs a \"text\": Core has no words of its own for it")
         for r in q.get("rewards", []):
             if not isinstance(r, dict) or not any(k in r for k in REWARDS):
                 problems.append(f"quest {qid}: a reward of no known kind: {json.dumps(r)}")
             elif "unlock" in r and r["unlock"] not in unlocks:
-                problems.append(f"quest {qid}: rewards the unlock {r['unlock']}, which lifts no lock of village/locks.json")
+                problems.append(f"quest {qid}: rewards the unlock {r['unlock']}, which lifts no lock of village/locks.json and no villager names")
+            elif "counter" in r and not isinstance(r["counter"], str):
+                problems.append(f"quest {qid}: a counter reward names its counter: {{\"counter\": \"name\", \"count\": 1}}")
             elif "command" in r and "text" not in r:
                 pass                        # a command that shows nothing in the journal is fine
 
@@ -193,7 +235,7 @@ def check(root):
         for s in start:
             if s.get("go") not in nodes:
                 problems.append(f"{kind}: start leads to {s.get('go')}, which is no node")
-            condition(s.get("if"), f"{kind}: start", quests, problems)
+            condition(s.get("if"), f"{kind}: start", quests, problems, unlocks)
         if start and start[-1].get("if"):
             problems.append(f"{kind}: the last entry of start has a condition; when none holds the villager says nothing")
         reached = {s.get("go") for s in start} if start else {next(iter(nodes))}
@@ -219,7 +261,7 @@ def check(root):
             for c in n.get("choices", []):
                 if not both_languages(c.get("text")):
                     problems.append(f"{where}: a choice's text is missing in German or English")
-                condition(c.get("if"), f"{where}, a choice", quests, problems)
+                condition(c.get("if"), f"{where}, a choice", quests, problems, unlocks)
                 effects(c.get("do"), f"{where}, a choice", kind, quests, anims, unlocks, problems)
                 if c.get("go"):
                     if c["go"] not in nodes:
@@ -246,6 +288,15 @@ def check(root):
     for name, text in ((settings or {}).get("points") or {}).items():
         if not both_languages(text):
             problems.append(f"village.json: the points {name} are missing a name in German or English")
+    calendar = (settings or {}).get("calendar")
+    if calendar is not None:
+        try:
+            import zoneinfo
+            zoneinfo.ZoneInfo(calendar.get("zone", "Europe/Berlin"))
+        except Exception:
+            problems.append(f"village.json: the calendar's zone {calendar.get('zone')} is no time zone (like Europe/Berlin)")
+        if not (isinstance(calendar.get("day_starts", 4), int) and 0 <= calendar.get("day_starts", 4) <= 23):
+            problems.append("village.json: the calendar's day_starts is an hour from 0 to 23")
     return problems, len(kinds), len(quests), len(locks.get("locks", []))
 
 

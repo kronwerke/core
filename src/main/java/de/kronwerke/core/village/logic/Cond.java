@@ -1,5 +1,8 @@
 package de.kronwerke.core.village.logic;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Map;
 
 import com.google.gson.JsonArray;
@@ -39,6 +42,12 @@ public final class Cond {
         long points(String name);
 
         boolean knows(String kind);
+
+        /** The village's day today (village.json, "calendar"). */
+        LocalDate today();
+
+        /** Whether the game has an item of that id: data can wait for content a later Core brings. */
+        boolean exists(String item);
     }
 
     private interface One {
@@ -90,6 +99,18 @@ public final class Cond {
                 JsonObject o = v.getAsJsonObject();
                 return o.has("name") && f.points(o.get("name").getAsString()) >= (o.has("min") ? o.get("min").getAsLong() : 1);
             }
+            case "weekday": {
+                // a list of days is one of them: a quest of the weekend is there on Saturday and on Sunday
+                DayOfWeek today = f.today().getDayOfWeek();
+                if (v.isJsonPrimitive()) return weekday(v.getAsString()) == today;
+                if (!v.isJsonArray()) return false;
+                for (JsonElement d : v.getAsJsonArray()) if (d.isJsonPrimitive() && weekday(d.getAsString()) == today) return true;
+                return false;
+            }
+            case "date":
+                return date(v, f.today());
+            case "exists":
+                return each(v, f::exists);
             case "not":
                 return !holds(v, f);
             case "any": {
@@ -108,6 +129,29 @@ public final class Cond {
         }
     }
 
+    /** "mon" or "monday" (any case) for a weekday, null for anything else. */
+    static DayOfWeek weekday(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        for (DayOfWeek d : DayOfWeek.values()) {
+            String full = d.name().toLowerCase(Locale.ROOT);
+            if (n.equals(full) || n.equals(full.substring(0, 3))) return d;
+        }
+        return null;
+    }
+
+    /** "2027-02-14" for one day, or {"from": ..., "to": ...} with both days in it; a side left out is open. */
+    private static boolean date(JsonElement v, LocalDate today) {
+        try {
+            if (v.isJsonPrimitive()) return today.equals(LocalDate.parse(v.getAsString()));
+            if (!v.isJsonObject()) return false;
+            JsonObject o = v.getAsJsonObject();
+            if (o.has("from") && today.isBefore(LocalDate.parse(o.get("from").getAsString()))) return false;
+            return !(o.has("to") && today.isAfter(LocalDate.parse(o.get("to").getAsString())));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** A name or a list of names: all of them. */
     private static boolean each(JsonElement v, One test) {
         if (v.isJsonPrimitive()) return test.holds(v.getAsString());
@@ -119,5 +163,5 @@ public final class Cond {
 
     /** The keys a condition may use, for the check of the files. */
     public static final java.util.Set<String> KEYS = java.util.Set.of("done", "active", "ready", "available", "unlock", "flag", "knows", "stage", "has", "counter", "points",
-            "not", "any", "all");
+            "weekday", "date", "exists", "not", "any", "all");
 }

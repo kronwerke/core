@@ -13,9 +13,10 @@ import com.google.gson.JsonObject;
  * far a task is and whether it is done. Nothing here touches the game, so it is tested
  * without one.
  */
-public record QuestDef(String id, String kind, JsonElement title, JsonElement text, JsonElement requires, List<Task> tasks, List<JsonObject> rewards, boolean auto, int order) {
-    public static final Set<String> TASKS = Set.of("give", "have", "kill", "visit", "explore", "craft", "talk", "counter");
-    public static final Set<String> REWARDS = Set.of("item", "unlock", "points", "effect", "attribute", "command");
+public record QuestDef(String id, String kind, JsonElement title, JsonElement text, JsonElement requires, List<Task> tasks, List<JsonObject> rewards, boolean auto, int order,
+        String repeat) {
+    public static final Set<String> TASKS = Set.of("give", "have", "kill", "visit", "explore", "craft", "talk", "counter", "catch");
+    public static final Set<String> REWARDS = Set.of("item", "unlock", "points", "effect", "attribute", "command", "counter");
 
     /** One task: its name within the quest, its kind, how many it wants, and the rest of what the data says. */
     public record Task(String id, String type, long count, JsonObject def) {
@@ -25,7 +26,7 @@ public record QuestDef(String id, String kind, JsonElement title, JsonElement te
 
         /** Counted by the server as things happen and kept with the quest; the others are looked up when asked. */
         public boolean counted() {
-            return type.equals("give") || type.equals("kill") || type.equals("craft") || type.equals("visit") || type.equals("talk");
+            return type.equals("give") || type.equals("kill") || type.equals("craft") || type.equals("visit") || type.equals("talk") || type.equals("catch");
         }
     }
 
@@ -53,7 +54,7 @@ public record QuestDef(String id, String kind, JsonElement title, JsonElement te
                 if (type.equals("visit") || type.equals("talk")) count = 1;
                 String need = switch (type) {
                     case "give", "have", "craft" -> "item";
-                    case "kill" -> "entity";
+                    case "kill", "catch" -> "entity";
                     case "explore" -> "dimension";
                     case "talk" -> "npc";
                     case "counter" -> "name";
@@ -77,7 +78,38 @@ public record QuestDef(String id, String kind, JsonElement title, JsonElement te
         String finish = o.has("finish") ? o.get("finish").getAsString() : "talk";
         if (!finish.equals("talk") && !finish.equals("auto")) throw new IllegalArgumentException(id + ": finish is \"talk\" or \"auto\"");
         return new QuestDef(id, kind, o.get("title"), o.get("text"), o.get("requires"), List.copyOf(tasks), List.copyOf(rewards), finish.equals("auto"),
-                o.has("order") ? o.get("order").getAsInt() : place);
+                o.has("order") ? o.get("order").getAsInt() : place, repeat(id, o.get("repeat")));
+    }
+
+    /** "daily", "weekly", a number of seconds as text, or "" for a quest that is done once. */
+    private static String repeat(String id, JsonElement e) {
+        if (e == null || e.isJsonNull()) return "";
+        if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber()) {
+            long seconds = e.getAsLong();
+            if (seconds < 1) throw new IllegalArgumentException(id + ": repeat is a number of seconds above 0");
+            return Long.toString(seconds);
+        }
+        String r = e.isJsonPrimitive() ? e.getAsString() : "";
+        if (!r.equals("daily") && !r.equals("weekly")) throw new IllegalArgumentException(id + ": repeat is \"daily\", \"weekly\" or a number of seconds");
+        return r;
+    }
+
+    public boolean repeats() {
+        return !repeat.isEmpty();
+    }
+
+    /**
+     * Whether the player's run of the quest lets it be taken (what it requires is asked apart):
+     * never taken, or a quest that repeats, finished, and its time to come again has come.
+     */
+    public boolean open(PlayerState.Quest q, long now, Clock clock) {
+        if (q == null) return true;
+        return repeats() && PlayerState.DONE.equals(q.state) && now >= clock.again(repeat, q.finished);
+    }
+
+    /** When a finished quest that repeats can be taken again (seconds since 1970), or 0. */
+    public long again(PlayerState.Quest q, Clock clock) {
+        return repeats() && q != null && PlayerState.DONE.equals(q.state) ? clock.again(repeat, q.finished) : 0;
     }
 
     public Task task(String id) {

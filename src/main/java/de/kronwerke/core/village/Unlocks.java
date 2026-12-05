@@ -102,10 +102,8 @@ public final class Unlocks {
         if (!s.unlocks.add(name)) return false;
         States.changed(p);
         sync(p);
-        LockRule r = Village.data().lockOf(name);
-        String lang = lang(p);
-        String what = r == null ? name : Texts.pick(r.name(), lang);
-        p.sendSystemMessage(Text.t("unlock.granted", "Freigeschaltet: %s", Component.literal(what.isEmpty() ? name : what).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GREEN));
+        String what = Village.data().unlockName(name, lang(p));
+        p.sendSystemMessage(Text.t("unlock.granted", "Freigeschaltet: %s", Component.literal(what).withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.GREEN));
         return true;
     }
 

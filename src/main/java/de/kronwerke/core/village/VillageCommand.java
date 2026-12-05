@@ -13,7 +13,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import de.kronwerke.core.link.Role;
-import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
 import net.minecraft.commands.CommandSourceStack;
@@ -33,7 +32,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class VillageCommand {
     private static final SuggestionProvider<CommandSourceStack> QUESTS = (c, b) -> SharedSuggestionProvider.suggest(Village.data().quests().keySet().stream().map(q -> q.replace('/', '.')), b);
-    private static final SuggestionProvider<CommandSourceStack> UNLOCKS = (c, b) -> SharedSuggestionProvider.suggest(Village.data().locks().stream().map(LockRule::unlock).distinct(), b);
+    private static final SuggestionProvider<CommandSourceStack> UNLOCKS = (c, b) -> SharedSuggestionProvider.suggest(Village.data().knownUnlocks(), b);
 
     private VillageCommand() {
     }
@@ -78,6 +77,7 @@ public final class VillageCommand {
             for (Map.Entry<String, PlayerState.Quest> e : s.quests.entrySet()) {
                 QuestDef def = Village.data().quests().get(e.getKey());
                 b.append("\n quest ").append(e.getKey()).append(": ").append(e.getValue().state);
+                if (e.getValue().runs > 1 || (e.getValue().runs == 1 && PlayerState.ACTIVE.equals(e.getValue().state))) b.append(", done ").append(e.getValue().runs).append(" times");
                 if (def == null) {
                     b.append(" (not in the data) ").append(e.getValue().tasks);
                     continue;

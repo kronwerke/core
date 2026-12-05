@@ -18,6 +18,7 @@ import com.google.gson.JsonParser;
 
 import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.npc.NpcStore;
+import de.kronwerke.core.village.logic.Clock;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.QuestDef;
 import de.kronwerke.core.village.logic.TalkDef;
@@ -47,8 +48,8 @@ public final class Village {
 
     /** Everything read in one go; swapped as a whole, so nobody sees half of a reload. */
     public record Data(Map<String, TalkDef> talks, Map<String, QuestDef> quests, Map<String, List<QuestDef>> byKind, List<LockRule> locks, Map<String, JsonElement> names,
-            Map<String, String> lines, Map<String, JsonElement> pointNames, int exploreRadius, double reach, List<String> problems) {
-        static final Data EMPTY = new Data(Map.of(), Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), 3, 8, List.of());
+            Map<String, String> lines, Map<String, JsonElement> pointNames, Map<String, JsonObject> unlocks, Clock clock, int exploreRadius, double reach, List<String> problems) {
+        static final Data EMPTY = new Data(Map.of(), Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Map.of(), Clock.DEFAULT, 3, 8, List.of());
 
         /** What a villager is called, in the language. */
         public String name(String kind, String lang) {
@@ -71,6 +72,21 @@ public final class Village {
         public LockRule lockOf(String unlock) {
             for (LockRule r : locks) if (r.unlock().equals(unlock)) return r;
             return null;
+        }
+
+        /** What an unlock is called, in the language: its lock's name, or the name a villager's quests.json gives it; the unlock itself if neither. */
+        public String unlockName(String unlock, String lang) {
+            LockRule r = lockOf(unlock);
+            String n = r == null ? "" : Texts.pick(r.name(), lang);
+            if (n.isEmpty() && unlocks.get(unlock) != null) n = Texts.pick(unlocks.get(unlock).get("name"), lang);
+            return n.isEmpty() ? unlock : n;
+        }
+
+        /** Every unlock the data knows: those that lift a lock and those a villager names (cosmetics, titles). */
+        public java.util.Set<String> knownUnlocks() {
+            java.util.Set<String> all = new java.util.TreeSet<>(unlocks.keySet());
+            for (LockRule r : locks) all.add(r.unlock());
+            return all;
         }
     }
 
@@ -201,6 +217,8 @@ public final class Village {
         Map<String, List<QuestDef>> byKind = new LinkedHashMap<>();
         List<LockRule> locks = new ArrayList<>();
         Map<String, JsonElement> names = new HashMap<>(), pointNames = new HashMap<>();
+        Map<String, JsonObject> unlocks = new LinkedHashMap<>();
+        Clock clock = Clock.DEFAULT;
         Map<String, String> lines = new HashMap<>();
         List<String> problems = new ArrayList<>();
         int radius = 3;
@@ -248,6 +266,18 @@ public final class Village {
                     }
                 }
             }
+            // unlocks that lift no lock but are given all the same (a cosmetic, a title): what they are called
+            if (qs != null && qs.get("unlocks") instanceof JsonObject declared) {
+                for (Map.Entry<String, JsonElement> e : declared.entrySet()) {
+                    if (!(e.getValue() instanceof JsonObject u) || !u.has("name")) {
+                        problems.add(kind + "/quests.json: the unlock " + e.getKey() + " has no name");
+                        continue;
+                    }
+                    JsonObject copy = u.deepCopy();
+                    copy.addProperty("from", kind);
+                    if (unlocks.putIfAbsent(e.getKey(), copy) != null) problems.add(kind + "/quests.json: the unlock " + e.getKey() + " is named by another villager already");
+                }
+            }
         }
         byKind.values().forEach(l -> l.sort(Comparator.comparingInt(QuestDef::order)));
         JsonObject lockFile = object(root.resolve(SHARED).resolve("locks.json"), problems);
@@ -266,6 +296,7 @@ public final class Village {
                 if (settings.get("explore") instanceof JsonObject ex && ex.has("radius")) radius = Math.max(0, Math.min(8, ex.get("radius").getAsInt()));
                 if (settings.has("reach")) reach = Math.max(3, Math.min(32, settings.get("reach").getAsDouble()));
                 if (settings.get("points") instanceof JsonObject p) p.entrySet().forEach(e -> pointNames.put(e.getKey(), e.getValue()));
+                clock = Clock.parse(settings.get("calendar"));
             } catch (RuntimeException e) {
                 problems.add("village/village.json: " + e.getMessage());
             }
@@ -278,7 +309,8 @@ public final class Village {
                 for (TalkDef.Choice c : n.choices()) refs(t.kind() + ": a choice of node " + n.id(), c.effects(), quests, problems);
             }
         }
-        return new Data(Map.copyOf(talks), quests, byKind, List.copyOf(locks), Map.copyOf(names), Map.copyOf(lines), Map.copyOf(pointNames), radius, reach, List.copyOf(problems));
+        return new Data(Map.copyOf(talks), quests, byKind, List.copyOf(locks), Map.copyOf(names), Map.copyOf(lines), Map.copyOf(pointNames), Map.copyOf(unlocks), clock, radius, reach,
+                List.copyOf(problems));
     }
 
     private static void refs(String where, List<JsonObject> effects, Map<String, QuestDef> quests, List<String> problems) {

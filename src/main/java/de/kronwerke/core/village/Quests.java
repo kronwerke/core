@@ -16,7 +16,6 @@ import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
 import de.kronwerke.core.village.logic.Cond;
-import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
 import de.kronwerke.core.village.logic.Seen;
@@ -101,7 +100,7 @@ public final class Quests {
         @Override
         public boolean available(String quest) {
             QuestDef def = data.quests().get(quest);
-            return def != null && !s.quests.containsKey(quest) && Cond.holds(def.requires(), this);
+            return def != null && def.open(s.quests.get(quest), now(), data.clock()) && Cond.holds(def.requires(), this);
         }
 
         @Override
@@ -146,6 +145,22 @@ public final class Quests {
         public int seen(String dimension) {
             return s.seen(dimension);
         }
+
+        @Override
+        public java.time.LocalDate today() {
+            return data.clock().day(now());
+        }
+
+        @Override
+        public boolean exists(String item) {
+            ResourceLocation id = ResourceLocation.tryParse(item);
+            return id != null && BuiltInRegistries.ITEM.containsKey(id);
+        }
+    }
+
+    /** Seconds since 1970. */
+    static long now() {
+        return System.currentTimeMillis() / 1000;
     }
 
     public static Facts facts(ServerPlayer p) {
@@ -186,7 +201,13 @@ public final class Quests {
         Facts f = facts(p);
         if (!force && !f.available(id)) return false;
         if (s.active(id)) return false;
-        s.quests.put(id, def.begin(f, System.currentTimeMillis() / 1000));
+        PlayerState.Quest before = s.quests.get(id);
+        PlayerState.Quest run = def.begin(f, now());
+        // a quest taken again (one that repeats) keeps how often it was done, and is said to be ready anew
+        if (before != null) run.runs = before.runs;
+        s.quests.put(id, run);
+        Set<String> told = READY.get(p.getUUID());
+        if (told != null) told.remove(id);
         // a quest the player has just taken is the one they want to see; one an operator gives does not push the followed aside
         if (!force || s.followed.isEmpty() || !s.active(s.followed)) s.followed = id;
         States.changed(p);
@@ -234,13 +255,14 @@ public final class Quests {
         if (def == null) return false;
         if (q == null) {
             if (!force) return false;
-            q = def.begin(facts(p), System.currentTimeMillis() / 1000);
+            q = def.begin(facts(p), now());
             s.quests.put(id, q);
         }
         if (PlayerState.DONE.equals(q.state)) return false;
         if (!force && !def.ready(q, facts(p))) return false;
         q.state = PlayerState.DONE;
-        q.finished = System.currentTimeMillis() / 1000;
+        q.finished = now();
+        q.runs++;
         if (s.followed.equals(id)) {
             s.followed = "";
             for (Map.Entry<String, PlayerState.Quest> e : s.quests.entrySet()) {
@@ -353,6 +375,8 @@ public final class Quests {
                 s.effects.merge(r.get("effect").getAsString(), r.has("level") ? Math.max(1, r.get("level").getAsInt()) : 1, Math::max);
             } else if (r.has("attribute")) {
                 s.attributes.merge(r.get("attribute").getAsString(), r.has("amount") ? r.get("amount").getAsDouble() : 1.0, Double::sum);
+            } else if (r.has("counter")) {
+                s.counters.merge(r.get("counter").getAsString(), (long) count, Long::sum);
             } else if (r.has("command")) {
                 command(p, r.get("command").getAsString());
             }
@@ -420,6 +444,28 @@ public final class Quests {
     static void crafted(ServerPlayer p, ItemStack made) {
         if (made.isEmpty()) return;
         count(p, "craft", t -> matches(made, t.str("item")), made.getCount());
+    }
+
+    /** Where an animal keeps the players it was caught by, in its own saved data. */
+    private static final String CAUGHT = KronwerkeCore.MOD_ID + ":caught_by";
+
+    /**
+     * An animal was caught by the player (the item that catches calls this once, when the animal
+     * goes in; docs/VILLAGE.md, "catch"). It counts for the player's catch tasks once per animal: the
+     * animal keeps who caught it in its own data, which goes into the item with it and comes out on
+     * release, so letting it go and catching it again counts nothing. Returns whether it counted.
+     */
+    public static boolean caught(ServerPlayer p, net.minecraft.world.entity.Entity animal) {
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer || animal == null) return false;
+        net.minecraft.nbt.CompoundTag data = animal.getPersistentData();
+        net.minecraft.nbt.ListTag by = data.getList(CAUGHT, net.minecraft.nbt.Tag.TAG_STRING);
+        String who = p.getUUID().toString();
+        for (int i = 0; i < by.size(); i++) if (by.getString(i).equals(who)) return false;
+        by.add(net.minecraft.nbt.StringTag.valueOf(who));
+        data.put(CAUGHT, by);
+        EntityType<?> type = animal.getType();
+        count(p, "catch", t -> matches(type, t.str("entity")), 1);
+        return true;
     }
 
     private static void count(ServerPlayer p, String type, java.util.function.Predicate<QuestDef.Task> which, long amount) {
@@ -617,10 +663,8 @@ public final class Quests {
             for (int pass = 0; pass < 2; pass++) {                                   // running ones first, then the finished
                 for (QuestDef def : defs) {
                     PlayerState.Quest q = s.quests.get(def.id());
-                    if (q == null) {
-                        if (pass == 0 && f.available(def.id())) offer = true;
-                        continue;
-                    }
+                    if (pass == 0 && (q == null || PlayerState.DONE.equals(q.state)) && f.available(def.id())) offer = true;
+                    if (q == null) continue;
                     boolean done = PlayerState.DONE.equals(q.state);
                     if (done != (pass == 1)) continue;
                     JsonObject qo = new JsonObject();
@@ -630,6 +674,11 @@ public final class Quests {
                     qo.addProperty("state", q.state);
                     qo.addProperty("ready", !done && def.ready(q, f));
                     qo.addProperty("auto", def.auto());
+                    // a quest that repeats: how often it was done, and from when it can be taken again (seconds since 1970; 0: now or never)
+                    if (def.repeats()) {
+                        qo.addProperty("runs", q.runs);
+                        qo.addProperty("again", done && !def.open(q, now(), data.clock()) ? def.again(q, data.clock()) : 0);
+                    }
                     JsonArray tasks = new JsonArray();
                     for (QuestDef.Task t : def.tasks()) {
                         JsonObject to = new JsonObject();
@@ -668,11 +717,7 @@ public final class Quests {
         }
         o.add("points", points);
         JsonArray unlocks = new JsonArray();
-        for (String name : s.unlocks) {
-            LockRule r = data.lockOf(name);
-            String label = r == null ? "" : Texts.pick(r.name(), lang);
-            unlocks.add(label.isEmpty() ? name : label);
-        }
+        for (String name : s.unlocks) unlocks.add(data.unlockName(name, lang));
         o.add("unlocks", unlocks);
         JsonArray buffs = new JsonArray();
         for (Map.Entry<String, Integer> e : s.effects.entrySet()) {
@@ -710,6 +755,7 @@ public final class Quests {
             case "have" -> Text.t("village.task.have", "Dabei haben: %s", plain(Text.item(t.str("item"))));
             case "craft" -> Text.t("village.task.craft", "Herstellen: %s", plain(Text.item(t.str("item"))));
             case "kill" -> Text.t("village.task.kill", "Besiegen: %s", entityName(t.str("entity")));
+            case "catch" -> Text.t("village.task.catch", "Fangen: %s", entityName(t.str("entity")));
             case "explore" -> Text.t("village.task.explore", "Erkunden: %s (Chunks)", de.kronwerke.core.lock.LockedDimensions.name(t.str("dimension")));
             case "talk" -> Text.t("village.task.talk", "Sprich mit: %s", Village.data().name(t.str("npc"), lang));
             case "visit" -> {
@@ -758,11 +804,7 @@ public final class Quests {
         if (r.has("text")) return Component.literal(Texts.pick(r.get("text"), lang));
         int count = r.has("count") ? r.get("count").getAsInt() : 1;
         if (r.has("item")) return Component.literal(count + "x ").append(plain(Text.item(r.get("item").getAsString())));
-        if (r.has("unlock")) {
-            LockRule lock = Village.data().lockOf(r.get("unlock").getAsString());
-            String name = lock == null ? "" : Texts.pick(lock.name(), lang);
-            return Text.t("village.reward.unlock", "Freischaltung: %s", name.isEmpty() ? r.get("unlock").getAsString() : name);
-        }
+        if (r.has("unlock")) return Text.t("village.reward.unlock", "Freischaltung: %s", Village.data().unlockName(r.get("unlock").getAsString(), lang));
         if (r.has("points")) return Component.literal(count + " " + Village.data().pointName(r.get("points").getAsString(), lang));
         if (r.has("effect") || r.has("attribute")) return Text.t("village.reward.lasting", "Dauerhaft: %s", buffLabel(r));
         return null;
