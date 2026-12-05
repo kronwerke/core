@@ -74,6 +74,89 @@
         "en": "A cloak whose lining is a window into the sky of Starlight: the stars hang in depth, constellations draw themselves, and when you jump it billows and sheds stardust."
       },
       "cosmetics": ["star_cloak"]
+    },
+    {
+      "id": "smith_uncommon",
+      "unlock": "smith_uncommon",
+      "from": "smith",
+      "name": {"de": "Grüne Ausrüstung (Uncommon)", "en": "Green gear (Uncommon)"},
+      "text": {"de": "Seine erste Aufgabe: Eisen und Kohle.", "en": "His first task: iron and coal."},
+      "component": {
+        "id": "apotheosis:rarity",
+        "values": ["apotheosis:uncommon", "apotheosis:rare", "apotheosis:epic", "apotheosis:mythic"]
+      }
+    },
+    {
+      "id": "smith_rare",
+      "unlock": "smith_rare",
+      "from": "smith",
+      "name": {"de": "Blaue Ausrüstung (Rare)", "en": "Blue gear (Rare)"},
+      "text": {"de": "Altmetall und Stoff, ab Stufe zwei.", "en": "Scrap and fabric, from stage two."},
+      "component": {"id": "apotheosis:rarity", "values": ["apotheosis:rare", "apotheosis:epic", "apotheosis:mythic"]}
+    },
+    {
+      "id": "smith_epic",
+      "unlock": "smith_epic",
+      "from": "smith",
+      "name": {"de": "Lila Ausrüstung (Epic)", "en": "Purple gear (Epic)"},
+      "text": {"de": "Dein Gesellenstück, ab Stufe drei.", "en": "Your journeyman's piece, from stage three."},
+      "component": {"id": "apotheosis:rarity", "values": ["apotheosis:epic", "apotheosis:mythic"]}
+    },
+    {
+      "id": "smith_mythic",
+      "unlock": "smith_mythic",
+      "from": "smith",
+      "name": {"de": "Orange Ausrüstung (Mythic)", "en": "Orange gear (Mythic)"},
+      "text": {"de": "Dein Meisterstück, ab Stufe vier.", "en": "Your masterpiece, from stage four."},
+      "component": {"id": "apotheosis:rarity", "values": ["apotheosis:mythic"]}
+    },
+    {
+      "id": "smith_gems_flawed",
+      "unlock": "smith_gems_flawed",
+      "from": "smith",
+      "name": {"de": "Edelsteine: Flawed", "en": "Gems: Flawed"},
+      "text": {"de": "Eigene Spitzhacke und zwei Edelsteine.", "en": "Your own pickaxe and two gems."},
+      "component": {
+        "id": "apotheosis:purity",
+        "values": ["flawed", "normal", "flawless", "perfect"],
+        "inside": ["apotheosis:socketed_gems"]
+      }
+    },
+    {
+      "id": "smith_gems_normal",
+      "unlock": "smith_gems_normal",
+      "from": "smith",
+      "name": {"de": "Edelsteine: Normal", "en": "Gems: Normal"},
+      "text": {"de": "Der Schliff, ab Stufe zwei.", "en": "The cut, from stage two."},
+      "component": {"id": "apotheosis:purity", "values": ["normal", "flawless", "perfect"], "inside": ["apotheosis:socketed_gems"]}
+    },
+    {
+      "id": "smith_gems_flawless",
+      "unlock": "smith_gems_flawless",
+      "from": "smith",
+      "name": {"de": "Edelsteine: Flawless", "en": "Gems: Flawless"},
+      "text": {"de": "Dein Gesellenstück, ab Stufe drei.", "en": "Your journeyman's piece, from stage three."},
+      "component": {"id": "apotheosis:purity", "values": ["flawless", "perfect"], "inside": ["apotheosis:socketed_gems"]}
+    },
+    {
+      "id": "smith_gems_perfect",
+      "unlock": "smith_gems_perfect",
+      "from": "smith",
+      "name": {"de": "Edelsteine: Perfect", "en": "Gems: Perfect"},
+      "text": {"de": "Dein Meisterstück, ab Stufe vier.", "en": "Your masterpiece, from stage four."},
+      "component": {"id": "apotheosis:purity", "values": ["perfect"], "inside": ["apotheosis:socketed_gems"]}
+    },
+    {
+      "id": "smith_emberling",
+      "unlock": "cosmetic.emberling",
+      "from": "smith",
+      "name": {"de": "Glutling", "en": "Emberling"},
+      "text": {"de": "Dein Meisterstück, ab Stufe vier.", "en": "Your masterpiece, from stage four."},
+      "look": {
+        "de": "Ein kleines Wesen aus Glut und Schlacke mit großen Augen watschelt neben dir her, niest Funken, wärmt sich an Fackeln die Hände, schläft ein, wenn du lange stehst, und hämmert stolz auf einem winzigen Amboss mit, wenn du craftest.",
+        "en": "A little creature of embers and slag with big eyes waddles beside you, sneezes sparks, warms its hands at torches, dozes off when you stand still and proudly hammers along on a tiny anvil when you craft."
+      },
+      "cosmetics": ["emberling"]
     }
   ]
 }

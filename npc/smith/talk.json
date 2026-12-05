@@ -1,0 +1,516 @@
+{
+  "name": {"de": "Schmied", "en": "Smith"},
+  "start": [
+    {"if": {"ready": "smith/godforged"}, "go": "godforged_done"},
+    {"if": {"ready": "smith/journeyman"}, "go": "journeyman_done"},
+    {"if": {"ready": "smith/crimson_steel"}, "go": "crimson_steel_done"},
+    {"if": {"ready": "smith/cutting"}, "go": "cutting_done"},
+    {"if": {"ready": "smith/reforge"}, "go": "reforge_done"},
+    {"if": {"ready": "smith/own_tool"}, "go": "own_tool_done"},
+    {"if": {"ready": "smith/apprentice"}, "go": "apprentice_done"},
+    {"if": {"active": "smith/godforged"}, "go": "godforged_wait"},
+    {"if": {"active": "smith/journeyman"}, "go": "journeyman_wait"},
+    {"if": {"active": "smith/crimson_steel"}, "go": "crimson_steel_wait"},
+    {"if": {"active": "smith/cutting"}, "go": "cutting_wait"},
+    {"if": {"active": "smith/reforge"}, "go": "reforge_wait"},
+    {"if": {"active": "smith/own_tool"}, "go": "own_tool_wait"},
+    {"if": {"active": "smith/apprentice"}, "go": "apprentice_wait"},
+    {"if": {"not": {"flag": "met_smith"}}, "go": "hello"},
+    {"if": {"available": "smith/godforged"}, "go": "godforged_offer"},
+    {"if": {"available": "smith/journeyman"}, "go": "journeyman_offer"},
+    {"if": {"available": "smith/crimson_steel"}, "go": "crimson_steel_offer"},
+    {"if": {"available": "smith/cutting"}, "go": "cutting_offer"},
+    {"if": {"available": "smith/reforge"}, "go": "reforge_offer"},
+    {"if": {"available": "smith/own_tool"}, "go": "own_tool_offer"},
+    {"if": {"available": "smith/apprentice"}, "go": "apprentice_offer"},
+    {"if": {"done": "smith/journeyman", "not": {"stage": 4}}, "go": "stage4"},
+    {"if": {"done": "smith/crimson_steel", "not": {"stage": 3}}, "go": "stage3"},
+    {"if": {"done": "smith/own_tool", "not": {"stage": 2}}, "go": "stage2"},
+    {"if": {"done": "smith/godforged"}, "go": "after"},
+    {"go": "idle"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {
+        "de": "Hm? Ein neues Gesicht. Das hier ist Berta, mein Amboss. Sie redet nicht viel. Ich auch nicht.",
+        "en": "Hm? A new face. This is Berta, my anvil. She does not talk much. Neither do I."
+      },
+      "do": [{"flag": "met_smith"}],
+      "choices": [
+        {"text": {"de": "Wer bist du?", "en": "Who are you?"}, "go": "about"},
+        {
+          "text": {"de": "Hast du Arbeit für mich?", "en": "Do you have work for me?"},
+          "if": {"available": "smith/apprentice"},
+          "go": "apprentice_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "about": {
+      "text": {
+        "de": "Ich schmiede seit vierzig Wintern. Die alte Kunst, Steine in Stahl zu fassen und Ausrüstung umzuschmieden, bringe ich nur bei, wer Geduld hat. Und Kohle.",
+        "en": "I have been forging for forty winters. The old art of setting stones in steel and reforging gear, I teach only to those with patience. And coal."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hast du Arbeit für mich?", "en": "Do you have work for me?"},
+          "if": {"available": "smith/apprentice"},
+          "go": "apprentice_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "taken": {
+      "text": {"de": "Gut. Was du brauchst, steht in deinem Journal.", "en": "Good. What you need is in your journal."}
+    },
+    "apprentice_offer": {
+      "text": {
+        "de": "Noch ein Lehrling. Na gut. Bring mir sechzehn Eisenbarren und sechzehn Kohle, dann zeige ich dir, wie man Ausrüstung mit Charakter führt.",
+        "en": "Another apprentice. Fine. Bring me sixteen iron ingots and sixteen coal, then I show you how to wield gear with character."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/apprentice"},
+          "do": [{"start": "smith/apprentice"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "apprentice_wait": {
+      "text": {"de": "Eisen und Kohle, Lehrling. Berta wird kalt.", "en": "Iron and coal, apprentice. Berta is getting cold."},
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "minecraft:iron_ingot"}}, {"has": {"item": "#minecraft:coals"}}]},
+          "do": [{"hand_in": "smith/apprentice"}],
+          "go": "apprentice_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "apprentice_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/apprentice"},
+          "go": "apprentice_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "apprentice_done": {
+      "text": {
+        "de": "Ordentlich. Grüne Ausrüstung kannst du jetzt führen. Nimm den Zerlegetisch, damit du nichts mehr wegwirfst.",
+        "en": "Decent. You can wield green gear now. Take the salvaging table, so you stop throwing things away."
+      },
+      "do": [{"finish": "smith/apprentice"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/own_tool"},
+          "go": "own_tool_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "own_tool_offer": {
+      "text": {
+        "de": "Wer fremdes Werkzeug benutzt, lernt nie, wie es sich anfühlt. Bau dir mit Silent Gear eine eigene Spitzhacke und bring mir zwei Edelsteine. Dann zeige ich dir, wie man bessere Steine fasst.",
+        "en": "Whoever uses someone else's tools never learns how they feel. Build your own pickaxe with Silent Gear and bring me two gems. Then I show you how to set better stones."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/own_tool"},
+          "do": [{"start": "smith/own_tool"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "own_tool_wait": {
+      "text": {
+        "de": "Eine Spitzhacke, selbst gebaut, und zwei Edelsteine. Geschenkt gilt nicht.",
+        "en": "A pickaxe you built yourself, and two gems. A gift does not count."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"has": {"item": "apotheosis:gem"}},
+          "do": [{"hand_in": "smith/own_tool"}],
+          "go": "own_tool_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "own_tool_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/own_tool"},
+          "go": "own_tool_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "own_tool_done": {
+      "text": {
+        "de": "Saubere Arbeit. Fehlerhafte Steine kannst du jetzt fassen. Klingt schlimmer, als es ist.",
+        "en": "Clean work. You can set flawed stones now. Sounds worse than it is."
+      },
+      "do": [{"finish": "smith/own_tool"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/reforge"},
+          "go": "reforge_offer"
+        },
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"not": {"available": "smith/reforge"}},
+          "go": "stage2"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "reforge_offer": {
+      "text": {
+        "de": "Gute Ausrüstung fällt nicht vom Himmel, man schmiedet sie um. Zerleg, was du nicht brauchst, und bring mir sechzehn Altmetall und acht alten Stoff. Dann lernst du, blaue Ausrüstung zu führen.",
+        "en": "Good gear does not fall from the sky, you reforge it. Salvage what you do not need and bring me sixteen scrap metal and eight old fabric. Then you learn to wield blue gear."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/reforge"},
+          "do": [{"start": "smith/reforge"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "reforge_wait": {
+      "text": {
+        "de": "Altmetall und Stoff. Der Zerlegetisch beißt nicht, Lehrling.",
+        "en": "Scrap metal and fabric. The salvaging table does not bite, apprentice."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [{"has": {"item": "apotheosis:mysterious_scrap_metal"}}, {"has": {"item": "apotheosis:timeworn_fabric"}}]
+          },
+          "do": [{"hand_in": "smith/reforge"}],
+          "go": "reforge_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "reforge_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/reforge"},
+          "go": "reforge_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "reforge_done": {
+      "text": {
+        "de": "Blau steht dir. Seltene Ausrüstung kannst du jetzt führen, und mit dem Umschmiedetisch machst du aus Gutem Besseres.",
+        "en": "Blue suits you. You can wield rare gear now, and with the reforging table you turn good into better."
+      },
+      "do": [{"finish": "smith/reforge"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/cutting"},
+          "go": "cutting_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "cutting_offer": {
+      "text": {
+        "de": "Ein Stein ist nur so gut wie sein Schliff. Bring mir sechzehn Edelsteinstaub und vier leuchtende Kristallsplitter, dann zeige ich dir das Schleifen.",
+        "en": "A stone is only as good as its cut. Bring me sixteen gem dust and four luminous crystal shards, then I show you how to cut."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/cutting"},
+          "do": [{"start": "smith/cutting"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "cutting_wait": {
+      "text": {
+        "de": "Staub und Splitter. Und nicht niesen, wenn du den Staub trägst.",
+        "en": "Dust and shards. And do not sneeze while carrying the dust."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "apotheosis:gem_dust"}}, {"has": {"item": "apotheosis:luminous_crystal_shard"}}]},
+          "do": [{"hand_in": "smith/cutting"}],
+          "go": "cutting_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "cutting_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/cutting"},
+          "go": "cutting_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "cutting_done": {
+      "text": {
+        "de": "Hörst du, wie er klingt? Steine der Reinheit Normal kannst du jetzt fassen, und der Schleiftisch gehört dir.",
+        "en": "Hear how it rings? You can set stones of the purity Normal now, and the cutting table is yours."
+      },
+      "do": [{"finish": "smith/cutting"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/crimson_steel"},
+          "go": "crimson_steel_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "crimson_steel_offer": {
+      "text": {
+        "de": "Unten im Nether liegt Purpureisen, das man nicht vergisst. Bau dir eine Legierungsschmiede und bring mir vier Purpur-Stahlbarren. Ich will sehen, ob du Hitze verträgst.",
+        "en": "Down in the Nether lies crimson iron you do not forget. Build an alloy forge and bring me four crimson steel ingots. I want to see whether you can take the heat."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/crimson_steel"},
+          "do": [{"start": "smith/crimson_steel"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "crimson_steel_wait": {
+      "text": {
+        "de": "Vier Purpur-Stahlbarren. Hitze, Lehrling. Viel Hitze.",
+        "en": "Four crimson steel ingots. Heat, apprentice. Lots of heat."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"has": {"item": "silentgear:crimson_steel_ingot"}},
+          "do": [{"hand_in": "smith/crimson_steel"}],
+          "go": "crimson_steel_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "crimson_steel_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/crimson_steel"},
+          "go": "crimson_steel_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "crimson_steel_done": {
+      "text": {
+        "de": "Der hält was aus. Nimm das Netheritgeröll, du wirst es bald brauchen.",
+        "en": "That one can take a beating. Take the netherite scrap, you will need it soon."
+      },
+      "do": [{"finish": "smith/crimson_steel"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/journeyman"},
+          "go": "journeyman_offer"
+        },
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"not": {"available": "smith/journeyman"}},
+          "go": "stage3"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "journeyman_offer": {
+      "text": {
+        "de": "Zeit für dein Gesellenstück. Bring mir vier Arkansand aus epischer Ausrüstung und zwei Netheritbarren. Danach führst du lila Ausrüstung und fasst lupenreine Steine.",
+        "en": "Time for your journeyman's piece. Bring me four arcane sands from epic gear and two netherite ingots. After that you wield purple gear and set flawless stones."
+      },
+      "choices": [
+        {
+          "text": {"de": "Abgemacht.", "en": "Deal."},
+          "if": {"available": "smith/journeyman"},
+          "do": [{"start": "smith/journeyman"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "journeyman_wait": {
+      "text": {
+        "de": "Arkansand und Netherit. Wer Episches findet, zerlegt es, bis er es tragen darf.",
+        "en": "Arcane sands and netherite. Whoever finds epic things salvages them until he may wear them."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "apotheosis:arcane_sands"}}, {"has": {"item": "minecraft:netherite_ingot"}}]},
+          "do": [{"hand_in": "smith/journeyman"}],
+          "go": "journeyman_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "journeyman_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/journeyman"},
+          "go": "journeyman_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "journeyman_done": {
+      "text": {
+        "de": "Geselle. Hab ich lange nicht gesagt. Lila Ausrüstung und lupenreine Steine kannst du jetzt führen, und der große Umschmiedetisch gehört dir.",
+        "en": "Journeyman. Have not said that in a long time. You can wield purple gear and flawless stones now, and the great reforging table is yours."
+      },
+      "do": [{"finish": "smith/journeyman"}],
+      "choices": [
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"available": "smith/godforged"},
+          "go": "godforged_offer"
+        },
+        {
+          "text": {"de": "Was kommt als Nächstes?", "en": "What comes next?"},
+          "if": {"not": {"available": "smith/godforged"}},
+          "go": "stage4"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "godforged_offer": {
+      "text": {
+        "de": "Ein letztes Stück, dann bist du Meister. Bring mir eine gottgeschmiedete Perle aus mythischer Ausrüstung, einen Netherstern und sechzehn Edelsteinschiefer. Dann schmieden wir zusammen.",
+        "en": "One last piece, then you are a master. Bring me a godforged pearl from mythic gear, a nether star and sixteen gem-fused slate. Then we forge together."
+      },
+      "choices": [
+        {
+          "text": {"de": "Lass uns schmieden.", "en": "Let us forge."},
+          "if": {"available": "smith/godforged"},
+          "do": [{"start": "smith/godforged"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "godforged_wait": {
+      "text": {
+        "de": "Perle, Netherstern, Schiefer. Die Perle steckt nur in mythischer Ausrüstung, also zerleg sie.",
+        "en": "Pearl, nether star, slate. The pearl is only in mythic gear, so salvage it."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [
+              {"has": {"item": "apotheosis:godforged_pearl"}},
+              {"has": {"item": "minecraft:nether_star"}},
+              {"has": {"item": "apotheosis:gem_fused_slate"}}
+            ]
+          },
+          "do": [{"hand_in": "smith/godforged"}],
+          "go": "godforged_given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "godforged_given": {
+      "text": {"de": "Hm. Brauchbar. Leg es zu Berta.", "en": "Hm. Usable. Put it next to Berta."},
+      "choices": [
+        {
+          "text": {"de": "Das ist alles.", "en": "That is everything."},
+          "if": {"ready": "smith/godforged"},
+          "go": "godforged_done"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Den Rest bringe ich noch.", "en": "I will bring the rest."}}
+      ]
+    },
+    "godforged_done": {
+      "text": {
+        "de": "Meister. Orange Ausrüstung und perfekte Steine kannst du jetzt führen. Und der Kleine aus meiner Esse folgt dir, er hat dich ins Herz geschlossen.",
+        "en": "Master. You can wield orange gear and perfect stones now. And the little one from my forge follows you, he has taken you to heart."
+      },
+      "do": [{"finish": "smith/godforged"}]
+    },
+    "stage2": {
+      "text": {
+        "de": "Für mehr brauchst du Hitze aus dem Nether. Komm wieder, wenn Stufe zwei offen ist.",
+        "en": "For more you need heat from the Nether. Come back when stage two is open."
+      }
+    },
+    "stage3": {
+      "text": {
+        "de": "Dein Gesellenstück braucht Netherit und Zeit. Komm wieder, wenn Stufe drei offen ist.",
+        "en": "Your journeyman's piece needs netherite and time. Come back when stage three is open."
+      }
+    },
+    "stage4": {
+      "text": {
+        "de": "Das Meisterstück braucht Stufe vier. Bis dahin: schmieden, zerlegen, schmieden.",
+        "en": "The masterpiece needs stage four. Until then: forge, salvage, forge."
+      }
+    },
+    "after": {
+      "text": {
+        "de": "Meister. Klingt gut, oder? Berta findet das auch.",
+        "en": "Master. Sounds good, does it not? Berta thinks so too."
+      }
+    },
+    "idle": {
+      "text": {"de": "Hm. Brauchst du was? Berta hört zu.", "en": "Hm. Need something? Berta is listening."},
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    }
+  }
+}
