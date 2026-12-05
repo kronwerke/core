@@ -49,6 +49,7 @@ public final class KwHubScreen extends KwScreen {
     private static final int[] CLOUDS = {192, 256, 320, 448, 608};
     private static final String[][] PAGES = {{"tab_goals", "Ziele"}, {"tab_ranks", "Rangliste"}, {"tab_options", "Optionen"}, {"tab_help", "Hilfe"}};
     private static final String[] WORKS_DE = {"Steinwerk", "Messingwerk", "Stahlwerk", "Sternwerk", "Chaoswerk"};
+    private static final String[] WORKS_SHORT_DE = {"Stein", "Messing", "Stahl", "Stern", "Chaos"};
     /** The lever's run, the shutter's fall and its rise: four pictures each, at ten a second. */
     private static final int PULL = 4, FALL = 8, DONE = 12;
     /** How long the answer of the last action stays pinned to the board, in milliseconds. */
@@ -143,6 +144,14 @@ public final class KwHubScreen extends KwScreen {
     private static String worksName(int i, KwNetwork.GoalView gv) {
         String fallback = i < WORKS_DE.length ? WORKS_DE[i] : tr("hub.stage", "Stufe %s", i + 1);
         return tr("hub.works." + gv.more().id(), fallback);
+    }
+
+    /** The works' name where it fits in width, else its short form (Messing for Messingwerk). */
+    private String worksName(int i, KwNetwork.GoalView gv, int width) {
+        String full = worksName(i, gv);
+        if (font.width(full) <= width) return full;
+        String fallback = i < WORKS_SHORT_DE.length ? WORKS_SHORT_DE[i] : Integer.toString(i + 1);
+        return tr("hub.works_short." + gv.more().id(), fallback);
     }
 
     private static String pillarName(KwNetwork.GoalView gv, String id) {
@@ -281,20 +290,28 @@ public final class KwHubScreen extends KwScreen {
             tTips.add(tr("hub.admin_tip", "Season, Ziele, Team, Obelisk"));
             tRuns.add(() -> send("admin"));
         }
-        int full = 0;
-        for (String n : names) full += font.width(n) + 30 + 4;
-        for (String n : tNames) full += font.width(n) + 30 + 4;
-        boolean signsOnly = full + 8 > ix1 - ix0 - 12;
+        // the plates as wide as drawn; where the two groups would touch, narrower; then their signs alone
+        int pad = 0;
+        for (int p : new int[]{30, 22}) {
+            int need = 0;
+            for (String n : names) need += font.width(n) + p + 4;
+            for (String n : tNames) need += font.width(n) + p + 4;
+            if (need - 8 + 6 <= ix1 - ix0 - 12) {
+                pad = p;
+                break;
+            }
+        }
+        boolean signsOnly = pad == 0;
         int x = ix0 + 6;
         for (int i = 0; i < names.length; i++) {
-            int bw = signsOnly ? 22 : font.width(names[i]) + 30;
+            int bw = signsOnly ? 22 : font.width(names[i]) + pad;
             FlatButton b = FlatButton.of(x, y, bw, signsOnly ? "" : names[i], runs[i]).sign(signs[i]);
             addRenderableWidget(signsOnly ? b.tip(names[i], tips[i]) : b.tip(tips[i]));
             x += bw + 4;
         }
         x = ix1 - 6;
         for (int i = tNames.size() - 1; i >= 0; i--) {
-            int bw = signsOnly ? 22 : font.width(tNames.get(i)) + 30;
+            int bw = signsOnly ? 22 : font.width(tNames.get(i)) + pad;
             x -= bw;
             FlatButton b = FlatButton.of(x, y, bw, signsOnly ? "" : tNames.get(i), tRuns.get(i)).sign(tSigns.get(i));
             addRenderableWidget(signsOnly ? b.tip(tNames.get(i), tTips.get(i)) : b.tip(tTips.get(i)));
@@ -407,7 +424,8 @@ public final class KwHubScreen extends KwScreen {
             plate = m[0];
             lamps = m[1];
             gap = m[2];
-            if (leversEnd(plate, lamps, gap) <= ix1 - 24) break;
+            // the last sign may come up to a pixel before the stop button, as drawn
+            if (leversEnd(plate, lamps, gap) <= ix1 - 22) break;
         }
         int x;
         if (plate >= 0) {
@@ -470,10 +488,14 @@ public final class KwHubScreen extends KwScreen {
         drawMessage(g, mouseX, mouseY);
     }
 
+    private boolean messageShown() {
+        return !data.message().getString().isEmpty() && messageAt != 0 && Works.millis() - messageAt <= MESSAGE_MS;
+    }
+
     /** The answer to the last action, a slip pinned to the board's foot for a few seconds; a click takes it off. */
     private void drawMessage(GuiGraphics g, int mouseX, int mouseY) {
         String msg = data.message().getString();
-        if (msg.isEmpty() || messageAt == 0 || Works.millis() - messageAt > MESSAGE_MS) return;
+        if (!messageShown()) return;
         String shown = Ui.fit(font, msg, ix1 - ix0 - 40);
         int mw = font.width(shown) + 18, mh = 14;
         int x = ix1 - 8 - mw, y = cy1 - 6 - mh;
@@ -550,16 +572,17 @@ public final class KwHubScreen extends KwScreen {
                 g.fill(cx - 10, hy - r - 2, cx - 4, hy - r, BRASS[2]);
             }
             // its name and its state
-            String nm = worksName(i, gv);
+            int room = small ? (int) span - 2 : (int) span - 16;
+            String nm = worksName(i, gv, room);
             int py = gy + r + 2;
             boolean picked = i == selected && chosen && i != defaultStage();
             if (!small) {
                 int pw = (int) span - 8;
                 Works.enamel(g, cx - pw / 2, py, pw, 14, picked);
-                String fit = Ui.fit(font, nm, pw - 8);
+                String fit = Ui.fit(font, nm, room);
                 Works.ink(g, font, fit, cx - font.width(fit) / 2, py + 3, frozen ? INK_FADE : INK);
             } else {
-                String fit = Ui.fit(font, nm, (int) span - 2);
+                String fit = Ui.fit(font, nm, room);
                 Works.onWood(g, font, fit, cx - font.width(fit) / 2, py + 3, picked ? GLOW[2] : frozen ? ICE[3] : ENAMEL[0]);
             }
             String lab = switch (st) {
@@ -624,7 +647,8 @@ public final class KwHubScreen extends KwScreen {
         // the items in two columns: the pillars in their order, split where the columns come out most even
         List<Pillar> pillars = pillars(gv);
         int split = pillars.size();
-        if (pillars.size() > 1) {
+        // two columns while an item's name still has room beside its count; on a narrow note one
+        if (pillars.size() > 1 && (right - x - 14) / 2 >= 140) {
             int best = Integer.MAX_VALUE;
             for (int k = 1; k < pillars.size(); k++) {
                 int a = 0, b = 0;
@@ -645,8 +669,12 @@ public final class KwHubScreen extends KwScreen {
         int top = withDesc ? ny0 + 31 : ny0 + 20;
         if (withDesc) {
             Works.ink(g, font, Ui.fit(font, desc, right - x), x, ny0 + 18, INK2);
+            if (font.width(desc) > right - x && in(mouseX, mouseY, x, ny0 + 17, right, ny0 + 27)) hover(lines(desc, 240));
         } else if (in(mouseX, mouseY, x, y - 1, right, y + 9)) {
-            hover(List.of(Component.literal(title(gv)).withStyle(ChatFormatting.GOLD), Component.literal(desc)));
+            List<Component> tip = new ArrayList<>();
+            tip.add(Component.literal(title(gv)).withStyle(ChatFormatting.GOLD));
+            tip.addAll(lines(desc, 240));
+            hover(tip);
         }
         int extra = small && mineLine ? 14 : 0;
         noteMax = Math.max(0, top + bodyH + extra - bottom);
@@ -665,6 +693,13 @@ public final class KwHubScreen extends KwScreen {
             g.fill(sx - 1, ty, sx + 2, ty + th, INK2);
         }
         if (mineLine && !small) mine(g, right, ny1 - 14);
+    }
+
+    /** A long text as tooltip lines of at most width pixels. */
+    private List<Component> lines(String text, int width) {
+        List<Component> out = new ArrayList<>();
+        for (var part : font.getSplitter().splitLines(text, width, net.minecraft.network.chat.Style.EMPTY)) out.add(Component.literal(part.getString()));
+        return out;
     }
 
     private List<Pillar> pillars(KwNetwork.GoalView gv) {
@@ -735,7 +770,7 @@ public final class KwHubScreen extends KwScreen {
         }
         long total = 0;
         for (KwNetwork.ItemView it : gv.items()) total += it.need() * it.weight();
-        boolean one = pillars.size() == 1;
+        boolean one = split >= pillars.size();
         int colw = one ? right - x : (right - x - 14) / 2;
         int[] yy = {y, y};
         for (int p = 0; p < pillars.size(); p++) {
@@ -827,10 +862,10 @@ public final class KwHubScreen extends KwScreen {
         y += 11;
         // what has to go when the card is short: first the share, then the leaders of the pillars
         int cardBottom = cyTop + ch;
-        boolean champs = run != null && !board.champions().isEmpty();
-        int need = 15 + 11 + 18 + 10;
-        boolean share = run != null && m.points() > 0 && y + 15 + need + (champs ? 48 : 0) <= cardBottom;
-        if (champs && y + need + 48 > cardBottom) champs = false;
+        int champTop = cardBottom - 48;
+        int endPlain = y + 4 + 11 + 18 + 9, endShare = y + 15 + 11 + 18 + 9;
+        boolean champs = run != null && !board.champions().isEmpty() && endPlain + 4 <= champTop;
+        boolean share = run != null && m.points() > 0 && (champs ? endShare + 4 <= champTop : endShare <= cardBottom - 4);
         if (share) {
             long obelisk = 0;
             for (KwNetwork.ItemView it : run.items()) obelisk += Math.min(it.have(), it.need()) * it.weight();
@@ -968,7 +1003,10 @@ public final class KwHubScreen extends KwScreen {
             if (in(mouseX, mouseY, cxr, Math.max(y, y0), cxr + cwid, Math.min(y + step, ry1)) && shown.length() < row.name().length()) hover(row.name());
             y += step;
         }
-        if (scrolls) g.disableScissor();
+        if (scrolls) {
+            g.disableScissor();
+            woodScroll(g, rx1 - 4, y0, ry1 - 3, rackScroll, rackMax);
+        }
     }
 
     // ---- options: the switch board ------------------------------------------------------------------
@@ -1003,9 +1041,10 @@ public final class KwHubScreen extends KwScreen {
             int y0 = cy0 + gap + (k / 2) * (mh + 5);
             boolean over = in(mouseX, mouseY, x0, y0, x0 + mw, y0 + mh);
             Works.enamel(g, x0, y0, mw, mh, false);
-            // the language's knob has its two letters beside it where the module is too low for them above it
-            boolean knobAbove = mh >= 40;
-            int ctrl = mod.kind().equals("clouds") ? 0 : mod.kind().equals("lang") && !knobAbove ? 54 : 46;
+            // the language's knob has its two letters beside it where the module is too low for them above it;
+            // on a narrow board the controls keep only themselves, the words say the state
+            boolean knobAbove = mh >= 40, slim = mw < 170;
+            int ctrl = mod.kind().equals("clouds") ? 0 : mod.kind().equals("lang") ? (slim ? 26 : knobAbove ? 46 : 54) : (slim ? 28 : 46);
             if (ctrl > 0) g.fill(x0 + mw - ctrl, y0 + 3, x0 + mw - ctrl + 1, y0 + mh - 3, ENAMEL[2]);
             int textW = mw - ctrl - 12;
             int ty = full ? y0 + 8 : y0 + Math.max(4, (mh - 19) / 2);
@@ -1018,13 +1057,15 @@ public final class KwHubScreen extends KwScreen {
                     Works.ink(g, font, on ? tr("hub.on", "An") : tr("hub.off", "Aus"), x0 + 7, full ? y0 + 33 : ty + 11, on ? INK_GREEN : INK_FADE);
                     int tx = x0 + mw - ctrl + 8, tyy = full ? y0 + 14 : y0 + (mh - 20) / 2;
                     Works.toggle(g, tx, tyy, on);
-                    Works.lamp(g, on ? "green" : "off", tx + 19, tyy + 5);
+                    if (!slim) Works.lamp(g, on ? "green" : "off", tx + 19, tyy + 5);
                 }
                 case "lang" -> {
                     Works.ink(g, font, german ? "Deutsch" : "English", x0 + 7, full ? y0 + 21 : ty + 11, INK_RED);
                     if (full) Works.ink(g, font, Ui.fit(font, mod.tip(), textW), x0 + 7, y0 + 33, INK2);
                     int kx = x0 + mw - ctrl + 15;
-                    if (knobAbove) {
+                    if (slim) {
+                        Works.blit(g, Works.sprite(german ? "knob_de" : "knob_en"), x0 + mw - ctrl + 5, y0 + (mh - 17) / 2, 17, 17);
+                    } else if (knobAbove) {
                         Works.blit(g, Works.sprite(german ? "knob_de" : "knob_en"), kx, y0 + 20, 17, 17);
                         Works.ink(g, font, "DE", kx - 5, y0 + 8, german ? INK : INK_FADE);
                         Works.ink(g, font, "EN", kx + 11, y0 + 8, german ? INK_FADE : INK);
@@ -1043,13 +1084,18 @@ public final class KwHubScreen extends KwScreen {
                     mod.run().run();
                 }));
             }
-            if (over) hover(List.of(Component.literal(mod.title()).withStyle(ChatFormatting.GOLD), Component.literal(mod.longTip())));
+            if (over) {
+                List<Component> tip = new ArrayList<>();
+                tip.add(Component.literal(mod.title()).withStyle(ChatFormatting.GOLD));
+                tip.addAll(lines(mod.longTip(), 240));
+                hover(tip);
+            }
         }
         // the game's own options are the buttons below; beside them a word on what this page is
         String opt = tr("hub.opt_game", "Spieloptionen"), keys = tr("hub.opt_keys", "Tastenbelegung");
         int hx = ix0 + gap + font.width(opt) + 32 + font.width(keys) + 32 + 14;
         String hint = tr("hub.opt_hint", "Was nur dein Spiel betrifft.");
-        if (hx + font.width(hint) <= ix1 - 8) Works.onWood(g, font, hint, hx, by + 5, ON_WOOD_SOFT);
+        if (hx + font.width(hint) <= ix1 - 8 && !messageShown()) Works.onWood(g, font, hint, hx, by + 5, ON_WOOD_SOFT);
     }
 
     /** The cloud height as a lever that stops at five notches. */
@@ -1224,6 +1270,18 @@ public final class KwHubScreen extends KwScreen {
             }
             y += step;
         }
-        if (ticketMax > 0) g.disableScissor();
+        if (ticketMax > 0) {
+            g.disableScissor();
+            woodScroll(g, tx1 + 3, ty0, ty1, ticketScroll, ticketMax);
+        }
+    }
+
+    /** A scroll mark on the wood: a dark groove and a brass slider in it, for a list that runs on below. */
+    private void woodScroll(GuiGraphics g, int x, int y0, int y1, int scroll, int max) {
+        g.fill(x, y0, x + 2, y1, DARK);
+        int th = Math.max(8, (y1 - y0) * (y1 - y0) / (y1 - y0 + max));
+        int ty = y0 + (y1 - y0 - th) * scroll / Math.max(1, max);
+        g.fill(x, ty, x + 2, ty + th, BRASS[2]);
+        g.fill(x, ty, x + 1, ty + th, BRASS[1]);
     }
 }
