@@ -53,7 +53,8 @@ public final class LoadTest {
 
     /**
      * Adds bots around the world spawn. Settlers stand on the ground at random spots within
-     * the radius, travellers fly at the given speed (blocks per tick) at flyY.
+     * the radius, travellers move at the given speed (blocks per tick): below LoadBot.GROUND_SPEED
+     * on the ground, faster at flyY.
      */
     public static int start(MinecraftServer server, int settlers, int travellers, int radius, double speed, int flyY) {
         ServerLevel level = home(server);
@@ -80,7 +81,8 @@ public final class LoadTest {
             // a player without saved data joins in the overworld whatever level it was made for;
             // on a Nether or End server that put the bots into an overworld nobody generated
             if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) arriveIn(server, bot);
-            server.getPlayerList().placeNewPlayer(new BotConnection(), bot, CommonListenerCookie.createInitial(profile, false));
+            bot.botConnection = new BotConnection();
+            server.getPlayerList().placeNewPlayer(bot.botConnection, bot, CommonListenerCookie.createInitial(profile, false));
             if (bot.serverLevel() != level) {
                 KronwerkeCore.LOGGER.warn("Load test: {} joined in {} instead of {}, moving it", name, bot.serverLevel().dimension().location(), level.dimension().location());
                 bot.teleportTo(level, spawn.getX() + 0.5, flyY, spawn.getZ() + 0.5, 0, 0);
@@ -163,7 +165,7 @@ public final class LoadTest {
         List<LoadBot> bots = new ArrayList<>(BOTS);
         BOTS.clear();
         for (LoadBot bot : bots) {
-            if (!bot.isRemoved()) server.getPlayerList().remove(bot);
+            if (!bot.isRemoved()) bot.leave();
             forget(server, bot.getUUID());
         }
         KronwerkeCore.LOGGER.info("Load test: {} bots removed", bots.size());
