@@ -57,6 +57,8 @@
     "TrackerMoveMixin",
     "BlendingScanMixin",
     "IeVeinIndexMixin",
+    "WaterSourceRuleMixin",
+    "LavaSourceRuleMixin",
     "MahouLivingMixin",
     "MalumWellLoadedMixin",
     "MekanismInputLocksMixin",
