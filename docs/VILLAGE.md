@@ -296,6 +296,47 @@ tooltip.
 
 No file, or a file without locks: nothing is locked and nothing is checked.
 
+## Features that wait for their code
+
+The questlines already grant these unlocks; what they do is to be built.
+
+- `cosmetic.<name>`: a cosmetic, chosen at the mirror. The feature's `name` and `text` (what
+  it looks like) are in `village/locks.json`: `cosmetic.kitchen_spirits` (innkeeper),
+  `cosmetic.blossom_trail` (gardener), `cosmetic.map_cloak` (cartographer).
+- `cartographer_map_travel`: travel by the map, the end of the cartographer's line. It is
+  meant to be hard to earn (stage 4, the whole world explored) and must behave exactly so:
+  - Asked for in JourneyMap's full-screen map: the teleport entry of a right click on a place
+    or on a waypoint. JourneyMap's server config allows teleporting for everybody in the
+    overworld and for nobody in any other dimension (`teleport` and `teleportEnabled` per
+    dimension), so the entry shows; the server decides. For a player who is not an operator,
+    JourneyMap's own teleport never runs (JourneyMap 6.0.9: `JourneyMapTeleport.attemptTeleport`);
+    Core's travel does. Operators keep JourneyMap's own.
+  - Without the unlock it is refused with the feature's line, as a lock says it ("Learn this
+    from: Cartographer." and the sentence).
+  - From and to the overworld of main only: not from or into the Nether, the End, the mining
+    world or a dimension on main (Aether, Undergarden, Otherside, Starlight). Not while riding,
+    sleeping or dead, not within 10 seconds of dealing or taking damage, and only standing on
+    the ground or swimming. Survival and adventure players only; creative players fly.
+  - Any x and z inside the world's edge (`WorldEdge`, `world.edge`) and at least 2 chunks
+    (32 blocks) away from it; without an edge, inside the vanilla world border by as much.
+    Chunks that were never generated are refused, never generated for this. The y that
+    JourneyMap sends is ignored.
+  - The surface only: the feet one block above the top of the `MOTION_BLOCKING_NO_LEAVES`
+    heightmap (the ground under tree crowns, never a cave). Water there: the surface of the
+    water, swimming. The landing needs two blocks of room without collision and nothing that
+    hurts (lava, fire, magma, powder snow, cactus, berry bushes, wither roses, campfires);
+    otherwise the nearest column within 8 blocks that has both, else it is refused.
+  - A warm-up of 3 seconds standing still, with a sound and particles; moving more than half a
+    block or taking damage cancels it. The target chunk is loaded with a ticket meanwhile;
+    not loaded after 5 seconds, it is refused.
+  - Only the player goes: no mount, no passenger, no leashed animal, no pet.
+  - A cooldown of 20 minutes of real time (a setting, default 1200 seconds), counted from a
+    travel that happened; a refused or cancelled try costs nothing. It is kept in the player's
+    state file, so it holds across log-outs and servers. A try during the cooldown says how
+    many minutes are left; the journal shows when the map is ready again.
+  - Every travel is written to the log (player, from, to). `/kwnpc` gets a command that clears
+    a player's cooldown.
+
 ## Settings: `village/village.json`
 
 ```json
