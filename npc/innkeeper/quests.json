@@ -1,0 +1,138 @@
+{
+  "note": "The innkeeper's questline: the player cooks for the guests of her inn, dishes that grow harder stage by stage, and after each round she serves the cook the last plate, seasoned from her grandmother's book, which leaves a small lasting strength. Every reward but the cosmetic is a lasting effect; together they stay small enough for a season (two hearts, a fifth faster healing, a tenth faster digging and so on). Overview and reasons: renders/questlines/innkeeper.md.",
+  "quests": {
+    "stew": {
+      "title": {"de": "Eintopf für die Holzfäller", "en": "Stew for the woodcutters"},
+      "text": {"de": "Die Holzfäller kommen halb erfroren in den Kronkrug. Koch der Wirtin acht Rindfleischeintöpfe im Kochtopf (Farmer's Delight: Rindfleisch, Karotte, Kartoffel; der Topf ist aus Eisen und Ziegeln).", "en": "The woodcutters come into the Crown Jug half frozen. Cook the innkeeper eight beef stews in a cooking pot (Farmer's Delight: beef, carrot, potato; the pot is made of iron and bricks)."},
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "stew", "type": "give", "item": "farmersdelight:beef_stew", "count": 8}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.max_health", "amount": 2, "text": {"de": "Dauerhaft: ein Herz mehr", "en": "Lasting: one more heart"}}
+      ]
+    },
+    "breakfast": {
+      "title": {"de": "Frühstück für die Grube", "en": "Breakfast for the mine"},
+      "text": {"de": "Die Grubenleute wollen essen, bevor sie einfahren. Bring der Wirtin sechsmal Spiegelei mit Speck und sechs Eiersandwiches (Speck schneidest du mit dem Messer vom Schweinefleisch, Eier brätst du in der Pfanne).", "en": "The miners want to eat before they go down. Bring the innkeeper six bacon and eggs and six egg sandwiches (cut bacon from pork with a knife, fry the eggs in a skillet)."},
+      "requires": {"done": "innkeeper/stew", "stage": 1},
+      "tasks": [
+        {"id": "bacon", "type": "give", "item": "farmersdelight:bacon_and_eggs", "count": 6},
+        {"id": "sandwich", "type": "give", "item": "farmersdelight:egg_sandwich", "count": 6}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:player.block_break_speed", "amount": 0.1, "text": {"de": "Dauerhaft: ein Zehntel schneller abbauen", "en": "Lasting: dig a tenth faster"}}
+      ]
+    },
+    "fish_day": {
+      "title": {"de": "Fischtag", "en": "Fish day"},
+      "text": {"de": "Freitag ist Fischtag, auch im Winter. Bring der Wirtin sechs Fischeintöpfe und sechs Lachsrollen. Tomaten, Zwiebeln und Reis wachsen wild in wärmeren Gegenden oder gibt es am Markt von Farming for Blockheads.", "en": "Friday is fish day, winter or not. Bring the innkeeper six fish stews and six salmon rolls. Tomatoes, onions and rice grow wild in warmer lands, or you buy them at a Farming for Blockheads market."},
+      "requires": {"done": "innkeeper/breakfast", "stage": 1},
+      "tasks": [
+        {"id": "stew", "type": "give", "item": "farmersdelight:fish_stew", "count": 6},
+        {"id": "rolls", "type": "give", "item": "farmersdelight:salmon_roll", "count": 6}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.oxygen_bonus", "amount": 1, "text": {"de": "Dauerhaft: unter Wasser länger Luft", "en": "Lasting: your breath lasts longer under water"}}
+      ]
+    },
+    "sunday_roast": {
+      "title": {"de": "Sonntagsbraten", "en": "Sunday roast"},
+      "text": {"de": "Sonntags will das ganze Dorf Braten am Stück. Bring der Wirtin ein Backhähnchen, einen Hirtenkuchen und einen honigglasierten Schinken (den Schinken schneidest du mit dem Messer von einem Schwein, dann räucherst du ihn).", "en": "On Sundays the whole village wants a roast on the bone. Bring the innkeeper a roast chicken, a shepherd's pie and a honey glazed ham (cut the ham off a pig with a knife, then smoke it)."},
+      "requires": {"done": "innkeeper/fish_day", "stage": 1},
+      "tasks": [
+        {"id": "chicken", "type": "give", "item": "farmersdelight:roast_chicken_block", "count": 1},
+        {"id": "pie", "type": "give", "item": "farmersdelight:shepherds_pie_block", "count": 1},
+        {"id": "ham", "type": "give", "item": "farmersdelight:honey_glazed_ham_block", "count": 1}
+      ],
+      "rewards": [
+        {"attribute": "apothic_attributes:healing_received", "amount": 0.1, "text": {"de": "Dauerhaft: ein Zehntel mehr Heilung", "en": "Lasting: a tenth more healing"}}
+      ]
+    },
+    "sweets": {
+      "title": {"de": "Süßes vom Band", "en": "Sweets off the belt"},
+      "text": {"de": "Mit dem Messingwerk kommen die Schichtarbeiter, und alle wollen Süßes. Bring der Wirtin 16 Rosinenschnecken, 16 schokoladenglasierte Beeren und zwei Honigkuchen. Von Hand wird das nichts: Lass Create die Arbeit machen (Spout, Mixer, Kuchenbasis aus Create Crafts & Additions).", "en": "With the Brass Works come the shift workers, and all of them want sweets. Bring the innkeeper 16 sweet rolls, 16 chocolate glazed berries and two honey cakes. By hand that goes nowhere: let Create do the work (spout, mixer, cake base from Create Crafts & Additions)."},
+      "requires": {"done": "innkeeper/sunday_roast", "stage": 2},
+      "tasks": [
+        {"id": "rolls", "type": "give", "item": "create:sweet_roll", "count": 16},
+        {"id": "berries", "type": "give", "item": "create:chocolate_glazed_berries", "count": 16},
+        {"id": "cake", "type": "give", "item": "createaddition:honey_cake", "count": 2}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.movement_speed", "amount": 0.005, "text": {"de": "Dauerhaft: ein Zwanzigstel schneller zu Fuß", "en": "Lasting: a twentieth faster on foot"}}
+      ]
+    },
+    "nether_kitchen": {
+      "title": {"de": "Aus dem Feuer", "en": "Out of the fire"},
+      "text": {"de": "Die Wirtin will wissen, wie der Nether schmeckt. Bring ihr acht Nether-Salate (Karmesin- und Wirrpilz) und acht Searing Cod, mit der Lava-Angel (Nether Depths Upgrade) aus einem Lavasee im Nether gefischt.", "en": "The innkeeper wants to know what the Nether tastes like. Bring her eight Nether salads (crimson and warped fungus) and eight searing cod, caught with a lava fishing rod in a lava lake of the Nether."},
+      "requires": {"done": "innkeeper/sweets", "stage": 2},
+      "tasks": [
+        {"id": "salad", "type": "give", "item": "farmersdelight:nether_salad", "count": 8},
+        {"id": "cod", "type": "give", "item": "netherdepthsupgrade:searing_cod", "count": 8}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.burning_time", "amount": -0.25, "text": {"de": "Dauerhaft: du brennst ein Viertel kürzer", "en": "Lasting: you burn a quarter shorter"}}
+      ]
+    },
+    "cloud_kitchen": {
+      "title": {"de": "Beeren aus den Wolken", "en": "Berries from the clouds"},
+      "text": {"de": "Oben im Aether wachsen Beeren, von denen die Wirtin nur gehört hat. Bring ihr 16 Enchanted Berries und vier Healing Stones, beides verzaubert am Altar des Aether (aus Blue Berries und Holystone).", "en": "Up in the Aether grow berries the innkeeper has only heard of. Bring her 16 enchanted berries and four healing stones, both enchanted at an Aether altar."},
+      "requires": {"done": "innkeeper/nether_kitchen", "stage": 2},
+      "tasks": [
+        {"id": "berries", "type": "give", "item": "aether:enchanted_berry", "count": 16},
+        {"id": "stones", "type": "give", "item": "aether:healing_stone", "count": 4}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.safe_fall_distance", "amount": 2, "text": {"de": "Dauerhaft: zwei Blöcke tiefer fallen ohne Schaden", "en": "Lasting: fall two blocks further without harm"}}
+      ]
+    },
+    "deep_pots": {
+      "title": {"de": "Suppen aus der Tiefe", "en": "Soups from the deep"},
+      "text": {"de": "Aus dem Stahlwerk kommen Leute, die in der Tiefe arbeiten, und sie wollen, was sie kennen. Bring der Wirtin je drei Tintenschwarze, Indigo- und Verschleierte Suppen und acht geröstete Unterbohnen aus dem Undergarden, dazu vier Cooked Angler Fish aus der Otherside.", "en": "From the Steel Works come people who work in the deep, and they want what they know. Bring the innkeeper three each of inky, indigo and veiled stew and eight roasted underbeans from the Undergarden, and four cooked angler fish from the Otherside."},
+      "requires": {"done": "innkeeper/cloud_kitchen", "stage": 3},
+      "tasks": [
+        {"id": "inky", "type": "give", "item": "undergarden:inky_stew", "count": 3},
+        {"id": "indigo", "type": "give", "item": "undergarden:indigo_stew", "count": 3},
+        {"id": "veiled", "type": "give", "item": "undergarden:veiled_stew", "count": 3},
+        {"id": "beans", "type": "give", "item": "undergarden:roasted_underbeans", "count": 8},
+        {"id": "angler", "type": "give", "item": "deeperdarker:cooked_angler_fish", "count": 4}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.knockback_resistance", "amount": 0.1, "text": {"de": "Dauerhaft: ein Zehntel weniger Rückstoß", "en": "Lasting: a tenth less knockback"}}
+      ]
+    },
+    "star_kitchen": {
+      "title": {"de": "Sternenküche", "en": "Star kitchen"},
+      "text": {"de": "Für die Leute vom Sternwerk will die Wirtin etwas, das leuchtet. Bring ihr 16 geplatzte Chorusfrüchte aus dem End, 16 goldene Karotten, zwei Imperium Apples (Mystical Agradditions) und zwei Schokoladenkuchen.", "en": "For the people of the Star Works the innkeeper wants something that shines. Bring her 16 popped chorus fruit from the End, 16 golden carrots, two imperium apples (Mystical Agradditions) and two chocolate cakes."},
+      "requires": {"done": "innkeeper/deep_pots", "stage": 4},
+      "tasks": [
+        {"id": "chorus", "type": "give", "item": "minecraft:popped_chorus_fruit", "count": 16},
+        {"id": "carrots", "type": "give", "item": "minecraft:golden_carrot", "count": 16},
+        {"id": "apples", "type": "give", "item": "mysticalagradditions:imperium_apple", "count": 2},
+        {"id": "cake", "type": "give", "item": "createaddition:chocolate_cake", "count": 2}
+      ],
+      "rewards": [
+        {"attribute": "apothic_attributes:experience_gained", "amount": 0.1, "text": {"de": "Dauerhaft: ein Zehntel mehr Erfahrung", "en": "Lasting: a tenth more experience"}}
+      ]
+    },
+    "master": {
+      "title": {"de": "Die Meisterprüfung", "en": "The master's test"},
+      "text": {"de": "Die Wirtin prüft, ob du ihre Küche übernehmen könntest. Bring ihr einen gefüllten Kürbis, gemischte Reisrollen, einen honigglasierten Schinken, einen Süßbeerenkäsekuchen, einen Schokoladenkuchen, acht Teigtaschen und zwei Supremium Apples (Mystical Agradditions).", "en": "The innkeeper tests whether you could take over her kitchen. Bring her a stuffed pumpkin, a rice roll medley, a honey glazed ham, a sweet berry cheesecake, a chocolate cake, eight dumplings and two supremium apples (Mystical Agradditions)."},
+      "requires": {"done": "innkeeper/star_kitchen", "stage": 5},
+      "tasks": [
+        {"id": "pumpkin", "type": "give", "item": "farmersdelight:stuffed_pumpkin_block", "count": 1},
+        {"id": "rolls", "type": "give", "item": "farmersdelight:rice_roll_medley_block", "count": 1},
+        {"id": "ham", "type": "give", "item": "farmersdelight:honey_glazed_ham_block", "count": 1},
+        {"id": "cheesecake", "type": "give", "item": "farmersdelight:sweet_berry_cheesecake", "count": 1},
+        {"id": "cake", "type": "give", "item": "createaddition:chocolate_cake", "count": 1},
+        {"id": "dumplings", "type": "give", "item": "farmersdelight:dumplings", "count": 8},
+        {"id": "apples", "type": "give", "item": "mysticalagradditions:supremium_apple", "count": 2}
+      ],
+      "rewards": [
+        {"attribute": "minecraft:generic.max_health", "amount": 2, "text": {"de": "Dauerhaft: noch ein Herz mehr", "en": "Lasting: one more heart again"}},
+        {"attribute": "apothic_attributes:healing_received", "amount": 0.1, "text": {"de": "Dauerhaft: noch ein Zehntel mehr Heilung", "en": "Lasting: another tenth more healing"}},
+        {"unlock": "cosmetic.kitchen_spirits"}
+      ]
+    }
+  }
+}
