@@ -62,6 +62,7 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.BooleanValue MACHINE_LOCKS;
     public static final ModConfigSpec.BooleanValue CHEAP_TNT_EXPOSURE;
     public static final ModConfigSpec.IntValue GOAL_PAUSE_TICKS;
+    public static final ModConfigSpec.BooleanValue STRUCTURE_STARTS_LOADED_ONLY;
     public static final ModConfigSpec.IntValue SPAWN_RADIUS;
     public static final ModConfigSpec.IntValue ARRIVAL_GRACE;
     public static final ModConfigSpec.IntValue SLEEP_PERCENT;
@@ -307,6 +308,8 @@ public final class KronwerkeConfig {
                 .define("tagIndex", true);
         GOAL_PAUSE_TICKS = b.comment("After a mob decided not to flee (rabbits, cats, foxes, villagers) or a baby not to follow its parent, how many ticks until it asks again. Both search every entity around, which made crowded pens expensive. 0 asks every time like vanilla.")
                 .defineInRange("goalPauseTicks", 5, 0, 40);
+        STRUCTURE_STARTS_LOADED_ONLY = b.comment("Structure checks outside world generation (advancements asking whether a player is in a structure, structure mobs in natural spawning, mods) read structure starts only from chunks that are loaded. Vanilla reads a start chunk that is not loaded from disk on the server thread, which with players flying through the world held the server for seconds. A start chunk that is not loaded counts as no structure there until it is; world generation is not touched.")
+                .define("structureStartsLoadedOnly", true);
         b.pop();
 
         b.push("testing");
