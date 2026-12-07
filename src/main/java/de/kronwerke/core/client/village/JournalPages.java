@@ -437,7 +437,7 @@ final class JournalPages {
         int[] r = book.right();
         int x0 = r[0], y0 = r[1], x1 = r[2], y1 = r[3];
         boolean back = q.ready() && !q.auto();
-        int footH = q.done() ? 4 : back ? 34 : 28;
+        int footH = q.done() ? (q.offered() || q.again() > 0 ? 34 : 4) : back ? 34 : 28;
         int bottom = y1 - footH;
         pageArea = new int[] {x0, y0, x1, bottom};
         // the page is drawn once to know how long it is, then where it is scrolled to
@@ -474,14 +474,21 @@ final class JournalPages {
         if (draw) flourish(g, x, y, q.done() ? right - 22 : right);
         y += 10;
         if (draw && q.done()) g.blitSprite(JournalBook.sprite("seal"), right - 19, y0 + 4, 19, 19);
+        if (q.repeats()) {
+            // a quest that comes back: how often, and how often it was done; beside the seal of a finished one
+            int w = right - x - (q.done() ? 22 : 0);
+            String often = repeatLine(q);
+            y = (draw ? wrap(g, often, x, y, w, INK_BLUE) : y + 10 * lines(often, w)) + 3;
+        }
         if (!q.text().isEmpty()) y = draw ? wrap(g, q.text(), x, y, right - x, q.done() ? INK2 : INK) : y + 10 * lines(q.text(), right - x);
         y += 7;
         if (!q.tasks().isEmpty()) {
             if (draw) text(g, tr("village.journal.tasks", "Aufgaben"), x, y, INK_FADE);
             y += 12;
             for (ClientVillage.Task t : q.tasks()) {
-                if (draw && y < bottom && y + 22 > y0) task(g, t, x, y, right);
-                y += 24;
+                int h = taskHeight(t, x, right);
+                if (draw && y < bottom && y + h - 2 > y0) task(g, t, x, y, right);
+                y += h;
             }
             y += 3;
         }
@@ -493,6 +500,7 @@ final class JournalPages {
                     String sign = switch (rw.kind()) {
                         case "unlock" -> "key";
                         case "points" -> "star";
+                        case "counter" -> "quill";
                         default -> "cup";
                     };
                     itemOrSign(g, rw.kind().equals("item") ? rw.icon() : "", sign, x, y);
@@ -504,6 +512,20 @@ final class JournalPages {
         return y - y0;
     }
 
+    private String count(ClientVillage.Task t) {
+        return t.need() > 1 ? Ui.number(t.have()) + " / " + Ui.number(t.need())
+                : t.done() ? tr("village.journal.task_done", "erledigt") : tr("village.journal.task_open", "offen");
+    }
+
+    /** A task's line beside its count, broken where it does not fit: what a task wants is never cut (a place's coordinates are in it). */
+    private List<FormattedCharSequence> taskLines(ClientVillage.Task t, int x, int right) {
+        return font.split(t.label(), Math.max(40, right - (x + 24) - font.width(count(t)) - 6));
+    }
+
+    private int taskHeight(ClientVillage.Task t, int x, int right) {
+        return 14 + 10 * Math.max(1, taskLines(t, x, right).size());
+    }
+
     /** A task: its item (or sign) in a pencilled frame, its line and count, the bar under it. */
     private void task(GuiGraphics g, ClientVillage.Task t, int x, int y, int right) {
         boolean done = t.done();
@@ -512,24 +534,64 @@ final class JournalPages {
             case "explore" -> "compass";
             case "talk" -> "talk";
             case "visit" -> "flag";
+            case "counter" -> "quill";
             default -> "hand";
         };
         itemOrSign(g, t.icon(), sign, x, y);
         if (done) g.blitSprite(JournalBook.sprite("box_done"), x + 11, y - 2, 10, 9);
-        String count = t.need() > 1 ? Ui.number(t.have()) + " / " + Ui.number(t.need())
-                : done ? tr("village.journal.task_done", "erledigt") : tr("village.journal.task_open", "offen");
+        String count = count(t);
         int cw = font.width(count);
         int lx = x + 24;
-        g.drawString(font, Ui.fit(font, t.label(), right - lx - cw - 6), lx, y, done ? INK2 : INK, false);
+        int ly = y;
+        for (FormattedCharSequence line : taskLines(t, x, right)) {
+            g.drawString(font, line, lx, ly, done ? INK2 : INK, false);
+            ly += 10;
+        }
         text(g, count, right - cw, y, done ? INK_GREEN : t.need() > 1 ? INK : INK_FADE);
-        bar(g, lx, y + 10, right, t.need() <= 0 ? 1 : t.have() / (double) t.need(), done);
+        bar(g, lx, Math.max(ly, y + 10), right, t.need() <= 0 ? 1 : t.have() / (double) t.need(), done);
+    }
+
+    // ---- a quest that comes back ----
+
+    /** "Täglich, 3 mal erledigt": how a quest repeats and how often it was done. */
+    private static String repeatLine(ClientVillage.Quest q) {
+        String often = switch (q.repeat()) {
+            case "daily" -> tr("village.journal.repeat.daily", "Jeden Tag neu");
+            case "weekly" -> tr("village.journal.repeat.weekly", "Jede Woche neu");
+            default -> tr("village.journal.repeat.again", "Kommt wieder");
+        };
+        if (q.runs() <= 0) return often;
+        return often + ", " + (q.runs() == 1 ? tr("village.journal.runs_once", "einmal erledigt") : tr("village.journal.runs", "%s mal erledigt", q.runs()));
+    }
+
+    /** A moment as the player's own clock has it: "heute, 04:00 Uhr", "morgen, ...", a weekday within the week, a date after it. */
+    static String when(long seconds) {
+        java.time.ZonedDateTime at = java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault());
+        String time = at.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+        long days = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), at.toLocalDate());
+        if (days <= 0) return tr("village.journal.when.today", "heute, %s Uhr", time);
+        if (days == 1) return tr("village.journal.when.tomorrow", "morgen, %s Uhr", time);
+        java.util.Locale locale = java.util.Locale.forLanguageTag(net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-'));
+        String day = days < 7 ? at.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, locale) : at.format(java.time.format.DateTimeFormatter.ofPattern("d.M."));
+        return tr("village.journal.when.day", "%s, %s Uhr", day, time);
     }
 
     /** The foot of the quest's page: the button that follows it, or where to go now. */
     private void questFoot(GuiGraphics g, ClientVillage.Villager v, ClientVillage.Quest q, int x0, int y1, int x1) {
         int x = x0 + 12, right = x1 - 9;
         int fy = y1 - 26;
-        if (q.done()) return;
+        if (q.done()) {
+            // a quest that repeats: where to take it again, or from when; nothing while no day for it is in sight
+            if (q.offered()) {
+                flourish(g, x, fy - 4, right);
+                sign(g, "arrow_red", x, fy + 7);
+                wrap(g, tr("village.journal.again_now", "Wieder zu haben bei: %s.", v.name()), x + 13, fy + 4, right - x - 13, INK_RED);
+            } else if (q.again() > 0) {
+                flourish(g, x, fy - 4, right);
+                wrap(g, tr("village.journal.again", "Wieder zu haben: %s.", when(q.again())), x, fy + 4, right - x, INK2);
+            }
+            return;
+        }
         if (q.ready()) {
             if (q.auto()) return;
             flourish(g, x, fy - 4, right);

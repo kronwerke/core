@@ -68,6 +68,8 @@ public final class Quests {
     private static final Map<UUID, String> SENT = new HashMap<>();
     /** The chunk each player was last seen in. */
     private static final Map<UUID, Long> CHUNK = new HashMap<>();
+    /** When the first of a player's finished quests that repeat comes back (seconds since 1970): the game is told anew then. */
+    private static final Map<UUID, Long> AGAIN = new HashMap<>();
     /** Quests a player was told are ready to be handed in, so it is said once. */
     private static final Map<UUID, Set<String>> READY = new HashMap<>();
 
@@ -81,10 +83,22 @@ public final class Quests {
         private final ServerPlayer p;
         private final PlayerState s;
         private final Village.Data data = Village.data();
+        /** The village's day the facts are asked for, or null for today. */
+        private final java.time.LocalDate day;
 
         Facts(ServerPlayer p) {
+            this(p, null);
+        }
+
+        private Facts(ServerPlayer p, java.time.LocalDate day) {
             this.p = p;
             this.s = States.of(p);
+            this.day = day;
+        }
+
+        /** The same facts on another day of the village's calendar: what a quest that repeats will require then. */
+        Facts on(java.time.LocalDate day) {
+            return new Facts(p, day);
         }
 
         @Override
@@ -154,7 +168,7 @@ public final class Quests {
 
         @Override
         public java.time.LocalDate today() {
-            return data.clock().day(now());
+            return day != null ? day : data.clock().day(now());
         }
 
         @Override
@@ -551,6 +565,8 @@ public final class Quests {
     /** Once a second for every player: the chunks around are seen, places are reached, and a quest whose last task is done is said or ended. */
     static void second(ServerPlayer p) {
         if (p.isSpectator()) return;
+        // nothing happens when a quest that repeats comes back but the clock: the journal learns of the offer now
+        if (now() >= AGAIN.getOrDefault(p.getUUID(), Long.MAX_VALUE)) show(p);
         PlayerState s = States.of(p);
         Village.Data data = Village.data();
         ServerLevel level = p.serverLevel();
@@ -675,9 +691,40 @@ public final class Quests {
 
     static void send(ServerPlayer p) {
         JsonObject view = view(p);
+        AGAIN.put(p.getUUID(), nextAgain(view));
         String text = view.toString();
         if (text.equals(SENT.put(p.getUUID(), text))) return;
         PacketDistributor.sendToPlayer(p, new VillageNet.View(VillageNet.pack(view)));
+    }
+
+    /**
+     * When a finished quest that repeats is on offer again (seconds since 1970): its time by the
+     * clock, moved on to the first day of the next two weeks on which what it requires holds as
+     * things are (a quest for Mondays comes back on Monday, not tomorrow). 0 when no such day is
+     * in sight.
+     */
+    private static long again(QuestDef def, PlayerState.Quest q, Facts f, Clock clock) {
+        long at = def.again(q, clock);
+        if (at <= 0) return 0;
+        // its time has come but not what it requires: a later day may bring it
+        if (at <= now()) at = clock.nextDay(now());
+        for (int i = 0; i < 14; i++) {
+            if (Cond.holds(def.requires(), f.on(clock.day(at)))) return at;
+            at = clock.nextDay(at);
+        }
+        return 0;
+    }
+
+    /** The first moment a finished quest of this view comes back, or Long.MAX_VALUE. */
+    private static long nextAgain(JsonObject view) {
+        long next = Long.MAX_VALUE;
+        for (JsonElement v : view.getAsJsonArray("villagers")) {
+            for (JsonElement q : v.getAsJsonObject().getAsJsonArray("quests")) {
+                JsonElement again = q.getAsJsonObject().get("again");
+                if (again != null && again.getAsLong() > 0) next = Math.min(next, again.getAsLong());
+            }
+        }
+        return next;
     }
 
     static void joined(ServerPlayer p) {
@@ -698,6 +745,7 @@ public final class Quests {
 
     static void left(ServerPlayer p) {
         SENT.remove(p.getUUID());
+        AGAIN.remove(p.getUUID());
         SHOW.remove(p.getUUID());
         CHUNK.remove(p.getUUID());
         READY.remove(p.getUUID());
@@ -739,10 +787,13 @@ public final class Quests {
                 qo.addProperty("state", q.state);
                 qo.addProperty("ready", !done && def.ready(q, f));
                 qo.addProperty("auto", def.auto());
-                // a quest that repeats: how often it was done, and from when it can be taken again (seconds since 1970; 0: now or never)
+                // a quest that repeats: how often it was done, whether a finished one is on offer again, and if not from when
                 if (def.repeats()) {
+                    boolean offered = done && f.available(def.id());
+                    qo.addProperty("repeat", def.repeat());
                     qo.addProperty("runs", q.runs);
-                    qo.addProperty("again", done && !def.open(q, now(), data.clock()) ? def.again(q, data.clock()) : 0);
+                    qo.addProperty("offered", offered);
+                    qo.addProperty("again", done && !offered ? again(def, q, f, data.clock()) : 0);
                 }
                 JsonArray tasks = new JsonArray();
                 for (QuestDef.Task t : def.tasks()) {
@@ -764,7 +815,7 @@ public final class Quests {
                     JsonObject ro = new JsonObject();
                     ro.addProperty("label", Component.Serializer.toJson(label, registries));
                     ro.addProperty("icon", r.has("item") ? r.get("item").getAsString() : "");
-                    ro.addProperty("kind", r.has("item") ? "item" : r.has("unlock") ? "unlock" : r.has("points") ? "points" : "buff");
+                    ro.addProperty("kind", r.has("item") ? "item" : r.has("unlock") ? "unlock" : r.has("points") ? "points" : r.has("counter") ? "counter" : "buff");
                     rewards.add(ro);
                 }
                 qo.add("rewards", rewards);
@@ -842,7 +893,7 @@ public final class Quests {
             case "craft" -> Text.t("village.task.craft", "Herstellen: %s", plain(itemName(t.str("item"))));
             case "kill" -> Text.t("village.task.kill", "Besiegen: %s", entityName(t.str("entity")));
             case "catch" -> Text.t("village.task.catch", "Fangen: %s", entityName(t.str("entity")));
-            case "explore" -> Text.t("village.task.explore", "Erkunden: %s (Chunks)", de.kronwerke.core.lock.LockedDimensions.name(t.str("dimension")));
+            case "explore" -> Text.t("village.task.explore", "Erkunden: %s", de.kronwerke.core.lock.LockedDimensions.shortName(t.str("dimension")));
             case "talk" -> Text.t("village.task.talk", "Sprich mit: %s", Village.data().name(t.str("npc"), lang));
             case "visit" -> {
                 JsonObject d = t.def();
@@ -863,7 +914,7 @@ public final class Quests {
                     where.append(sep).append(Component.literal(pos.get(0).getAsInt() + ", " + pos.get(pos.size() - 1).getAsInt()));
                     sep = ", ";
                 }
-                if (d.has("dimension")) where.append(sep).append(de.kronwerke.core.lock.LockedDimensions.name(d.get("dimension").getAsString()));
+                if (d.has("dimension")) where.append(sep).append(de.kronwerke.core.lock.LockedDimensions.shortName(d.get("dimension").getAsString()));
                 yield Text.t("village.task.visit", "Besuchen: %s", where);
             }
             default -> Component.literal(t.str("name"));

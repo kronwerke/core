@@ -37,7 +37,16 @@ public final class ClientVillage {
     public record Reward(Component label, String icon, String kind) {
     }
 
-    public record Quest(String id, String title, String text, boolean done, boolean ready, boolean auto, List<Task> tasks, List<Reward> rewards) {
+    /**
+     * repeat: "daily", "weekly", a number of seconds, or empty for a quest that is done once. runs: how often it was
+     * finished. offered: a finished one can be taken again now. again: when it will be (seconds since 1970), 0 when it
+     * is on offer or no day for it is in sight.
+     */
+    public record Quest(String id, String title, String text, boolean done, boolean ready, boolean auto, String repeat, int runs, boolean offered, long again,
+            List<Task> tasks, List<Reward> rewards) {
+        public boolean repeats() {
+            return !repeat.isEmpty();
+        }
     }
 
     public record Villager(String kind, String name, boolean offer, List<Quest> quests, List<Opens> opens) {
@@ -115,7 +124,8 @@ public final class ClientVillage {
                     JsonObject r = re.getAsJsonObject();
                     rewards.add(new Reward(component(str(r, "label"), registries), str(r, "icon"), str(r, "kind")));
                 }
-                quests.add(new Quest(str(q, "id"), str(q, "title"), str(q, "text"), "done".equals(str(q, "state")), bool(q, "ready"), bool(q, "auto"), tasks, rewards));
+                quests.add(new Quest(str(q, "id"), str(q, "title"), str(q, "text"), "done".equals(str(q, "state")), bool(q, "ready"), bool(q, "auto"), str(q, "repeat"),
+                        (int) num(q, "runs"), bool(q, "offered"), num(q, "again"), tasks, rewards));
             }
             List<Opens> opens = new ArrayList<>();
             for (JsonElement le : array(v, "opens")) {
@@ -157,6 +167,10 @@ public final class ClientVillage {
 
     private static String str(JsonObject o, String key) {
         return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : "";
+    }
+
+    private static long num(JsonObject o, String key) {
+        return o.has(key) && o.get(key).isJsonPrimitive() && o.getAsJsonPrimitive(key).isNumber() ? o.get(key).getAsLong() : 0;
     }
 
     private static boolean bool(JsonObject o, String key) {

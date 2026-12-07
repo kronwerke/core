@@ -34,6 +34,16 @@ public final class LockedDimensions {
             "deeperdarker:otherside", "Die Otherside",
             "eternal_starlight:starlight", "Eternal Starlight",
             "mahoutsukai:reality_marble", "Das Reality Marble");
+    /** The names without their article, for a line that has little room: a task in the journal and on the tracker. */
+    private static final Map<String, String> SHORT_NAMES = Map.of(
+            "minecraft:overworld", "Oberwelt",
+            "minecraft:the_nether", "Nether",
+            "minecraft:the_end", "End",
+            "aether:the_aether", "Aether",
+            "undergarden:undergarden", "Undergarden",
+            "deeperdarker:otherside", "Otherside",
+            "eternal_starlight:starlight", "Starlight",
+            "mahoutsukai:reality_marble", "Reality Marble");
 
     private LockedDimensions() {
     }
@@ -43,6 +53,13 @@ public final class LockedDimensions {
         ResourceLocation dim = ResourceLocation.tryParse(dimension.contains("/") ? dimension.substring(dimension.indexOf('/') + 1) : dimension);
         if (dim == null) return Component.literal(dimension);
         return Component.translatableWithFallback("kronwerke.dimension." + dim.getNamespace() + "." + dim.getPath(), FALLBACK_NAMES.getOrDefault(dim.toString(), dim.toString()));
+    }
+
+    /** A dimension's name in one word where Core has one ("Oberwelt"), its full name elsewhere. */
+    public static Component shortName(String dimension) {
+        ResourceLocation dim = ResourceLocation.tryParse(dimension.contains("/") ? dimension.substring(dimension.indexOf('/') + 1) : dimension);
+        if (dim == null || !SHORT_NAMES.containsKey(dim.toString())) return name(dimension);
+        return Component.translatableWithFallback("kronwerke.dimension.short." + dim.getNamespace() + "." + dim.getPath(), SHORT_NAMES.get(dim.toString()));
     }
 
     private static Map<ResourceLocation, ResourceLocation> table() {
