@@ -7,9 +7,11 @@ far from her. On her left hand she shows off her answer to the winter: a seedlin
 under a glass bell, warmed by a little flame. A trowel is stuck in at her hip. The bones
 she adds to the shared ones are the bunches, the bees, the bell and the trowel.
 """
+import math
+
 import kit
 from body import Body
-from kit import CLEAR, Figure, box, face, fur, grid, knit, lit, metal, pair, parse, ramp, rgb, seam, strands, tone
+from kit import CLEAR, Figure, box, face, grid, knit, lit, metal, pair, parse, ramp, rgb, rnd, seam, strands, tone
 
 # ------------------------------------------------------------------------------------------
 # colours
@@ -40,6 +42,11 @@ KEY = {
 
 # ------------------------------------------------------------------------------------------
 # painting
+
+
+def mix(a, b):
+    """The colour half way between two."""
+    return tuple((p + q) // 2 for p, q in zip(a, b))
 
 
 def canvas(seed):
@@ -156,8 +163,31 @@ def thigh(side):
                 px[h - 5][x] = SG[3]
         if face == 'front' and side == 0:              # earth on her knee
             px[h - 2][2], px[h - 2][3], px[h - 1][3] = rgb('#7a5a3a'), rgb('#8a6a48'), rgb('#7a5a3a')
+        if face not in ('top', 'bottom'):
+            seams(px, face, side)
         return px
     return paint
+
+
+def seams(px, face, side):
+    """What makes canvas trousers of two boxes of cloth: a stitched seam down the outer side, the crease
+    down the front, and the cloth gathered in wrinkles where the knee bends."""
+    h, w = len(px), len(px[0])
+    outer = 'right' if side == 0 else 'left'
+    if face == outer:
+        for y in range(h):
+            px[y][w // 2] = SG[2] if lit(face) else SG[3]
+            if y % 2 == 0:
+                px[y][w // 2 + 1] = SG[0] if lit(face) else SG[1]
+    if face == 'front':
+        x = w // 2 - (1 if side == 0 else 0)
+        for y in range(h):
+            px[y][x] = tone(px[y][x], 0.92)
+    if face == 'back':                                 # behind the knee
+        for x in range(1, w - 1):
+            px[h - 3][x] = SG[3] if x % 3 else SG[2]
+            px[h - 5][x] = SG[3] if x % 3 == 1 else px[h - 5][x]
+    return px
 
 
 def shin(side):
@@ -165,6 +195,12 @@ def shin(side):
         px = canvas(6 + side)(face, w, h)
         if face == 'bottom':
             return grid(w, h, TM[3])
+        if face != 'top':
+            seams(px, face, side)
+            if face == 'front':                        # bunched where it goes into the boot
+                for x in range(1, w - 1):
+                    if x % 2:
+                        px[1][x] = SG[2]
         return px
     return paint
 
@@ -225,6 +261,29 @@ def forearm(face, w, h):
     return px
 
 
+def fist(face, w, h):
+    """Her right hand, a fist on her hip: the fingers out of the mitt curled under, the thumb over them.
+    Of the forearm's faces 'front' is the thumb's side, 'bottom' the end of the hand."""
+    if face == 'bottom':                               # the curled fingers end on, one above the other
+        px = [[S[0] if y % 2 == 0 else S[2] for x in range(w)] for y in range(h)]
+        for y in range(h):
+            px[y][0], px[y][w - 1] = S[1], S[3]
+        return px
+    px = forearm(face, w, h)
+    if face == 'front':                                # the thumb laid along the fist
+        for x in range(w):
+            px[h - 2][x] = S[2]
+            px[h - 1][x] = S[2] if x % 2 else S[3]
+        for x in range(1, 4):
+            px[h - 3][x] = S[0] if x == 1 else S[1]
+            px[h - 2][x] = S[1]
+        px[h - 2][4] = S[3]
+    elif face in ('left', 'right'):                    # the knuckles in a row
+        for x in range(w):
+            px[h - 2][x] = S[0] if x % 2 == 0 else S[2]
+    return px
+
+
 def packet(colour, accent):
     """A seed packet: a paper top folded over, a picture of what it grows."""
     def paint(face, w, h):
@@ -281,22 +340,101 @@ MOUTHS = {
 }
 
 
+BLOND = ramp('#fff6c4', '#fae69c', '#f2d47a', '#e4c266', '#d2ac52', '#b8923e', '#9e7a32')    # her hair in finer steps, light to deep
+
+
+def combed(px, face, bx, by, form, sides=lambda x, y: True):
+    """Hair gathered from all round to the place a bunch is tied, (bx, by) on a face: broad locks that run
+    to it, a fine dark parting between two, the hair drawn deep and tight close to the band. `form(x, y)`
+    adds the head's own shape: steps darker where it turns away from the light, lighter where it shines."""
+    base = 2 if lit(face) else 3
+    for y in range(len(px)):
+        for x in range(len(px[0])):
+            if not sides(x, y):
+                continue
+            r = math.hypot(x - bx, y - by)
+            a = math.atan2(y - by, abs(x - bx) + 0.5)
+            u = (a / 0.5) % 1                          # across one lock
+            k = base + form(x, y) + (1.2 if u < 0.14 else 0)
+            if r < 2.2:
+                k += 1.5
+            elif r < 3.5:
+                k += 0.6
+            px[y][x] = BLOND[max(0, min(6, round(k)))]
+    return px
+
+
+# an ear on the side of a head, front to back, the rows from its top: the tragus, the rim lit along its
+# top and back, the hollow inside, the lobe, and the shadow it throws behind it
+EAR = ("1002", "1303", "1313", "1212", ".12.")
+
+
+def cheek(px, face, bare, ear):
+    """The side of her face given form: the temple, the cheekbone catching the light, the hollow under it,
+    the jaw's edge and the shadow beneath it, the skin darker where the hair meets it; and her ear, its
+    rim, the hollow inside and the shadow behind it. `bare(f, y)` says which pixels are skin, f counted
+    back from the face; `ear` is the column (counted back) and the row where the ear begins."""
+    h, w = len(px), len(px[0])
+    tones = (S[0], S[1], S[2], S[3]) if lit(face) else (S[1], S[2], mix(S[2], S[3]), S[3])
+
+    def at(f, y):
+        return (f, y) if face == 'left' else (w - 1 - f, y)
+    for y in range(h):
+        for f in range(w):
+            if not bare(f, y):
+                continue
+            jaw = h - 1 - f * 0.45
+            k = 1
+            if y > jaw + 0.5:
+                k = 3 if f > 4 and y > h - 3 else 2    # under the jaw
+            elif 9 <= y <= 10 and f <= 3:
+                k = 0                                  # the cheekbone
+            elif y in (11, 12) and 2 <= f <= 4:
+                k = 2 if (f, y) == (3, 12) else 1      # the hollow below it
+            if k < 2 and any(not bare(f + df, y + dy) for df, dy in ((1, 0), (0, -1)) if 0 <= f + df < w and 0 <= y + dy < h):
+                k += 1                                 # in the hair's shadow
+            x, _ = at(f, y)
+            px[y][x] = tones[k]
+    e, t = ear
+    for dy, row in enumerate(EAR):
+        for df, ch in enumerate(row):
+            if ch != '.':
+                x, y = at(e + df, t + dy)
+                px[y][x] = tones[int(ch)]
+    return px
+
+
 def head(face, w, h):
     if face == 'front':
         return parse(FACE, KEY)
     if face == 'bottom':
         return grid(w, h, S[3])
     px = strands(face, w, h, HY)
-    if face == 'back':                                 # parted down the middle, combed to either side
-        for y in range(h):
-            px[y][w // 2 - 1], px[y][w // 2] = HY[3], HY[2]
-    if face in ('left', 'right'):                      # her cheek before the hair, which is tied back into the bunches
-        sk = S[1] if face == 'right' else S[2]
-        for y in range(5, h):
-            for x in range(w):
-                front = x if face == 'left' else w - 1 - x
-                if front < (3 if y < 9 else 6 if y < 13 else 4):
-                    px[y][x] = sk
+    if face == 'back':                                 # parted down the middle, combed out to either bunch
+        half = w // 2
+
+        def form(x, y):                                # round: a shine on either half, turning away at the sides, the hat's shadow above, the curve under to the nape
+            shine = -1.2 if math.hypot(min(x, w - 1 - x) - 4, (y - 6) * 1.4) < 2.6 else 0
+            return shine + (1.5 if x in (0, w - 1) else 0.8 if x in (1, w - 2) else 0) + (1 if y < 4 else 0) + (1 if y > 12 else 0)
+        combed(px, face, -0.5, 9, form, lambda x, y: x < half)
+        combed(px, face, w - 0.5, 9, form, lambda x, y: x >= half)
+        for y in range(3, h - 1):                      # the parting, the hair lifting lit on either side of it
+            px[y][half - 1], px[y][half] = BLOND[5], BLOND[6]
+            if y % 3:
+                px[y][half - 2], px[y][half + 1] = BLOND[2], BLOND[3]
+        for x in range(w):
+            if x % 3:
+                px[h - 1][x] = S[2]                    # the nape, a few short hairs over it
+    if face in ('left', 'right'):                      # her cheek, her ear half under the hair, and the hair drawn back to the bunch
+
+        def front(x):
+            return x if face == 'left' else w - 1 - x
+
+        def bare(f, y):
+            return y >= 5 and f < (3 if y < 8 else 8 if y < 14 else 5)
+        tie = w - 6 if face == 'left' else 5           # where the bunch is tied
+        combed(px, face, tie, 9, lambda x, y: (1 if front(x) > 13 else 0) + (1 if y < 4 else 0))
+        cheek(px, face, bare, (5, 7))
     return px
 
 
@@ -309,20 +447,44 @@ def nose(face, w, h):
     return grid(w, h, S[1] if lit(face) else S[2])
 
 
-def bunch(face, w, h):
-    """A short bunch of hair, ragged at its end, a red band where it is tied."""
-    px = strands(face, w, h, HY, tips=2 if face not in ('top', 'bottom') else 0)
-    if face in ('top', 'bottom'):
-        return px
-    for x in range(w):
-        px[0][x] = TM[1] if lit(face) else TM[2]
-        px[1][x] = TM[2] if lit(face) else TM[3]
+def tie(face, w, h):
+    """The red band a bunch is tied with, wound round it twice."""
+    px = grid(w, h, TM[1] if lit(face) else TM[2])
+    if face not in ('top', 'bottom'):
+        for x in range(w):
+            px[h - 1][x] = TM[2] if lit(face) else TM[3]
+            px[0][x] = TM[0] if lit(face) else TM[1]
     return px
 
 
-def lock(face, w, h):
-    """The bunch's end, ragged."""
-    return strands(face, w, h, HY, tips=2 if face not in ('top', 'bottom') else 0)
+def tuft(end):
+    """A bunch of hair: drawn tight under the band, fuller below it, its strands along it, lit down the edge
+    towards the light and deeper on the other; at its `end` it thins out into ragged tips."""
+    def paint(face, w, h):
+        if face == 'top':
+            return grid(w, h, HY[2])
+        if face == 'bottom':                           # the tips end on: only the thick of the tuft reaches so far
+            if not end:
+                return grid(w, h, HY[2])
+            return [[CLEAR if x in (0, w - 1) or y in (0, h - 1) else HY[2] if (x * 3 + y) % 4 == 0 else HY[1] if (x + y) % 3 else CLEAR
+                     for x in range(w)] for y in range(h)]
+        deep = 0 if lit(face) else 1
+        px = grid(w, h, HY[1])
+        for y in range(h):
+            for x in range(w):
+                k = 0 if x == 0 else 2 if x == w - 1 else (1, 0, 1, 1)[(x + y // 4) % 4]
+                px[y][x] = HY[min(3, k + deep)]
+        if not end:
+            for x in range(w):
+                px[0][x] = HY[min(3, 2 + deep)]        # pressed together under the band
+            px[0][0] = px[0][w - 1] = CLEAR            # rounded where it springs from the band
+        else:                                          # the tips: each lock its own length, shorter at the edges
+            for x in range(w):
+                short = (0, 2, 1, 3, 0, 2, 1)[(x * 3 + len(face)) % 7] + (1 if x in (0, w - 1) else 0)
+                for y in range(h - short, h):
+                    px[y][x] = CLEAR
+        return px
+    return paint
 
 
 def hat(level):
@@ -340,12 +502,36 @@ def hat(level):
     return paint
 
 
-def pompom(face, w, h):
-    px = fur(ramp('#ffffff', '#f6f2e8', '#ddd6c6', '#bab09e'))(face, w, h)
-    if face not in ('top', 'bottom'):
-        for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
-            px[y][x] = CLEAR
-    return px
+YARN = ramp('#ffffff', '#f6f2e8', '#e4ddcf', '#cfc6b4', '#b2a892', '#948a76')     # the pompom's cream wool, light to deep
+# for each face of a box, which way across its painting (-1 left, 1 right; for the top: -1 up the picture) lies towards the light
+TOWARDS = {'front': -1, 'back': 1, 'right': 1, 'left': -1, 'top': -1, 'bottom': 1}
+
+
+def pompom(round_off):
+    """A ball of wool, made of a box with round faces about a smaller one that fills its edges: every face
+    painted as part of the ball, lit towards the light and darker as it turns away, every loose loop of
+    yarn its own tuft. `round_off` cuts each face to a circle."""
+    def paint(face, w, h):
+        cx, cy = (w - 1) / 2, (h - 1) / 2
+        px = grid(w, h, CLEAR)
+        for y in range(h):
+            for x in range(w):
+                u, v = (x - cx) / (w / 2), (cy - y) / (h / 2)
+                rim = u * u + v * v
+                if round_off and rim > 1.05:
+                    continue
+                rim = min(rim, 1.0)                    # the inner box's corners only fill out the ball's edge
+                if face == 'top':
+                    k = 1.4 + 0.9 * rim - 0.5 * (TOWARDS[face] * v + -u)
+                elif face == 'bottom':
+                    k = 3.6 + 0.6 * rim
+                else:
+                    k = 1.2 + 1.1 * rim - 0.9 * v - 0.5 * TOWARDS[face] * u + (0 if lit(face) else 0.9)
+                t = rnd(x, y, len(face) * 7 + w, 9)
+                k += 1 if t == 0 else -1 if t == 1 else 0               # the tufts
+                px[y][x] = YARN[max(0, min(5, round(k)))]
+        return px
+    return paint
 
 
 # what she carries on her back: a bee skep of coiled straw
@@ -507,8 +693,10 @@ FIGURE = Figure(
     bones=[     # name, parent, joint from the parent's joint, rotation at rest
         ("hat", "head", (0, 8, 0), (0, 0, -4)),                    # pulled down, a little askew
         ("hat_mid", "hat", (0, 1.75, 0.75), (-14, 0, 6)),             # the bobble flops back
-        ("bunch_r", "head", (-4, 3.5, 1.5), (-8, 0, 68)),         # her bunches stick out sideways
-        ("bunch_l", "head", (4, 3.5, 1.5), (-8, 0, -68)),
+        ("bunch_r", "head", (-4, 3.5, 1.5), (-8, 0, 64)),         # her bunches stick out sideways
+        ("bunch_l", "head", (4, 3.5, 1.5), (-8, 0, -64)),
+        ("tip_r", "bunch_r", (0, -2.25, 0), (0, 0, -18)),          # spread out from the band and droop towards their ends
+        ("tip_l", "bunch_l", (0, -2.25, 0), (0, 0, 18)),
         ("bee_a", "root", (-8.25, 30.5, -2.5), None),              # the bees: each circles a point near her
         ("bee_b", "root", (10.75, 24.5, -7), None),                   # one over the bell, wanting in
         ("bee_c", "root", (2, 23.5, 7), None),
@@ -539,14 +727,12 @@ FIGURE = Figure(
         box("hat", "hat_brim", (-4.4, -1.5, -4.4), (8.8, 1.75, 8.8), hat(0)),
         box("hat", "hat_crown", (-4.2, 0.25, -4.2), (8.4, 1, 8.4), hat(1)),
         box("hat", "hat_top", (-3.5, 1.25, -3.5), (7, 0.5, 7), hat(2)),
-        box("hat_mid", "pompom", (-1.5, -0.25, -1.5), (3, 3.5, 3), pompom),            # a ball of wool, rounded by three slabs through it
-        box("hat_mid", "pompom_x", (-2, 0.5, -1), (4, 2, 2), pompom),
-        box("hat_mid", "pompom_z", (-1, 0.5, -2), (2, 2, 4), pompom),
-        box("bunch_r", "bunch_r", (-0.75, -2, -0.75), (1.5, 2, 1.5), bunch),
-        box("bunch_r", "tail_r", (-1, -5.5, -1), (2, 3.5, 2), lock),
-        box("bunch_l", "bunch_l", (-0.75, -2, -0.75), (1.5, 2, 1.5), bunch),
-        box("bunch_l", "tail_l", (-1, -5.5, -1), (2, 3.5, 2), lock),
-        BODY.arms(sleeve, forearm),
+        box("hat_mid", "pompom", (-2, -0.5, -2), (4, 4, 4), pompom(True)),
+        box("hat_mid", "pompom_core", (-1.5, 0, -1.5), (3, 3, 3), pompom(False)),
+        [[box("bunch" + side, "tie" + side, (-0.6, -1, -0.6), (1.25, 1, 1.25), tie),
+          box("bunch" + side, "bunch" + side, (-0.9, -2.5, -0.9), (1.75, 1.75, 1.75), tuft(False)),
+          box("tip" + side, "tip" + side, (-1.4, -2.75, -1.4), (2.75, 3, 2.75), tuft(True))] for side in ("_r", "_l")],
+        BODY.arms(sleeve, (fist, forearm)),
         # the bees
         box("bee_a", "bee_a", (2, -0.5, -0.5), (1.5, 1, 1), bee),
         box("bee_a", "wings_a", (2.25, 0.5, -0.5), (1, 0.25, 1), wings),
@@ -575,6 +761,8 @@ FIGURE = Figure(
         "hat_mid": {"x": (0, 3, 2.3, 0.5), "z": (0, 3, 1.7, 0)},
         "bunch_r": {"z": (0, 4, 2.1, 0), "x": (0, 2, 1.6, 0.4)},
         "bunch_l": {"z": (0, 4, 2.1, 1.1), "x": (0, 2, 1.6, 1.5)},
+        "tip_r": {"z": (0, 5, 2.1, 0.6)},
+        "tip_l": {"z": (0, 5, 2.1, 1.7)},
         "bee_a": {"y": (0, 55, 1.3, 0), "x": (0, 12, 3.1, 0), "z": (0, 10, 2.3, 1)},
         "bee_b": {"y": (0, 70, 1.1, 2), "x": (0, 14, 2.7, 1), "z": (0, 12, 2.9, 0)},
         "bee_c": {"y": (0, 60, 0.9, 4), "x": (0, 10, 3.3, 2), "z": (0, 12, 2.1, 0.5)},

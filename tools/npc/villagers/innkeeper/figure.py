@@ -4,8 +4,9 @@ A stout woman in her middle years, short and broad, who fills her doorway: a pin
 skirt to the floor under a linen apron with a red border, a dark bodice, a knitted red shawl
 over her shoulders, her dark hair braided round her head and pinned up in a bun. On her
 raised left hand a tray with two full tankards, in her right a wooden spoon she points with, at her
-hip the keys of the house. The bones she adds to the shared ones are the apron, the ribbon
-in her bun, the keys, the tray and the spoon.
+hip the keys of the house. The bones she adds to the shared ones are the four lengths of her
+skirt, the apron, the braid round her head, the ribbon in her bun, the keys, the tray, the
+spoon and its bowl.
 """
 import math
 
@@ -42,56 +43,114 @@ KEY = {
 # painting
 
 
-def wool(seed, shades=PG):
-    """Heavy wool, gathered into folds."""
+def mix(a, b):
+    """The colour half way between two."""
+    return tuple((p + q) // 2 for p, q in zip(a, b))
+
+
+OPPOSITE = {'front': 'back', 'back': 'front', 'right': 'left', 'left': 'right'}
+FOLD = 4.25                                    # texture pixels from one fold of the skirt to the next
+SEED = {'front': 1, 'back': 2, 'right': 3, 'left': 4}         # each side of the skirt has its own folds, from the band to the hem
+
+
+def fold(u):
+    """The shade of a fold at a place across it (0 to 1): deep, turning, the lit ridge, turning."""
+    return 3 if u < 0.16 else 2 if u < 0.36 else 1 if u < 0.6 else 0 if u < 0.8 else 1
+
+
+def across(x, w, spread, seed):
+    """Where a pixel lies across the folds, measured from the middle of the face so that faces of
+    different widths over each other (the waist, the lengths below it) carry the same folds."""
+    return (((x - (w - 1) / 2) * spread + seed * 1.7) / FOLD) % 1
+
+
+def folds(px, face, seed, top, bottom, rows=None):
+    """Folds down a face of the skirt, `top` and `bottom` how close they lie at its upper and lower end."""
+    h, w = len(px), len(px[0])
+    for y in range(*(rows or (0, h))):
+        spread = top + (bottom - top) * y / max(1, h - 1)
+        for x in range(w):
+            px[y][x] = PG[min(3, fold(across(x, w, spread, seed)) + (0 if lit(face) else 1))]
+    return px
+
+
+def hem(px, x, bottom, lit_):
+    """The red braid with cream stitches along the hem, its lowest row at `bottom`."""
+    for i, (a, b) in enumerate(((CR[3], CR[3]), (CR[1], LN[1]), (LN[1], CR[1]), (CR[2], CR[2]))):
+        y = bottom - 3 + i
+        if 0 <= y < len(px):
+            c = a if x % 4 in (1, 2) else b
+            px[y][x] = c if lit_ else kit.tone(c, 0.8)
+
+
+def drape(outer):
+    """A length of the skirt from under the waist band to the floor, heavy wool that falls in folds.
+
+    `outer` is the face that is outside. The folds run its whole length and spread as they fall, a deep
+    line in each and a lit ridge beside it towards the light; where a ridge comes forward the hem hangs
+    a row lower, so the braid along it waves. The faces at its edges lie in the deep folds between two
+    lengths and are painted as the shadow inside a fold.
+    """
+    seed = SEED[outer]
+
     def paint(face, w, h):
-        px = kit.cloth(face, w, h, shades, seed)
-        if face in ('top', 'bottom'):
-            return px
-        folds = [x for x in range(2, w - 1) if (x * 5 + seed) % 7 in (0, 3)]
-        for x in folds:                                # a fold: a deep line with a lit ridge beside it
+        if face == 'top':
+            return grid(w, h, PG[2])
+        if face == 'bottom':
+            return grid(w, h, PG[3])
+        if face == OPPOSITE[outer]:                    # its inside, seen only past the hem
+            return grid(w, h, PG[3])
+        lit_ = lit(face)
+        px = grid(w, h, PG[2])
+        if face != outer:                              # the side of a length, deep inside a fold
             for y in range(h):
-                px[y][x] = shades[2] if lit(face) else shades[3]
-                if lit(face) and x + 1 < w - 1 and (x + 1) not in folds and y > 0:
-                    px[y][x + 1] = shades[0]
-        return px
-    return paint
-
-
-def skirt(tier):
-    def paint(face, w, h):
-        px = wool(4 + tier)(face, w, h)
-        if face in ('top', 'bottom'):
-            return px
-        if tier > 0:                                   # the tier above throws a shadow
+                for x in range(w):
+                    px[y][x] = PG[3] if (x + y // 7) % 4 == 0 else PG[2]
             for x in range(w):
-                px[0][x] = PG[2] if lit(face) else PG[3]
-        if tier == 3:                                  # the hem: a band of red braid with cream stitches, a dark edge under it
-            for x in range(w):
-                px[h - 5][x] = CR[2] if lit(face) else CR[3]
-                px[h - 4][x] = (LN[1] if x % 4 in (1, 2) else CR[1]) if lit(face) else (LN[2] if x % 4 in (1, 2) else CR[2])
-                px[h - 3][x] = (CR[1] if x % 4 in (1, 2) else LN[1]) if lit(face) else (CR[2] if x % 4 in (1, 2) else LN[2])
-                px[h - 2][x] = CR[2] if lit(face) else CR[3]
-                px[h - 1][x] = PG[3]
+                hem(px, x, h - 1, False)
+            return grain(px, seed + 50)
+        folds(px, face, seed, 1.35, 1.0)               # gathered close under the band, open below
+        for x in range(w):
+            low = h - 1 if fold(across(x, w, 1.0, seed)) in (0, 1) else h - 2
+            hem(px, x, low, lit_)
+            for y in range(low + 1, h):
+                px[y][x] = CLEAR                       # the hem is higher where the cloth folds back
         return px
     return paint
 
 
 def waist(face, w, h):
-    """The skirt gathered at her waist, and the apron's band round it."""
-    px = wool(3)(face, w, h)
+    """The skirt gathered at her waist, the same folds as fall from it, and the apron's band round it."""
     if face in ('top', 'bottom'):
-        return px
+        return grid(w, h, PG[2] if face == 'top' else PG[3])
+    px = folds(grid(w, h, PG[2]), face, SEED[face], 1.6, 1.35)
     for x in range(w):
         px[0][x] = LN[1] if lit(face) else LN[2]
         px[1][x] = LN[2] if lit(face) else LN[3]
-    if face == 'back':                                 # the apron's strings, tied in a bow
-        cx = w // 2
-        for dx, dy, c in ((-3, -1, LN[1]), (-2, -1, LN[1]), (-2, 0, LN[0]), (-1, 0, LN[2]), (0, 0, LN[2]), (1, 0, LN[0]), (2, -1, LN[1]), (1, -1, LN[1]),
-                          (-3, 2, LN[2]), (-2, 1, LN[1]), (1, 1, LN[1]), (2, 2, LN[2]), (-2, 3, LN[2]), (2, 3, LN[2]), (-1, 2, LN[1]), (1, 2, LN[1])):
-            if 0 <= dy + 1 < h:
-                px[dy + 1][cx + dx] = c
     return px
+
+
+BOW = [
+    ".ab.ba.",
+    "abbKbba",
+    ".ab.bc.",
+]
+TAILS = [
+    ".ab.",
+    ".ab.",
+    "ab.b",
+    "ab.b",
+    "b..c",
+]
+
+
+def bow(rows):
+    """The apron's strings tied in a bow at the small of her back, and their ends hanging from it."""
+    def paint(face, w, h):
+        if face == 'back':
+            return parse(rows, {'a': LN[0], 'b': LN[1], 'c': LN[2], 'K': LN[3], '.': CLEAR})
+        return grid(w, h, CLEAR if face in ('front', 'top', 'bottom') else LN[2])
+    return paint
 
 
 def bodice(face, w, h):
@@ -205,11 +264,9 @@ def sleeve(face, w, h):
 
 
 def forearm(face, w, h):
-    """The sleeve, a knitted wrist warmer and a broad hand."""
+    """The sleeve and a knitted wrist warmer; the hand below it is painted by `fist` or `palm`."""
     px = kit.cloth(face, w, h, LN, 14)
-    if face == 'bottom':
-        return grid(w, h, S[2])
-    if face == 'top':
+    if face in ('top', 'bottom'):
         return px
     warmer = h - 9
     for y in range(warmer, h - 5):
@@ -218,16 +275,91 @@ def forearm(face, w, h):
             px[y][x] = c if lit(face) else PG[1] if x % 2 == 0 else PG[2]
     for x in range(w):
         px[warmer][x] = PG[2] if lit(face) else PG[3]
-    for y in range(h - 5, h):                          # the hand
+    return px
+
+
+# Her hands as they hang: the palm towards her, the thumb forward. Of a forearm's faces 'front' is
+# then the thumb's side, 'back' the little finger's, the outer side the back of the hand, the inner
+# side the palm, and 'bottom' the end of the hand.
+CREASE = rgb('#c98a6a')
+
+
+def fist(face, w, h):
+    """Her right hand closed round the spoon's handle: the curled fingers stacked at its end, the
+    knuckles along the back of the hand, the thumb laid over the first finger."""
+    if face == 'bottom':                               # the curled fingers end on, the first one at the front
+        px = [[S[0] if y % 2 == 0 else S[2] for x in range(w)] for y in range(h)]
+        for y in range(h):
+            px[y][0], px[y][w - 1] = S[1], S[3]
+            if y % 2 == 1:
+                px[y][w - 2] = S[3]                    # the creases between them, deepest where they turn away
+        for x in range(1, w - 1):
+            px[0][x] = S[2]                            # the thumb's tip over the first finger
+        return px
+    px = forearm(face, w, h)
+    if face == 'top':
+        return px
+    for y in range(h - 5, h):
         for x in range(w):
             px[y][x] = S[1] if lit(face) else S[2]
-        if lit(face):
-            px[y][0] = S[0]
-        px[y][w - 1] = S[2] if lit(face) else S[3]
+    if face == 'right':                                # the back of the hand: the knuckles stand out in a row
+        for x in range(w):
+            px[h - 2][x] = S[0] if x % 2 == 0 else S[2]
+            px[h - 1][x] = S[2] if x % 2 == 0 else S[3]
+        px[h - 4][2], px[h - 4][4] = S[2], S[2]        # the tendons
+    elif face == 'left':                               # the palm, the fingertips curled into it
+        for x in range(w):
+            px[h - 3][x] = S[3]
+            px[h - 2][x] = S[2] if x % 2 == 0 else CREASE
+            px[h - 1][x] = S[2]
+    elif face == 'front':                              # the thumb along the side of the fist
+        for y in range(h - 4, h):
+            for x in range(1, 4):
+                px[y][x] = S[0] if x == 1 else S[1]
+            px[y][4] = S[3]
+        px[h - 1][2] = rgb('#f4cdb8')                  # its nail
+    else:                                              # the little finger's side
+        for x in range(w):
+            px[h - 1][x] = S[3]
+            px[h - 2][x] = S[2] if x % 3 else S[3]
     for x in range(w):
+        px[h - 5][x] = S[2] if lit(face) else S[3]     # the wrist under the warmer's edge
+    return px
+
+
+def palm(face, w, h):
+    """Her left hand open and flat under the tray, the fingers straight and together, the thumb apart."""
+    if face == 'bottom':                               # the fingertips, side by side
+        px = [[S[1] if y % 2 == 0 else S[2] for x in range(w)] for y in range(h)]
+        for y in range(h):
+            px[y][w - 1] = S[3]
+        return px
+    px = forearm(face, w, h)
+    if face == 'top':
+        return px
+    for y in range(h - 5, h):
+        for x in range(w):
+            px[y][x] = S[1] if lit(face) else S[2]
+    if face in ('left', 'right'):                      # back of the hand and palm: four fingers, a line between each
+        for y in range(h - 3, h):
+            for x in range(1, w - 1, 2):
+                px[y][x] = S[3] if face == 'left' else CREASE
+        if face == 'left':
+            for x in range(0, w, 2):
+                px[h - 4][x] = S[2]                    # the knuckles
+    elif face == 'front':                              # the thumb, held off the hand
+        for y in range(h - 4, h - 1):
+            px[y][3], px[y][4] = S[0], S[2]
+        px[h - 1][3] = S[3]
+    else:                                              # the little finger's side, ahead under the tray: the heel of the hand, the finger above
+        for x in range(w):
+            px[h - 4][x] = CREASE if 0 < x < w - 1 else S[3]
+            px[h - 3][x] = S[1] if x < w - 2 else S[2]
+            px[h - 2][x] = S[1] if x < w - 3 else S[2]
+        px[h - 3][0] = px[h - 2][0] = S[0]
+    for x in range(w):
+        px[h - 5][x] = S[2] if lit(face) else S[3]
         px[h - 1][x] = S[2] if lit(face) else S[3]
-        if face == 'front' and x % 2 == 1:
-            px[h - 2][x] = S[2]
     return px
 
 
@@ -322,6 +454,46 @@ MOUTHS = {
 }
 
 
+# an ear on the side of a head, front to back, the rows from its top: the tragus, the rim lit along its
+# top and back, the hollow inside, the lobe, and the shadow it throws behind it
+EAR = ("1002", "1303", "1313", "1212", ".12.")
+
+
+def cheek(px, face, bare, ear):
+    """The side of her face given form: the temple, the cheekbone catching the light, the hollow under it,
+    the jaw's edge and the shadow beneath it, the skin darker where the hair meets it; and her ear, its
+    rim, the hollow inside and the shadow behind it. `bare(f, y)` says which pixels are skin, f counted
+    back from the face; `ear` is the column (counted back) and the row where the ear begins."""
+    h, w = len(px), len(px[0])
+    tones = (S[0], S[1], S[2], S[3]) if lit(face) else (S[1], S[2], mix(S[2], S[3]), S[3])
+
+    def at(f, y):
+        return (f, y) if face == 'left' else (w - 1 - f, y)
+    for y in range(h):
+        for f in range(w):
+            if not bare(f, y):
+                continue
+            jaw = h - 1 - f * 0.45
+            k = 1
+            if y > jaw + 0.5:
+                k = 3 if f > 4 and y > h - 3 else 2    # under the jaw
+            elif 9 <= y <= 10 and f <= 3:
+                k = 0                                  # the cheekbone
+            elif y in (11, 12) and 2 <= f <= 4:
+                k = 2 if (f, y) == (3, 12) else 1      # the hollow below it
+            if k < 2 and any(not bare(f + df, y + dy) for df, dy in ((1, 0), (0, -1)) if 0 <= f + df < w and 0 <= y + dy < h):
+                k += 1                                 # in the hair's shadow
+            x, _ = at(f, y)
+            px[y][x] = tones[k]
+    e, t = ear
+    for dy, row in enumerate(EAR):
+        for df, ch in enumerate(row):
+            if ch != '.':
+                x, y = at(e + df, t + dy)
+                px[y][x] = tones[int(ch)]
+    return px
+
+
 def head(face, w, h):
     if face == 'front':
         return parse(FACE, KEY)
@@ -335,19 +507,18 @@ def head(face, w, h):
         for y in range(4, 7):
             px[y][w // 2 + 3] = GR
         return px
-    if face in ('left', 'right'):                      # combed back over the ear: the temple, the cheek and the ear show
-        sk, deep = (S[1], S[2]) if face == 'right' else (S[2], S[3])
-        for y in range(3, h):
+    if face in ('left', 'right'):                      # combed back over the ear: the temple, the cheek, the jaw and the ear show
+        cheek(px, face, lambda f, y: y > 4 and f < 8 + max(0, y - 6) // 2 + (2 if y > 12 else 0), (6, 6))
+    if face == 'back':                                 # combed up from the nape into the braid, the nape bare below
+        for y in range(h):
             for x in range(w):
-                front = x if face == 'left' else w - 1 - x     # how far back from the face
-                line = 4 + max(0, y - 6) // 2                   # the hairline runs back and down
-                if y > 4 and front < line + (2 if y > 12 else 0) + 3:
-                    px[y][x] = sk if front < line + 2 else deep
-        ear = 7 if face == 'left' else w - 9
-        for y in range(6, 11):
-            for dx in range(2):
-                px[y][ear + dx] = S[3] if y in (6, 10) or (dx == 0) != (face == 'left') else S[2] if lit(face) else deep
-        px[8][ear + (1 if face == 'left' else 0)] = S[3]
+                lean = (x - (w - 1) / 2) * (h - y) / (3 * h)          # the strands draw together towards the bun
+                k = int(x - lean + 0.5) % 3
+                px[y][x] = HR[1] if k == 0 else HR[2] if k == 1 else HR[1] if y % 4 else HR[0]
+        for x in range(w):
+            px[h - 1][x] = S[2]
+            px[h - 2][x] = S[2] if x % 3 else HR[2]                    # loose hairs at the nape
+            px[h - 3][x] = HR[2] if x % 3 else HR[3]
     return px
 
 
@@ -364,7 +535,9 @@ def nose(face, w, h):
 
 
 def crown_braid(face, w, h):
-    """A braid laid round her head: the strands cross in chevrons along it, a grey one among them."""
+    """A braid laid round her head: each plait a lobe lit along its upper edge, a dark parting between
+    two, the lobes slanting one way above and the other below so they cross in chevrons; a grey strand
+    among them."""
     if face == 'bottom':
         return grid(w, h, CLEAR)
     if face == 'top':                                  # a ring: the crown inside it is the head's own
@@ -374,19 +547,19 @@ def crown_braid(face, w, h):
                 if min(x, y, w - 1 - x, h - 1 - y) < 3:
                     px[y][x] = (HB[0], HB[1], HB[1], HB[2])[(x + y) % 4]
         return px
-    px = grid(w, h, HR[1])
-    shift = 0 if lit(face) else 1
+    shades = (HB[0], HB[1], HB[2], HR[3]) if lit(face) else (HB[1], HB[1], HB[2], HR[3])
+    px = grid(w, h, HB[1])
     for y in range(h):
         for x in range(w):
             k = (x + int(abs(y - (h - 1) / 2) + 0.5)) % 4
-            px[y][x] = (HB[0], HB[1], HB[2], HB[3], HB[3])[k + shift]
-            if k == 0 and x % 12 == 4:
+            px[y][x] = shades[k]
+            if k == 1 and x % 12 == 5:
                 px[y][x] = GR
     return px
 
 
 def bun(face, w, h):
-    """Coiled round itself, its corners rounded off."""
+    """Coiled round itself, its corners rounded off; the coil faces back."""
     if face == 'bottom':
         return grid(w, h, HR[3])
     px = grid(w, h, HR[1])
@@ -394,16 +567,16 @@ def bun(face, w, h):
     shift = 0 if lit(face) else 1
     for y in range(h):
         for x in range(w):
-            if face == 'top':                          # the coil, seen from above
+            if face == 'back':                         # the coil, seen from behind
                 d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
                 k = int(d + (math.atan2(y - cy, x - cx) + math.pi) / (2 * math.pi) * 3) % 3
-            else:                                      # the coil's turns, seen from the side
-                k = (x // 2 + y) % 3 if y < h - 2 else 2
+            else:                                      # the coil's turns, seen from the side and from above
+                k = (x // 2 + y) % 3
             px[y][x] = (HB[0], HB[1], HB[2], HB[3])[k + shift]
     for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
         px[y][x] = CLEAR
-    if face != 'top':
-        px[0][1] = px[0][w - 2] = CLEAR
+    if face == 'back':
+        px[0][1] = px[0][w - 2] = px[h - 1][1] = px[h - 1][w - 2] = CLEAR
     return px
 
 
@@ -512,39 +685,51 @@ def loaf(face, w, h):
 
 
 def spoon_handle(face, w, h):
+    """The spoon's handle: turned wood, its grain running along it."""
     px = metal(WD)(face, w, h)
-    if face not in ('top', 'bottom'):
-        for x in range(w):
-            px[h - 1][x] = WD[3]
-            px[h - 4][x] = WD[3]                       # a groove worn by her grip
+    if face in ('top', 'bottom'):
+        return grid(w, h, WD[2])
+    for y in range(h):
+        if w > 1 and (y * 3) % 7 == 2:
+            px[y][w // 2] = WD[2] if lit(face) else WD[3]          # the grain
     return px
 
 
-SPOON = [
-    "..abba..",
-    ".abbbbc.",
-    "abbccbbc",
-    "abcddcbc",
-    "abcddcbc",
-    "abbccbbc",
-    ".abbbbc.",
-    "..bbbc..",
-    "...bc...",
+BOWL = [                                        # the hollow: lit inside on its lower left, in shadow under the upper right rim
+    "..RRR.",
+    ".RmddR",
+    "RLmddr",
+    "rLLmdr",
+    "rLLssr",
+    "rLLsso",
+    ".rLso.",
+    "..ro..",
+]
+BACK = [                                        # the round back, seen from behind
+    ".rrr..",
+    "orRRr.",
+    "orrRRr",
+    "oorRrr",
+    "oorrrr",
+    "ooorrr",
+    ".ooor.",
+    "..oo..",
 ]
 
 
-def spoon(face, w, h):
-    """The bowl of a big wooden spoon: flat and oval, hollowed on its front, stained with what it stirred."""
-    if face in ('front', 'back'):
-        key = {'a': WD[0], 'b': WD[1], 'c': WD[2], 'd': rgb('#7a3c22') if face == 'front' else WD[2], '.': CLEAR}
-        if face == 'back':
-            key['c'] = WD[1]
-        return parse(SPOON, key)
+def bowl(face, w, h):
+    """The bowl of a big wooden spoon, hollowed on its front and stained by what it stirred."""
+    key = {'R': WD[0], 'r': WD[1], 'o': WD[2], 'd': WD[3], 'L': rgb('#e8c08c'), 'm': rgb('#9a6a3e'), 's': rgb('#7a4a2c'), '.': CLEAR}
+    if face == 'front':
+        return parse(BOWL, key)
+    if face == 'back':
+        return parse(BACK, key)
     px = grid(w, h, WD[1] if lit(face) else WD[2])
-    if face in ('left', 'right'):
-        for y in (0, 1, h - 1):
-            px[y] = [CLEAR] * w
-    else:
+    if face in ('left', 'right'):                      # its rim curves round at both ends
+        for y in (0, 1, h - 2, h - 1):
+            px[y][0 if face == 'right' else w - 1] = CLEAR
+        px[h - 1] = [CLEAR] * w
+    else:                                              # it narrows to the handle
         px = [[c if 1 < x < w - 2 else CLEAR for x, c in enumerate(row)] for row in px]
     return px
 
@@ -580,36 +765,46 @@ HEAD = BODY.head(head)
 FIGURE = Figure(
     "innkeeper", BODY,
     bones=[     # name, parent, joint from the parent's joint, rotation at rest
+        # the skirt in four lengths, each hung from under the waist band and standing out as it falls
+        ("skirt_f", "skirt", (0, 1.25, -2.8), (-10, 0, 0)),
+        ("skirt_b", "skirt", (0, 1.25, 2.3), (10, 0, 0)),
+        ("skirt_r", "skirt", (-4.25, 1.25, 0), (0, 0, 10)),
+        ("skirt_l", "skirt", (4.25, 1.25, 0), (0, 0, -10)),
         ("apron", "skirt", (0, 4.5, -3.2), (-8, 0, 0)),             # hangs from her waist band and stands off the skirt's bell
-        ("ribbon", "head", (0, 9.5, 5), (14, 0, 0)),
+        ("braid", "head", (0, 7, -4.25), (-14, 0, 0)),             # round her head, high over the brow and low at the back
+        ("ribbon", "head", (0, 5.9, 5.9), (14, 0, 0)),             # tied under the bun, the ends down over her nape
         ("keys", "body", (-4.75, 4, -1), (0, 0, -6)),
-        ("tray", "fore_l", (0, -6.3, 0), None),
+        ("tray", "fore_l", (0, -5.9, 0), None),
         ("spoon", "fore_r", (0, -5, 0), None),
+        ("bowl", "spoon", (0, 8, 0), (-12, 0, 0)),                  # a spoon's bowl dips away from its handle
     ],
     parts=[     # box(bone, name, low corner from the bone's joint, size, painter)
         box("root", "shoe_r", (-3.75, 0, -5.25), (2.75, 1.25, 3.5), shoe),
         box("root", "shoe_l", (1, 0, -5.25), (2.75, 1.25, 3.5), shoe),
-        box("skirt", "skirt0", (-5.25, -3, -3.5), (10.5, 3, 6.5), skirt(0)),
-        box("skirt", "skirt1", (-5.75, -6, -4), (11.5, 3, 7.5), skirt(1)),
-        box("skirt", "skirt2", (-6.25, -8.5, -4.5), (12.5, 2.5, 8.5), skirt(2)),
-        box("skirt", "skirt3", (-6.75, -11, -5), (13.5, 2.5, 9.5), skirt(3)),
+        # thick enough that where two lengths part at a corner, their edges close it as a deep fold
+        box("skirt_f", "skirt_f", (-4.25, -12.5, 0), (8.5, 12.5, 2.5), drape('front')),
+        box("skirt_b", "skirt_b", (-4.25, -12.5, -2.5), (8.5, 12.5, 2.5), drape('back')),
+        box("skirt_r", "skirt_r", (0, -12.5, -2.7), (2.5, 12.5, 5), drape('right')),
+        box("skirt_l", "skirt_l", (-2.5, -12.5, -2.7), (2.5, 12.5, 5), drape('left')),
         box("apron", "apron", (-4, -14, -0.3), (8, 14, 0.3), apron),
         BODY.torso(bodice),
         BODY.waist(waist),
+        box("body", "bow", (-1.75, 3.6, 2.55), (3.5, 1.5, 0.3), bow(BOW)),
+        box("body", "bow_ends", (-1, 1.3, 2.6), (2, 2.5, 0.1), bow(TAILS)),
         BODY.chest(chest),
         BODY.over("torso", "shawl", shawl, out=(0.6, 0.8), rows=(-0.4, 3.5)),
         box("cape", "shawl_back", (-5, -7, 0.2), (10, 7, 0.4), shawl_back),
         HEAD,
         box("head", "nose", (-0.75, 2.5, -4.9), (1.5, 1.5, 0.9), nose),
-        box("head", "braid", (-4.3, 7, -3.8), (8.6, 2, 8.1), crown_braid),
-        box("head", "bun", (-2.25, 7.5, 0.75), (4.5, 3.5, 4.25), bun),
-        box("head", "bun_tie", (-2.4, 9, 0.6), (4.8, 0.75, 4.55), ribbon),
-        box("head", "pin", (-3, 10, 2.75), (6, 0.5, 0.5), pin),
+        box("braid", "braid", (-4.25, -1, 0), (8.5, 2, 9), crown_braid),
+        box("head", "bun", (-2.25, 5.5, 2.25), (4.5, 3.5, 3.5), bun),
+        box("head", "bun_tie", (-2.4, 5.4, 2.1), (4.8, 0.75, 3.8), ribbon),
+        box("head", "pin", (-3, 7.75, 3.75), (6, 0.5, 0.5), pin),
         box("head", "earring_r", (-4.4, 1.5, -0.5), (0.4, 1, 0.5), earring),
         box("head", "earring_l", (4, 1.5, -0.5), (0.4, 1, 0.5), earring),
         box("ribbon", "ribbon_a", (-1.5, -4, 0), (1, 4, 0.4), ribbon),
         box("ribbon", "ribbon_b", (0.5, -3.25, 0), (1, 3.25, 0.4), ribbon),
-        BODY.arms(sleeve, forearm),
+        BODY.arms(sleeve, (fist, palm)),
         BODY.over("arm", "puff", sleeve, out=((0.5, 0.2), 0.5), rows=(-0.3, 3)),
         BODY.over("arm", "shawl_arm", shawl_arm, out=((0.8, 0.2), 0.75), rows=(-0.5, 2.5)),
         # the keys of the house
@@ -626,8 +821,9 @@ FIGURE = Figure(
         box("tray", "handle_b", (2.5, 1.5, 0), (1, 2.25, 1), handle),
         box("tray", "loaf", (-2.5, 0.75, 1.25), (3, 1.5, 2.25), loaf),
         # the spoon
-        box("spoon", "spoon_handle", (-0.4, -1.5, -0.35), (0.8, 10, 0.7), spoon_handle),
-        box("spoon", "spoon", (-2, 8.25, -0.4), (4, 4.5, 0.8), spoon),
+        box("spoon", "spoon_handle", (-0.45, -2, -0.4), (0.9, 7.5, 0.8), spoon_handle),
+        box("spoon", "spoon_neck", (-0.35, 5.5, -0.3), (0.7, 2.75, 0.6), spoon_handle),
+        box("bowl", "spoon_bowl", (-1.5, 0, -0.4), (3, 4, 0.75), bowl),
         face(HEAD, FACE, KEY, EYES, MOUTHS, eyes_at=(1, 6), mouth_at=(4, 11)),
     ],
     sway={
