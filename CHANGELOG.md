@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- The event mode for the scavenger hunt on 18.12.2026 ("Winterjagd", `docs/EVENT.md`). Everyone follows a trail of their own; at each station two players meet (three when the count is odd), each holds a different piece of the riddle, and after solving it each gets their own next clue to another station and another partner. Pairing happens live, so nobody waits: a free player is paired with a free player they have not met; with nobody free within 20 seconds they search a snippet nearby (warm or cold) until someone is. A hint is offered after 4 minutes, the solution after 8; a partner who does not come within 90 seconds is replaced. All trails end at one treasure that opens only when every player has brought their last piece.
+- Players see their clue and their piece in a book (`,`), a corner display with the way to the station (after 120 seconds, so the clue is read first), the partner and the number of people met, and a boss bar with the evening's phase. `/jagd` (`/hunt`) for players, `/kw event ...` for operators. Stations, riddles with variants, snippets and the treasure are files in `kronwerke/event/`, read again without a restart; nothing of it runs on a server without `kronwerke/event/event.json`.
+- Where the event runs, the server writes what it costs every 10 seconds (tick times, memory, chunks, entities, players, groups) and one spark profile per phase into `kronwerke/event/bench/`, with a summary at the end.
+- Seen in the Core-only test network with the test client and four bots; a simulation of 30 players over 90 minutes: 16 to 18 different partners each on average, nobody without something to do for more than 20 seconds, the treasure open after about 80 minutes.
+
 ## 1.0.1
 
 - The maximum the players see and the number a server lets in are two settings (asked by Samuel on 07.12.2026: everywhere shows 60, the servers let up to 100 in). `players.shown` (60) is what the server list, `list` and with it the bot's status on the website, and the queue screen name, on every server. `players.limit` (100) is what each server admits (`PlayerListLimitMixin` on the login check and on `getMaxPlayers`); it takes the place of `max-players` in server.properties, which counts again only with `players.limit = 0`. The server list used to show the queue's limit on main and `max-players` elsewhere, and `list` always `max-players`, so the website, the server list and the console each said another number.
