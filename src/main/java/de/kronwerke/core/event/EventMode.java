@@ -193,7 +193,7 @@ public final class EventMode {
     private static void stopping() {
         if (hunt == null) return;
         save();
-        EventBench.stop(false);
+        EventBench.stop(true);
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
         bars.clear();
         hunt = null;
@@ -270,8 +270,7 @@ public final class EventMode {
         bars.clear();
         dirtyAll();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) sendView(p);
-        EventBench.phase("stopped");
-        EventBench.stop(true);
+        EventBench.stop(false);
         save();
     }
 
@@ -380,8 +379,9 @@ public final class EventMode {
             hunt.move(r.id, pos(p), real - t.moved < afk, clock);
         }
         if (!paused) hunt.tick(clock);
-        phaseChanged();
+        // the lines of this second first, then what a new phase brings (the treasure opening)
         notes();
+        phaseChanged();
         bars();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Runner r = hunt.runner(p.getUUID().toString());
@@ -500,7 +500,8 @@ public final class EventMode {
             case DELIVERED -> {
                 takePiece(p);
                 List<Runner> missing = hunt.missing();
-                p.sendSystemMessage(line(Text.t("event.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", missing.size())));
+                if (missing.isEmpty()) p.sendSystemMessage(line(Text.t("event.delivered.last", "Du bringst das letzte Stück!")));
+                else p.sendSystemMessage(line(Text.t("event.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", missing.size())));
                 sound(p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f);
             }
             case OPEN -> {
@@ -516,7 +517,9 @@ public final class EventMode {
             if (r == null || !r.online()) continue;
             String lang = lang(p);
             takePiece(p);
-            title(p, Text.t("event.title.open", "Der Schatz ist offen!"), Component.literal(sentence(lang)));
+            title(p, Text.t("event.title.open", "Der Schatz ist offen!"), Text.t("event.title.open.sub", "Alle Stücke sind da"));
+            String words = sentence(lang);
+            if (!words.isEmpty()) p.sendSystemMessage(line(Component.literal(words).withStyle(ChatFormatting.GOLD)));
             String text = Texts.pick(tr.opened(), lang);
             if (!text.isEmpty()) p.sendSystemMessage(line(Component.literal(text)));
             p.sendSystemMessage(line(Text.t("event.open.contacts", "Du hast heute %s Leute getroffen. Danke fürs Mitspielen!", gold(String.valueOf(r.contacts())))));

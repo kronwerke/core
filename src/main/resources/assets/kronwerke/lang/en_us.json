@@ -537,5 +537,8 @@
   "kronwerke.event.hud.travel": "Off to your station",
   "kronwerke.event.hud.wait": "You are there, wait a moment",
   "kronwerke.event.hud.word": "Your piece: %s",
-  "kronwerke.event.hud.book": "Your piece is in the book: %s"
+  "kronwerke.event.hud.book": "Your piece is in the book (key %s)",
+  "kronwerke.event.delivered.last": "You bring the last piece!",
+  "kronwerke.event.title.open.sub": "Every piece is here",
+  "kronwerke.event.book.rules": "How it works: at every station you meet in twos. Each of you sees only your own piece of the riddle, so tell each other what you have. Solved, and each of you gets a new trail to somebody new. At the end everybody brings their last piece to the treasure."
 }

@@ -518,11 +518,14 @@
   "kronwerke.event.hud.elsewhere_short": "woanders",
   "kronwerke.event.hud.near": "bei dir",
   "kronwerke.event.book": "Jagdbuch",
-  "kronwerke.event.hud.book": "Dein Teil steht im Buch: %s",
+  "kronwerke.event.hud.book": "Dein Teil steht im Buch (Taste %s)",
   "kronwerke.event.paired": "Neue Spur! Dein Partner: %s.",
   "kronwerke.event.trio": "Neue Spur! Du stößt zu %s, ihr seid zu dritt.",
   "kronwerke.event.paused": "Kurze Pause. Die Uhr steht.",
   "kronwerke.event.resumed": "Weiter geht's!",
   "kronwerke.event.and": " und ",
-  "kronwerke.event.comma": ", "
+  "kronwerke.event.comma": ", ",
+  "kronwerke.event.delivered.last": "Du bringst das letzte Stück!",
+  "kronwerke.event.title.open.sub": "Alle Stücke sind da",
+  "kronwerke.event.book.rules": "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz."
 }

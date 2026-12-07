@@ -98,6 +98,8 @@ public final class EventBots {
             if (b.entity.isRemoved()) continue;
             Runner r = hunt.runner(b.entity.getUUID().toString());
             if (r == null) continue;
+            // a bot looks about now and then, so it does not count as away from the keyboard
+            b.entity.setYRot(b.entity.getYRot() + 7);
             if (r.solo() != null && !r.solo().id().equals(b.solo)) {
                 b.solo = r.solo().id();
                 b.searchUntil = System.currentTimeMillis() + 30_000 + random.nextInt(50_000);

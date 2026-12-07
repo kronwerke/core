@@ -186,6 +186,7 @@ public final class EventCommand {
                 List<Runner> ps = h.partners(r);
                 for (int i = 0; i < ps.size(); i++) b.append(i > 0 ? ", " : "").append(ps.get(i).name);
             }
+            if (r.solo() != null) b.append(" (").append(r.solo().id()).append(String.format(Locale.ROOT, " bei %.0f %.0f %.0f)", r.solo().pos().x(), r.solo().pos().y(), r.solo().pos().z()));
             b.append(String.format(Locale.ROOT, ", %d Kontakte, %d Stationen", r.contacts(), r.solved() + r.helped()));
             if (r.helped() > 0) b.append(" (").append(r.helped()).append(" mit Lösung)");
             line(c, b.toString());

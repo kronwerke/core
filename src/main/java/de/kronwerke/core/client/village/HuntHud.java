@@ -46,7 +46,7 @@ final class HuntHud {
         boolean arrow = false;
         int heat = 0;
         String status;
-        switch (phase.equals("pause") ? "pause" : phase.equals("done") ? "done" : state) {
+        switch (phase.equals("pause") || phase.equals("done") || phase.equals("arrive") ? phase : state) {
             case "pause" -> status = tr("event.hud.pause", "Kurze Pause");
             case "done" -> status = tr("event.hud.open", "Der Schatz ist offen!");
             case "travel" -> {
@@ -60,7 +60,7 @@ final class HuntHud {
             }
             case "together" -> {
                 status = tr("event.hud.together", "Löst das Rätsel zusammen");
-                lines.add(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch: %s", Component.keybind("key.kronwerke.journal")));
+                lines.add(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch (Taste %s)", Component.keybind("key.kronwerke.journal")));
                 long hint = ClientHunt.num("hint_in");
                 if (ClientHunt.has("hint")) lines.add(Component.literal(tr("event.hud.hint_taken", "Der Tipp steht im Buch")));
                 else if (ClientHunt.bool("hint_ready")) lines.add(Component.literal(tr("event.hud.hint_ready", "Ein Tipp liegt bereit")));
@@ -80,7 +80,8 @@ final class HuntHud {
                 status = tr("event.hud.delivered", "Dein Stück ist beim Schatz");
                 lines.add(Component.literal(tr("event.hud.missing", "Es fehlen noch %s", ClientHunt.num("missing"))));
             }
-            default -> status = tr("event.hud.arrive", "Gleich geht es los");
+            case "arrive" -> status = tr("event.hud.arrive", "Gleich geht es los");
+            default -> status = "";
         }
         if (state.equals("finale")) lines.add(Component.literal(tr("event.hud.missing", "Es fehlen noch %s", ClientHunt.num("missing"))));
         String dim = mc.player.level().dimension().location().toString();
