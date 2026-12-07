@@ -56,24 +56,22 @@
       "unlock": "cosmetic.pocket_portal",
       "from": "sorceress",
       "name": {"de": "Taschenportal", "en": "Pocket portal"},
-      "text": {"de": "Ein Fenster für Donuts, ab Stufe zwei.", "en": "A window for donuts, from stage two."},
-      "look": {
+      "text": {
         "de": "Ein kleines Portal schwebt neben dir; ab und zu greift die Hand der Magierin heraus, reicht dir einen Donut oder schnappt nach deinem Hut.",
         "en": "A small portal floats beside you; now and then the sorceress's hand reaches out of it, hands you a donut or snatches at your hat."
       },
-      "cosmetics": ["pocket_portal"]
+      "feature": true
     },
     {
       "id": "sorceress_star_cloak",
       "unlock": "cosmetic.star_cloak",
       "from": "sorceress",
       "name": {"de": "Sternenmantel", "en": "Star cloak"},
-      "text": {"de": "Ihr letzter Auftrag, in Starlight.", "en": "Her last task, in Starlight."},
-      "look": {
+      "text": {
         "de": "Ein Umhang, dessen Innenseite ein Fenster in den Himmel von Starlight ist: Die Sterne stehen im Raum, Sternbilder zeichnen sich selbst, und beim Springen bläht er sich auf und lässt Sternenstaub fallen.",
         "en": "A cloak whose lining is a window into the sky of Starlight: the stars hang in depth, constellations draw themselves, and when you jump it billows and sheds stardust."
       },
-      "cosmetics": ["star_cloak"]
+      "feature": true
     },
     {
       "id": "smith_uncommon",
@@ -151,12 +149,11 @@
       "unlock": "cosmetic.emberling",
       "from": "smith",
       "name": {"de": "Glutling", "en": "Emberling"},
-      "text": {"de": "Dein Meisterstück, ab Stufe vier.", "en": "Your masterpiece, from stage four."},
-      "look": {
+      "text": {
         "de": "Ein kleines Wesen aus Glut und Schlacke mit großen Augen watschelt neben dir her, niest Funken, wärmt sich an Fackeln die Hände, schläft ein, wenn du lange stehst, und hämmert stolz auf einem winzigen Amboss mit, wenn du craftest.",
         "en": "A little creature of embers and slag with big eyes waddles beside you, sneezes sparks, warms its hands at torches, dozes off when you stand still and proudly hammers along on a tiny anvil when you craft."
       },
-      "cosmetics": ["emberling"]
+      "feature": true
     },
     {
       "id": "huntress_trail_1",
@@ -202,12 +199,11 @@
       "unlock": "cosmetic.ghost_pup",
       "from": "huntress",
       "name": {"de": "Geisterwelpe", "en": "Ghost pup"},
-      "text": {"de": "Ihre letzte Jagd: die Sturmkaiserin.", "en": "Her last hunt: the Storm Empress."},
-      "look": {
+      "text": {
         "de": "Ein durchscheinender Wolfswelpe läuft neben dir her, stolpert über die eigenen Pfoten, setzt sich, wenn du stehst, jagt Schneeflocken und heult nachts den Mond an, noch etwas zu hoch.",
         "en": "A translucent wolf pup trots beside you, trips over its own paws, sits down when you stop, chases snowflakes and howls at the moon at night, still a little too high."
       },
-      "cosmetics": ["ghost_pup"]
+      "feature": true
     }
   ]
 }
