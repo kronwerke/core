@@ -7,7 +7,7 @@
   - `precipitationChunk`: snow, ice and cauldrons in the rain read the height of the column from the chunk being ticked instead of looking it up through the chunk cache (`perf/PrecipitationChunk`, `mixin/PrecipitationChunkMixin`).
   - `recipeTriggerIndex`: a recipe a player learns is checked only against the recipe advancements waiting for that recipe, not against all the player has not done (`perf/RecipeTriggers`, `mixin/RecipeTriggerIndexMixin`, `mixin/RecipeUnlockedFastMixin`). An item that completes recipe advancements walked thousands of listeners for each recipe; Ars Nouveau's book on the first join was 66 ms per player on main.
   - `worldEditRoles` (`main`): WorldEdit is started only on the servers with these launcher roles (`perf/WorldEditGate`, `mixin/WorldEditGateMixin`). On the others its block tables (close to 3 GB of heap with this pack) are never built and it has no commands. The jar stays, so the pack is the same everywhere.
-- Built. Not run yet.
+- Seen in the Core-only test server: the five new mixins applied; with role `mining` WorldEdit had no commands and built not one block state (0 against 27 002 with role `main`, which is vanilla's count; the pack has 786 775); all 1290 recipes given to a test player with the index on and off left the same 1277 advancements with the same criteria (only the biome visited differed). Not seen there: the tick events (ServerCore is not in that server) and anything in the full pack.
 
 ## 1.0.0
 
