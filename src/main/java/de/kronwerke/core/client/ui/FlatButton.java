@@ -11,17 +11,19 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * A button in the Kronwerke sprites, with an optional item icon on the left and a tooltip.
- * A button with a confirm text needs two clicks: the first one arms it (it turns red and
- * shows the confirm text for a few seconds), the second one runs it.
+ * A button of the cabinet (client/ui/Works): the pack's brass framed plate with cream writing, a
+ * plate of polished brass with engraved writing for the one thing a window is for, an optional
+ * ink sign or item icon on the left, and a tooltip. A button with a confirm text needs two
+ * clicks: the first one arms it (it turns red and shows the confirm text for a few seconds), the
+ * second one runs it.
  */
 public class FlatButton extends AbstractButton {
     public enum Style { NORMAL, PRIMARY, DANGER }
 
-    private static final ResourceLocation NORMAL = Ui.sprite("button"), NORMAL_HOVER = Ui.sprite("button_hover");
-    private static final ResourceLocation PRIMARY = Ui.sprite("button_primary"), PRIMARY_HOVER = Ui.sprite("button_primary_hover");
-    private static final ResourceLocation DANGER = Ui.sprite("button_danger"), DANGER_HOVER = Ui.sprite("button_danger_hover");
-    private static final ResourceLocation DISABLED = Ui.sprite("button_disabled");
+    private static final ResourceLocation NORMAL = Works.sprite("plate_plain"), NORMAL_HOVER = Works.sprite("plate_plain_hover");
+    private static final ResourceLocation PRIMARY = Works.sprite("plate_brass"), PRIMARY_HOVER = Works.sprite("plate_brass_hover");
+    private static final ResourceLocation DANGER_HOVER = Works.sprite("plate_main_hover");
+    private static final ResourceLocation DISABLED = Works.sprite("plate_off");
 
     private final Runnable action;
     private final Style style;
@@ -96,37 +98,50 @@ public class FlatButton extends AbstractButton {
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
         boolean hover = isHoveredOrFocused() && active;
         ResourceLocation sprite;
-        int fg = Ui.TEXT;
+        int fg = Works.CREAM;
+        boolean shadow = true;
         if (!active) {
             sprite = DISABLED;
-            fg = Ui.DIM;
+            fg = 0xFF8a8478;
         } else if (armed()) {
             sprite = DANGER_HOVER;
         } else if (style == Style.DANGER) {
             sprite = hover ? DANGER_HOVER : NORMAL;
-            fg = hover ? Ui.TEXT : 0xFFff8a8a;
+            if (!hover) fg = 0xFFff9a8a;
         } else if (style == Style.PRIMARY) {
             sprite = hover ? PRIMARY_HOVER : PRIMARY;
-            fg = 0xFF2a1a0c;
+            fg = Works.ENGRAVE;
+            shadow = false;
         } else {
             sprite = hover ? NORMAL_HOVER : NORMAL;
-            if (hover) fg = Ui.GOLD_LIGHT;
+            if (hover) fg = Works.BRASS[0];
         }
         int x0 = getX(), y0 = getY();
         g.blitSprite(sprite, x0, y0, width, height);
         var font = Minecraft.getInstance().font;
         Component label = armed() ? confirm : getMessage();
-        int iconW = !icon.isEmpty() ? 20 : !sign.isEmpty() ? 13 : 0;
-        String text = Ui.fit(font, label.getString(), width - 8 - iconW);
-        int tx = x0 + (width - iconW - font.width(text)) / 2 + iconW;
-        if (!sign.isEmpty() && icon.isEmpty()) Ui.sign(g, sign, tx - 13, y0 + (height - 10) / 2, fg);
         if (!icon.isEmpty()) {
+            int iconW = 20;
+            String text = Ui.fit(font, label.getString(), width - 8 - iconW);
+            int tx = x0 + (width - iconW - font.width(text)) / 2 + iconW;
             g.pose().pushPose();
             g.pose().translate(x0 + 4, y0 + (height - 16) / 2.0, 0);
             g.renderItem(icon, 0, 0);
             g.pose().popPose();
+            g.drawString(font, text, tx, y0 + (height - 8) / 2, fg, shadow);
+            return;
         }
-        g.drawString(font, text, tx, y0 + (height - 8) / 2, fg, false);
+        // an ink sign before the writing, both centred together, as the pack's buttons do it
+        boolean glyph = !sign.isEmpty();
+        String text = Ui.fit(font, label.getString(), width - 8 - (glyph ? 12 : 0));
+        int tw = font.width(text) + (glyph ? (text.isEmpty() ? 9 : 12) : 0);
+        int tx = x0 + (width - tw) / 2 + (width % 2);
+        if (glyph) {
+            if (Works.hasGlyph(sign)) Works.glyph(g, sign, tx, y0 + (height - 9) / 2, fg);
+            else Ui.sign(g, sign, tx, y0 + (height - 10) / 2, fg);
+            tx += 12;
+        }
+        if (!text.isEmpty()) g.drawString(font, text, tx, y0 + (height - 8) / 2, fg, shadow);
     }
 
     @Override

@@ -2,6 +2,7 @@ package de.kronwerke.core.client;
 
 import de.kronwerke.core.client.ui.KwScreen;
 import de.kronwerke.core.client.ui.Ui;
+import de.kronwerke.core.client.ui.Works;
 import de.kronwerke.core.config.KronwerkeClientConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -10,9 +11,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * The first thing a new player sees after the first join: Deutsch or English, as two big
- * cards. The choice sets the game language and is remembered in the client config; the
- * screen never comes back unless languageChosen is set to false again.
+ * The first thing a new player sees after the first join: Deutsch or English, as two sheets
+ * pinned to the cabinet's board. The choice sets the game language and is remembered in the
+ * client config; the screen never comes back unless languageChosen is set to false again.
  */
 public final class LanguageScreen extends KwScreen {
     private final Screen parent;
@@ -52,12 +53,12 @@ public final class LanguageScreen extends KwScreen {
 
     @Override
     protected int panelWidth() {
-        return 340;
+        return 356;
     }
 
     @Override
     protected int panelHeight() {
-        return 184;
+        return 220;
     }
 
     private void choose(String code) {
@@ -81,48 +82,68 @@ public final class LanguageScreen extends KwScreen {
     }
 
     private int cardX(int i) {
-        int cw = (w - 36) / 2;
-        return left + 12 + i * (cw + 12);
+        return boardLeft() + 8 + i * (cardW() + 8);
     }
 
     private int cardW() {
-        return (w - 36) / 2;
+        return (boardRight() - boardLeft() - 24) / 2;
+    }
+
+    /** The greeting in one line where the board is wide enough for it, else in two. */
+    private boolean oneLine() {
+        return font.width(Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD)) <= boardRight() - boardLeft() - 12;
     }
 
     private int cardY() {
-        return top + HEAD + 46;
+        return top + HEAD + (oneLine() ? 46 : 54);
     }
 
     @Override
     protected void drawContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 10, Ui.GOLD);
-        g.drawCenteredString(font, "Welche Sprache soll das Spiel haben?", left + w / 2, top + HEAD + 22, Ui.MUTED);
-        g.drawCenteredString(font, "Which language should the game use?", left + w / 2, top + HEAD + 32, Ui.DIM);
+        int qy = top + HEAD + 22;
+        if (oneLine()) {
+            g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 10, Works.ON_WOOD_HEAD);
+        } else {
+            g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 7, Works.ON_WOOD_HEAD);
+            g.drawCenteredString(font, Component.literal("Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 17, Works.ON_WOOD_HEAD);
+            qy = top + HEAD + 30;
+        }
+        g.drawCenteredString(font, "Welche Sprache soll das Spiel haben?", left + w / 2, qy, Works.ON_WOOD);
+        g.drawCenteredString(font, "Which language should the game use?", left + w / 2, qy + 10, Works.ON_WOOD_SOFT);
         String[][] cards = {{"Deutsch", "Quests, Menüs und Hinweise auf Deutsch", "Jederzeit in den Optionen änderbar"},
                 {"English", "Menus, hints and items in English. The quest book is German for now, an English one follows.", "Can be changed in the options any time"}};
         hoverCard = -1;
         for (int i = 0; i < 2; i++) {
-            int x = cardX(i), y = cardY(), cw = cardW(), ch = h - HEAD - 46 - 14;
+            int x = cardX(i), y = cardY(), cw = cardW(), ch = boardBottom() - 8 - y;
+            // a low sheet reaches further down and sets its writing closer
+            boolean tight = ch < 120;
+            if (tight) ch += 3;
             boolean hover = in(mouseX, mouseY, x, y, x + cw, y + ch);
             if (hover) hoverCard = i;
-            g.blitSprite(hover ? Ui.TAB_ACTIVE : Ui.INSET, x, y, cw, ch);
+            Works.sheet(g, x, y, x + cw, y + ch);
             if (hover) {
+                // the sheet under the mouse warms up in the lamp's light
                 float p = Ui.pulse(1600);
-                g.fill(x + 1, y + 1, x + cw - 1, y + ch - 1, Ui.withAlpha(Ui.GOLD, (int) (10 + 20 * p)));
+                g.fill(x + 1, y + 1, x + cw - 3, y + ch - 3, Ui.withAlpha(Works.GLOW[2], (int) (40 + 30 * p)));
             }
-            g.drawCenteredString(font, Component.literal(cards[i][0]).withStyle(ChatFormatting.BOLD), x + cw / 2, y + 14, hover ? Ui.GOLD_LIGHT : Ui.TEXT);
-            Ui.ornament(g, x + 16, y + 28, x + cw - 16);
-            int ty = y + 38;
-            for (var line : font.split(Component.literal(cards[i][1]), cw - 16)) {
-                g.drawCenteredString(font, line, x + cw / 2, ty, Ui.MUTED);
+            int cx = x + (cw - 2) / 2;
+            centred(g, Component.literal(cards[i][0]).withStyle(ChatFormatting.BOLD), cx, y + (tight ? 7 : 14), hover ? Works.INK_RED : Works.INK);
+            Works.flourish(g, x + 16, y + (tight ? 18 : 26), x + cw - 18);
+            int ty = y + (tight ? 24 : 38);
+            for (var line : font.split(Component.literal(cards[i][1]), cw - 18)) {
+                g.drawString(font, line, cx - font.width(line) / 2, ty, Works.INK2, false);
                 ty += 10;
             }
-            ty += 4;
-            for (var line : font.split(Component.literal(cards[i][2]), cw - 16)) {
-                g.drawCenteredString(font, line, x + cw / 2, ty, Ui.DIM);
+            ty += tight ? 2 : 4;
+            for (var line : font.split(Component.literal(cards[i][2]), cw - 18)) {
+                g.drawString(font, line, cx - font.width(line) / 2, ty, Works.INK_FADE, false);
                 ty += 10;
             }
         }
+    }
+
+    private void centred(GuiGraphics g, Component c, int cx, int y, int colour) {
+        g.drawString(font, c, cx - font.width(c) / 2, y, colour, false);
     }
 
     @Override
