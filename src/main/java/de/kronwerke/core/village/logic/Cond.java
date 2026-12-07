@@ -43,11 +43,15 @@ public final class Cond {
 
         boolean knows(String kind);
 
-        /** The village's day today (village.json, "calendar"). */
-        LocalDate today();
+        /** The village's day today (village.json, "calendar"); the default calendar's unless the facts know the village's. */
+        default LocalDate today() {
+            return Clock.DEFAULT.day(System.currentTimeMillis() / 1000);
+        }
 
-        /** Whether the game has an item of that id: data can wait for content a later Core brings. */
-        boolean exists(String item);
+        /** Whether the game has an item of that id: data can wait for content a later Core brings. Nothing exists unless the facts know the game. */
+        default boolean exists(String item) {
+            return false;
+        }
     }
 
     private interface One {
