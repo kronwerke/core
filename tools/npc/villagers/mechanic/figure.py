@@ -578,6 +578,30 @@ def rag(face, w, h):
     return px
 
 
+PAPER = ramp('#fdf8ea', '#f1e8cf', '#d8cba8', '#a99b7a')
+NOTE = [   # g: his pencil, r: the red one from his apron pocket, b: a brass wheel drawn small
+    "PPPPPPP",
+    "PggggPr",
+    "PPPPPrP",
+    "PgggggP",
+    "PggPggP",
+    "PPPPPPP",
+    "PPbPggP",
+    "PbPbPPP",
+    "PPbPrrP",
+]
+
+
+def note(face, w, h):
+    """A job on a slip of paper, in his blunt pencil: a few lines, a little wheel drawn beside them, ticked in red."""
+    if face == 'back':
+        return grid(w, h, PAPER[2])
+    if face != 'front':
+        return grid(w, h, PAPER[1] if lit(face) else PAPER[3])
+    ink = {'P': PAPER[0], 'g': rgb('#5a5650'), 'r': R[1], 'b': B[2]}
+    return [[PAPER[1] if (x, y) == (w - 1, 0) else ink[NOTE[y * len(NOTE) // h][x * len(NOTE[0]) // w]] for x in range(w)] for y in range(h)]
+
+
 SMALL_COG = [
     "...#...",
     ".#####.",
@@ -883,6 +907,7 @@ FIGURE = Figure(
         prop("hand_l", "rag", (-1.3, -4.6, -0.2), (2.6, 3.6, 0.4), rag),
         prop("hand_l", "rag_top", (-1.0, -1.6, -0.6), (2.0, 1.0, 1.2), rag),
         prop("hand_l", "cog_small", (-1.75, -4.6, -0.25), (3.5, 3.5, 0.5), small_cog),
+        prop("hand_l", "note", (-1.75, -5.6, -0.1), (3.5, 4.5, 0.2), note),
         prop("sandwich", "sandwich_full", (-2, -0.8, -1.3), (4, 1.6, 2.6), sandwich(False), group="sandwich"),
         prop("sandwich", "sandwich_bite1", (-2, -0.8, -1.3), (3, 1.6, 2.6), sandwich(True), group="sandwich"),
         prop("sandwich", "sandwich_bite2", (-2, -0.8, -1.3), (2, 1.6, 2.6), sandwich(True), group="sandwich"),

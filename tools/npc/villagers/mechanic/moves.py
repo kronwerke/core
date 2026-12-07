@@ -211,10 +211,131 @@ def point_spanner(p, toward, roll=0.0):
     return tuple(round((v - r + 180) % 360 - 180, 1) for v, r in zip((x, y, z), SPANNER_REST))
 
 
-def wield(fist, toward, start, roll=0.0, **rots):
-    """The right arm and the spanner's turn in the fist for the fist at a place and the jaws pointing `toward`."""
+def nearest(angles, near, rest=(0, 0, 0)):
+    """The same turn as `angles` (keys of a bone that stands turned by `rest`) written the way nearest to `near`: as it
+    is or as its twin, the whole turn (x + 180, y + 180, 180 - z), each angle as many whole turns away as brings it
+    closest. The game blends angles, so a turn written far from the one before it would swing the long way round."""
+    best = None
+    whole = [a + r for a, r in zip(angles, rest)]
+    for w in (whole, (whole[0] + 180, whole[1] + 180, 180 - whole[2])):
+        a = [v - r for v, r in zip(w, rest)]
+        a = tuple(round(v - 360 * round((v - n) / 360), 1) for v, n in zip(a, near))
+        d = sum((v - n) ** 2 for v, n in zip(a, near))
+        if best is None or d < best[0]:
+            best = (d, a)
+    return best[1]
+
+
+def show_spanner(p, toward, facing, near=(0, 0, 0)):
+    """The spanner's turn in the fist that points its jaws `toward` a direction with its flat side to `facing`, so that
+    whoever looks from there sees the open jaws and not the steel's edge; written nearest to `near` (as he stands: none)."""
+    q = dict(p)
+    q["rot"] = dict(p["rot"])
+    q["rot"]["spanner"] = [0, 0, 0]
+    fr = anim.place(figure, q)["fore_r"][0]
+    y = np.asarray(toward, dtype=float) / np.linalg.norm(toward)
+    z = np.asarray(facing, dtype=float) - (np.asarray(facing, dtype=float) @ y) * y
+    z /= np.linalg.norm(z)
+    want = np.stack([np.cross(y, z), y, z], axis=1)
+    return nearest(tuple(v - r for v, r in zip(euler(fr.T @ want), SPANNER_REST)), near, SPANNER_REST)
+
+
+def wield(fist, toward, start, roll=0.0, facing=None, near=(0, 0, 0), **rots):
+    """The right arm and the spanner's turn in the fist for the fist at a place and the jaws pointing `toward` (and,
+    if `facing` is given, its flat side turned that way, written nearest to `near`)."""
     arm = right_to(fist, start, **rots)
     p = pose(**rots)
     for b, v in arm.items():
         p["rot"][b] = list(v)
-    return {**arm, "spanner": point_spanner(p, toward, roll)}
+    return {**arm, "spanner": point_spanner(p, toward, roll) if facing is None else show_spanner(p, toward, facing, near)}
+
+
+# ------------------------------------------------------------------------------------------
+# for the gestures of a conversation, which must start and end as he stands: the game eases into
+# a movement and out of it over its first and last STILL seconds, and a gesture can follow any other
+
+STILL = 0.3
+REST_RS = {**REST_R, "spanner": (0, 0, 0)}
+
+
+def framed(tr, rest, rows):
+    """Keys for bones that stand as `rest` says ({bone: angles}) through the first and the last STILL seconds and move
+    as `rows` ((t, {bone: angles}), all of them between) says in the middle."""
+    keys(tr, [(0, rest), (STILL, rest)] + rows + [(tr.seconds - STILL, rest), (tr.seconds, rest)])
+
+
+def shifts(tr, bone, rows):
+    """A bone's shifts, rows of (t, (dx, dy, dz)), none through the first and the last STILL seconds."""
+    for t, d in [(0, (0, 0, 0)), (STILL, (0, 0, 0))] + list(rows) + [(tr.seconds - STILL, (0, 0, 0)), (tr.seconds, (0, 0, 0))]:
+        tr.move(bone, t, *d)
+
+
+def aim(p, bone, along, toward, roll=0.0):
+    """A turn of a bone with no rest turn of its own (keys of it) that points its own direction `along` `toward` a
+    direction in the world, the shortest way from how it sits in pose p, and `roll` degrees more about that direction."""
+    q = dict(p)
+    q["rot"] = dict(p["rot"])
+    q["rot"][bone] = [0, 0, 0]
+    world = anim.place(figure, q)
+    parent = dict((b[0], b[1]) for b in figure.BONES)[bone]
+    now = world[bone][0]
+    want = turned(now @ np.asarray(along, dtype=float), toward) @ now
+    if roll:
+        a = np.asarray(toward, dtype=float) / np.linalg.norm(toward)
+        k = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+        r = math.radians(roll)
+        want = (np.eye(3) + math.sin(r) * k + (1 - math.cos(r)) * k @ k) @ want
+    return tuple(round(v, 1) for v in euler(world[parent][0].T @ want))
+
+
+def hold_up(p, along, toward, normal, facing, near=(0, 0, 0)):
+    """A turn of his left hand (keys of "hand_l") that points its own direction `along` `toward` a direction in the
+    world and turns its own `normal` as near to `facing` as that allows: a slip or a watch held so it is seen."""
+    q = dict(p)
+    q["rot"] = dict(p["rot"])
+    q["rot"]["hand_l"] = [0, 0, 0]
+    parent = anim.place(figure, q)["fore_l"][0]
+
+    def frame(a, n):
+        a = np.asarray(a, dtype=float) / np.linalg.norm(a)
+        n = np.asarray(n, dtype=float) - (np.asarray(n, dtype=float) @ a) * a
+        n /= np.linalg.norm(n)
+        return np.stack([a, n, np.cross(a, n)], axis=1)
+    want = frame(toward, facing) @ frame(along, normal).T
+    return nearest(euler(parent.T @ want), near)
+
+
+def shortest(tr, bones=("spanner", "hand_l"), step=0.05):
+    """Rewrites the keys of bones that are turned far in his fist (the spanner, what his left hand holds) so that between
+    two keys each turns the shortest way round, easing out of one key and into the next. The game blends angle by angle,
+    and two turns written far apart in angles would pass through poses nobody meant: the spanner flat, or flipped over.
+    Returns the movement."""
+    rests = {b[0]: np.asarray(b[3] or (0, 0, 0), dtype=float) for b in figure.BONES}
+    for bone in bones:
+        old = sorted(tr.rots.get(bone, []), key=lambda k: k[0])
+        if len(old) < 2:
+            continue
+        rest = rests[bone]
+        new_ = [(old[0][0], tuple(old[0][1]))]
+        for (t0, _), (t1, a1) in zip(old, old[1:]):
+            a0 = new_[-1][1]
+            r0, r1 = anim.rot(*(rest + a0)), anim.rot(*(rest + np.asarray(a1)))
+            turn = r0.T @ r1
+            angle = math.acos(max(-1.0, min(1.0, (np.trace(turn) - 1) / 2)))
+            if angle < 1e-4:
+                new_.append((t1, nearest(tuple(a1), a0, rest)))
+                continue
+            axis = np.array([turn[2][1] - turn[1][2], turn[0][2] - turn[2][0], turn[1][0] - turn[0][1]])
+            if np.linalg.norm(axis) < 1e-6:                     # half a turn: the axis is the one the turn leaves where it is
+                w, v = np.linalg.eigh((turn + turn.T) / 2)
+                axis = v[:, int(np.argmax(w))]
+            axis /= np.linalg.norm(axis)
+            k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+            n = max(1, int(round((t1 - t0) / step)))
+            for i in range(1, n + 1):
+                s = i / n
+                u = s * s * (3 - 2 * s)
+                r = r0 @ (np.eye(3) + math.sin(angle * u) * k + (1 - math.cos(angle * u)) * k @ k)
+                new_.append((t0 + (t1 - t0) * s, nearest(tuple(np.asarray(euler(r)) - rest), new_[-1][1], rest)))
+        tr.rots[bone] = [(t, tuple(float(v) for v in a)) for t, a in new_]
+    return tr
