@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- `/kw event` is there on a server whose role is not main as well (the event server runs with the role `event`). Before, such a server registered only the side world's `/kw`, so the event could not be run there.
+
 ## 1.0.2
 
 - The event mode for the scavenger hunt on 18.12.2026 ("Winterjagd", `docs/EVENT.md`). Everyone follows a trail of their own; at each station two players meet (three when the count is odd), each holds a different piece of the riddle, and after solving it each gets their own next clue to another station and another partner. Pairing happens live, so nobody waits: a free player is paired with a free player they have not met; with nobody free within 20 seconds they search a snippet nearby (warm or cold) until someone is. A hint is offered after 4 minutes, the solution after 8; a partner who does not come within 90 seconds is replaced. All trails end at one treasure that opens only when every player has brought their last piece.
