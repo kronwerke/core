@@ -179,18 +179,25 @@ writes) and `count` (default 1).
 | --- | --- | --- |
 | `give` | `item` (id or `#tag`), `count` | that many were handed over in a conversation (`hand_in`); they are taken |
 | `have` | `item`, `count` | the player carries that many (looked at when asked; nothing is taken) |
-| `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began |
+| `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began; a boss counts for everybody who fought it (below) |
 | `visit` | any of `dimension`, `pos` ([x, z] or [x, y, z]) with `radius`, `biome` (id or `#tag`), `structure` (id or `#tag`) | the player was once at a place where all that is given holds |
 | `explore` | `dimension`, `count` (chunks) | the player has seen that many chunks of the dimension, ever |
 | `craft` | `item`, `count` | the player has crafted or smelted that many since the quest began |
 | `talk` | `npc` (a kind) | the player has talked to that villager since the quest began |
 | `counter` | `name`, `count`, optionally `"fresh": true` | the named counter is at least that (`fresh`: counted from the quest's start) |
 
+A boss falls to a group, so a kill of a boss counts for every player who hurt it in the last
+minute before it died (on the server it died on), not only for whoever struck the last blow,
+and also when it died of something else (a fall, a pet). A boss is an entity of the tag
+`#c:bosses` (the mods put their bosses there) or of Core's list of bosses that grow with the
+group (`bosses.scaling` in `kronwerke-common.toml`). Any other kill counts for the killer only.
+
 Rewards.
 
 | Reward | Gives |
 | --- | --- |
 | `{"item": "minecraft:diamond", "count": 2}` | items (what does not fit is dropped at the player's feet) |
+| `{"item": "cataclysm:lacrima", "name": {...}, "lore": [{...}], "glint": true}` | an item as a keepsake: its own name and lines under it, in the player's language, `%player%` and `%date%` filled in; `glint` makes it shine like an enchanted one |
 | `{"unlock": "starlight"}` | an unlock |
 | `{"points": "research", "count": 10}` | named points |
 | `{"effect": "minecraft:haste", "level": 1}` | an effect that stays: it is put back after death, milk and on every server |
@@ -242,8 +249,23 @@ that lifts it.
 - `enchant`: `{"above": 1}` locks every item that carries an enchantment of a level above 1.
   `"of": ["minecraft:mending", "#c:..."]` narrows it to those enchantments. Only the
   enchantments that work on the item count, not the ones stored in a book.
+- `component`: locks items by what a data component of theirs holds, for things one item id
+  covers in many grades (Apotheosis' rarities on every affix item, the purity of its gems):
+
+  ```json
+  "component": {"id": "apotheosis:purity", "values": ["flawless", "perfect"], "inside": ["apotheosis:socketed_gems"]}
+  ```
+
+  `id` is the component, `values` what it may not hold, written as the component's codec
+  writes it (a rarity is `"apotheosis:epic"`, a purity `"perfect"`; `/data get entity @s
+  SelectedItem` shows it). `inside` names components that carry other items (a container,
+  the gems in an item's sockets): an item is caught as well when one of the items it carries
+  has the component with one of the values, so a gem that cannot be used cannot be used set
+  into a sword either. Like enchantments, grades are several locks, each naming its grade and
+  the ones above it.
 - `unlock`: the name that lifts the lock. `from`: the villager the player learns it from.
-- `name`: what is locked, in a few words (the journal shows it as a reward). `text`: the
+- `name`: what is locked, in a few words (the journal shows it as a reward, where about 26
+  letters fit behind "Unlock:"). `text`: the
   short sentence for the player. It follows "Learn this from: Sorceress." in the action bar,
   which is one line: forty letters is a good length.
 - `show`: `"mark"` (default: the item keeps its name and picture and wears a small lock) or
@@ -252,6 +274,27 @@ that lifts it.
 Several locks can catch one thing; the player needs all their unlocks, and is told about
 the first one that is missing. Levels of enchantments are simply several locks (above 1,
 above 2, ...).
+
+A feature is an entry with `"feature": true` that catches nothing: its unlock is read by name
+somewhere else (a cosmetic at the mirror, an ability). The entry gives that unlock its name for
+the journal and the chat, and its sentence; for a cosmetic the sentence says what it looks
+like. A feature names no items, dimensions, enchantments or components, and it is not sent to
+the games. Cosmetics are unlocks named `cosmetic.<name>`.
+
+```json
+{
+  "id": "huntress_ghost_pup",
+  "unlock": "cosmetic.ghost_pup",
+  "from": "huntress",
+  "name": {"de": "Geisterwelpe", "en": "Ghost pup"},
+  "text": {"de": "Ein durchscheinender Wolfswelpe läuft neben dir her ...", "en": "A translucent wolf pup trots beside you ..."},
+  "feature": true
+}
+```
+
+Which of the server's items and data components a lock names, and how many items it catches,
+is written to the log for every lock when the data is read; a name nothing answers to is a
+warning there.
 
 What a lock does is what a stage lock does, through the same code (`lock/LockedItems`,
 `LockedAccessories`, `LockedDimensions`): the item can be picked up and carried but not

@@ -1,0 +1,434 @@
+{
+  "name": {"de": "Jägerin", "en": "Huntress"},
+  "start": [
+    {"if": {"ready": "huntress/storm_empress"}, "go": "storm_empress_done"},
+    {"if": {"ready": "huntress/void_hunt"}, "go": "void_hunt_done"},
+    {"if": {"ready": "huntress/ignis"}, "go": "ignis_done"},
+    {"if": {"ready": "huntress/leviathan"}, "go": "leviathan_done"},
+    {"if": {"ready": "huntress/false_wolves"}, "go": "false_wolves_done"},
+    {"if": {"ready": "huntress/nether_bounty"}, "go": "nether_bounty_done"},
+    {"if": {"ready": "huntress/remnant"}, "go": "remnant_done"},
+    {"if": {"ready": "huntress/first_tracks"}, "go": "first_tracks_done"},
+    {"if": {"active": "huntress/storm_empress"}, "go": "storm_empress_wait"},
+    {"if": {"active": "huntress/void_hunt"}, "go": "void_hunt_wait"},
+    {"if": {"active": "huntress/ignis"}, "go": "ignis_wait"},
+    {"if": {"active": "huntress/leviathan"}, "go": "leviathan_wait"},
+    {"if": {"active": "huntress/false_wolves"}, "go": "false_wolves_wait"},
+    {"if": {"active": "huntress/nether_bounty"}, "go": "nether_bounty_wait"},
+    {"if": {"active": "huntress/remnant"}, "go": "remnant_wait"},
+    {"if": {"active": "huntress/first_tracks"}, "go": "first_tracks_wait"},
+    {"if": {"not": {"flag": "met_huntress"}}, "go": "hello"},
+    {"if": {"available": "huntress/storm_empress"}, "go": "storm_empress_offer"},
+    {"if": {"available": "huntress/void_hunt"}, "go": "void_hunt_offer"},
+    {"if": {"available": "huntress/ignis"}, "go": "ignis_offer"},
+    {"if": {"available": "huntress/leviathan"}, "go": "leviathan_offer"},
+    {"if": {"available": "huntress/false_wolves"}, "go": "false_wolves_offer"},
+    {"if": {"available": "huntress/nether_bounty"}, "go": "nether_bounty_offer"},
+    {"if": {"available": "huntress/remnant"}, "go": "remnant_offer"},
+    {"if": {"available": "huntress/first_tracks"}, "go": "first_tracks_offer"},
+    {"if": {"done": "huntress/ignis", "not": {"stage": 4}}, "go": "stage4"},
+    {"if": {"done": "huntress/leviathan", "not": {"stage": 3}}, "go": "stage3"},
+    {"if": {"done": "huntress/remnant", "not": {"stage": 2}}, "go": "stage2"},
+    {"if": {"done": "huntress/storm_empress"}, "go": "after"},
+    {"go": "idle"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {
+        "de": "Leise, du verscheuchst mir das Wild. Ich bin die Jägerin hier. Ich jage alles, was groß genug ist, um zurückzubeißen.",
+        "en": "Quiet, you are scaring off the game. I am the huntress here. I hunt anything big enough to bite back."
+      },
+      "do": [{"flag": "met_huntress"}],
+      "choices": [
+        {"text": {"de": "Wer bist du?", "en": "Who are you?"}, "go": "about"},
+        {
+          "text": {"de": "Hast du einen Auftrag?", "en": "Do you have a job?"},
+          "if": {"available": "huntress/first_tracks"},
+          "go": "first_tracks_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "about": {
+      "text": {
+        "de": "Ich führe eine Liste mit allem, was ich je erlegt habe. Fast voll. Eine fehlt mir seit drei Wintern, und von der erzähle ich dir, wenn du so weit bist.",
+        "en": "I keep a list of everything I have ever brought down. Almost full. One has been missing for three winters, and I tell you about her when you are ready."
+      },
+      "choices": [
+        {
+          "text": {"de": "Hast du einen Auftrag?", "en": "Do you have a job?"},
+          "if": {"available": "huntress/first_tracks"},
+          "go": "first_tracks_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "taken": {
+      "text": {
+        "de": "Gut. Ich führe Strichliste, und dein Tagebuch auch.",
+        "en": "Good. I keep a tally, and so does your journal."
+      }
+    },
+    "first_tracks_offer": {
+      "text": {
+        "de": "Du willst Bosse jagen? Erst die Kleinen. Zehn Zombies, zehn Skelette, fünf Spinnen, ich führe Strichliste. Dann zeige ich dir, wie man den Augen zu den ersten Bossen folgt.",
+        "en": "You want to hunt bosses? The small ones first. Ten zombies, ten skeletons, five spiders, I keep a tally. Then I show you how to follow the eyes to the first bosses."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin dabei.", "en": "Count me in."},
+          "if": {"available": "huntress/first_tracks"},
+          "do": [{"start": "huntress/first_tracks"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "first_tracks_wait": {
+      "text": {
+        "de": "Ich zähle mit. Spinnen zählen übrigens nicht doppelt, nur weil sie acht Beine haben.",
+        "en": "I am counting. And spiders do not count double just because they have eight legs."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "first_tracks_done": {
+      "text": {
+        "de": "Nicht schlecht. Wüstenauge, Fluchauge und die Halskette der Wüste kannst du jetzt benutzen. Sie führen dich zu Pyramide und Gefängnis.",
+        "en": "Not bad. You can use the desert eye, the cursed eye and the desert necklace now. They lead you to the pyramid and the prison."
+      },
+      "do": [{"finish": "huntress/first_tracks"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/remnant"},
+          "go": "remnant_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "remnant_offer": {
+      "text": {
+        "de": "In der Wüste schläft ein Wächter aus Altmetall, der Ancient Remnant. Weck ihn mit der Halskette und leg ihn um. Allein oder mit Freunden, Hauptsache, er liegt.",
+        "en": "In the desert sleeps a guardian of ancient metal, the Ancient Remnant. Wake him with the necklace and bring him down. Alone or with friends, as long as he falls."
+      },
+      "choices": [
+        {
+          "text": {"de": "Den hole ich mir.", "en": "He is mine."},
+          "if": {"available": "huntress/remnant"},
+          "do": [{"start": "huntress/remnant"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "remnant_wait": {
+      "text": {
+        "de": "Der Remnant rennt gern gegen Wände. Lass ihn, dann ist er kurz benommen.",
+        "en": "The Remnant likes to run into walls. Let him, then he is dazed for a moment."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "remnant_done": {
+      "text": {
+        "de": "Der erste große Strich auf meiner Liste. Und auf deiner.",
+        "en": "The first big mark on my list. And on yours."
+      },
+      "do": [{"finish": "huntress/remnant"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/nether_bounty"},
+          "go": "nether_bounty_offer"
+        },
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"not": {"available": "huntress/nether_bounty"}},
+          "go": "stage2"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "nether_bounty_offer": {
+      "text": {
+        "de": "Im Nether gibt es Kopfgeld. Fünf Witherskelette, sechs Lohen, zwei Ghasts. Dafür zeige ich dir, wie man Ignis und den Leviathan ruft.",
+        "en": "There is a bounty in the Nether. Five wither skeletons, six blazes, two ghasts. In return I show you how to call Ignis and the Leviathan."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin dabei.", "en": "Count me in."},
+          "if": {"available": "huntress/nether_bounty"},
+          "do": [{"start": "huntress/nether_bounty"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "nether_bounty_wait": {
+      "text": {
+        "de": "Ghasts weinen, wenn sie treffen. Lass dich nicht treffen, dann weinen sie trotzdem.",
+        "en": "Ghasts cry when they hit. Do not get hit, they will cry anyway."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "nether_bounty_done": {
+      "text": {
+        "de": "Sauber. Die Augen für Tiefsee, Fabrik und Nether gehören dir, dazu Brennende Asche für Ignis und das Abgrundopfer für den Leviathan.",
+        "en": "Clean. The eyes for the deep sea, the factory and the Nether are yours, plus burning ashes for Ignis and the abyssal sacrifice for the Leviathan."
+      },
+      "do": [{"finish": "huntress/nether_bounty"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/false_wolves"},
+          "go": "false_wolves_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "false_wolves_offer": {
+      "text": {
+        "de": "Nachts schleichen Schreckenshunde herum und tun so, als wären sie Wölfe. Das beleidigt mich persönlich. Sechs von ihnen und ihren Anführer, bitte.",
+        "en": "At night, dread hounds prowl about pretending to be wolves. I take that personally. Six of them and their leader, please."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin dabei.", "en": "Count me in."},
+          "if": {"available": "huntress/false_wolves"},
+          "do": [{"start": "huntress/false_wolves"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "false_wolves_wait": {
+      "text": {
+        "de": "Sechs Hunde, ein Anführer. Der Anführer ist der mit dem schlechtesten Benehmen.",
+        "en": "Six hounds, one leader. The leader is the one with the worst manners."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "false_wolves_done": {
+      "text": {
+        "de": "Danke. Echte Wölfe heulen den Mond an. Diese hier heulen gar nicht mehr.",
+        "en": "Thanks. Real wolves howl at the moon. These ones do not howl at all any more."
+      },
+      "do": [{"finish": "huntress/false_wolves"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/leviathan"},
+          "go": "leviathan_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "leviathan_offer": {
+      "text": {
+        "de": "In der versunkenen Stadt schläft der Leviathan. Ruf ihn mit dem Abgrundopfer am Altar und zieh ihn an Land. Gut, nicht an Land. Du weißt, was ich meine.",
+        "en": "In the sunken city sleeps the Leviathan. Call him with the abyssal sacrifice at the altar and drag him ashore. Fine, not ashore. You know what I mean."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich hole meine Taucherbrille.", "en": "I will get my goggles."},
+          "if": {"available": "huntress/leviathan"},
+          "do": [{"start": "huntress/leviathan"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "leviathan_wait": {
+      "text": {
+        "de": "Nimm Tränke für Wasseratmung mit. Und keine Angst vor großen Zähnen.",
+        "en": "Bring water breathing potions. And do not fear big teeth."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "leviathan_done": {
+      "text": {
+        "de": "Der Leviathan! Ich hätte es ja selbst gemacht, aber ich hasse nasse Haare.",
+        "en": "The Leviathan! I would have done it myself, but I hate wet hair."
+      },
+      "do": [{"finish": "huntress/leviathan"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/ignis"},
+          "go": "ignis_offer"
+        },
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"not": {"available": "huntress/ignis"}},
+          "go": "stage3"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "ignis_offer": {
+      "text": {
+        "de": "Ignis, der brennende Ritter, wartet in der Arena im Nether. Leg die Brennende Asche auf den Feueraltar und halt den Schild hoch. Danach zeige ich dir die letzten Spuren: Sturm und Leere.",
+        "en": "Ignis, the burning knight, waits in the arena in the Nether. Put the burning ashes on the altar of fire and keep your shield up. Afterwards I show you the last tracks: storm and void."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin dabei.", "en": "Count me in."},
+          "if": {"available": "huntress/ignis"},
+          "do": [{"start": "huntress/ignis"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "ignis_wait": {
+      "text": {
+        "de": "Ignis hat mehrere Phasen, und die blaue ist die schlimmste.",
+        "en": "Ignis has several phases, and the blue one is the worst."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "ignis_done": {
+      "text": {
+        "de": "Er brennt nicht mehr. Sturmauge und Auge der Leere kannst du jetzt benutzen, und die Kleinen von Remnant und Monstrosity rufen auch.",
+        "en": "He burns no more. You can use the storm eye and the void eye now, and call the little ones of the Remnant and the Monstrosity too."
+      },
+      "do": [{"finish": "huntress/ignis"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/void_hunt"},
+          "go": "void_hunt_offer"
+        },
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"not": {"available": "huntress/void_hunt"}},
+          "go": "stage4"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "void_hunt_offer": {
+      "text": {
+        "de": "Im End steht eine zerfallene Zitadelle, und darin wacht der Ender Guardian. Folg dem Auge der Leere und besieg ihn. Danach bist du bereit für die Letzte auf meiner Liste.",
+        "en": "In the End stands a ruined citadel, and in it the Ender Guardian keeps watch. Follow the void eye and defeat him. After that you are ready for the last one on my list."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin dabei.", "en": "Count me in."},
+          "if": {"available": "huntress/void_hunt"},
+          "do": [{"start": "huntress/void_hunt"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "void_hunt_wait": {
+      "text": {
+        "de": "Der Ender Guardian mag keinen Besuch. Bring trotzdem welchen mit.",
+        "en": "The Ender Guardian does not like visitors. Bring some anyway."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "void_hunt_done": {
+      "text": {
+        "de": "Sauber. Nimm das Totem, du wirst es brauchen. Jetzt fehlt nur noch eine auf meiner Liste.",
+        "en": "Clean. Take the totem, you will need it. Now only one is missing from my list."
+      },
+      "do": [{"finish": "huntress/void_hunt"}],
+      "choices": [
+        {
+          "text": {"de": "Wer ist der Nächste?", "en": "Who is next?"},
+          "if": {"available": "huntress/storm_empress"},
+          "go": "storm_empress_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "storm_empress_offer": {
+      "text": {
+        "de": "Vor drei Wintern hat mir Scylla, die Sturmkaiserin, das Boot unterm Hintern weggeblitzt. Sie thront über dem warmen Meer in ihrer Akropolis. Hol sie runter, und du bekommst das Beste, was ich habe.",
+        "en": "Three winters ago, Scylla, the Storm Empress, blasted the boat out from under me. She sits enthroned above the warm sea in her acropolis. Bring her down, and you get the best I have."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich hole sie runter.", "en": "I will bring her down."},
+          "if": {"available": "huntress/storm_empress"},
+          "do": [{"start": "huntress/storm_empress"}],
+          "go": "taken"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "storm_empress_wait": {
+      "text": {
+        "de": "Scylla wirft Blitze. Steh nicht auf Metall. Steh am besten gar nicht still.",
+        "en": "Scylla throws lightning. Do not stand on metal. Better not stand still at all."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "storm_empress_done": {
+      "text": {
+        "de": "Du hast es geschafft. Die Trophäe gehört dir, nicht meiner Wand. Und der Kleine hier hat beschlossen, mit dir zu gehen.",
+        "en": "You did it. The trophy is yours, not my wall's. And this little one has decided to go with you."
+      },
+      "do": [{"finish": "huntress/storm_empress"}]
+    },
+    "stage2": {
+      "text": {
+        "de": "Die nächsten Spuren führen in den Nether. Komm wieder, wenn Stufe zwei offen ist.",
+        "en": "The next tracks lead into the Nether. Come back when stage two is open."
+      }
+    },
+    "stage3": {
+      "text": {
+        "de": "Für Ignis will ich dich mit besserer Ausrüstung sehen. Komm wieder, wenn Stufe drei offen ist.",
+        "en": "For Ignis I want to see you in better gear. Come back when stage three is open."
+      }
+    },
+    "stage4": {
+      "text": {
+        "de": "Die letzten Spuren führen ins End. Komm wieder, wenn Stufe vier offen ist.",
+        "en": "The last tracks lead into the End. Come back when stage four is open."
+      }
+    },
+    "after": {
+      "text": {
+        "de": "Meine Liste ist voll. Fast. Ein Strich fehlt immer, sonst wird es langweilig.",
+        "en": "My list is full. Almost. One mark is always missing, or it gets boring."
+      }
+    },
+    "idle": {
+      "text": {
+        "de": "Psst. Da hinten bewegt sich was. Ach, nur ein Huhn.",
+        "en": "Psst. Something is moving back there. Oh, just a chicken."
+      },
+      "choices": [
+        {"text": {"de": "Was fehlt noch?", "en": "What is still missing?"}, "journal": true},
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    }
+  }
+}

@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -120,6 +121,7 @@ public final class Village {
             MinecraftServer server = e.getServer();
             Talks.tick(server);
             if (server.getTickCount() % 20 == 3) Quests.flush(server);
+            if (server.getTickCount() % 1200 == 11) Quests.forgetFights(server);
             if (server.getTickCount() % 100 == 7) {
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     if (!real(p)) continue;
@@ -132,9 +134,9 @@ public final class Village {
                 }
             }
         });
-        NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
-            if (e.getSource().getEntity() instanceof ServerPlayer p && real(p)) Quests.killed(p, e.getEntity().getType());
-        });
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> Quests.hurt(e.getEntity(), e.getSource()));
+        // last, so a death another mod calls off (a boss that rises for its next phase) is not counted
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false, LivingDeathEvent.class, e -> Quests.died(e.getEntity(), e.getSource()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.ItemCraftedEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && real(p)) Quests.crafted(p, e.getCrafting());
         });
@@ -144,7 +146,7 @@ public final class Village {
     }
 
     /** A player with a game behind it: not a machine's stand-in. */
-    private static boolean real(ServerPlayer p) {
+    static boolean real(ServerPlayer p) {
         return !(p instanceof net.neoforged.neoforge.common.util.FakePlayer) && p.connection != null;
     }
 

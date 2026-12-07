@@ -16,6 +16,7 @@ import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
 import de.kronwerke.core.village.logic.Cond;
+import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -23,6 +24,7 @@ import de.kronwerke.core.village.logic.Seen;
 import de.kronwerke.core.village.logic.Texts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -35,14 +37,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -343,6 +348,7 @@ public final class Quests {
                 while (count > 0) {
                     ItemStack stack = new ItemStack(item, Math.min(count, item.getDefaultMaxStackSize()));
                     count -= stack.getCount();
+                    mark(stack, r, p);
                     p.getInventory().placeItemBackInInventory(stack);
                 }
             } else if (r.has("unlock")) {
@@ -359,6 +365,28 @@ public final class Quests {
         } catch (RuntimeException e) {
             KronwerkeCore.LOGGER.warn("village: the reward {} could not be given to {}: {}", r, p.getGameProfile().getName(), e.toString());
         }
+    }
+
+    /**
+     * A reward item that is a keepsake: its own name and lines under it in the player's language
+     * (%player% and %date% are filled in), and the glint if asked for. Without these it stays
+     * the plain item.
+     */
+    private static void mark(ItemStack stack, JsonObject r, ServerPlayer p) {
+        String lang = Unlocks.lang(p);
+        if (r.has("name")) stack.set(DataComponents.CUSTOM_NAME, Component.literal(fill(Texts.pick(r.get("name"), lang), p, lang)).withStyle(s -> s.withItalic(false)));
+        if (r.get("lore") instanceof JsonArray lines) {
+            List<Component> lore = new ArrayList<>();
+            for (JsonElement line : lines) lore.add(Component.literal(fill(Texts.pick(line, lang), p, lang)).withStyle(s -> s.withItalic(true).withColor(ChatFormatting.GRAY)));
+            stack.set(DataComponents.LORE, new ItemLore(lore));
+        }
+        if (r.has("glint") && r.get("glint").getAsBoolean()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+    }
+
+    private static String fill(String text, ServerPlayer p, String lang) {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        String date = lang.equals("de") ? today.format(java.time.format.DateTimeFormatter.ofPattern("d.M.yyyy")) : today.toString();
+        return text.replace("%player%", p.getGameProfile().getName()).replace("%date%", date);
     }
 
     static void command(ServerPlayer p, String command) {
@@ -415,6 +443,38 @@ public final class Quests {
 
     static void killed(ServerPlayer p, EntityType<?> type) {
         count(p, "kill", t -> matches(type, t.str("entity")), 1);
+    }
+
+    /** Bosses as the tag of all mods and Core's own list of bosses that grow with the group name them. */
+    private static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+    private static final Fighters FIGHTERS = new Fighters();
+
+    static boolean boss(LivingEntity e) {
+        return e.getType().is(BOSSES) || de.kronwerke.core.boss.BossScaling.bossTypes().contains(e.getType());
+    }
+
+    /** Something was hurt: a player who hurts a boss is remembered as one of its fighters. */
+    static void hurt(LivingEntity target, DamageSource source) {
+        if (!(target.level() instanceof ServerLevel level) || !(source.getEntity() instanceof ServerPlayer p) || !Village.real(p) || !boss(target)) return;
+        FIGHTERS.hurt(target.getUUID(), p.getUUID(), level.getGameTime());
+    }
+
+    /** Something died: it counts for whoever killed it, and a boss for everybody who fought it in the last minute, on this server. */
+    static void died(LivingEntity dead, DamageSource source) {
+        if (!(dead.level() instanceof ServerLevel level)) return;
+        Set<ServerPlayer> credited = new java.util.LinkedHashSet<>();
+        if (source.getEntity() instanceof ServerPlayer p && Village.real(p)) credited.add(p);
+        if (boss(dead)) {
+            for (UUID id : FIGHTERS.died(dead.getUUID(), level.getGameTime())) {
+                ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
+                if (p != null && Village.real(p)) credited.add(p);
+            }
+        }
+        for (ServerPlayer p : credited) killed(p, dead.getType());
+    }
+
+    static void forgetFights(MinecraftServer server) {
+        FIGHTERS.forgetOld(server.overworld().getGameTime());
     }
 
     static void crafted(ServerPlayer p, ItemStack made) {
@@ -773,6 +833,7 @@ public final class Quests {
     static Component rewardLabel(JsonObject r, String lang) {
         if (r.has("text")) return Component.literal(Texts.pick(r.get("text"), lang));
         int count = r.has("count") ? r.get("count").getAsInt() : 1;
+        if (r.has("item") && r.has("name")) return Component.literal(count + "x " + Texts.pick(r.get("name"), lang).replace("%player%", "").replace("%date%", "").trim());
         if (r.has("item")) return Component.literal(count + "x ").append(plain(Text.item(r.get("item").getAsString())));
         if (r.has("unlock")) {
             LockRule lock = Village.data().lockOf(r.get("unlock").getAsString());

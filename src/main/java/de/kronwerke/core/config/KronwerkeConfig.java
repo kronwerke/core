@@ -211,7 +211,7 @@ public final class KronwerkeConfig {
                         "cataclysm:ender_guardian", "cataclysm:ender_golem", "cataclysm:netherite_monstrosity", "cataclysm:ignis",
                         "cataclysm:the_harbinger", "cataclysm:the_leviathan", "cataclysm:maledictus", "cataclysm:ancient_remnant",
                         "cataclysm:scylla", "cataclysm:wadjet", "cataclysm:the_watcher",
-                        "mowziesmobs:frostmaw", "mowziesmobs:wroughtnaut", "mowziesmobs:umvuthi", "mowziesmobs:sculptor",
+                        "mowziesmobs:frostmaw", "mowziesmobs:ferrous_wroughtnaut", "mowziesmobs:umvuthi", "mowziesmobs:sculptor",
                         "draconicevolution:draconic_guardian", "minecraft:ender_dragon", "minecraft:wither"), o -> o instanceof String);
         BOSS_GATE = b.comment("Bosses that do not come into being before something opens, as boss=what. What is a dimension (the boss waits until the stage under [dimensions] opens it)",
                         "or a stage like kronwerke:stage3. A refused wither leaves its skulls and soul sand standing, and the players nearby are told why. Commands still summon every boss.")

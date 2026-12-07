@@ -1,0 +1,108 @@
+{
+  "quests": {
+    "apprentice": {
+      "title": {"de": "Ein neuer Lehrling", "en": "A new apprentice"},
+      "text": {
+        "de": "Der Schmied nimmt dich als Lehrling, wenn du ihm Eisen und Kohle bringst. Danach kannst du grüne Ausrüstung von Apotheosis (Uncommon) benutzen.",
+        "en": "The smith takes you on as an apprentice if you bring him iron and coal. Afterwards you can use green Apotheosis gear (Uncommon)."
+      },
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "iron", "type": "give", "item": "minecraft:iron_ingot", "count": 16},
+        {
+          "id": "coal",
+          "type": "give",
+          "item": "#minecraft:coals",
+          "count": 16,
+          "text": {"de": "Abgeben: Kohle oder Holzkohle", "en": "Hand over: coal or charcoal"}
+        }
+      ],
+      "rewards": [{"unlock": "smith_uncommon"}, {"item": "apotheosis:salvaging_table", "count": 1}]
+    },
+    "own_tool": {
+      "title": {"de": "Das eigene Werkzeug", "en": "Your own tool"},
+      "text": {
+        "de": "Bau dir mit Silent Gear eine eigene Spitzhacke und bring dem Schmied zwei Edelsteine von Apotheosis. Danach kannst du Edelsteine der Reinheit Flawed benutzen und fassen.",
+        "en": "Build your own pickaxe with Silent Gear and bring the smith two Apotheosis gems. Afterwards you can use and set gems of the purity Flawed."
+      },
+      "requires": {"done": "smith/apprentice", "stage": 1},
+      "tasks": [
+        {"id": "pickaxe", "type": "craft", "item": "silentgear:pickaxe", "count": 1},
+        {"id": "gems", "type": "give", "item": "apotheosis:gem", "count": 2}
+      ],
+      "rewards": [{"unlock": "smith_gems_flawed"}, {"item": "apotheosis:gem_dust", "count": 8}]
+    },
+    "reforge": {
+      "title": {"de": "Umschmieden", "en": "Reforging"},
+      "text": {
+        "de": "Zerleg Ausrüstung, die du nicht brauchst, und bring dem Schmied Altmetall und Stoff. Danach kannst du blaue Ausrüstung von Apotheosis (Rare) benutzen.",
+        "en": "Salvage gear you do not need and bring the smith scrap metal and fabric. Afterwards you can use blue Apotheosis gear (Rare)."
+      },
+      "requires": {"done": "smith/own_tool", "stage": 2},
+      "tasks": [
+        {"id": "scrap", "type": "give", "item": "apotheosis:mysterious_scrap_metal", "count": 16},
+        {"id": "fabric", "type": "give", "item": "apotheosis:timeworn_fabric", "count": 8}
+      ],
+      "rewards": [{"unlock": "smith_rare"}, {"item": "apotheosis:simple_reforging_table", "count": 1}]
+    },
+    "cutting": {
+      "title": {"de": "Der Schliff", "en": "The cut"},
+      "text": {
+        "de": "Bring dem Schmied Edelsteinstaub und leuchtende Kristallsplitter. Danach kannst du Edelsteine der Reinheit Normal benutzen und fassen.",
+        "en": "Bring the smith gem dust and luminous crystal shards. Afterwards you can use and set gems of the purity Normal."
+      },
+      "requires": {"done": "smith/reforge", "stage": 2},
+      "tasks": [
+        {"id": "dust", "type": "give", "item": "apotheosis:gem_dust", "count": 16},
+        {"id": "shards", "type": "give", "item": "apotheosis:luminous_crystal_shard", "count": 4}
+      ],
+      "rewards": [{"unlock": "smith_gems_normal"}, {"item": "apotheosis:gem_cutting_table", "count": 1}]
+    },
+    "crimson_steel": {
+      "title": {"de": "Stahl aus dem Nether", "en": "Steel from the Nether"},
+      "text": {
+        "de": "Bau eine Legierungsschmiede von Silent Gear und bring dem Schmied vier Purpur-Stahlbarren.",
+        "en": "Build a Silent Gear alloy forge and bring the smith four crimson steel ingots."
+      },
+      "requires": {"done": "smith/cutting", "stage": 2},
+      "tasks": [{"id": "steel", "type": "give", "item": "silentgear:crimson_steel_ingot", "count": 4}],
+      "rewards": [{"item": "minecraft:netherite_scrap", "count": 4}]
+    },
+    "journeyman": {
+      "title": {"de": "Das Gesellenstück", "en": "The journeyman's piece"},
+      "text": {
+        "de": "Bring dem Schmied Arkansand aus epischer Ausrüstung und Netheritbarren. Danach kannst du lila Ausrüstung von Apotheosis (Epic) und Edelsteine der Reinheit Flawless benutzen.",
+        "en": "Bring the smith arcane sands from epic gear and netherite ingots. Afterwards you can use purple Apotheosis gear (Epic) and gems of the purity Flawless."
+      },
+      "requires": {"done": "smith/crimson_steel", "stage": 3},
+      "tasks": [
+        {"id": "sands", "type": "give", "item": "apotheosis:arcane_sands", "count": 4},
+        {"id": "netherite", "type": "give", "item": "minecraft:netherite_ingot", "count": 2}
+      ],
+      "rewards": [
+        {"unlock": "smith_epic"},
+        {"unlock": "smith_gems_flawless"},
+        {"item": "apotheosis:reforging_table", "count": 1}
+      ]
+    },
+    "godforged": {
+      "title": {"de": "Das Meisterstück", "en": "The masterpiece"},
+      "text": {
+        "de": "Bring dem Schmied eine gottgeschmiedete Perle aus mythischer Ausrüstung, einen Netherstern und Edelsteinschiefer. Danach kannst du orange Ausrüstung von Apotheosis (Mythic) und Edelsteine der Reinheit Perfect benutzen.",
+        "en": "Bring the smith a godforged pearl from mythic gear, a nether star and gem-fused slate. Afterwards you can use orange Apotheosis gear (Mythic) and gems of the purity Perfect."
+      },
+      "requires": {"done": "smith/journeyman", "stage": 4},
+      "tasks": [
+        {"id": "pearl", "type": "give", "item": "apotheosis:godforged_pearl", "count": 1},
+        {"id": "star", "type": "give", "item": "minecraft:nether_star", "count": 1},
+        {"id": "slate", "type": "give", "item": "apotheosis:gem_fused_slate", "count": 16}
+      ],
+      "rewards": [
+        {"unlock": "smith_mythic"},
+        {"unlock": "smith_gems_perfect"},
+        {"unlock": "cosmetic.emberling"},
+        {"item": "apotheosis:augmenting_table", "count": 1}
+      ]
+    }
+  }
+}

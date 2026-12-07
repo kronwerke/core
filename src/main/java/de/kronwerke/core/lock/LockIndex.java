@@ -6,12 +6,19 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
+
 import de.kronwerke.core.village.logic.LockRule;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -22,22 +29,32 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 /**
  * The locks of the village (village/locks.json) in the form they are asked in, on the server
  * and in a game alike: which locks catch an item is worked out once per item and kept, the
- * enchantments are looked at on the stack. Asked for every item in a hand five times a
- * second and for every item a game draws, so an index without locks answers at once.
+ * enchantments and data components are looked at on the stack. Asked for every item in a
+ * hand five times a second and for every item a game draws, so an index without locks
+ * answers at once.
  */
 public final class LockIndex {
     public static final LockIndex EMPTY = new LockIndex(List.of());
     private static final LockRule[] NONE = new LockRule[0];
+    /** Past this many written values the cache starts again: values of carrying components (containers) are many and do not repeat. */
+    private static final int WRITTEN_MAX = 4096;
+
+    /** The registries a component's codec may need (an enchantment inside a socketed gem); set by the server and by the game. */
+    public static volatile java.util.function.Supplier<HolderLookup.Provider> registries = () -> null;
 
     private final List<LockRule> rules;
-    private final List<LockRule> ofItems = new ArrayList<>(), ofEnchants = new ArrayList<>(), ofDimensions = new ArrayList<>();
+    private final List<LockRule> ofItems = new ArrayList<>(), ofEnchants = new ArrayList<>(), ofDimensions = new ArrayList<>(), ofComponents = new ArrayList<>();
     private final Map<Item, LockRule[]> byItem = new ConcurrentHashMap<>();
+    /** A component's value as its codec writes it, by component and value: rarities and purities are a handful of objects, asked again and again. */
+    private final Map<Written, JsonElement> written = new ConcurrentHashMap<>();
+    private final Map<String, java.util.Optional<DataComponentType<?>>> types = new ConcurrentHashMap<>();
 
     public LockIndex(List<LockRule> rules) {
         this.rules = List.copyOf(rules);
         for (LockRule r : rules) {
             if (r.hasItems()) ofItems.add(r);
             if (r.hasEnchant()) ofEnchants.add(r);
+            if (r.hasComponent()) ofComponents.add(r);
             if (!r.dimensions().isEmpty()) ofDimensions.add(r);
         }
     }
@@ -84,6 +101,7 @@ public final class LockIndex {
     public LockRule locking(ItemStack stack, Set<String> unlocks) {
         if (rules.isEmpty() || stack.isEmpty()) return null;
         for (LockRule r : of(stack.getItem())) if (!r.lifted(unlocks)) return r;
+        for (LockRule r : ofComponents) if (!r.lifted(unlocks) && catchesComponent(r.component(), stack)) return r;
         if (ofEnchants.isEmpty()) return null;
         ItemEnchantments on = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (on.isEmpty()) return null;
@@ -99,6 +117,42 @@ public final class LockIndex {
             }
         }
         return null;
+    }
+
+    /** Whether the stack's own component holds a locked value, or an item that a carrying component of it holds does. */
+    private boolean catchesComponent(LockRule.Held held, ItemStack stack) {
+        DataComponentType<?> own = type(held.id());
+        if (own != null && stack.has(own) && held.catches(write(own, stack.get(own)))) return true;
+        for (String inside : held.inside()) {
+            DataComponentType<?> carrier = type(inside);
+            if (carrier != null && stack.has(carrier) && held.catchesInside(write(carrier, stack.get(carrier)))) return true;
+        }
+        return false;
+    }
+
+    private DataComponentType<?> type(String id) {
+        return types.computeIfAbsent(id, i -> {
+            ResourceLocation rl = ResourceLocation.tryParse(i);
+            return java.util.Optional.ofNullable(rl == null ? null : BuiltInRegistries.DATA_COMPONENT_TYPE.get(rl));
+        }).orElse(null);
+    }
+
+    /** The value as the component's codec writes it, or null for a component that is not written (or cannot be). */
+    @SuppressWarnings("unchecked")
+    private <T> JsonElement write(DataComponentType<T> type, Object value) {
+        if (value == null || type.codec() == null) return null;
+        Written key = new Written(type, value);
+        JsonElement known = written.get(key);
+        if (known != null) return known;
+        HolderLookup.Provider lookup = registries.get();
+        DynamicOps<JsonElement> ops = lookup == null ? JsonOps.INSTANCE : RegistryOps.create(JsonOps.INSTANCE, lookup);
+        JsonElement out = type.codec().encodeStart(ops, (T) value).result().orElse(com.google.gson.JsonNull.INSTANCE);
+        if (written.size() >= WRITTEN_MAX) written.clear();
+        written.put(key, out);
+        return out;
+    }
+
+    private record Written(DataComponentType<?> type, Object value) {
     }
 
     /** Whether a lock that hides what it catches (show: hide) holds the item for somebody with these unlocks. */

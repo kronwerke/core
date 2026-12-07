@@ -16,6 +16,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import de.kronwerke.core.village.logic.Cond;
+import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -298,11 +299,50 @@ class VillageLogicTest {
     }
 
     @Test
+    void aComponentLockLooksAtTheValueAsItsCodecWritesIt() {
+        LockRule epic = LockRule.parse(json("{'unlock': 'smith_epic', 'component': {'id': 'apotheosis:rarity', 'values': ['apotheosis:epic', 'apotheosis:mythic']}}"), 0);
+        assertTrue(epic.hasComponent());
+        assertFalse(epic.hasItems());
+        assertTrue(epic.component().catches(json("{'v': 'apotheosis:epic'}").get("v")));
+        assertFalse(epic.component().catches(json("{'v': 'apotheosis:rare'}").get("v")));
+        assertFalse(epic.component().catches(null));
+        assertFalse(epic.component().catches(json("{'v': {'id': 'apotheosis:epic'}}").get("v")), "only a value that is written as one word");
+    }
+
+    @Test
+    void aComponentLockLooksIntoWhatAnItemCarries() {
+        // Apotheosis' socketed gems are written like a container: slots with item stacks and their components
+        LockRule perfect = LockRule.parse(json("{'unlock': 'smith_perfect', 'component': {'id': 'apotheosis:purity', 'values': ['perfect'], 'inside': ['apotheosis:socketed_gems']}}"), 0);
+        JsonElement sockets = json("{'v': [{'slot': 0, 'item': {'id': 'apotheosis:gem', 'count': 1, 'components': {'apotheosis:gem': 'apotheosis:core/ballast', 'apotheosis:purity': 'flawed'}}},"
+                + "{'slot': 1, 'item': {'id': 'apotheosis:gem', 'count': 1, 'components': {'apotheosis:gem': 'apotheosis:core/brawlers', 'apotheosis:purity': 'perfect'}}}]}").get("v");
+        assertTrue(perfect.component().catchesInside(sockets));
+        JsonElement flawed = json("{'v': [{'slot': 0, 'item': {'id': 'apotheosis:gem', 'components': {'apotheosis:purity': 'flawed'}}}]}").get("v");
+        assertFalse(perfect.component().catchesInside(flawed));
+        // the word alone is not enough: it has to be the component's
+        JsonElement named = json("{'v': [{'slot': 0, 'item': {'id': 'minecraft:stick', 'components': {'minecraft:custom_name': 'perfect'}}}]}").get("v");
+        assertFalse(perfect.component().catchesInside(named));
+        assertEquals(java.util.List.of("apotheosis:socketed_gems"), perfect.component().inside());
+    }
+
+    @Test
+    void aFeatureCatchesNothingAndNamesItsUnlock() {
+        LockRule pup = LockRule.parse(json("{'id': 'huntress_ghost_pup', 'unlock': 'cosmetic.ghost_pup', 'from': 'huntress', 'name': {'de': 'Geisterwelpe', 'en': 'Ghost pup'},"
+                + "'text': {'de': 'Ein Welpe.', 'en': 'A pup.'}, 'feature': true}"), 0);
+        assertTrue(pup.feature());
+        assertFalse(pup.hasItems() || pup.hasEnchant() || pup.hasComponent());
+        assertFalse(pup.lifted(NONE));
+        assertTrue(pup.lifted(Set.of("cosmetic.ghost_pup")));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'feature': true, 'component': {'id': 'a:b', 'values': ['c']}}"), 0));
+    }
+
+    @Test
     void aLockThatDoesNotFitIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'items': ['minecraft:stick']}"), 0));
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x'}"), 0));
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'items': ['stick']}"), 0));
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'items': ['minecraft:stick'], 'show': 'loud'}"), 0));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'component': {'values': ['a']}}"), 0));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'component': {'id': 'a:b'}}"), 0));
     }
 
     @Test
@@ -310,6 +350,30 @@ class VillageLogicTest {
         LockRule r = LockRule.parse(json("{'id': 'e', 'unlock': 'u', 'from': 'sorceress', 'name': {'de': 'N'}, 'text': 'T', 'items': ['#a:b'], 'except': ['a:c'], 'enchant': {'above': 2, 'of': ['a:b']}, 'show': 'hide'}"), 0);
         LockRule back = LockRule.parse(r.toJson(), 9);
         assertEquals(r, back);
+        LockRule c = LockRule.parse(json("{'id': 'c', 'unlock': 'v', 'component': {'id': 'a:rarity', 'values': ['a:epic'], 'inside': ['a:gems']}}"), 0);
+        assertEquals(c, LockRule.parse(c.toJson(), 3));
+        LockRule f = LockRule.parse(json("{'id': 'f', 'unlock': 'cosmetic.wings', 'name': 'W', 'text': 'T', 'feature': true}"), 0);
+        assertEquals(f, LockRule.parse(f.toJson(), 3));
+    }
+
+    // ---- who fought a boss ----
+
+    @Test
+    void aBossCountsForEveryoneWhoFoughtItLately() {
+        Fighters f = new Fighters();
+        java.util.UUID boss = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID();
+        java.util.UUID ann = java.util.UUID.randomUUID(), ben = java.util.UUID.randomUUID(), cid = java.util.UUID.randomUUID();
+        f.hurt(boss, ann, 100);
+        f.hurt(boss, ben, 100);
+        f.hurt(boss, ann, 2000);                 // ann fights on
+        f.hurt(other, cid, 2000);
+        java.util.List<java.util.UUID> won = f.died(boss, 2100);
+        assertTrue(won.contains(ann), "still fighting");
+        assertFalse(won.contains(ben), "hit it once, more than a minute ago");
+        assertTrue(f.died(boss, 2100).isEmpty(), "a boss dies once");
+        assertEquals(1, f.size());
+        f.forgetOld(2000 + Fighters.MEMORY + 1);
+        assertEquals(0, f.size(), "a boss nobody fought for a minute is forgotten");
     }
 
     // ---- a player's state ----

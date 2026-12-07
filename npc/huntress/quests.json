@@ -1,0 +1,137 @@
+{
+  "quests": {
+    "first_tracks": {
+      "title": {"de": "Erste Spuren", "en": "First tracks"},
+      "text": {
+        "de": "Die Jägerin will sehen, ob du jagen kannst. Danach kannst du das Wüstenauge, das Fluchauge und die Halskette der Wüste von Cataclysm benutzen.",
+        "en": "The huntress wants to see whether you can hunt. Afterwards you can use the Cataclysm desert eye, cursed eye and desert necklace."
+      },
+      "requires": {"stage": 1},
+      "tasks": [
+        {
+          "id": "zombies",
+          "type": "kill",
+          "entity": "#minecraft:zombies",
+          "count": 10,
+          "text": {"de": "Besiegen: Zombies (jede Art)", "en": "Defeat: zombies (any kind)"}
+        },
+        {
+          "id": "skeletons",
+          "type": "kill",
+          "entity": "#minecraft:skeletons",
+          "count": 10,
+          "text": {"de": "Besiegen: Skelette (jede Art)", "en": "Defeat: skeletons (any kind)"}
+        },
+        {
+          "id": "spiders",
+          "type": "kill",
+          "entity": "#c:spiders",
+          "count": 5,
+          "text": {"de": "Besiegen: Spinnen", "en": "Defeat: spiders"}
+        }
+      ],
+      "rewards": [{"unlock": "huntress_trail_1"}, {"item": "minecraft:arrow", "count": 32}]
+    },
+    "remnant": {
+      "title": {"de": "Der Wächter im Sand", "en": "The guardian in the sand"},
+      "text": {
+        "de": "Wecke den Ancient Remnant in der verfluchten Pyramide mit der Halskette der Wüste und besiege ihn. Ein Boss zählt für jeden, der mitgekämpft hat.",
+        "en": "Wake the Ancient Remnant in the cursed pyramid with the desert necklace and defeat him. A boss counts for everyone who fought it."
+      },
+      "requires": {"done": "huntress/first_tracks", "stage": 1},
+      "tasks": [{"id": "remnant", "type": "kill", "entity": "cataclysm:ancient_remnant", "count": 1}],
+      "rewards": [{"item": "minecraft:golden_apple", "count": 3}, {"item": "minecraft:experience_bottle", "count": 8}]
+    },
+    "nether_bounty": {
+      "title": {"de": "Kopfgeld: Nether", "en": "Bounty: the Nether"},
+      "text": {
+        "de": "Die Jägerin zahlt Kopfgeld für Witherskelette, Lohen und Ghasts. Danach kannst du die Augen für Tiefsee, Fabrik und Nether benutzen, dazu Brennende Asche und das Abgrundopfer.",
+        "en": "The huntress pays a bounty for wither skeletons, blazes and ghasts. Afterwards you can use the eyes for the deep sea, the factory and the Nether, plus burning ashes and the abyssal sacrifice."
+      },
+      "requires": {"done": "huntress/remnant", "stage": 2},
+      "tasks": [
+        {"id": "wither", "type": "kill", "entity": "minecraft:wither_skeleton", "count": 5},
+        {"id": "blazes", "type": "kill", "entity": "minecraft:blaze", "count": 6},
+        {"id": "ghasts", "type": "kill", "entity": "minecraft:ghast", "count": 2}
+      ],
+      "rewards": [
+        {"unlock": "huntress_trail_2"},
+        {"item": "minecraft:golden_apple", "count": 2},
+        {"item": "minecraft:arrow", "count": 32}
+      ]
+    },
+    "false_wolves": {
+      "title": {"de": "Falsche Wölfe", "en": "False wolves"},
+      "text": {
+        "de": "Nachts schleichen Dread Hounds herum. Die Jägerin will sechs von ihnen und ihren Anführer erlegt sehen.",
+        "en": "At night, dread hounds prowl about. The huntress wants six of them and their leader brought down."
+      },
+      "requires": {"done": "huntress/nether_bounty", "stage": 2},
+      "tasks": [
+        {"id": "hounds", "type": "kill", "entity": "born_in_chaos_v1:dread_hound", "count": 6},
+        {"id": "leader", "type": "kill", "entity": "born_in_chaos_v1:dire_hound_leader", "count": 1}
+      ],
+      "rewards": [{"item": "minecraft:golden_apple", "count": 2}, {"item": "minecraft:experience_bottle", "count": 16}]
+    },
+    "leviathan": {
+      "title": {"de": "Was in der Tiefe wohnt", "en": "What lives in the deep"},
+      "text": {
+        "de": "Ruf den Leviathan mit dem Abgrundopfer am Altar des Abgrunds in der versunkenen Stadt und besiege ihn.",
+        "en": "Call the Leviathan with the abyssal sacrifice at the altar of the abyss in the sunken city and defeat him."
+      },
+      "requires": {"done": "huntress/false_wolves", "stage": 2},
+      "tasks": [{"id": "leviathan", "type": "kill", "entity": "cataclysm:the_leviathan", "count": 1}],
+      "rewards": [{"item": "minecraft:golden_apple", "count": 3}, {"item": "minecraft:experience_bottle", "count": 16}]
+    },
+    "ignis": {
+      "title": {"de": "Der brennende Ritter", "en": "The burning knight"},
+      "text": {
+        "de": "Leg Brennende Asche auf den Feueraltar in der Arena im Nether und besiege Ignis. Danach kannst du das Sturmauge, das Auge der Leere und die Beschwörungen des Modern Remnant und der Netherite Ministrosity benutzen.",
+        "en": "Put burning ashes on the altar of fire in the Nether arena and defeat Ignis. Afterwards you can use the storm eye, the void eye and the summonings of the Modern Remnant and the Netherite Ministrosity."
+      },
+      "requires": {"done": "huntress/leviathan", "stage": 3},
+      "tasks": [{"id": "ignis", "type": "kill", "entity": "cataclysm:ignis", "count": 1}],
+      "rewards": [
+        {"unlock": "huntress_trail_3"},
+        {"item": "minecraft:golden_apple", "count": 3},
+        {"item": "minecraft:experience_bottle", "count": 16}
+      ]
+    },
+    "void_hunt": {
+      "title": {"de": "Die Leere", "en": "The void"},
+      "text": {
+        "de": "Besiege den Ender Guardian in der zerfallenen Zitadelle im End. Das Auge der Leere führt dich hin.",
+        "en": "Defeat the Ender Guardian in the ruined citadel in the End. The void eye leads you there."
+      },
+      "requires": {"done": "huntress/ignis", "stage": 4},
+      "tasks": [{"id": "guardian", "type": "kill", "entity": "cataclysm:ender_guardian", "count": 1}],
+      "rewards": [
+        {"item": "minecraft:golden_apple", "count": 3},
+        {"item": "minecraft:totem_of_undying", "count": 1},
+        {"item": "minecraft:experience_bottle", "count": 16}
+      ]
+    },
+    "storm_empress": {
+      "title": {"de": "Die Sturmkaiserin", "en": "The Storm Empress"},
+      "text": {
+        "de": "Besiege Scylla, die Sturmkaiserin, in ihrer Akropolis über dem warmen Meer. Das Sturmauge zeigt dir den Weg.",
+        "en": "Defeat Scylla, the Storm Empress, in her acropolis above the warm sea. The storm eye shows you the way."
+      },
+      "requires": {"done": "huntress/void_hunt", "stage": 4},
+      "tasks": [{"id": "scylla", "type": "kill", "entity": "cataclysm:scylla", "count": 1}],
+      "rewards": [
+        {
+          "item": "cataclysm:lacrima",
+          "count": 1,
+          "glint": true,
+          "name": {"de": "Träne der Sturmkaiserin", "en": "Tear of the Storm Empress"},
+          "lore": [
+            {"de": "Erlegt von %player% am %date%.", "en": "Brought down by %player% on %date%."},
+            {"de": "Bezeugt von der Jägerin.", "en": "Witnessed by the huntress."}
+          ]
+        },
+        {"unlock": "cosmetic.ghost_pup"}
+      ]
+    }
+  }
+}
