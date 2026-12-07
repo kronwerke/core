@@ -264,7 +264,8 @@ that lifts it.
   into a sword either. Like enchantments, grades are several locks, each naming its grade and
   the ones above it.
 - `unlock`: the name that lifts the lock. `from`: the villager the player learns it from.
-- `name`: what is locked, in a few words (the journal shows it as a reward). `text`: the
+- `name`: what is locked, in a few words (the journal shows it as a reward, where about 26
+  letters fit behind "Unlock:"). `text`: the
   short sentence for the player. It follows "Learn this from: Sorceress." in the action bar,
   which is one line: forty letters is a good length.
 - `show`: `"mark"` (default: the item keeps its name and picture and wears a small lock) or

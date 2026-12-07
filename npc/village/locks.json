@@ -15,7 +15,7 @@
       "id": "sorceress_enchant_2",
       "unlock": "enchant_2",
       "from": "sorceress",
-      "name": {"de": "Verzauberungen der Stufe II", "en": "Enchantments of level II"},
+      "name": {"de": "Verzauberungen: Stufe II", "en": "Enchantments: level II"},
       "text": {"de": "Ihre erste Lektion: Lapis und Bücher.", "en": "Her first lesson: lapis and books."},
       "enchant": {"above": 1}
     },
@@ -23,7 +23,7 @@
       "id": "sorceress_enchant_3",
       "unlock": "enchant_3",
       "from": "sorceress",
-      "name": {"de": "Verzauberungen der Stufe III", "en": "Enchantments of level III"},
+      "name": {"de": "Verzauberungen: Stufe III", "en": "Enchantments: level III"},
       "text": {"de": "Zweite Lektion: Hexen und Quelljuwelen.", "en": "Second lesson: witches and source gems."},
       "enchant": {"above": 2}
     },
@@ -31,7 +31,7 @@
       "id": "sorceress_enchant_4",
       "unlock": "enchant_4",
       "from": "sorceress",
-      "name": {"de": "Verzauberungen der Stufe IV", "en": "Enchantments of level IV"},
+      "name": {"de": "Verzauberungen: Stufe IV", "en": "Enchantments: level IV"},
       "text": {"de": "Vier Runen, ab Stufe zwei.", "en": "Four runes, from stage two."},
       "enchant": {"above": 3}
     },
@@ -39,7 +39,7 @@
       "id": "sorceress_enchant_5",
       "unlock": "enchant_5",
       "from": "sorceress",
-      "name": {"de": "Verzauberungen der Stufe V", "en": "Enchantments of level V"},
+      "name": {"de": "Verzauberungen: Stufe V", "en": "Enchantments: level V"},
       "text": {"de": "Die alten Ruinen, ab Stufe drei.", "en": "The old ruins, from stage three."},
       "enchant": {"above": 4}
     },
@@ -47,7 +47,7 @@
       "id": "sorceress_enchant_6",
       "unlock": "enchant_6",
       "from": "sorceress",
-      "name": {"de": "Verzauberungen ab Stufe VI", "en": "Enchantments of level VI and up"},
+      "name": {"de": "Verzauberungen: ab Stufe VI", "en": "Enchantments: level VI and up"},
       "text": {"de": "Ihr letzter Auftrag, in Starlight.", "en": "Her last task, in Starlight."},
       "enchant": {"above": 5}
     },
@@ -159,7 +159,7 @@
       "id": "huntress_trail_1",
       "unlock": "huntress_trail_1",
       "from": "huntress",
-      "name": {"de": "Spuren der Oberwelt: Pyramide und Gefängnis", "en": "Overworld tracks: pyramid and prison"},
+      "name": {"de": "Spuren: Wüste und Frost", "en": "Tracks: desert and frost"},
       "text": {"de": "Ihre erste Jagd: Zombies, Skelette, Spinnen.", "en": "Her first hunt: zombies, skeletons, spiders."},
       "items": ["cataclysm:desert_eye", "cataclysm:cursed_eye", "cataclysm:necklace_of_the_desert"]
     },
@@ -167,7 +167,7 @@
       "id": "huntress_trail_2",
       "unlock": "huntress_trail_2",
       "from": "huntress",
-      "name": {"de": "Spuren in Tiefsee, Fabrik und Nether", "en": "Tracks in the deep sea, the factory and the Nether"},
+      "name": {"de": "Spuren: Tiefsee und Nether", "en": "Tracks: deep sea and Nether"},
       "text": {"de": "Ihr Kopfgeld im Nether, ab Stufe zwei.", "en": "Her bounty in the Nether, from stage two."},
       "items": [
         "cataclysm:abyss_eye",
@@ -182,7 +182,7 @@
       "id": "huntress_trail_3",
       "unlock": "huntress_trail_3",
       "from": "huntress",
-      "name": {"de": "Spuren von Sturm und Leere, kleine Bestien", "en": "Tracks of storm and void, little beasts"},
+      "name": {"de": "Spuren: Sturm und Leere", "en": "Tracks: storm and void"},
       "text": {"de": "Besiege Ignis für sie, ab Stufe drei.", "en": "Defeat Ignis for her, from stage three."},
       "items": [
         "cataclysm:storm_eye",
