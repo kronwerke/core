@@ -7,3 +7,5 @@ runs/
 .vscode/
 src/generated/
 __pycache__/
+# the takes a recording was chosen from stay out of the repository: <id>.mp3 is the chosen one
+/tools/npc/audio/*/*-[0-9].mp3
