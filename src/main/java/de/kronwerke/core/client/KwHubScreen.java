@@ -146,10 +146,18 @@ public final class KwHubScreen extends KwScreen {
         return tr("hub.works." + gv.more().id(), fallback);
     }
 
-    /** The works' name where it fits in width, else its short form (Messing for Messingwerk). */
-    private String worksName(int i, KwNetwork.GoalView gv, int width) {
-        String full = worksName(i, gv);
-        if (font.width(full) <= width) return full;
+    /** What a gauge says under its name: done, how far it runs, waiting for its event, locked. */
+    private static String stateLabel(KwNetwork.GoalView gv, boolean small) {
+        return switch (state(gv)) {
+            case DONE -> tr("goal.state.done", "geschafft");
+            case RUNNING -> small ? gv.percent() + " %" : tr("hub.state_running", "läuft, %s %%", gv.percent());
+            case HELD -> tr("hub.state_held", "wartet");
+            default -> tr("goal.state.locked", "gesperrt");
+        };
+    }
+
+    /** The works' short name (Messing for Messingwerk), for gauges that stand close together. */
+    private static String worksShort(int i, KwNetwork.GoalView gv) {
         String fallback = i < WORKS_SHORT_DE.length ? WORKS_SHORT_DE[i] : Integer.toString(i + 1);
         return tr("hub.works_short." + gv.more().id(), fallback);
     }
@@ -523,6 +531,13 @@ public final class KwHubScreen extends KwScreen {
         int hy = gy - 4;
         long t = Works.frame();
         boolean steam = shutter() == 0;
+        // the gauges carry their full names where every one of them fits, else all the short ones
+        int room = small ? (int) span - 2 : (int) span - 16;
+        boolean shortNames = false;
+        for (int i = 0; i < n; i++) shortNames |= font.width(worksName(i, goals.get(i))) > room;
+        // and their states keep their lamps where lamp and word fit under every one of them
+        boolean lampFits = true;
+        for (KwNetwork.GoalView gv : goals) lampFits &= font.width(stateLabel(gv, small)) + 12 <= (int) span - 4;
         // the pipe that joins the gauges
         int px0 = ix0 + 4, px1 = ix1 - 4;
         g.fill(px0, gy - 2, px1, gy + 3, DARK);
@@ -572,8 +587,7 @@ public final class KwHubScreen extends KwScreen {
                 g.fill(cx - 10, hy - r - 2, cx - 4, hy - r, BRASS[2]);
             }
             // its name and its state
-            int room = small ? (int) span - 2 : (int) span - 16;
-            String nm = worksName(i, gv, room);
+            String nm = shortNames ? worksShort(i, gv) : worksName(i, gv);
             int py = gy + r + 2;
             boolean picked = i == selected && chosen && i != defaultStage();
             if (!small) {
@@ -585,16 +599,11 @@ public final class KwHubScreen extends KwScreen {
                 String fit = Ui.fit(font, nm, room);
                 Works.onWood(g, font, fit, cx - font.width(fit) / 2, py + 3, picked ? GLOW[2] : frozen ? ICE[3] : ENAMEL[0]);
             }
-            String lab = switch (st) {
-                case DONE -> tr("goal.state.done", "geschafft");
-                case RUNNING -> small ? gv.percent() + " %" : tr("hub.state_running", "läuft, %s %%", gv.percent());
-                case HELD -> tr("hub.state_held", "wartet");
-                default -> tr("goal.state.locked", "gesperrt");
-            };
+            String lab = stateLabel(gv, small);
             int col = st == State.DONE ? Works.DONE : live ? GLOW[1] : LOCKED;
-            int lw = font.width(lab) + 12, lx = cx - lw / 2, ly = py + (small ? 14 : 16);
-            Works.lamp(g, st == State.DONE ? "green" : live ? "amber" : "off", lx, ly);
-            Works.onWood(g, font, lab, lx + 12, ly + 1, col);
+            int lw = font.width(lab) + (lampFits ? 12 : 0), lx = cx - lw / 2, ly = py + (small ? 14 : 16);
+            if (lampFits) Works.lamp(g, st == State.DONE ? "green" : live ? "amber" : "off", lx, ly);
+            Works.onWood(g, font, lab, lx + (lampFits ? 12 : 0), ly + 1, col);
             int hx0 = (int) (cx - span / 2), hx1 = (int) (cx + span / 2);
             int stage = i;
             hits.add(new Hit(hx0, hy - r - 6, hx1, ly + 10, () -> {
@@ -985,7 +994,9 @@ public final class KwHubScreen extends KwScreen {
             int psx = cxr + cwid - 8 - font.width(ps);
             int bx0 = cxr + 120, bx1 = cxr + cwid - 48;
             boolean gauge = bx1 - bx0 >= 16;
-            int nameRoom = (gauge ? bx0 : psx) - 6 - (cxr + 33);
+            // without the gauge the pocket's clip moves beside the points, and the name stops before it
+            int clipX = gauge ? cxr + cwid / 2 - 5 : psx - 14;
+            int nameRoom = (gauge ? bx0 : place <= 3 ? clipX : psx) - 6 - (cxr + 33);
             String shown = Ui.fit(font, row.name(), nameRoom);
             if (row.mine()) g.drawString(font, Works.bold(Works.fitBold(font, row.name(), nameRoom)), cxr + 33, y + 4, INK, false);
             else Works.ink(g, font, shown, cxr + 33, y + 4, INK);
@@ -999,7 +1010,7 @@ public final class KwHubScreen extends KwScreen {
             g.fill(cxr - 2, y + step - 3, cxr + cwid + 2, y + step + 1, DARK);
             g.fill(cxr - 1, y + step - 2, cxr + cwid + 1, y + step, BRASS[3]);
             g.fill(cxr - 1, y + step - 2, cxr + cwid + 1, y + step - 1, BRASS[1]);
-            if (place <= 3) Works.blit(g, Works.sprite("holder_" + band), cxr + cwid / 2 - 5, y + step - 4, 10, 7);
+            if (place <= 3) Works.blit(g, Works.sprite("holder_" + band), clipX, y + step - 4, 10, 7);
             if (in(mouseX, mouseY, cxr, Math.max(y, y0), cxr + cwid, Math.min(y + step, ry1)) && shown.length() < row.name().length()) hover(row.name());
             y += step;
         }
