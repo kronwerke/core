@@ -18,7 +18,8 @@ import net.minecraft.server.players.PlayerList;
 @Mixin(ListPlayersCommand.class)
 public abstract class ListPlayersShownMixin {
 
-    @WrapOperation(method = "format", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;getMaxPlayers()I"))
+    // the maximum is read inside the lambda that builds the message
+    @WrapOperation(method = {"format", "lambda$format$3"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;getMaxPlayers()I"))
     private static int kronwerke$shown(PlayerList list, Operation<Integer> original) {
         return PlayerLimits.shown(original.call(list));
     }
