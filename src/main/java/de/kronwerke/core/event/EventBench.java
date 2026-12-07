@@ -120,12 +120,17 @@ public final class EventBench {
         if (spark != null) profile(spark.cut(next));
     }
 
-    /** Ends the record; with summary, writes what each phase looked like. */
-    public static void stop(boolean summary) {
+    /**
+     * Ends the record and writes what each phase looked like. When the server stops, the
+     * running profile is left to spark, which ends it as it shuts down: saving it then raced
+     * with spark's own shutdown, failed, and left a profiler running that kept the server from
+     * stopping. The profile of a phase cut short by a restart is lost.
+     */
+    public static void stop(boolean serverStopping) {
         if (!on) return;
         sample(true);
         on = false;
-        if (spark != null) profile(spark.end());
+        if (spark != null && !serverStopping) profile(spark.end());
         spark = null;
         Map<String, Phase> copy = new LinkedHashMap<>(phases);
         Path file = dir.resolve(date + "-summary.txt");

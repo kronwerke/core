@@ -170,4 +170,6 @@ ten seconds, without anybody noticing:
   (run through spark's commands, saved to file, nothing uploaded). Open at spark.lucko.me.
 - `bench/<date>-summary.txt` at `/kw event stop`: the figures per phase.
 
-A restart on the same day goes on in the same files.
+A restart on the same day goes on in the same files; the spark profile of the phase that a
+restart cuts short is lost (spark ends it as it shuts down), and the summary is written anew at
+the stop and covers the time since the last start.

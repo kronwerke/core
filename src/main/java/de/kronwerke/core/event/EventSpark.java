@@ -44,6 +44,12 @@ final class EventSpark {
         this.server = server;
         this.dir = dir;
         this.saved = saved;
+        // after a restart the numbers go on, so no profile of the day is written over
+        try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
+            number = (int) files.filter(f -> f.getFileName().toString().endsWith(".sparkprofile")).count();
+        } catch (IOException e) {
+            number = 0;
+        }
     }
 
     static boolean available() {
