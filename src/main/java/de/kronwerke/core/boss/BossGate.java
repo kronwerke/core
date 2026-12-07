@@ -42,6 +42,9 @@ public final class BossGate {
     private static final Map<String, String> FALLBACK_NAMES = Map.of("minecraft:wither", "Der Wither");
     private static final ThreadLocal<Boolean> COMMAND = ThreadLocal.withInitial(() -> false);
 
+    private static final int LOG_EVERY = 20 * 60;
+    private static long loggedAt = -LOG_EVERY;
+
     private static List<? extends String> readFrom;
     private static Map<EntityType<?>, GateRules.Wait> table = Map.of();
 
@@ -101,8 +104,13 @@ public final class BossGate {
             return;
         }
         e.setCanceled(true);
-        KronwerkeCore.LOGGER.info("bosses.gate: {} at {} waits for {}", EntityType.getKey(entity.getType()),
-                entity.blockPosition().toShortString(), w.isDimension() ? w.dimension() : w.stage());
+        // a spawner tries again every few seconds: the log hears of it once a minute
+        long now = level.getServer().getTickCount();
+        if (now - loggedAt >= LOG_EVERY || now < loggedAt) {
+            loggedAt = now;
+            KronwerkeCore.LOGGER.info("bosses.gate: {} at {} waits for {}", EntityType.getKey(entity.getType()),
+                    entity.blockPosition().toShortString(), w.isDimension() ? w.dimension() : w.stage());
+        }
         tell(level, entity.blockPosition(), entity.getType(), w);
     }
 
