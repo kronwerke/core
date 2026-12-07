@@ -17,6 +17,7 @@ import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.Fighters;
+import de.kronwerke.core.village.logic.ItemSpec;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -24,12 +25,14 @@ import de.kronwerke.core.village.logic.Seen;
 import de.kronwerke.core.village.logic.Texts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -173,14 +176,69 @@ public final class Quests {
         return new Facts(p);
     }
 
-    /** Whether a stack is the item a spec names: an id, or a #tag. */
+    /** Whether a stack is the item a spec names: an id, or a #tag, and the components the spec asks for (logic/ItemSpec). */
     static boolean matches(ItemStack stack, String spec) {
         if (stack.isEmpty()) return false;
-        if (spec.startsWith("#")) {
-            ResourceLocation tag = ResourceLocation.tryParse(spec.substring(1));
-            return tag != null && stack.is(TagKey.create(Registries.ITEM, tag));
+        ItemSpec s;
+        try {
+            s = ItemSpec.of(spec);
+        } catch (IllegalArgumentException e) {
+            return false;
         }
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(spec);
+        if (s.tag()) {
+            ResourceLocation tag = ResourceLocation.tryParse(s.id());
+            if (tag == null || !stack.is(TagKey.create(Registries.ITEM, tag))) return false;
+        } else if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(s.id())) {
+            return false;
+        }
+        for (Map.Entry<String, JsonElement> c : s.components().entrySet()) {
+            DataComponentType<?> type = component(c.getKey());
+            if (type == null || !ItemSpec.same(c.getValue(), encode(type, stack))) return false;
+        }
+        return true;
+    }
+
+    private static DataComponentType<?> component(String name) {
+        ResourceLocation rl = ResourceLocation.tryParse(name);
+        return rl == null ? null : BuiltInRegistries.DATA_COMPONENT_TYPE.get(rl);
+    }
+
+    /** A component's value on the stack as its codec writes it, or null when the stack has none. */
+    private static <T> JsonElement encode(DataComponentType<T> type, ItemStack stack) {
+        T value = stack.get(type);
+        if (value == null || type.codec() == null) return null;
+        return type.codec().encodeStart(ops(), value).result().orElse(null);
+    }
+
+    /** Sets a component the spec names on a stack made for a label; a value that does not read is left out. */
+    private static <T> void decode(DataComponentType<T> type, JsonElement value, ItemStack stack) {
+        if (type.codec() == null) return;
+        type.codec().parse(ops(), value).result().ifPresent(v -> stack.set(type, v));
+    }
+
+    /** JSON with the server's registries, so a component that names a registry entry reads and writes. */
+    private static com.mojang.serialization.DynamicOps<JsonElement> ops() {
+        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server == null ? com.mojang.serialization.JsonOps.INSTANCE : RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, server.registryAccess());
+    }
+
+    /** An item's name for the journal; one with components is named as the stack with them (an iron honeycomb, not a honeycomb). */
+    private static MutableComponent itemName(String spec) {
+        try {
+            ItemSpec s = ItemSpec.of(spec);
+            Item item = s.hasComponents() ? BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(s.id())).orElse(null) : null;
+            if (item != null) {
+                ItemStack stack = new ItemStack(item);
+                for (Map.Entry<String, JsonElement> c : s.components().entrySet()) {
+                    DataComponentType<?> type = component(c.getKey());
+                    if (type != null) decode(type, c.getValue(), stack);
+                }
+                return stack.getHoverName().copy();
+            }
+        } catch (RuntimeException e) {
+            // a spec that does not read is named as it is written
+        }
+        return Text.item(spec);
     }
 
     private static boolean matches(EntityType<?> type, String spec) {
@@ -833,9 +891,9 @@ public final class Quests {
     static Component taskLabel(QuestDef.Task t, String lang) {
         if (t.def().has("text")) return Component.literal(Texts.pick(t.def().get("text"), lang));
         return switch (t.type()) {
-            case "give" -> Text.t("village.task.give", "Abgeben: %s", plain(Text.item(t.str("item"))));
-            case "have" -> Text.t("village.task.have", "Dabei haben: %s", plain(Text.item(t.str("item"))));
-            case "craft" -> Text.t("village.task.craft", "Herstellen: %s", plain(Text.item(t.str("item"))));
+            case "give" -> Text.t("village.task.give", "Abgeben: %s", plain(itemName(t.str("item"))));
+            case "have" -> Text.t("village.task.have", "Dabei haben: %s", plain(itemName(t.str("item"))));
+            case "craft" -> Text.t("village.task.craft", "Herstellen: %s", plain(itemName(t.str("item"))));
             case "kill" -> Text.t("village.task.kill", "Besiegen: %s", entityName(t.str("entity")));
             case "catch" -> Text.t("village.task.catch", "Fangen: %s", entityName(t.str("entity")));
             case "explore" -> Text.t("village.task.explore", "Erkunden: %s (Chunks)", de.kronwerke.core.lock.LockedDimensions.name(t.str("dimension")));

@@ -62,6 +62,53 @@ def a_date(text):
         return False
 
 
+SPEC = re.compile(r"^(#?)([a-z0-9_.-]+:[a-z0-9_./-]+)(?:\[(.+)\])?$")
+
+
+def split_components(body):
+    """The parts between commas that are not inside quotes, braces or brackets."""
+    parts, depth, quoted, cur, i = [], 0, False, "", 0
+    while i < len(body):
+        c = body[i]
+        if quoted:
+            if c == "\\" and i + 1 < len(body):
+                cur += body[i:i + 2]
+                i += 2
+                continue
+            quoted = c != '"'
+        elif c == '"':
+            quoted = True
+        elif c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+        elif c == "," and depth == 0:
+            parts.append(cur.strip())
+            cur, i = "", i + 1
+            continue
+        cur += c
+        i += 1
+    parts.append(cur.strip())
+    return [p for p in parts if p]
+
+
+def item_spec(spec):
+    """What is wrong with an item as a task or "has" names it (logic/ItemSpec), or None."""
+    if not isinstance(spec, str):
+        return "an item is a string"
+    m = SPEC.match(spec.strip())
+    if not m:
+        return f"\"{spec}\" is no item id, #tag or id[component=value]"
+    if m.group(3) is not None:
+        if m.group(1):
+            return f"\"{spec}\": a tag carries no components"
+        for part in split_components(m.group(3)):
+            key, eq, value = part.partition("=")
+            if not eq or ":" not in key.strip() or not value.strip():
+                return f"\"{spec}\": a component is namespace:name=value ({part.strip()})"
+    return None
+
+
 def condition(cond, where, quests, problems, unlocks=None):
     if cond is None:
         return
@@ -94,6 +141,8 @@ def condition(cond, where, quests, problems, unlocks=None):
                 condition(c, where, quests, problems, unlocks)
         elif key == "has" and not (isinstance(value, dict) and "item" in value):
             problems.append(f"{where}: \"has\" needs an item")
+        elif key == "has" and item_spec(value["item"]):
+            problems.append(f"{where}: {item_spec(value['item'])}")
         elif key in ("counter", "points") and not (isinstance(value, dict) and "name" in value):
             problems.append(f"{where}: \"{key}\" needs a name")
 
@@ -257,6 +306,8 @@ def check(root):
             need = TASKS[kind_]
             if need and need not in t:
                 problems.append(f"quest {qid}: task {tid} ({kind_}) needs \"{need}\"")
+            elif need == "item" and item_spec(t["item"]):
+                problems.append(f"quest {qid}: task {tid}: {item_spec(t['item'])}")
             if kind_ == "visit" and not any(k in t for k in ("dimension", "pos", "biome", "structure")):
                 problems.append(f"quest {qid}: task {tid} (visit) names no place")
             if kind_ == "talk" and t.get("npc") not in kinds:

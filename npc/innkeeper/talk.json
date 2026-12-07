@@ -1,0 +1,325 @@
+{
+  "note": "The innkeeper of the Crown Jug. Warm, loud and bossy; calls the player 'Kochlöffel' (Wooden Spoon) until the master's test. Every quest has an offer, a wait and a done node; 'given' answers every hand-in. The gap nodes say which stage the next dish waits for.",
+  "name": {"de": "Wirtin", "en": "Innkeeper"},
+  "start": [
+    {"if": {"done": "innkeeper/master"}, "go": "after"},
+    {"if": {"ready": "innkeeper/master"}, "go": "master_done"},
+    {"if": {"active": "innkeeper/master"}, "go": "master_wait"},
+    {"if": {"available": "innkeeper/master"}, "go": "master_offer"},
+    {"if": {"done": "innkeeper/star_kitchen"}, "go": "gap_chaos"},
+    {"if": {"ready": "innkeeper/star_kitchen"}, "go": "star_kitchen_done"},
+    {"if": {"active": "innkeeper/star_kitchen"}, "go": "star_kitchen_wait"},
+    {"if": {"available": "innkeeper/star_kitchen"}, "go": "star_kitchen_offer"},
+    {"if": {"done": "innkeeper/deep_pots"}, "go": "gap_star"},
+    {"if": {"ready": "innkeeper/deep_pots"}, "go": "deep_pots_done"},
+    {"if": {"active": "innkeeper/deep_pots"}, "go": "deep_pots_wait"},
+    {"if": {"available": "innkeeper/deep_pots"}, "go": "deep_pots_offer"},
+    {"if": {"done": "innkeeper/cloud_kitchen"}, "go": "gap_steel"},
+    {"if": {"ready": "innkeeper/cloud_kitchen"}, "go": "cloud_kitchen_done"},
+    {"if": {"active": "innkeeper/cloud_kitchen"}, "go": "cloud_kitchen_wait"},
+    {"if": {"available": "innkeeper/cloud_kitchen"}, "go": "cloud_kitchen_offer"},
+    {"if": {"ready": "innkeeper/nether_kitchen"}, "go": "nether_kitchen_done"},
+    {"if": {"active": "innkeeper/nether_kitchen"}, "go": "nether_kitchen_wait"},
+    {"if": {"available": "innkeeper/nether_kitchen"}, "go": "nether_kitchen_offer"},
+    {"if": {"ready": "innkeeper/sweets"}, "go": "sweets_done"},
+    {"if": {"active": "innkeeper/sweets"}, "go": "sweets_wait"},
+    {"if": {"available": "innkeeper/sweets"}, "go": "sweets_offer"},
+    {"if": {"done": "innkeeper/sunday_roast"}, "go": "gap_brass"},
+    {"if": {"ready": "innkeeper/sunday_roast"}, "go": "sunday_roast_done"},
+    {"if": {"active": "innkeeper/sunday_roast"}, "go": "sunday_roast_wait"},
+    {"if": {"available": "innkeeper/sunday_roast"}, "go": "sunday_roast_offer"},
+    {"if": {"ready": "innkeeper/fish_day"}, "go": "fish_day_done"},
+    {"if": {"active": "innkeeper/fish_day"}, "go": "fish_day_wait"},
+    {"if": {"available": "innkeeper/fish_day"}, "go": "fish_day_offer"},
+    {"if": {"ready": "innkeeper/breakfast"}, "go": "breakfast_done"},
+    {"if": {"active": "innkeeper/breakfast"}, "go": "breakfast_wait"},
+    {"if": {"available": "innkeeper/breakfast"}, "go": "breakfast_offer"},
+    {"if": {"ready": "innkeeper/stew"}, "go": "stew_done"},
+    {"if": {"active": "innkeeper/stew"}, "go": "stew_wait"},
+    {"go": "hello"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {"de": "Na, auch Hunger? Hinten anstellen. Oder du packst in meiner Küche mit an, dann kriegst du was Besseres als die anderen.", "en": "Hungry too? Get in line. Or you lend a hand in my kitchen, and you get something better than the rest of them."},
+      "choices": [
+        {"text": {"de": "Was Besseres?", "en": "Something better?"}, "go": "about"},
+        {"text": {"de": "Ich packe mit an.", "en": "I will lend a hand."}, "if": {"available": "innkeeper/stew"}, "go": "stew_offer"},
+        {"text": {"de": "Ich gucke nur.", "en": "Just looking."}}
+      ]
+    },
+    "about": {
+      "text": {"de": "Den letzten Teller kriegt der Koch, gewürzt nach Omas Buch. Wer den isst, wird stärker, und das bleibt.", "en": "The last plate goes to the cook, seasoned from my granny's book. Whoever eats it gets stronger, and it stays."},
+      "choices": [
+        {"text": {"de": "Dann packe ich mit an.", "en": "Then I will lend a hand."}, "if": {"available": "innkeeper/stew"}, "go": "stew_offer"},
+        {"text": {"de": "Ich überlege es mir.", "en": "I will think about it."}}
+      ]
+    },
+    "given": {
+      "text": {"de": "Her damit, ich probier mal.", "en": "Hand it over, let me have a taste."},
+      "choices": [
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/stew"}, "go": "stew_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/breakfast"}, "go": "breakfast_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/fish_day"}, "go": "fish_day_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/sunday_roast"}, "go": "sunday_roast_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/sweets"}, "go": "sweets_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/nether_kitchen"}, "go": "nether_kitchen_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/cloud_kitchen"}, "go": "cloud_kitchen_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/deep_pots"}, "go": "deep_pots_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/star_kitchen"}, "go": "star_kitchen_done"},
+        {"text": {"de": "Das war alles.", "en": "That was all of it."}, "if": {"ready": "innkeeper/master"}, "go": "master_done"},
+        {"text": {"de": "Bis gleich.", "en": "See you in a bit."}}
+      ]
+    },
+
+    "stew_offer": {
+      "text": {"de": "Die Holzfäller kommen gleich rein, halb erfroren. Koch mir acht Rindfleischeintöpfe. Den Kochtopf baust du aus Eisen und Ziegeln.", "en": "The woodcutters will be in any minute, half frozen. Cook me eight beef stews. You build the cooking pot from iron and bricks."},
+      "choices": [
+        {"text": {"de": "Acht Eintöpfe, kommt sofort.", "en": "Eight stews, coming up."}, "if": {"available": "innkeeper/stew"}, "do": [{"start": "innkeeper/stew"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "stew_wait": {
+      "text": {"de": "Riecht hier noch gar nicht nach Eintopf. Hast du was für mich?", "en": "It doesn't smell of stew in here yet. Got something for me?"},
+      "choices": [
+        {"text": {"de": "Hier, Eintopf.", "en": "Here, stew."}, "if": {"has": {"item": "farmersdelight:beef_stew"}}, "do": [{"hand_in": "innkeeper/stew"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "stew_done": {
+      "text": {"de": "Nicht übel, Kochlöffel. Hier, dein Teller: Das ist ein Herz mehr, für immer.", "en": "Not bad, Wooden Spoon. Here, your plate: that is one more heart, for good."},
+      "do": [{"finish": "innkeeper/stew"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/breakfast"}, "go": "breakfast_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+
+    "breakfast_offer": {
+      "text": {"de": "Die Grubenleute wollen Frühstück, bevor sie einfahren. Sechsmal Spiegelei mit Speck und sechs Eiersandwiches. Schnell, sonst kauen die auf ihren Spitzhacken.", "en": "The miners want breakfast before they go down. Six bacon and eggs and six egg sandwiches. Quick, or they start chewing on their pickaxes."},
+      "choices": [
+        {"text": {"de": "Die Pfanne ist heiß.", "en": "The pan is hot."}, "if": {"available": "innkeeper/breakfast"}, "do": [{"start": "innkeeper/breakfast"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "breakfast_wait": {
+      "text": {"de": "Die Grube knurrt schon. Was hast du?", "en": "The mine is growling already. What have you got?"},
+      "choices": [
+        {"text": {"de": "Hier, Frühstück.", "en": "Here, breakfast."}, "if": {"any": [{"has": {"item": "farmersdelight:bacon_and_eggs"}}, {"has": {"item": "farmersdelight:egg_sandwich"}}]}, "do": [{"hand_in": "innkeeper/breakfast"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "breakfast_done": {
+      "text": {"de": "Die Grube ist satt und still. Dein Teller: Ab jetzt hackst du schneller.", "en": "The mine is fed and quiet. Your plate: from now on you dig faster."},
+      "do": [{"finish": "innkeeper/breakfast"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/fish_day"}, "go": "fish_day_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+
+    "fish_day_offer": {
+      "text": {"de": "Freitag ist Fischtag, auch wenn der See zugefroren ist. Sechs Fischeintöpfe und sechs Lachsrollen. Tomaten, Zwiebeln und Reis gibt's am Markt, wenn draußen nichts wächst.", "en": "Friday is fish day, even with the lake frozen. Six fish stews and six salmon rolls. Tomatoes, onions and rice are at the market if nothing grows outside."},
+      "choices": [
+        {"text": {"de": "Ich hol die Angel.", "en": "I will get my rod."}, "if": {"available": "innkeeper/fish_day"}, "do": [{"start": "innkeeper/fish_day"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "fish_day_wait": {
+      "text": {"de": "Ohne Fisch ist Freitag nur ein Tag. Hast du was?", "en": "Without fish, Friday is just a day. Got anything?"},
+      "choices": [
+        {"text": {"de": "Hier, Fisch.", "en": "Here, fish."}, "if": {"any": [{"has": {"item": "farmersdelight:fish_stew"}}, {"has": {"item": "farmersdelight:salmon_roll"}}]}, "do": [{"hand_in": "innkeeper/fish_day"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "fish_day_done": {
+      "text": {"de": "Riecht nach Hafen, schmeckt nach mehr. Dein Teller: Unter Wasser geht dir die Luft jetzt später aus.", "en": "Smells of the harbour, tastes of more. Your plate: under water your breath lasts longer now."},
+      "do": [{"finish": "innkeeper/fish_day"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/sunday_roast"}, "go": "sunday_roast_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+
+    "sunday_roast_offer": {
+      "text": {"de": "Sonntags will das ganze Dorf Braten. Ein Backhähnchen, einen Hirtenkuchen und einen honigglasierten Schinken, alles am Stück. Den Schinken holst du mit dem Messer vom Schwein, das Schwein hat da keine Meinung.", "en": "On Sundays the whole village wants a roast. A roast chicken, a shepherd's pie and a honey glazed ham, all on the bone. You take the ham off a pig with a knife, the pig gets no say."},
+      "choices": [
+        {"text": {"de": "Ich heize den Ofen an.", "en": "I will fire up the oven."}, "if": {"available": "innkeeper/sunday_roast"}, "do": [{"start": "innkeeper/sunday_roast"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "sunday_roast_wait": {
+      "text": {"de": "Der Tisch ist gedeckt, nur der Braten fehlt. Und?", "en": "The table is laid, only the roast is missing. Well?"},
+      "choices": [
+        {"text": {"de": "Hier, Braten.", "en": "Here, the roast."}, "if": {"any": [{"has": {"item": "farmersdelight:roast_chicken_block"}}, {"has": {"item": "farmersdelight:shepherds_pie_block"}}, {"has": {"item": "farmersdelight:honey_glazed_ham_block"}}]}, "do": [{"hand_in": "innkeeper/sunday_roast"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "sunday_roast_done": {
+      "text": {"de": "Da wird sogar der Schmied still. Dein Teller: Wunden heilen dir jetzt schneller.", "en": "That even shuts the smith up. Your plate: your wounds heal faster now."},
+      "do": [{"finish": "innkeeper/sunday_roast"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/sweets"}, "go": "sweets_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "gap_brass": {
+      "text": {"de": "Mehr kann meine Küche gerade nicht. Komm wieder, wenn das Messingwerk steht und das Nether-Portal brennt, dann kochen wir richtig.", "en": "My kitchen can't do more right now. Come back when the Brass Works stand and the Nether portal burns, then we cook for real."}
+    },
+
+    "sweets_offer": {
+      "text": {"de": "Das Messingwerk läuft, und die Schichtleute wollen Süßes, Tag und Nacht. Sechzehn Rosinenschnecken, sechzehn Schokobeeren und zwei Honigkuchen. Von Hand schaffst du das nie, lass die Maschinen rühren.", "en": "The Brass Works are running, and the shift workers want sweets, day and night. Sixteen sweet rolls, sixteen chocolate berries and two honey cakes. You'll never do that by hand, let the machines stir."},
+      "choices": [
+        {"text": {"de": "Ich bau mir ein Band.", "en": "I will build a belt."}, "if": {"available": "innkeeper/sweets"}, "do": [{"start": "innkeeper/sweets"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "sweets_wait": {
+      "text": {"de": "Die Schicht wechselt gleich. Was Süßes dabei?", "en": "The shift changes any minute. Anything sweet on you?"},
+      "choices": [
+        {"text": {"de": "Hier, Süßes.", "en": "Here, sweets."}, "if": {"any": [{"has": {"item": "create:sweet_roll"}}, {"has": {"item": "create:chocolate_glazed_berries"}}, {"has": {"item": "createaddition:honey_cake"}}]}, "do": [{"hand_in": "innkeeper/sweets"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "sweets_done": {
+      "text": {"de": "Zucker in den Beinen, Kochlöffel. Dein Teller: Du läufst jetzt ein Stück flotter.", "en": "Sugar in your legs, Wooden Spoon. Your plate: you walk a bit brisker now."},
+      "do": [{"finish": "innkeeper/sweets"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/nether_kitchen"}, "go": "nether_kitchen_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+
+    "nether_kitchen_offer": {
+      "text": {"de": "Jetzt, wo das Portal brennt, will ich wissen, wie der Nether schmeckt. Acht Nether-Salate und acht Searing Cod, frisch aus der Lava geangelt. Und verbrenn dir nicht die Finger, die brauch ich noch.", "en": "Now that the portal burns, I want to know what the Nether tastes like. Eight Nether salads and eight searing cod, fished fresh from the lava. And don't burn your fingers, I still need those."},
+      "choices": [
+        {"text": {"de": "Ich hol die Lava-Angel.", "en": "I will get the lava rod."}, "if": {"available": "innkeeper/nether_kitchen"}, "do": [{"start": "innkeeper/nether_kitchen"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "nether_kitchen_wait": {
+      "text": {"de": "Du riechst nach Schwefel. Gutes Zeichen. Was hast du?", "en": "You smell of brimstone. Good sign. What have you got?"},
+      "choices": [
+        {"text": {"de": "Hier, aus dem Nether.", "en": "Here, from the Nether."}, "if": {"any": [{"has": {"item": "farmersdelight:nether_salad"}}, {"has": {"item": "netherdepthsupgrade:searing_cod"}}]}, "do": [{"hand_in": "innkeeper/nether_kitchen"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "nether_kitchen_done": {
+      "text": {"de": "Scharf, heiß und ein bisschen gefährlich, so mag ich das. Dein Teller: Feuer hält dich jetzt kürzer fest.", "en": "Hot, spicy and a little dangerous, that's how I like it. Your plate: fire lets go of you sooner now."},
+      "do": [{"finish": "innkeeper/nether_kitchen"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/cloud_kitchen"}, "go": "cloud_kitchen_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+
+    "cloud_kitchen_offer": {
+      "text": {"de": "Man sagt, über den Wolken wachsen blaue Beeren, die nach Himmel schmecken. Sechzehn verzauberte davon und vier Heilsteine. Ich war nie da oben, ich hab Höhenangst und eine Küche.", "en": "They say blue berries grow above the clouds that taste of sky. Sixteen enchanted ones and four healing stones. I've never been up there, I've got a fear of heights and a kitchen."},
+      "choices": [
+        {"text": {"de": "Ich flieg hoch.", "en": "Up I go."}, "if": {"available": "innkeeper/cloud_kitchen"}, "do": [{"start": "innkeeper/cloud_kitchen"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "cloud_kitchen_wait": {
+      "text": {"de": "Und, schmeckt der Himmel? Zeig her.", "en": "Well, does the sky taste? Show me."},
+      "choices": [
+        {"text": {"de": "Hier, aus dem Aether.", "en": "Here, from the Aether."}, "if": {"any": [{"has": {"item": "aether:enchanted_berry"}}, {"has": {"item": "aether:healing_stone"}}]}, "do": [{"hand_in": "innkeeper/cloud_kitchen"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "cloud_kitchen_done": {
+      "text": {"de": "Schmeckt wie ein Sonntag ohne Gäste. Dein Teller: Du fällst jetzt weicher.", "en": "Tastes like a Sunday without guests. Your plate: you land softer now."},
+      "do": [{"finish": "innkeeper/cloud_kitchen"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/deep_pots"}, "go": "deep_pots_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "gap_steel": {
+      "text": {"de": "Für das, was ich als Nächstes koche, brauch ich Zutaten aus der Tiefe. Komm wieder, wenn das Stahlwerk steht.", "en": "For what I cook next I need things from the deep. Come back when the Steel Works stand."}
+    },
+
+    "deep_pots_offer": {
+      "text": {"de": "Die Leute aus der Tiefe essen nur, was sie kennen. Pilzsuppen und Bohnen aus dem Undergarden und Anglerfisch aus der Otherside. Bring mir alles, ich trau mich da nicht runter.", "en": "The folk from the deep only eat what they know. Mushroom soups and beans from the Undergarden and angler fish from the Otherside. Bring me all of it, I'm not going down there."},
+      "choices": [
+        {"text": {"de": "Ich steig hinab.", "en": "Down I go."}, "if": {"available": "innkeeper/deep_pots"}, "do": [{"start": "innkeeper/deep_pots"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "deep_pots_wait": {
+      "text": {"de": "Die Tiefenleute starren schon auf ihre leeren Schüsseln. Hast du was?", "en": "The deep folk are staring at their empty bowls. Got anything?"},
+      "choices": [
+        {"text": {"de": "Hier, aus der Tiefe.", "en": "Here, from the deep."}, "if": {"any": [{"has": {"item": "undergarden:inky_stew"}}, {"has": {"item": "undergarden:indigo_stew"}}, {"has": {"item": "undergarden:veiled_stew"}}, {"has": {"item": "undergarden:roasted_underbeans"}}, {"has": {"item": "deeperdarker:cooked_angler_fish"}}]}, "do": [{"hand_in": "innkeeper/deep_pots"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "deep_pots_done": {
+      "text": {"de": "Schwer und dunkel, wie ein Wintermorgen. Dein Teller: Dich haut jetzt so schnell nichts um.", "en": "Heavy and dark, like a winter morning. Your plate: not much knocks you over now."},
+      "do": [{"finish": "innkeeper/deep_pots"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/star_kitchen"}, "go": "star_kitchen_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "gap_star": {
+      "text": {"de": "Mein nächstes Rezept braucht Früchte vom Ende der Welt. Komm wieder, wenn das Sternwerk steht und das End offen ist.", "en": "My next recipe needs fruit from the end of the world. Come back when the Star Works stand and the End is open."}
+    },
+
+    "star_kitchen_offer": {
+      "text": {"de": "Die Sternwerker essen nichts, was nicht glänzt. Geplatzte Chorusfrüchte aus dem End, goldene Karotten, zwei Imperium-Äpfel und zwei Schokoladenkuchen. Frag die Gärtnerin nach den Äpfeln, die weiß, wie man Essenz anbaut.", "en": "The star workers eat nothing that doesn't shine. Popped chorus fruit from the End, golden carrots, two imperium apples and two chocolate cakes. Ask the gardener about the apples, she knows how to grow essence."},
+      "choices": [
+        {"text": {"de": "Ich poliere die Karotten.", "en": "I will polish the carrots."}, "if": {"available": "innkeeper/star_kitchen"}, "do": [{"start": "innkeeper/star_kitchen"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "star_kitchen_wait": {
+      "text": {"de": "Glänzt es schon? Zeig her.", "en": "Is it shining yet? Show me."},
+      "choices": [
+        {"text": {"de": "Hier, was Glänzendes.", "en": "Here, something shiny."}, "if": {"any": [{"has": {"item": "minecraft:popped_chorus_fruit"}}, {"has": {"item": "minecraft:golden_carrot"}}, {"has": {"item": "mysticalagradditions:imperium_apple"}}, {"has": {"item": "createaddition:chocolate_cake"}}]}, "do": [{"hand_in": "innkeeper/star_kitchen"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "star_kitchen_done": {
+      "text": {"de": "So isst man unter Sternen. Dein Teller: Du lernst jetzt schneller, aus allem, was du tust.", "en": "That's how you dine under the stars. Your plate: you learn faster now, from everything you do."},
+      "do": [{"finish": "innkeeper/star_kitchen"}],
+      "choices": [
+        {"text": {"de": "Was steht als Nächstes an?", "en": "What is next?"}, "if": {"available": "innkeeper/master"}, "go": "master_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "gap_chaos": {
+      "text": {"de": "Du kannst fast alles, was ich kann. Für die Meisterprüfung komm wieder, wenn das Chaoswerk steht.", "en": "You can do nearly everything I can. For the master's test, come back when the Chaos Works stand."}
+    },
+
+    "master_offer": {
+      "text": {"de": "Jetzt prüfe ich, ob du meine Küche übernehmen könntest. Alles, was ich koche, und zwei Supremium-Äpfel obendrauf. Wenn ich nicke, bist du kein Kochlöffel mehr.", "en": "Now I test whether you could take over my kitchen. Everything I cook, and two supremium apples on top. If I nod, you're no Wooden Spoon any more."},
+      "choices": [
+        {"text": {"de": "Ich bin bereit.", "en": "I am ready."}, "if": {"available": "innkeeper/master"}, "do": [{"start": "innkeeper/master"}]},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "master_wait": {
+      "text": {"de": "Die Prüfung läuft, Kochlöffel. Was stellst du auf den Tisch?", "en": "The test is on, Wooden Spoon. What are you putting on the table?"},
+      "choices": [
+        {"text": {"de": "Hier, probier.", "en": "Here, have a taste."}, "if": {"any": [{"has": {"item": "farmersdelight:stuffed_pumpkin_block"}}, {"has": {"item": "farmersdelight:rice_roll_medley_block"}}, {"has": {"item": "farmersdelight:honey_glazed_ham_block"}}, {"has": {"item": "farmersdelight:sweet_berry_cheesecake"}}, {"has": {"item": "createaddition:chocolate_cake"}}, {"has": {"item": "farmersdelight:dumplings"}}, {"has": {"item": "mysticalagradditions:supremium_apple"}}]}, "do": [{"hand_in": "innkeeper/master"}], "go": "given"},
+        {"text": {"de": "Was brauchtest du noch mal?", "en": "What did you need again?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "master_done": {
+      "text": {"de": "Ich nicke: Du bist jetzt Koch, kein Kochlöffel mehr. Topf, Pfanne und Kelle gehen mit dir, die mögen dich eh lieber als mich.", "en": "I nod: you're a cook now, no Wooden Spoon any more. My pot, pan and ladle go with you, they like you better than me anyway."},
+      "do": [{"finish": "innkeeper/master"}]
+    },
+    "after": {
+      "text": {"de": "Da ist ja mein bester Koch. Setz dich, heute koche ich mal für dich.", "en": "There's my best cook. Sit down, today I'm cooking for you for a change."}
+    }
+  }
+}

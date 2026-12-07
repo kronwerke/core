@@ -428,6 +428,212 @@
       "name": {"de": "Erste Blüte", "en": "First bloom"},
       "text": {"de": "Dem Uhrmacher im Vorfrühling Blumen gebracht.", "en": "Brought the clockmaker flowers in early spring."},
       "feature": true
+    },
+    {
+      "id": "innkeeper_kitchen_spirits",
+      "unlock": "cosmetic.kitchen_spirits",
+      "from": "innkeeper",
+      "name": {"de": "Küchengeister", "en": "Kitchen spirits"},
+      "text": {"de": "Topf, Pfanne und Kelle schweben um dich herum und jonglieren miteinander; isst du etwas, schlägt die Kelle auf den Topf.", "en": "A pot, a pan and a ladle float round you and juggle each other; when you eat, the ladle bangs on the pot."},
+      "feature": true
+    },
+    {
+      "id": "gardener_growth",
+      "unlock": "gardener_growth",
+      "from": "gardener",
+      "name": {"de": "Wachstumsbeschleuniger", "en": "Growth accelerators"},
+      "text": {"de": "Zeig ihr dein erstes Essenzbeet.", "en": "Show her your first essence bed."},
+      "items": [
+        "mysticalagriculture:inferium_growth_accelerator", "mysticalagriculture:prudentium_growth_accelerator",
+        "mysticalagriculture:tertium_growth_accelerator", "mysticalagriculture:imperium_growth_accelerator",
+        "mysticalagriculture:supremium_growth_accelerator",
+        "mysticalagriculture:awakened_supremium_growth_accelerator"
+      ]
+    },
+    {
+      "id": "gardener_prudentium",
+      "unlock": "gardener_prudentium",
+      "from": "gardener",
+      "name": {"de": "Samen der Stufe Prudentium", "en": "Prudentium tier seeds"},
+      "text": {"de": "Sie lehrt dich die zweite Stufe.", "en": "She teaches you the second tier."},
+      "items": [
+        "mysticalagriculture:aluminum_seeds", "mysticalagriculture:amethyst_seeds",
+        "mysticalagriculture:armadillo_seeds", "mysticalagriculture:chicken_seeds", "mysticalagriculture:coal_seeds",
+        "mysticalagriculture:coral_seeds", "mysticalagriculture:cow_seeds", "mysticalagriculture:dye_seeds",
+        "mysticalagriculture:fish_seeds", "mysticalagriculture:grains_of_infinity_seeds",
+        "mysticalagriculture:honey_seeds", "mysticalagriculture:limestone_seeds", "mysticalagriculture:menril_seeds",
+        "mysticalagriculture:mystical_flower_seeds", "mysticalagriculture:nature_seeds",
+        "mysticalagriculture:nether_seeds", "mysticalagriculture:pig_seeds", "mysticalagriculture:sheep_seeds",
+        "mysticalagriculture:silicon_seeds", "mysticalagriculture:slime_seeds", "mysticalagriculture:squid_seeds",
+        "mysticalagriculture:sulfur_seeds", "mysticalagriculture:turtle_seeds"
+      ]
+    },
+    {
+      "id": "gardener_tertium",
+      "unlock": "gardener_tertium",
+      "from": "gardener",
+      "name": {"de": "Samen der Stufe Tertium", "en": "Tertium tier seeds"},
+      "text": {"de": "Sie lehrt dich die dritte Stufe.", "en": "She teaches you the third tier."},
+      "items": [
+        "mysticalagriculture:brass_seeds", "mysticalagriculture:bronze_seeds",
+        "mysticalagriculture:certus_quartz_seeds", "mysticalagriculture:conductive_alloy_seeds",
+        "mysticalagriculture:copper_alloy_seeds", "mysticalagriculture:copper_seeds",
+        "mysticalagriculture:creeper_seeds", "mysticalagriculture:glowstone_seeds",
+        "mysticalagriculture:graphite_seeds", "mysticalagriculture:iron_seeds", "mysticalagriculture:lead_seeds",
+        "mysticalagriculture:manasteel_seeds", "mysticalagriculture:nether_quartz_seeds",
+        "mysticalagriculture:obsidian_seeds", "mysticalagriculture:phantom_seeds",
+        "mysticalagriculture:prismarine_seeds", "mysticalagriculture:quartz_enriched_iron_seeds",
+        "mysticalagriculture:rabbit_seeds", "mysticalagriculture:redstone_alloy_seeds",
+        "mysticalagriculture:redstone_seeds", "mysticalagriculture:sculk_seeds", "mysticalagriculture:silver_seeds",
+        "mysticalagriculture:skeleton_seeds", "mysticalagriculture:sky_stone_seeds",
+        "mysticalagriculture:spider_seeds", "mysticalagriculture:tin_seeds", "mysticalagriculture:zinc_seeds",
+        "mysticalagriculture:zombie_seeds"
+      ]
+    },
+    {
+      "id": "gardener_imperium",
+      "unlock": "gardener_imperium",
+      "from": "gardener",
+      "name": {"de": "Samen der Stufe Imperium", "en": "Imperium tier seeds"},
+      "text": {"de": "Sie lehrt dich die vierte Stufe.", "en": "She teaches you the fourth tier."},
+      "items": [
+        "mysticalagriculture:blaze_seeds", "mysticalagriculture:blazing_crystal_seeds",
+        "mysticalagriculture:breeze_seeds", "mysticalagriculture:compressed_iron_seeds",
+        "mysticalagriculture:constantan_seeds", "mysticalagriculture:dark_steel_seeds",
+        "mysticalagriculture:electrum_seeds", "mysticalagriculture:elementium_seeds", "mysticalagriculture:end_seeds",
+        "mysticalagriculture:enderman_seeds", "mysticalagriculture:energetic_alloy_seeds",
+        "mysticalagriculture:energized_steel_seeds", "mysticalagriculture:experience_seeds",
+        "mysticalagriculture:fluix_seeds", "mysticalagriculture:fluorite_seeds", "mysticalagriculture:ghast_seeds",
+        "mysticalagriculture:gold_seeds", "mysticalagriculture:lapis_lazuli_seeds", "mysticalagriculture:nickel_seeds",
+        "mysticalagriculture:osmium_seeds", "mysticalagriculture:pulsating_alloy_seeds",
+        "mysticalagriculture:refined_glowstone_seeds", "mysticalagriculture:refined_obsidian_seeds",
+        "mysticalagriculture:soularium_seeds", "mysticalagriculture:soulium_seeds", "mysticalagriculture:steel_seeds",
+        "mysticalagriculture:uranium_seeds"
+      ]
+    },
+    {
+      "id": "gardener_supremium",
+      "unlock": "gardener_supremium",
+      "from": "gardener",
+      "name": {"de": "Samen der Stufe Supremium", "en": "Supremium tier seeds"},
+      "text": {"de": "Sie lehrt dich die fünfte Stufe.", "en": "She teaches you the fifth tier."},
+      "items": [
+        "mysticalagriculture:diamond_seeds", "mysticalagriculture:draconium_seeds",
+        "mysticalagriculture:emerald_seeds", "mysticalagriculture:end_steel_seeds",
+        "mysticalagriculture:iridium_seeds", "mysticalagriculture:netherite_seeds",
+        "mysticalagriculture:niotic_crystal_seeds", "mysticalagriculture:platinum_seeds",
+        "mysticalagriculture:spirited_crystal_seeds", "mysticalagriculture:terrasteel_seeds",
+        "mysticalagriculture:uraninite_seeds", "mysticalagriculture:vibrant_alloy_seeds",
+        "mysticalagriculture:wither_skeleton_seeds"
+      ]
+    },
+    {
+      "id": "gardener_insanium",
+      "unlock": "gardener_insanium",
+      "from": "gardener",
+      "name": {"de": "Insanium und erwecktes Supremium", "en": "Insanium and awakened supremium"},
+      "text": {"de": "Das Letzte, was sie dir beibringt.", "en": "The last thing she teaches you."},
+      "items": [
+        "mysticalagradditions:insanium_essence", "mysticalagradditions:insanium_block",
+        "mysticalagradditions:insanium_gemstone", "mysticalagradditions:insanium_gemstone_block",
+        "mysticalagradditions:insanium_ingot", "mysticalagradditions:insanium_ingot_block",
+        "mysticalagradditions:insanium_nugget", "mysticalagradditions:insanium_farmland",
+        "mysticalagradditions:insanium_apple", "mysticalagradditions:insanium_coal",
+        "mysticalagradditions:insanium_coal_block", "mysticalagradditions:nether_star_crux",
+        "mysticalagradditions:dragon_egg_crux", "mysticalagradditions:awakened_draconium_crux",
+        "mysticalagradditions:gaia_spirit_crux", "mysticalagradditions:nitro_crystal_crux",
+        "mysticalagradditions:awakened_supremium_paxel", "mysticalagriculture:awakened_supremium_axe",
+        "mysticalagriculture:awakened_supremium_block", "mysticalagriculture:awakened_supremium_boots",
+        "mysticalagriculture:awakened_supremium_bow", "mysticalagriculture:awakened_supremium_chestplate",
+        "mysticalagriculture:awakened_supremium_crossbow", "mysticalagriculture:awakened_supremium_essence",
+        "mysticalagriculture:awakened_supremium_fishing_rod", "mysticalagriculture:awakened_supremium_gemstone",
+        "mysticalagriculture:awakened_supremium_gemstone_block",
+        "mysticalagriculture:awakened_supremium_growth_accelerator", "mysticalagriculture:awakened_supremium_helmet",
+        "mysticalagriculture:awakened_supremium_hoe", "mysticalagriculture:awakened_supremium_ingot",
+        "mysticalagriculture:awakened_supremium_ingot_block", "mysticalagriculture:awakened_supremium_leggings",
+        "mysticalagriculture:awakened_supremium_nugget", "mysticalagriculture:awakened_supremium_pickaxe",
+        "mysticalagriculture:awakened_supremium_scythe", "mysticalagriculture:awakened_supremium_shears",
+        "mysticalagriculture:awakened_supremium_shovel", "mysticalagriculture:awakened_supremium_sickle",
+        "mysticalagriculture:awakened_supremium_staff", "mysticalagriculture:awakened_supremium_sword",
+        "mysticalagriculture:awakened_supremium_upgrade", "mysticalagriculture:awakened_supremium_watering_can",
+        "mysticalagriculture:awakened_draconium_seeds", "mysticalagriculture:dragon_egg_seeds",
+        "mysticalagriculture:nether_star_seeds", "mysticalagriculture:nitro_crystal_seeds"
+      ]
+    },
+    {
+      "id": "gardener_blossom_trail",
+      "unlock": "cosmetic.blossom_trail",
+      "from": "gardener",
+      "name": {"de": "Blütenspur", "en": "Blossom trail"},
+      "text": {"de": "Wo du gehst, sprießen Blumen und welken nach Sekunden, im Schnee sind es Eisblumen; ein paar Bienen begleiten dich und setzen sich nachts auf deine Schulter.", "en": "Flowers sprout where you walk and wilt after a few seconds, frost flowers in the snow; a few bees fly with you and sit on your shoulder at night."},
+      "feature": true
+    },
+    {
+      "id": "cartographer_compass",
+      "unlock": "cartographer_compass",
+      "from": "cartographer",
+      "name": {"de": "Kompass der Natur", "en": "Nature's Compass"},
+      "text": {"de": "Kartiere mit ihr das erste Land.", "en": "Chart the first lands with her."},
+      "items": ["naturescompass:naturescompass"]
+    },
+    {
+      "id": "cartographer_warp",
+      "unlock": "cartographer_warp",
+      "from": "cartographer",
+      "name": {"de": "Von überall zu den Wegsteinen", "en": "To the waystones from anywhere"},
+      "text": {"de": "Kartiere mit ihr die vier Winde.", "en": "Chart the four winds with her."},
+      "items": [
+        "waystones:warp_stone", "waystones:warp_scroll", "waystones:return_scroll", "waystones:bound_scroll",
+        "waystones:portal_scroll"
+      ]
+    },
+    {
+      "id": "cartographer_boots",
+      "unlock": "cartographer_boots",
+      "from": "cartographer",
+      "name": {"de": "Reiseartefakte für Land und Wasser", "en": "Travel artifacts for land and water"},
+      "text": {"de": "Zeig ihr die alten Bauwerke.", "en": "Show her the old structures."},
+      "items": ["artifacts:running_shoes", "artifacts:snowshoes", "artifacts:flippers", "artifacts:aqua_dashers"]
+    },
+    {
+      "id": "cartographer_fire",
+      "unlock": "cartographer_fire",
+      "from": "cartographer",
+      "name": {"de": "Reiseartefakte für den Nether", "en": "Travel artifacts for the Nether"},
+      "text": {"de": "Kartiere mit ihr den Nether.", "en": "Chart the Nether with her."},
+      "items": ["artifacts:strider_shoes", "artifacts:bunny_hoppers"]
+    },
+    {
+      "id": "cartographer_air",
+      "unlock": "cartographer_air",
+      "from": "cartographer",
+      "name": {"de": "Reiseartefakte für die Luft", "en": "Travel artifacts for the air"},
+      "text": {"de": "Kartiere mit ihr oben und unten.", "en": "Chart above and below with her."},
+      "items": ["artifacts:cloud_in_a_bottle", "artifacts:helium_flamingo"]
+    },
+    {
+      "id": "cartographer_ender",
+      "unlock": "cartographer_ender",
+      "from": "cartographer",
+      "name": {"de": "Reiseartefakte des Ender", "en": "Ender travel artifacts"},
+      "text": {"de": "Kartiere mit ihr das End.", "en": "Chart the End with her."},
+      "items": ["artifacts:warp_drive", "artifacts:chorus_totem"]
+    },
+    {
+      "id": "cartographer_map_travel",
+      "unlock": "cartographer_map_travel",
+      "from": "cartographer",
+      "name": {"de": "Reisen über die Karte", "en": "Travel by the map"},
+      "text": {"de": "Alle 20 Minuten an jeden Ort der Oberwelt, nur an die Oberfläche.", "en": "Every 20 minutes to any place of the overworld, surface only."},
+      "feature": true
+    },
+    {
+      "id": "cartographer_map_cloak",
+      "unlock": "cosmetic.map_cloak",
+      "from": "cartographer",
+      "name": {"de": "Kartenumhang", "en": "Map cloak"},
+      "text": {"de": "Ein Umhang als lebende Karte: Er zeichnet Strich für Strich mit Tinte die Gegend, in der du stehst, und du selbst bist der Punkt darauf.", "en": "A cloak that is a living map: stroke by stroke it draws the land you stand in, in ink, and you are the dot on it."},
+      "feature": true
     }
   ]
 }
