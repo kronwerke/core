@@ -132,7 +132,7 @@
       ]
     },
     "under_fire_done": {
-      "text": {"de": "Eine Karte aus Feuer, und nicht mal angesengt. Ab jetzt darfst du Schreiterschuhe und Hoppel-Hausschuhe tragen, Lava und tiefe Stürze schrecken dich nicht mehr.", "en": "A map of fire, and not even singed. From now on you may wear strider shoes and bunny hoppers, lava and deep falls won't scare you any more."},
+      "text": {"de": "Eine Karte aus Feuer, und nicht mal angesengt. Ab jetzt darfst du Schreiterschuhe und Gehoppel-Hausschuhe tragen, Lava und tiefe Stürze schrecken dich nicht mehr.", "en": "A map of fire, and not even singed. From now on you may wear strider shoes and bunny hoppers, lava and deep falls won't scare you any more."},
       "do": [{"finish": "cartographer/under_fire"}],
       "choices": [
         {"text": {"de": "Und jetzt?", "en": "And now?"}, "if": {"available": "cartographer/above_below"}, "go": "above_below_offer"},
