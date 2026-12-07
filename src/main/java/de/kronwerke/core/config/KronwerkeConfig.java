@@ -27,6 +27,10 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.DoubleValue SCALE_MIN;
     public static final ModConfigSpec.DoubleValue SCALE_MAX;
     public static final ModConfigSpec.BooleanValue TEST_COMMANDS;
+    public static final ModConfigSpec.BooleanValue BENCH_AUTOSTART;
+    public static final ModConfigSpec.ConfigValue<String> BENCH_NAME;
+    public static final ModConfigSpec.BooleanValue BENCH_SPARK;
+    public static final ModConfigSpec.ConfigValue<String> BENCH_SPARK_ARGS;
     public static final ModConfigSpec.BooleanValue DIRECT_JOIN;
     public static final ModConfigSpec.ConfigValue<String> PORTAL_TARGET;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> KEEP_ON_MAIN;
@@ -307,6 +311,17 @@ public final class KronwerkeConfig {
                 .define("tagIndex", true);
         GOAL_PAUSE_TICKS = b.comment("After a mob decided not to flee (rabbits, cats, foxes, villagers) or a baby not to follow its parent, how many ticks until it asks again. Both search every entity around, which made crowded pens expensive. 0 asks every time like vanilla.")
                 .defineInRange("goalPauseTicks", 5, 0, 40);
+        b.pop();
+
+        b.push("bench");
+        BENCH_AUTOSTART = b.comment("Start the benchmark recorder (/kw bench) with the server, so a recording is running before the first player joins. A recording of the same name is continued, with a new session line.")
+                .define("autostart", false);
+        BENCH_NAME = b.comment("Name of the recording autostart starts (kronwerke/bench/<name>.jsonl). Empty: auto-<date>-<time> of the start.")
+                .define("name", "");
+        BENCH_SPARK = b.comment("While recording, keep a spark profile per phase: every /kw bench mark saves the running profile to kronwerke/bench/<name>/ and starts the next. Needs spark; nothing is uploaded.")
+                .define("spark", true);
+        BENCH_SPARK_ARGS = b.comment("What /kw bench passes to 'spark profiler start'. All threads by default, so chunk generation and the network threads are in the profile too.")
+                .define("sparkArgs", "--thread *");
         b.pop();
 
         b.push("testing");

@@ -39,6 +39,7 @@ import java.util.UUID;
  *   admin invite|revoke|grant|ungrant|goals json   for the Discord bot, see BotCommand
  *   share                   op: the shared network between the servers, see share/ShareCommand
  *   move <players>          op: to the portal's other side without the portal, see portal/MoveCommand
+ *   bench ...               owner: the benchmark recorder, see bench/BenchCommand
  */
 public final class KwCommand {
 
@@ -59,7 +60,8 @@ public final class KwCommand {
                     if (c.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer p) de.kronwerke.core.net.KwNetwork.sendAdmin(p, 4, "", false);
                     return 1;
                 })
-                .then(loadtest()).then(tagIndex()).then(lag())));
+                .then(loadtest()).then(tagIndex()).then(lag()))
+                .then(de.kronwerke.core.bench.BenchCommand.build()));
     }
 
     /** Times entities, machines and chunk ticks per chunk for a few seconds and names the costliest chunks. */
@@ -350,6 +352,7 @@ public final class KwCommand {
                                 }))))
                         .then(Commands.literal("active").executes(c -> { ok(c, "Active players (scaling window): " + GoalManager.get().activePlayers()); return 1; }))
                         .then(ObeliskCommand.build()))
+                .then(de.kronwerke.core.bench.BenchCommand.build())
                 .then(TestCommand.build()));
     }
 

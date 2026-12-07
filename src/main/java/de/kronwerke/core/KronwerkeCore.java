@@ -89,6 +89,8 @@ public class KronwerkeCore {
         de.kronwerke.core.net.Switches.register();
         de.kronwerke.core.winter.Winter.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, de.kronwerke.core.lock.MachineLocks::onAddReloadListeners);
+        // last of all, so the sample it gathers sees the tick as the other mods left it
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> de.kronwerke.core.bench.Bench.onTickEnd(e.getServer()));
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogin);
@@ -208,6 +210,7 @@ public class KronwerkeCore {
                 LOGGER.warn("Could not touch {}", name.strip(), e);
             }
         }
+        if (KronwerkeConfig.BENCH_AUTOSTART.get()) LOGGER.info(de.kronwerke.core.bench.Bench.start(event.getServer(), de.kronwerke.core.bench.Bench.autoName()));
         de.kronwerke.core.world.HouseRules.onServerStarted(event.getServer());
         TabList.init(event.getServer());
         de.kronwerke.core.queue.JoinQueue.start(event.getServer());
@@ -228,6 +231,7 @@ public class KronwerkeCore {
     }
 
     private void onServerStopping(ServerStoppingEvent event) {
+        if (de.kronwerke.core.bench.Bench.running()) LOGGER.info(de.kronwerke.core.bench.Bench.stop());
         de.kronwerke.core.logging.Quiet.report();
         de.kronwerke.core.portal.Travel.onStopping();
         de.kronwerke.core.share.Share.stop();
@@ -237,6 +241,7 @@ public class KronwerkeCore {
 
     private void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+        de.kronwerke.core.bench.Bench.onLogin(sp);
         if (NetworkSync.refuse(sp)) return;
         if (de.kronwerke.core.camera.Camera.is(sp)) {
             // the camera: spectator, no kit, no goals, no network join message
@@ -263,6 +268,7 @@ public class KronwerkeCore {
     }
 
     private void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer leaving) de.kronwerke.core.bench.Bench.onLogout(leaving);
         if (Role.main()) GoalManager.get().onPlayerLeave(event.getEntity());
         de.kronwerke.core.boss.BossScaling.forget(event.getEntity().getUUID());
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {

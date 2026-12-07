@@ -100,7 +100,14 @@
     "RsTransmitterMixin",
     "RsCardMixin",
     "SoulElytraCooldownMixin",
-    "StalkerQuietMixin"
+    "StalkerQuietMixin",
+    "BenchTickMixin",
+    "BenchChunkTickMixin",
+    "BenchChunkSendMixin",
+    "BenchPlayerMixin",
+    "BenchChunkMapAccessor",
+    "BenchDistanceAccessor",
+    "BenchLevelAccessor"
   ],
   "client": [
     "ConnectMemoMixin",
