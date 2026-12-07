@@ -13,7 +13,7 @@
 
   {"id": "give_1", "moment": "give", "de": "Ich hab da ein Rezept, aber mir fehlen die Hände dafür.", "en": "I've got a recipe, but not the hands for it."},
   {"id": "give_2", "moment": "give", "de": "Koch mir das, Schätzchen. Davon wirst du groß und stark.", "en": "Cook me this, love. It'll make you big and strong."},
-  {"id": "give_3", "moment": "give", "de": "Hier, das ist für dich. Und nicht naschen, bevor's fertig ist!", "en": "Here, this is for you. And no nibbling before it's done!"},
+  {"id": "give_3", "moment": "give", "de": "Hier, das ist für dich. Und nicht naschen, bevor es fertig ist!", "en": "Here, this is for you. And no nibbling before it's done!"},
 
   {"id": "done_1", "moment": "done", "de": "Mmh, riecht das gut! Du hast ja richtig Talent.", "en": "Mmm, that smells good! You've got a real gift."},
   {"id": "done_2", "moment": "done", "de": "Na bitte! Ich wusste doch, dass du kochen kannst.", "en": "There you go! I knew you could cook."},
