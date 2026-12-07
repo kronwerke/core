@@ -49,6 +49,31 @@ A text is either a string or an object with one string per language:
 The server picks by the language of the player's game: `de` for every German locale, `en`
 for everything else, and the other one if the wanted one is missing.
 
+## Items
+
+One form everywhere an item is named: in a task (`give`, `have`, `craft`), in the condition
+`has`, in a reward and in the effect `give`. It is an id, a `#tag`, or an id with components,
+written as the game's commands write them:
+
+```json
+{"type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:frosty\"]", "count": 16}
+```
+
+Several components are parted by commas; a value is JSON, a bare word is a string. This is
+for mods that make many kinds out of one item (the honeycombs and spawn eggs of Productive
+Bees), and for anything else a stack carries.
+
+- Asked for (a task, `has`): a stack matches when every named component, written by its
+  codec, is that value; components that are not named are not looked at. A `#tag` carries no
+  components.
+- Given (a reward, the effect `give`): the stack is made with the named components. A `#tag`
+  cannot be given.
+- Shown: the journal names such an item as the stack with those components ("Frosty
+  Honeycomb") and draws that stack, in a task and in a reward.
+
+`logic/ItemSpec` reads the form, `village/ItemSpecs` holds it against the game's items; the
+locks by component (below) compare a component's value through the same code.
+
 ## Conditions
 
 One form everywhere (which conversation node opens, whether a choice shows, what a quest
@@ -62,7 +87,7 @@ needs before it can be taken). An object; every key in it must hold.
 | `"available": "..."` | the quest can be taken: not taken yet, or one that repeats whose time has come again; and its `requires` holds |
 | `"unlock": "starlight"` | the player has the unlock (a list: all of them) |
 | `"stage": 3` | the season's stage is at least 3 |
-| `"has": {"item": "minecraft:diamond", "count": 2}` | the player carries the items (`#tag` works) |
+| `"has": {"item": "minecraft:diamond", "count": 2}` | the player carries the items (an item as under "Items": an id, a `#tag`, an id with components) |
 | `"flag": "met_sorceress"` | the flag is set (a list: all of them) |
 | `"counter": {"name": "captured", "min": 5}` | the named counter is at least that |
 | `"points": {"name": "research", "min": 10}` | the named points are at least that |
@@ -83,7 +108,7 @@ A list of objects, run in order. Used by conversation nodes and choices (`"do"`)
 | `{"start": "sorceress/first_light"}` | starts the quest if it can be taken |
 | `{"hand_in": "sorceress/first_light"}` | takes the items of the quest's `give` tasks out of the inventory, as many as are there and still needed |
 | `{"finish": "sorceress/first_light"}` | finishes the quest if every task is done: rewards are given |
-| `{"give": {"item": "minecraft:cookie", "count": 2}}` | gives items |
+| `{"give": {"item": "minecraft:cookie", "count": 2}}` | gives items (an id, or an id with components) |
 | `{"unlock": "starlight"}` | grants an unlock |
 | `{"anim": "donut"}` | the figure plays a movement |
 | `{"flag": "met_sorceress"}`, `{"unflag": "..."}` | sets or clears a flag |
@@ -146,6 +171,17 @@ talking player's own.
 
 A villager without `talk.json` plays its `greeting` line on a click, as before.
 
+The first words at a first meeting can stand in two places: in the node of `talk.json` that
+`start` leads to for somebody the villager has not met, and as the recorded line `greeting`
+of `lines.json`. What the game uses today: with a `talk.json`, only the conversation counts.
+It says the node `start` leads to, and the recording is heard only if that node names it
+(`"line": "greeting"`, as the sorceress's `hello` does; the German text is then the
+recording's, unless the node's `text` has a German one). A `greeting` that no node names is
+not said to a player who clicks; it is the line of a villager that has no `talk.json`. Of the
+nine, the sorceress has a recorded `greeting` and names it; the other eight open with a
+node's `text` and have no recording yet. When their greetings are recorded, either the
+first-meeting node names the line or the two texts will differ: that is not settled.
+
 ## Quests: `<kind>/quests.json`
 
 A quest's id is `<kind>/<name>`. The quest book (FTB Quests) has no part in this.
@@ -188,7 +224,7 @@ writes) and `count` (default 1).
 
 | `type` | Fields | Done when |
 | --- | --- | --- |
-| `give` | `item` (id or `#tag`), `count` | that many were handed over in a conversation (`hand_in`); they are taken |
+| `give` | `item` (see "Items"), `count` | that many were handed over in a conversation (`hand_in`); they are taken |
 | `have` | `item`, `count` | the player carries that many (looked at when asked; nothing is taken) |
 | `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began; a boss counts for everybody who fought it (below) |
 | `catch` | `entity` (id or `#tag`), `count` | the player has caught that many with the item that catches since the quest began (see "Catching animals") |
@@ -204,25 +240,12 @@ and also when it died of something else (a fall, a pet). A boss is an entity of 
 `#c:bosses` (the mods put their bosses there) or of Core's list of bosses that grow with the
 group (`bosses.scaling` in `kronwerke-common.toml`). Any other kill counts for the killer only.
 
-An `item` (of `give`, `have`, `craft` and of the condition `has`) is an id, a `#tag`, or an id
-with components the item must carry, written as the game's commands write them:
-
-```json
-{"type": "give", "item": "productivebees:configurable_honeycomb[productivebees:bee_type=\"productivebees:frosty\"]", "count": 16}
-```
-
-Several components are parted by commas; a value is JSON, a bare word is a string. A stack
-matches when every named component, written by its codec, is that value; components the spec
-does not name are not looked at. This is for mods that make many kinds out of one item (the
-honeycombs and spawn eggs of Productive Bees). The journal names such an item as the stack with
-those components ("Frosty Honeycomb").
-
 Rewards.
 
 | Reward | Gives |
 | --- | --- |
-| `{"item": "minecraft:diamond", "count": 2}` | items (what does not fit is dropped at the player's feet) |
-| `{"item": "cataclysm:lacrima", "name": {...}, "lore": [{...}], "glint": true}` | an item as a keepsake: its own name and lines under it, in the player's language, `%player%` and `%date%` filled in; `glint` makes it shine like an enchanted one |
+| `{"item": "minecraft:diamond", "count": 2}` | items (what does not fit is dropped at the player's feet); an id or an id with components |
+| `{"item": "cataclysm:lacrima[minecraft:enchantment_glint_override=true]", "name": {...}, "lore": [{...}]}` | an item as a keepsake: its own name and lines under it, in the player's language, `%player%` and `%date%` filled in |
 | `{"unlock": "starlight"}` | an unlock |
 | `{"points": "research", "count": 10}` | named points |
 | `{"effect": "minecraft:haste", "level": 1}` | an effect that stays: it is put back after death, milk and on every server |
@@ -231,6 +254,12 @@ Rewards.
 | `{"counter": "clockmaker_days", "count": 1}` | raises a named counter (the journal shows it only with a `text`) |
 
 A reward may carry `text`, its line in the journal.
+
+A keepsake's `name` and `lore` are texts for one player in that player's language, which a
+component in the data cannot be; that is why they are fields of the reward. Everything else
+about the stack is a component of its `item`: the glint of an enchanted thing is
+`minecraft:enchantment_glint_override=true`. The journal lists a keepsake by its `name` and
+draws the item with its components.
 
 A counter as a reward makes a line out of quests that repeat: the daily quests raise a counter,
 and a later quest wants it at 10 with a `counter` task, which the journal shows as progress.
@@ -399,8 +428,13 @@ No file, or a file without locks: nothing is locked and nothing is checked.
 The questlines already grant these unlocks; what they do is to be built.
 
 - `cosmetic.<name>`: a cosmetic, chosen at the mirror. The feature's `name` and `text` (what
-  it looks like) are in `village/locks.json`: `cosmetic.kitchen_spirits` (innkeeper),
-  `cosmetic.blossom_trail` (gardener), `cosmetic.map_cloak` (cartographer).
+  it looks like) are in `village/locks.json`: `cosmetic.pocket_portal` and
+  `cosmetic.star_cloak` (sorceress), `cosmetic.emberling` (smith), `cosmetic.ghost_pup`
+  (huntress), `cosmetic.clockwork_wings` (mechanic), `cosmetic.rift` (scientist),
+  `cosmetic.time_wreath` and `cosmetic.hourglass` (clockmaker), `cosmetic.kitchen_spirits`
+  (innkeeper), `cosmetic.blossom_trail` (gardener), `cosmetic.map_cloak` (cartographer). Four
+  more are named in the scientist's research tree and come with it.
+- `title.<name>`: the clockmaker's ten titles. Nothing shows a title yet.
 - `cartographer_map_travel`: travel by the map, the end of the cartographer's line. It is
   meant to be hard to earn (stage 4, the whole world explored) and must behave exactly so:
   - Asked for in JourneyMap's full-screen map: the teleport entry of a right click on a place
@@ -507,8 +541,14 @@ register tab for every villager the player knows, showing the villager's face. T
 is the villager's: the figure, its quests, what it can open for the player (the locks that
 name it in `from`, with their `name` and `text`), and at the foot the player's points, unlocks
 and lasting effects. The right page is the chosen quest's: its text, tasks with the item they
-want (or a sign for what is no item) and a bar, its rewards. Another villager or quest turns a
-page. The face and the figure are the villager's own files `face.png` and `figure.png`
+want (or a sign for what is no item) and a bar, its rewards. A task's line that does not fit
+beside its count is broken into lines, not cut. An item with components is drawn and named as
+that stack, a keepsake by its own name. An unlock is listed by its lock's `name`, a feature
+(a cosmetic, a title) like any other; a reward that raises a counter shows with its `text`.
+A quest that repeats says how it repeats and how often it was done; a finished one says at
+its foot where to take it again, or from when: its time by the village's calendar, moved on
+to the first of the next fourteen days on which what it `requires` holds as things are, so
+a quest for Mondays says Monday. Another villager or quest turns a page. The face and the figure are the villager's own files `face.png` and `figure.png`
 (`tools/npc/export.py` writes them with the model), fetched like the rest of its files.
 "Follow" (the button on the quest's page, or the eye beside a quest in the list) puts a quest
 on the tracker at the screen's right edge. A quest the player takes in a
@@ -521,7 +561,7 @@ A server turns the tracker off for everybody with `questtracker` in `[client] of
 | Packet | Direction | Holds |
 | --- | --- | --- |
 | `village_locks` | to the game | every lock (what it catches, who to learn it from, name and sentence in both languages) and the player's unlocks. At login, after a reload, and whenever the player's unlocks change: the game forgets what it worked out, and EMI's list is cut again. |
-| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress and what each is (its type and the item it wants), rewards, what each villager can open for the player and whether it has, points, lasting effects, the followed quest, the season's name; for a quest that repeats how often it was done (`runs`) and when it comes back (`again`, seconds since 1970, 0 when it can be taken). Sent at login and whenever something in it changed, at most once a second. |
+| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress and what each is (its type and the item it wants, as the data names it), rewards (for an item the item as the data names it), what each villager can open for the player and whether it has, points, lasting effects, the followed quest, the season's name; for a quest that repeats how it does (`repeat`), how often it was done (`runs`), whether a finished one is on offer again (`offered`) and if not from when (`again`, seconds since 1970; 0 when it is on offer or no day for it is in sight). Sent at login and whenever something in it changed, at most once a second, and when the clock brings a quest back. |
 | `village_say` | to the game | a conversation's line: the villager, the text, the recorded line or movement, the choices. |
 | `village_end` | to the game | the conversation is over. |
 | `village_act` | to the server | go on, choice n, leave, open the journal's side of things (follow a quest). |

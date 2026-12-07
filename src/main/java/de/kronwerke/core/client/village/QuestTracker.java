@@ -1,5 +1,8 @@
 package de.kronwerke.core.client.village;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import de.kronwerke.core.client.TabOverlay;
 import de.kronwerke.core.client.ui.Ui;
 import de.kronwerke.core.net.Switches;
@@ -7,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * The followed quest on the screen's right edge: its name, its tasks with how far they are,
@@ -38,7 +42,16 @@ final class QuestTracker {
         for (ClientVillage.Task t : q.tasks()) need = Math.max(need, 9 + font.width(t.label()) + (t.need() > 1 ? 4 + font.width(t.need() + "/" + t.need()) : 0));
         if (back) need = Math.max(need, font.width(backLine));
         final int W = Math.max(MIN_W, Math.min(Math.min(MAX_W, g.guiWidth() * 9 / 20), need + 2 * PAD + 1));
-        int h = PAD + 10 + 5 + q.tasks().size() * 10 + (back ? 11 : 0) + PAD - 1;
+        // a task's line that is wider than the edge can spare is broken, not cut: a place's coordinates are in it
+        List<List<FormattedCharSequence>> lines = new ArrayList<>();
+        int rows = 0;
+        for (ClientVillage.Task t : q.tasks()) {
+            int cw = t.need() > 1 ? font.width(t.have() + "/" + t.need()) : 0;
+            List<FormattedCharSequence> l = font.split(t.label(), W - 2 * PAD - 9 - (cw > 0 ? cw + 4 : 0));
+            lines.add(l);
+            rows += Math.max(1, l.size());
+        }
+        int h = PAD + 10 + 5 + rows * 10 + (back ? 11 : 0) + PAD - 1;
         int x0 = g.guiWidth() - W - 4, y0 = Math.max(24, g.guiHeight() * 28 / 100);
 
         g.pose().pushPose();
@@ -57,14 +70,18 @@ final class QuestTracker {
         y += 10;
         Ui.ornament(g, x, y + 1, x0 + W - PAD);
         y += 5;
-        for (ClientVillage.Task t : q.tasks()) {
+        for (int i = 0; i < q.tasks().size(); i++) {
+            ClientVillage.Task t = q.tasks().get(i);
             String count = t.need() > 1 ? t.have() + "/" + t.need() : "";
             int cw = font.width(count);
             int colour = t.done() ? Ui.GREEN : Ui.TEXT;
             mark(g, x, y + 1, t.done());
-            g.drawString(font, Ui.fit(font, t.label(), W - 2 * PAD - 9 - (cw > 0 ? cw + 4 : 0)), x + 9, y, t.done() ? Ui.MUTED : Ui.TEXT, false);
             if (cw > 0) g.drawString(font, count, x0 + W - PAD - cw, y, colour, false);
-            y += 10;
+            for (FormattedCharSequence line : lines.get(i)) {
+                g.drawString(font, line, x + 9, y, t.done() ? Ui.MUTED : Ui.TEXT, false);
+                y += 10;
+            }
+            if (lines.get(i).isEmpty()) y += 10;
         }
         if (back) g.drawString(font, Ui.fit(font, backLine, W - 2 * PAD), x, y + 1, Ui.GOLD_LIGHT, false);
         g.pose().popPose();
