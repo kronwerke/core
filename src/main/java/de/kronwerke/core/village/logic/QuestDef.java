@@ -112,6 +112,25 @@ public record QuestDef(String id, String kind, JsonElement title, JsonElement te
         return repeats() && q != null && PlayerState.DONE.equals(q.state) ? clock.again(repeat, q.finished) : 0;
     }
 
+    /**
+     * When a finished quest that repeats is on offer again (seconds since 1970): its time by the
+     * clock, moved on to the first day of the next two weeks on which what it requires holds
+     * (asked per day of the village's calendar, everything else as it is now). A quest for
+     * Mondays that was done comes back on Monday, not tomorrow. 0 for a quest that does not
+     * repeat or is not finished, and when no such day is in sight.
+     */
+    public long back(PlayerState.Quest q, Clock clock, long now, java.util.function.Predicate<java.time.LocalDate> requiresOn) {
+        long at = again(q, clock);
+        if (at <= 0) return 0;
+        // its time has come but not what it requires: a later day may bring it
+        if (at <= now) at = clock.nextDay(now);
+        for (int i = 0; i < 14; i++) {
+            if (requiresOn.test(clock.day(at))) return at;
+            at = clock.nextDay(at);
+        }
+        return 0;
+    }
+
     public Task task(String id) {
         for (Task t : tasks) if (t.id().equals(id)) return t;
         return null;

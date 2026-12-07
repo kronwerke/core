@@ -15,7 +15,6 @@ import com.google.gson.JsonObject;
 import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
-import de.kronwerke.core.village.logic.Clock;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
@@ -697,24 +696,6 @@ public final class Quests {
         PacketDistributor.sendToPlayer(p, new VillageNet.View(VillageNet.pack(view)));
     }
 
-    /**
-     * When a finished quest that repeats is on offer again (seconds since 1970): its time by the
-     * clock, moved on to the first day of the next two weeks on which what it requires holds as
-     * things are (a quest for Mondays comes back on Monday, not tomorrow). 0 when no such day is
-     * in sight.
-     */
-    private static long again(QuestDef def, PlayerState.Quest q, Facts f, Clock clock) {
-        long at = def.again(q, clock);
-        if (at <= 0) return 0;
-        // its time has come but not what it requires: a later day may bring it
-        if (at <= now()) at = clock.nextDay(now());
-        for (int i = 0; i < 14; i++) {
-            if (Cond.holds(def.requires(), f.on(clock.day(at)))) return at;
-            at = clock.nextDay(at);
-        }
-        return 0;
-    }
-
     /** The first moment a finished quest of this view comes back, or Long.MAX_VALUE. */
     private static long nextAgain(JsonObject view) {
         long next = Long.MAX_VALUE;
@@ -793,7 +774,7 @@ public final class Quests {
                     qo.addProperty("repeat", def.repeat());
                     qo.addProperty("runs", q.runs);
                     qo.addProperty("offered", offered);
-                    qo.addProperty("again", done && !offered ? again(def, q, f, data.clock()) : 0);
+                    qo.addProperty("again", done && !offered ? def.back(q, data.clock(), now(), day -> Cond.holds(def.requires(), f.on(day))) : 0);
                 }
                 JsonArray tasks = new JsonArray();
                 for (QuestDef.Task t : def.tasks()) {

@@ -277,6 +277,37 @@ class VillageLogicTest {
     }
 
     @Test
+    void aFinishedQuestThatRepeatsSaysTheDayItComesBack() {
+        Player p = new Player();
+        QuestDef monday = quest(p, "monday", "{'repeat': 'daily', 'requires': {'weekday': 'mon'}}");
+        QuestDef daily = quest(p, "daily", "{'repeat': 'daily'}");
+        QuestDef hour = quest(p, "hour", "{'repeat': 3600}");
+        QuestDef later = quest(p, "later", "{'repeat': 'daily', 'requires': {'stage': 3}}");
+        QuestDef once = quest(p, "once", "{}");
+        for (QuestDef q : new QuestDef[] {monday, daily, hour, later, once}) {
+            p.state.quests.put(q.id(), q.begin(p, p.now));
+            p.finish(q.id());
+        }
+        // what a quest requires on another day: the player as it is, the calendar at that day
+        java.util.function.Function<QuestDef, java.util.function.Predicate<LocalDate>> on = q -> day -> {
+            Player then = new Player();
+            then.stage = p.stage;
+            then.now = at(day.getYear(), day.getMonthValue(), day.getDayOfMonth(), 12);
+            return Cond.holds(q.requires(), then);
+        };
+        // Monday, 18 January 2027, noon
+        assertEquals(at(2027, 1, 19, 4), daily.back(p.state.quests.get(daily.id()), p.clock, p.now, on.apply(daily)));
+        assertEquals(at(2027, 1, 25, 4), monday.back(p.state.quests.get(monday.id()), p.clock, p.now, on.apply(monday)), "a quest for Mondays is back on Monday, not tomorrow");
+        assertEquals(p.now + 3600, hour.back(p.state.quests.get(hour.id()), p.clock, p.now, on.apply(hour)));
+        assertEquals(0, later.back(p.state.quests.get(later.id()), p.clock, p.now, on.apply(later)), "no day in sight brings the stage it waits for");
+        assertEquals(0, once.back(p.state.quests.get(once.id()), p.clock, p.now, on.apply(once)));
+        // on Wednesday its day by the clock has long come, and it still says Monday
+        long wednesday = at(2027, 1, 20, 12);
+        assertEquals(at(2027, 1, 25, 4), monday.back(p.state.quests.get(monday.id()), p.clock, wednesday, on.apply(monday)));
+        assertEquals(0, QuestDef.parse("clockmaker", "x", json("{'repeat': 'daily'}"), 0).back(null, p.clock, p.now, day -> true), "never taken: nothing to come back");
+    }
+
+    @Test
     void aWeeklyQuestAndOneWithACooldown() {
         Player p = new Player();
         QuestDef weekly = quest(p, "weekly", "{'repeat': 'weekly'}");
