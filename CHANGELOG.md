@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased (0.45.0)
+## 1.0.0
 
-The village comes together: the nine villagers' questlines, the journal as a book, the boss gate, the Kronwerke menu as the switch cabinet and the first round of the performance work, on one branch.
+The release for Season 2. The village comes together: the nine villagers' questlines, the journal as a book, the boss gate, the Kronwerke menu as the switch cabinet and the first round of the performance work, on one branch.
 
 - All nine villagers have their questlines as data (`npc/<kind>/talk.json`, `quests.json`; `npc/village/locks.json`): the sorceress 9 quests (enchantment levels II to VI, Eternal Starlight at the Gatekeeper's trial), the smith 7 (Apotheosis' rarities and gem purities), the huntress 8 (Cataclysm's eyes and summonings, Scylla), the mechanic 10, the scientist 22 (with his research tree as a design, `npc/scientist/research.json`), the clockmaker 23 (day's works, week's works, feast days), the innkeeper 10 (each dish a small lasting strength), the gardener 8 (Mystical Agriculture's tiers, Productive Bees' combs), the cartographer 7 (exploring, travel by the map): 104 quests, 57 locks. `tools/npc/check.py` reads them all without a problem.
 - What the machine learned for them. Quests that repeat (`repeat`: daily, weekly or a number of seconds) on the village's calendar (`village.json`, `calendar`: time zone and the hour a day begins), and the conditions `weekday`, `date` and `exists`. The task `catch` (counted by an item that catches, once per animal; `/kwnpc caught`) and the reward `counter`. A boss's death counts for every player who hurt it in the last minute. Locks by the value of a data component, also inside what an item carries (Apotheosis' socketed gems). A talk task is met at a villager that only greets.
