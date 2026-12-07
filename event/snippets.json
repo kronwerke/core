@@ -1,0 +1,22 @@
+{
+  "spots": [
+    {"id": "brunnen_laterne", "pos": {"dim": "minecraft:overworld", "x": 58.5, "y": 70, "z": -12.5},
+     "text": {"de": "Ein Zettel unter der Laterne: Der Brunnen ist älter als das Dorf. Man sagt, er war zuerst da.",
+              "en": "A note under the lantern: the well is older than the village. They say it was there first."}},
+    {"id": "brunnen_zaun", "pos": {"dim": "minecraft:overworld", "x": 25.5, "y": 70, "z": -38.5},
+     "text": {"de": "Im Zaun steckt ein Keks, sorgfältig eingewickelt. Jemand hat an dich gedacht.",
+              "en": "A cookie is stuck in the fence, carefully wrapped. Someone thought of you."}},
+    {"id": "brunnen_fass", "pos": {"dim": "minecraft:overworld", "x": 61.5, "y": 70, "z": -34.5},
+     "text": {"de": "Auf dem Fass steht in Kreide: Hier war Season 1. Darunter viele Namen.",
+              "en": "Chalked on the barrel: Season 1 was here. Many names below it."}},
+    {"id": "sternwarte_bank", "pos": {"dim": "minecraft:overworld", "x": -42.5, "y": 88, "z": 58.5},
+     "text": {"de": "Auf der Bank liegt eine Sternkarte. Ein Stern ist mit Bleistift dazugemalt.",
+              "en": "A star chart lies on the bench. One star has been added in pencil."}},
+    {"id": "sternwarte_stein", "pos": {"dim": "minecraft:overworld", "x": -78.5, "y": 86, "z": 30.5},
+     "text": {"de": "Unter einem Stein: ein kleines Fernrohr aus Pappe. Es zeigt genau auf den Turm.",
+              "en": "Under a stone: a little cardboard telescope. It points right at the tower."}},
+    {"id": "sternwarte_spur", "pos": {"dim": "minecraft:overworld", "x": -70.5, "y": 87, "z": 68.5},
+     "text": {"de": "Fußspuren im Schnee, die im Kreis laufen. Hier hat jemand auf seinen Partner gewartet.",
+              "en": "Footprints in the snow that go round in a circle. Someone waited for their partner here."}}
+  ]
+}

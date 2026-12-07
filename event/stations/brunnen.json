@@ -1,0 +1,50 @@
+{
+  "name": {"de": "Der gefrorene Brunnen", "en": "The Frozen Well"},
+  "pos": {"dim": "minecraft:overworld", "x": 40.5, "y": 70, "z": -20.5},
+  "clues": [
+    {"de": "Im Sommer plätschert es hier, jetzt schweigt es unter Eis. Geh in die Mitte des Dorfes, wo man früher Wasser holte.",
+     "en": "In summer it splashes here, now it is silent under ice. Go to the middle of the village, where people used to fetch water."},
+    {"de": "Wer hier einen Eimer hinablässt, zieht heute nur Eiszapfen herauf. Such das Herz des Dorfes.",
+     "en": "Whoever lowers a bucket here only pulls up icicles today. Look for the heart of the village."},
+    {"de": "Rund aus Stein, ein Dach darüber, unten tief und kalt. Dort wartet jemand auf dich.",
+     "en": "Round and made of stone, a roof above, deep and cold below. Someone is waiting for you there."}
+  ],
+  "riddles": [
+    {
+      "pieces": [
+        {"de": "Auf dem Brunnenrand steht: Das Wort, das den Brunnen weckt, hat fünf Buchstaben. Nimm die Steine in der Reihenfolge 3, 4, 1, 5, 2.",
+         "en": "On the rim of the well it says: the word that wakes the well has five letters. Take the stones in the order 3, 4, 1, 5, 2."},
+        {"de": "Unter dem Eis schimmern fünf Steine mit Zeichen. Stein 1 trägt ein O, Stein 2 ein T, Stein 3 ein F, Stein 4 ein R, Stein 5 ein S.",
+         "en": "Five stones with signs shimmer under the ice. Stone 1 bears an O, stone 2 a T, stone 3 an F, stone 4 an R, stone 5 an S."}
+      ],
+      "answers": ["Frost"],
+      "hint": {"de": "Einer von euch hat die Reihenfolge, der andere die Buchstaben. Fangt mit Stein 3 an.",
+               "en": "One of you has the order, the other the letters. Start with stone 3."},
+      "solution": {"de": "FROST", "en": "FROST"}
+    },
+    {
+      "pieces": [
+        {"de": "Gesucht ist ein Wort aus zwei Teilen. Der erste Teil: das, was gerade überall liegt, weiß und kalt.",
+         "en": "You are looking for a word of two parts. The first part: what lies everywhere right now, white and cold."},
+        {"de": "Gesucht ist ein Wort aus zwei Teilen. Der zweite Teil: das Gegenteil von Frau. Zusammen steht es vielleicht schon hinter dem Brunnen.",
+         "en": "You are looking for a word of two parts. The second part: the opposite of woman. Together it may already stand behind the well."}
+      ],
+      "answers": ["Schneemann", "snowman"],
+      "hint": {"de": "Erzählt euch eure Hälften. Es ist etwas, das man im Winter baut.",
+               "en": "Tell each other your halves. It is something you build in winter."},
+      "solution": {"de": "Schneemann", "en": "Snowman"}
+    },
+    {
+      "pieces": [
+        {"de": "Drei Laternen hängen am Brunnendach. Sie leuchten von links nach rechts: Blau, Rot, Gelb.",
+         "en": "Three lanterns hang from the roof of the well. From left to right they glow: blue, red, yellow."},
+        {"de": "Auf einem Zettel am Eimer steht: Blau heißt 2, Rot heißt 7, Gelb heißt 4. Die Antwort ist die Zahl, die die Laternen zeigen.",
+         "en": "A note on the bucket says: blue means 2, red means 7, yellow means 4. The answer is the number the lanterns show."}
+      ],
+      "answers": ["274"],
+      "hint": {"de": "Eine dreistellige Zahl. Die erste Ziffer gehört zur linken Laterne.",
+               "en": "A three digit number. The first digit belongs to the left lantern."},
+      "solution": {"de": "274", "en": "274"}
+    }
+  ]
+}

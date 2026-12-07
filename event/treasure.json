@@ -1,0 +1,18 @@
+{
+  "pos": {"dim": "minecraft:overworld", "x": 0.5, "y": 72, "z": 0.5},
+  "radius": 8,
+  "clues": [
+    {"de": "Alle Spuren enden dort, wo der Abend begann. Unter dem großen Baum wartet der Schatz, aber nur, wenn alle kommen.",
+     "en": "Every trail ends where the evening began. The treasure waits under the great tree, but only if everybody comes."},
+    {"de": "Zurück zum Anfang! Der Schatz öffnet sich erst, wenn jedes Stück da ist. Auch deins.",
+     "en": "Back to the start! The treasure opens only when every piece is there. Yours too."}
+  ],
+  "pieces": [
+    {"de": "Wer", "en": "Who"}, {"de": "viele", "en": "meets"}, {"de": "trifft,", "en": "many,"}, {"de": "findet", "en": "finds"},
+    {"de": "mehr", "en": "more"}, {"de": "als", "en": "than"}, {"de": "einen", "en": "a"}, {"de": "Schatz.", "en": "treasure."}
+  ],
+  "opened": {"de": "Die Truhe springt auf. Drinnen liegt für jeden etwas, und ein Zettel: Danke, dass ihr da wart. Frohe Feiertage!",
+             "en": "The chest springs open. There is something inside for everyone, and a note: thank you for being here. Happy holidays!"},
+  "reward": "minecraft:cake",
+  "on_open": []
+}

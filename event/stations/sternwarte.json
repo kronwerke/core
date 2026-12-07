@@ -1,0 +1,51 @@
+{
+  "name": {"de": "Die alte Sternwarte", "en": "The Old Observatory"},
+  "pos": {"dim": "minecraft:overworld", "x": -60.5, "y": 92, "z": 45.5},
+  "radius": 7,
+  "clues": [
+    {"de": "Ganz oben auf dem Hügel schaut ein Turm in den Himmel. Nachts zählt er Sterne, heute zählt er auf dich.",
+     "en": "High up on the hill a tower looks into the sky. At night it counts stars, today it counts on you."},
+    {"de": "Wo das Fernrohr steht und der Wind am lautesten pfeift, triffst du deinen Partner.",
+     "en": "Where the telescope stands and the wind whistles loudest, you will meet your partner."},
+    {"de": "Steig hinauf, bis du den Sternen näher bist als dem Dorf.",
+     "en": "Climb up until you are closer to the stars than to the village."}
+  ],
+  "riddles": [
+    {
+      "pieces": [
+        {"text": {"de": "Du hast ein Fernrohr bekommen. Auf seiner Sternkarte steht: Der Große Wagen hat 7 Sterne, Orion 7 helle, die Kassiopeia 5.",
+                  "en": "You were given a spyglass. Its star chart says: the Big Dipper has 7 stars, Orion 7 bright ones, Cassiopeia 5."},
+         "give": "minecraft:spyglass"},
+        {"de": "Am Turm steht eingeritzt: Zählt die Sterne der Kassiopeia und des Großen Wagens zusammen und nehmt sie mal zwei.",
+         "en": "Carved into the tower: add up the stars of Cassiopeia and the Big Dipper and multiply by two."}
+      ],
+      "answers": ["24", "vierundzwanzig", "twenty four", "twentyfour"],
+      "hint": {"de": "Orion braucht ihr nicht. Fünf und sieben, dann verdoppeln.",
+               "en": "You do not need Orion. Five and seven, then double it."},
+      "solution": {"de": "24", "en": "24"}
+    },
+    {
+      "pieces": [
+        {"de": "Aus dem Tagebuch des Sternguckers: Ich sah den Kometen im Monat nach dem ersten Schnee. Welcher Monat war das?",
+         "en": "From the stargazer's diary: I saw the comet in the month after the first snow. Which month was it?"},
+        {"de": "Am Kalender an der Wand ist ein Tag rot umkreist, daneben steht: Erster Schnee! Der Kalender zeigt den November.",
+         "en": "On the calendar on the wall one day is circled in red, next to it: first snow! The calendar shows November."}
+      ],
+      "answers": ["Dezember", "December"],
+      "hint": {"de": "Einer kennt den ersten Schnee, der andere fragt nach dem Monat danach.",
+               "en": "One of you knows when the first snow fell, the other asks for the month after."},
+      "solution": {"de": "Dezember", "en": "December"}
+    },
+    {
+      "pieces": [
+        {"de": "Auf einem Zettel im Fernrohr stehen nur Zahlen: 11, 15, 13, 5, 20.",
+         "en": "A note inside the telescope holds only numbers: 3, 15, 13, 5, 20."},
+        {"de": "Auf dem Deckel der Kiste steht: Jede Zahl ist ein Buchstabe. A ist 1, B ist 2, C ist 3 und so weiter.",
+         "en": "The lid of the chest says: every number is a letter. A is 1, B is 2, C is 3 and so on."}
+      ],
+      "answers": ["Komet", "comet"],
+      "hint": {"de": "Zählt das Alphabet ab. Die 11 ist ein K.", "en": "Count through the alphabet. 3 is a C."},
+      "solution": {"de": "KOMET", "en": "COMET"}
+    }
+  ]
+}
