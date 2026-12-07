@@ -170,7 +170,8 @@ public final class EventCommand {
                 h.rules().minutes(), h.rules().finaleAt(), online));
         line(c, String.format(Locale.ROOT, "Unterwegs %d, an der Station zusammen %d, frei %d, kleine Aufgabe %d, Finale %d, beim Schatz %d.", travel, together, pool, solo,
                 finale, delivered));
-        line(c, String.format(Locale.ROOT, "Stationen: %d, davon belegt %d. Treffen bisher: %d. Schnipsel: %d.", h.places().size(), busy, h.meetingsSoFar(), h.data().spots().size()));
+        line(c, String.format(Locale.ROOT, "Stationen: %d von %d geplanten, davon belegt %d. Treffen bisher: %d. Schnipsel: %d.", h.places().size(), h.rules().planned(), busy,
+                h.meetingsSoFar(), h.data().spots().size()));
         if (!h.data().problems().isEmpty()) line(c, "Probleme in den Dateien: " + String.join("; ", h.data().problems()));
         line(c, EventBench.running() ? "Messung: " + EventBench.file() : "Messung: aus");
         return 1;
@@ -213,7 +214,7 @@ public final class EventCommand {
         List<String> problems = EventMode.reload();
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server: kronwerke/event/event.json fehlt.");
         EventData d = EventMode.hunt().data();
-        ok(c, "Gelesen: " + d.stations().size() + " Stationen, " + d.spots().size() + " Schnipsel" + (d.treasure().pos() == null ? ", kein Schatz" : ", der Schatz")
+        ok(c, "Gelesen: " + d.stations().size() + " von " + d.rules().planned() + " geplanten Stationen, " + d.spots().size() + " Schnipsel" + (d.treasure().pos() == null ? ", kein Schatz" : ", der Schatz")
                 + (problems.isEmpty() ? "." : ", " + problems.size() + " Probleme:"));
         for (String p : problems) line(c, "  " + p);
         return 1;

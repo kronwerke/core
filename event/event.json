@@ -1,6 +1,7 @@
 {
   "title": {"de": "Winterjagd", "en": "Winter Hunt"},
   "minutes": 90,
+  "stations_planned": 16,
   "finale_at": 75,
   "lobby": {"dim": "minecraft:overworld", "x": 0.5, "y": 80, "z": 0.5},
   "wait_for_partner": 20,
@@ -18,7 +19,7 @@
   "afk_after": 120,
   "walk_speed": 4.0,
   "station_radius": 6,
-  "arrow_after": 0,
+  "arrow_after": 120,
   "piece_item": "minecraft:amethyst_shard",
   "solo_reward": "minecraft:cookie",
   "exclude": [],

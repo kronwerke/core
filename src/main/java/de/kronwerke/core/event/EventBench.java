@@ -121,22 +121,27 @@ public final class EventBench {
     }
 
     /**
-     * Ends the record and writes what each phase looked like. When the server stops, the
-     * running profile is left to spark, which ends it as it shuts down: saving it then raced
-     * with spark's own shutdown, failed, and left a profiler running that kept the server from
-     * stopping. The profile of a phase cut short by a restart is lost.
+     * Ends the record, saves the running profile and writes what each phase looked like. When
+     * the server stops, this waits for the profile and the files: the server is about to go.
      */
     public static void stop(boolean serverStopping) {
         if (!on) return;
         sample(true);
         on = false;
-        if (spark != null && !serverStopping) profile(spark.end());
+        if (spark != null) profile(serverStopping ? spark.endNow() : spark.end());
         spark = null;
         Map<String, Phase> copy = new LinkedHashMap<>(phases);
         Path file = dir.resolve(date + "-summary.txt");
         long seconds = (System.nanoTime() - started) / 1_000_000_000L;
         write(() -> Files.writeString(file, summary(copy, seconds), StandardCharsets.UTF_8));
         out.shutdown();
+        if (serverStopping) {
+            try {
+                out.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         KronwerkeCore.LOGGER.info("event bench: stopped, summary in kronwerke/event/bench/{}-summary.txt", date);
     }
 

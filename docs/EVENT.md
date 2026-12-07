@@ -12,6 +12,19 @@ a free station about as far for one as for the other. Stations are taken in turn
 players stay spread over the world. The rules in detail are in `event/logic/Hunt.java`; the
 tests in `src/test/java/de/kronwerke/core/event` play whole evenings through.
 
+## How many stations
+
+The evening is planned with 16 stations for 20 to 30 players: one pair per station at a time,
+so at least half as many stations as players, and enough that nobody runs out of new ones. The
+tests play the evening through (`HuntSimulationTest`): 30 players for 90 minutes with 16
+stations meet on average 15.7 different people each (9 to 19), see 12.4 stations, nobody meets
+the same person twice, a station is seen twice 5 times in the whole evening, and nobody stands
+with nothing to do for more than the 20 seconds before a little task. With 12 stations a third
+of the meetings become threes and players run out of new stations after about seventy minutes.
+
+Snippet spots for the little tasks: three or four around every station, placed with
+`/kw event snippet add` where they are hidden.
+
 ## Where the data lies
 
 Everything is in `kronwerke/event/` in the server's folder. Its example is `event/` in this
@@ -57,7 +70,8 @@ All keys are optional; these are the defaults (times in seconds unless named oth
 | `afk_after` | 120 | a player who did not move or look around this long is not paired |
 | `walk_speed` | 4 | blocks per second the hunt reckons a walk with (for the arrive timeout) |
 | `station_radius` | 6 | how close to a station counts as there (a station can have its own `radius`) |
-| `arrow_after` | 0 | seconds after a new clue before the arrow shows (so the riddle is read first) |
+| `stations_planned` | 16 | how many stations the evening is planned with; status and reload say how many are there |
+| `arrow_after` | 120 | seconds after a new clue before the arrow and the distance show; until then the corner says "Lies deinen Hinweis", so the place riddle matters. The partner's marker shows from the start |
 | `piece_item` | minecraft:amethyst_shard | the last piece every player carries in the finale |
 | `solo_reward` | minecraft:cookie | what finding a snippet gives |
 | `lobby` | none | where the evening begins; its `dim` is the default dimension of every position |
@@ -170,6 +184,6 @@ ten seconds, without anybody noticing:
   (run through spark's commands, saved to file, nothing uploaded). Open at spark.lucko.me.
 - `bench/<date>-summary.txt` at `/kw event stop`: the figures per phase.
 
-A restart on the same day goes on in the same files; the spark profile of the phase that a
-restart cuts short is lost (spark ends it as it shuts down), and the summary is written anew at
-the stop and covers the time since the last start.
+`/kw event stop` and a server stop both end the running profile (saved to file, waited for when
+the server stops) and write the summary. A restart on the same day goes on in the same files;
+the summary covers the time since the last start, the profiles are numbered on.

@@ -101,7 +101,7 @@ public final class EventMode {
     public static void register(IEventBus modBus) {
         modBus.addListener(EventNet::register);
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (ServerStoppingEvent e) -> stopping());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
             if (hunt != null && e.getServer().getTickCount() % 20 == 0) second();
         });
@@ -192,6 +192,7 @@ public final class EventMode {
 
     private static void stopping() {
         if (hunt == null) return;
+        // first of everything that hears of the stop: spark still runs and can save the profile
         save();
         EventBench.stop(true);
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
@@ -437,7 +438,9 @@ public final class EventMode {
             }
             case TOGETHER -> {
                 give(p, r);
-                title(p, Text.t("event.title.together", "Gefunden!"), names(hunt.partners(r)));
+                // a subtitle wider than the screen is cut at both sides: a trio's two names go to the chat line below instead
+                List<Runner> ps = hunt.partners(r);
+                title(p, Text.t("event.title.together", "Gefunden!"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
                 p.sendSystemMessage(line(Text.t("event.together", "Ihr seid vollzählig. Nur du siehst deinen Teil des Rätsels, erzählt euch, was ihr habt:")));
                 p.sendSystemMessage(Component.literal("  " + piece(r, lang)).withStyle(ChatFormatting.WHITE));
                 p.sendSystemMessage(Text.t("event.answer.how", "Eure Antwort: %s oder im Buch.", command("/jagd antwort ", "/jagd antwort ...")).withStyle(ChatFormatting.GRAY));
@@ -517,7 +520,7 @@ public final class EventMode {
             if (r == null || !r.online()) continue;
             String lang = lang(p);
             takePiece(p);
-            title(p, Text.t("event.title.open", "Der Schatz ist offen!"), Text.t("event.title.open.sub", "Alle Stücke sind da"));
+            title(p, Text.t("event.title.open", "Geschafft!"), Text.t("event.title.open.sub", "Der Schatz ist offen"));
             String words = sentence(lang);
             if (!words.isEmpty()) p.sendSystemMessage(line(Component.literal(words).withStyle(ChatFormatting.GOLD)));
             String text = Texts.pick(tr.opened(), lang);
@@ -750,6 +753,9 @@ public final class EventMode {
     private static void marks(ServerPlayer p, Runner r) {
         if (!p.connection.hasChannel(EventNet.Marks.TYPE)) return;
         Pos target = hunt.target(r);
+        // no arrow before its time: the place riddle is read first
+        Hunt.Meeting m = r.meeting();
+        if (m != null && !m.together() && clock - m.joinedAt(r.id) < hunt.rules().arrowAfter() * 1000L) target = null;
         int heat = 0;
         if (r.solo() != null && target != null) {
             double d = pos(p).distance(target);
@@ -903,7 +909,8 @@ public final class EventMode {
     }
 
     private static void title(ServerPlayer p, Component title, Component sub) {
-        p.connection.send(new ClientboundSetTitlesAnimationPacket(6, 50, 14));
+        // titles are short (a word or two, subtitles under 30 letters): the game draws them at a fixed size over everything
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
         p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
         p.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.AQUA)));
     }

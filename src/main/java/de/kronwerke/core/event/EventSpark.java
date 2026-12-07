@@ -30,6 +30,8 @@ import net.neoforged.fml.loading.FMLPaths;
  * spark names the saved file only in its answer to players and the console, so the file is
  * found in spark's folder instead: the first profile written there after a stop that nobody
  * claimed yet is that stop's, and it is moved next to the bench file, named after its phase.
+ * spark names its files by the second, so a profile is saved and moved away before the next
+ * one starts: two phases changed within a second would otherwise write into one file.
  */
 final class EventSpark {
     private static final Path SPARK = FMLPaths.CONFIGDIR.get().resolve("spark");
@@ -39,6 +41,10 @@ final class EventSpark {
     private final Consumer<String> saved;
     private int number;
     private String phase;
+    /** A profile is being saved; the next one starts when it is moved. */
+    private volatile boolean saving;
+    /** The phase to profile once the save is done, or null for none. */
+    private volatile String next;
 
     private EventSpark(MinecraftServer server, Path dir, Consumer<String> saved) {
         this.server = server;
@@ -64,25 +70,75 @@ final class EventSpark {
         return s;
     }
 
-    /** Ends the profile of the phase that ran and starts the next one; returns where the ended one will lie. */
+    /**
+     * Ends the profile of the phase that ran and starts the next one once it is saved; returns
+     * where the ended one will lie. A phase that begins while a save is still running gets no
+     * profile of its own (it was shorter than the save): the next starts after the save.
+     */
     String cut(String next) {
-        String ended = end();
-        // the stop saves on spark's own threads; the next start waits for the next tick
-        server.execute(() -> begin(next));
-        return ended;
+        this.next = next;
+        if (saving) return null;
+        return stop();
     }
 
-    /** Stops and saves the running profile; returns where it will lie once spark has written it. */
+    /** Stops and saves the running profile, and starts none after it. */
     String end() {
+        next = null;
+        if (saving) return null;
+        return stop();
+    }
+
+    private String stop() {
         if (phase == null) return null;
         long since = System.currentTimeMillis() - 2000;
-        Path target = dir.resolve(String.format(Locale.ROOT, "%02d-%s.sparkprofile", number, slug(phase)));
+        Path target = target();
+        saving = true;
         run("spark profiler stop --save-to-file --comment kronwerke event " + slug(phase));
         phase = null;
-        Thread t = new Thread(() -> claim(since, target), "Kronwerke event spark");
+        Thread t = new Thread(() -> {
+            claim(since, target);
+            saving = false;
+            // the next profile starts on the server thread, after the file is out of spark's folder
+            try {
+                server.execute(() -> {
+                    String n = next;
+                    next = null;
+                    if (n != null && phase == null && !saving) begin(n);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException e) {
+                // the server is stopping: no next profile
+            }
+        }, "Kronwerke event spark");
         t.setDaemon(true);
         t.start();
         return FMLPaths.GAMEDIR.get().relativize(target).toString();
+    }
+
+    /**
+     * The same while the server stops, waiting here until spark has written the file: spark
+     * shuts itself down after this (its own listener comes later), and a profile still being
+     * saved then is lost and leaves a profiler behind that keeps the server from stopping.
+     */
+    String endNow() {
+        next = null;
+        // a save still running finishes first (its thread moves the file); then no profile runs any more
+        for (long until = System.currentTimeMillis() + 30_000; saving && System.currentTimeMillis() < until; ) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        if (phase == null || saving) return null;
+        long since = System.currentTimeMillis() - 2000;
+        Path target = target();
+        run("spark profiler stop --save-to-file --comment kronwerke event " + slug(phase));
+        phase = null;
+        return claim(since, target, 30_000) ? FMLPaths.GAMEDIR.get().relativize(target).toString() : null;
+    }
+
+    private Path target() {
+        return dir.resolve(String.format(Locale.ROOT, "%02d-%s.sparkprofile", number, slug(phase)));
     }
 
     private void begin(String phase) {
@@ -117,16 +173,20 @@ final class EventSpark {
         server.getCommands().performPrefixedCommand(src, command);
     }
 
-    /** Waits up to two minutes for spark to write the profile, then moves it. */
     private void claim(long since, Path target) {
-        long until = System.currentTimeMillis() + 120_000;
+        claim(since, target, 120_000);
+    }
+
+    /** Waits so long for spark to write the profile, then moves it; whether it was there. */
+    private boolean claim(long since, Path target, long wait) {
+        long until = System.currentTimeMillis() + wait;
         long lastSize = -1;
         Path found = null;
         while (System.currentTimeMillis() < until) {
             try {
-                Thread.sleep(500);
+                Thread.sleep(250);
             } catch (InterruptedException e) {
-                return;
+                return false;
             }
             if (found == null) found = oldestNew(since);
             if (found == null) continue;
@@ -139,16 +199,18 @@ final class EventSpark {
             }
         }
         if (found == null) {
-            KronwerkeCore.LOGGER.warn("event bench: spark wrote no profile for {} within two minutes", target.getFileName());
-            return;
+            KronwerkeCore.LOGGER.warn("event bench: spark wrote no profile for {} within {} seconds", target.getFileName(), wait / 1000);
+            return false;
         }
         try {
             Files.createDirectories(dir);
             Files.move(found, target, StandardCopyOption.REPLACE_EXISTING);
             saved.accept(FMLPaths.GAMEDIR.get().relativize(target).toString());
+            return true;
         } catch (IOException | RuntimeException e) {
             KronwerkeCore.LOGGER.warn("event bench: could not move {} to {}: {}", found, target, e.toString());
             saved.accept(found.toString());
+            return false;
         }
     }
 

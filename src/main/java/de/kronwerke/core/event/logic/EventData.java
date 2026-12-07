@@ -63,9 +63,9 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
     public record Rules(JsonElement title, int minutes, int finaleAt, int waitForPartner, int trioAfter, int trioWindow, int arriveTimeout, int openWait,
             int travelTimeout, int hintAfter, int solutionAfter, int soloRadius, int soloMax, int repeatAfter, int revisitAfter, int afkAfter,
             double walkSpeed, double stationRadius, int arrowAfter, String pieceItem, String soloReward, List<String> onStart, Pos lobby, List<String> exclude,
-            boolean bench) {
+            boolean bench, int planned) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 20, 60, 90, 20, 360, 240, 480, 40, 180, 180, 90, 120,
-                4.0, 6, 0, "minecraft:amethyst_shard", "minecraft:cookie", List.of(), null, List.of(), true);
+                4.0, 6, 120, "minecraft:amethyst_shard", "minecraft:cookie", List.of(), null, List.of(), true, 16);
 
         static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -80,7 +80,7 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
                     o.has("station_radius") ? Math.max(2, o.get("station_radius").getAsDouble()) : d.stationRadius, num(o, "arrow_after", d.arrowAfter, 0, 3600),
                     o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, o.has("solo_reward") ? o.get("solo_reward").getAsString() : d.soloReward,
                     List.copyOf(onStart), o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
-                    !o.has("bench") || o.get("bench").getAsBoolean());
+                    !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200));
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {
