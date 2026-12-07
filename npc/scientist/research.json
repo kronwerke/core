@@ -1,0 +1,287 @@
+{
+  "note": "The design of the scientist's research tree; no Core reads it yet. A node is bought with research points (village.json) once its stage is open and the nodes it needs are bought; buying spends the points and gives what the node gives, which are rewards as quests have them. Sized for a season: the scientist's quests give 210 points without catches, 280 with, 300 with the starlight catch, and his weekly measurements up to about 95 more; the whole tree costs 380, so a player who does everything gets it all in the last week and most players choose. The locks are what the knowledge nodes would close and the features that name its cosmetics; they go into village/locks.json when the tree is built, not before, or nobody could lift them.",
+  "points": "research",
+  "branches": {
+    "body": {
+      "name": {"de": "Körper", "en": "Body"},
+      "text": {"de": "Was der Forscher über Lunge, Herz und Beine gelernt hat.", "en": "What the scientist has learned about lungs, heart and legs."},
+      "column": 0
+    },
+    "craft": {
+      "name": {"de": "Handwerk", "en": "Craft"},
+      "text": {"de": "Reichweite, Geschick und ein wenig Glück.", "en": "Reach, skill and a little luck."},
+      "column": 1
+    },
+    "knowledge": {
+      "name": {"de": "Wissen", "en": "Knowledge"},
+      "text": {"de": "Maschinen, die Lebewesen verstehen. Erst ab dem Stahlwerk.", "en": "Machines that understand living things. From the steelworks on."},
+      "column": 2
+    },
+    "look": {
+      "name": {"de": "Auftritt", "en": "Looks"},
+      "text": {"de": "Kleine Zeichen der Wissenschaft, die man an dir sieht.", "en": "Small signs of science that others see on you."},
+      "column": 3
+    }
+  },
+  "nodes": {
+    "body_lungs": {
+      "branch": "body",
+      "row": 0,
+      "name": {"de": "Tiefe Lungen", "en": "Deep lungs"},
+      "text": {"de": "Länger unter Wasser.", "en": "Longer under water."},
+      "cost": 5,
+      "stage": 1,
+      "gives": [{"attribute": "minecraft:generic.oxygen_bonus", "amount": 1}]
+    },
+    "body_heart_1": {
+      "branch": "body",
+      "row": 0,
+      "name": {"de": "Starkes Herz", "en": "Strong heart"},
+      "text": {"de": "Ein Herz mehr.", "en": "One more heart."},
+      "cost": 10,
+      "stage": 1,
+      "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]
+    },
+    "body_knees": {
+      "branch": "body",
+      "row": 1,
+      "name": {"de": "Federnde Knie", "en": "Springy knees"},
+      "text": {"de": "Zwei Blöcke mehr fallen ohne Schaden.", "en": "Fall two more blocks without harm."},
+      "cost": 5,
+      "stage": 1,
+      "needs": ["body_lungs"],
+      "gives": [{"attribute": "minecraft:generic.safe_fall_distance", "amount": 2}]
+    },
+    "body_heart_2": {
+      "branch": "body",
+      "row": 1,
+      "name": {"de": "Stärkeres Herz", "en": "Stronger heart"},
+      "text": {"de": "Noch ein Herz.", "en": "Another heart."},
+      "cost": 20,
+      "stage": 2,
+      "needs": ["body_heart_1"],
+      "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]
+    },
+    "body_stride": {
+      "branch": "body",
+      "row": 2,
+      "name": {"de": "Langer Schritt", "en": "Long stride"},
+      "text": {"de": "Du steigst ganze Blöcke hinauf, ohne zu springen.", "en": "You step up whole blocks without jumping."},
+      "cost": 20,
+      "stage": 2,
+      "needs": ["body_knees"],
+      "gives": [{"attribute": "minecraft:generic.step_height", "amount": 0.4}]
+    },
+    "body_pace": {
+      "branch": "body",
+      "row": 3,
+      "name": {"de": "Leichter Gang", "en": "Light step"},
+      "text": {"de": "Fünf Prozent schneller zu Fuß.", "en": "Five per cent faster on foot."},
+      "cost": 25,
+      "stage": 3,
+      "needs": ["body_stride"],
+      "gives": [{"attribute": "minecraft:generic.movement_speed", "amount": 0.005}]
+    },
+    "body_heart_3": {
+      "branch": "body",
+      "row": 3,
+      "name": {"de": "Herz aus Stahl", "en": "Heart of steel"},
+      "text": {"de": "Zwei Herzen mehr.", "en": "Two more hearts."},
+      "cost": 30,
+      "stage": 4,
+      "needs": ["body_heart_2"],
+      "gives": [{"attribute": "minecraft:generic.max_health", "amount": 4}]
+    },
+    "craft_reach_1": {
+      "branch": "craft",
+      "row": 0,
+      "name": {"de": "Lange Arme", "en": "Long arms"},
+      "text": {"de": "Einen halben Block weiter greifen.", "en": "Reach half a block further."},
+      "cost": 5,
+      "stage": 1,
+      "gives": [{"attribute": "minecraft:player.block_interaction_range", "amount": 0.5}]
+    },
+    "craft_hand_1": {
+      "branch": "craft",
+      "row": 0,
+      "name": {"de": "Geübte Hand", "en": "Practised hand"},
+      "text": {"de": "Zehn Prozent schneller abbauen.", "en": "Break blocks ten per cent faster."},
+      "cost": 10,
+      "stage": 1,
+      "gives": [{"attribute": "minecraft:player.block_break_speed", "amount": 0.1}]
+    },
+    "craft_luck": {
+      "branch": "craft",
+      "row": 1,
+      "name": {"de": "Glückliches Händchen", "en": "Lucky touch"},
+      "text": {"de": "Ein Punkt Glück für bessere Beute.", "en": "One point of luck for better loot."},
+      "cost": 15,
+      "stage": 2,
+      "needs": ["craft_reach_1"],
+      "gives": [{"attribute": "minecraft:generic.luck", "amount": 1}]
+    },
+    "craft_reach_2": {
+      "branch": "craft",
+      "row": 2,
+      "name": {"de": "Längere Arme", "en": "Longer arms"},
+      "text": {"de": "Einen Block weiter greifen, einen halben weiter treffen.", "en": "Reach one block further, hit half a block further."},
+      "cost": 25,
+      "stage": 3,
+      "needs": ["craft_reach_1"],
+      "gives": [
+        {"attribute": "minecraft:player.block_interaction_range", "amount": 1},
+        {"attribute": "minecraft:player.entity_interaction_range", "amount": 0.5}
+      ]
+    },
+    "craft_hand_2": {
+      "branch": "craft",
+      "row": 2,
+      "name": {"de": "Meisterhand", "en": "Master's hand"},
+      "text": {"de": "Noch einmal fünfzehn Prozent schneller abbauen.", "en": "Break blocks another fifteen per cent faster."},
+      "cost": 25,
+      "stage": 3,
+      "needs": ["craft_hand_1"],
+      "gives": [{"attribute": "minecraft:player.block_break_speed", "amount": 0.15}]
+    },
+    "know_simulation": {
+      "branch": "knowledge",
+      "row": 2,
+      "name": {"de": "Simulation", "en": "Simulation"},
+      "text": {"de": "Die Simulationskammer von Hostile Neural Networks.", "en": "Hostile Neural Networks' simulation chamber."},
+      "cost": 30,
+      "stage": 3,
+      "gives": [{"unlock": "research.simulation"}]
+    },
+    "know_capture": {
+      "branch": "knowledge",
+      "row": 2,
+      "name": {"de": "Gefangenschaft", "en": "Captivity"},
+      "text": {
+        "de": "Das Mob-Gefängnis von Industrial Foregoing, und damit der Mob-Vervielfältiger.",
+        "en": "Industrial Foregoing's mob imprisonment tool, and with it the mob duplicator."
+      },
+      "cost": 30,
+      "stage": 3,
+      "gives": [{"unlock": "research.capture"}]
+    },
+    "know_fabrication": {
+      "branch": "knowledge",
+      "row": 3,
+      "name": {"de": "Stoffwandel", "en": "Transmutation"},
+      "text": {"de": "Der Beute-Fabrikator von Hostile Neural Networks.", "en": "Hostile Neural Networks' loot fabricator."},
+      "cost": 40,
+      "stage": 4,
+      "needs": ["know_simulation"],
+      "gives": [{"unlock": "research.fabrication"}]
+    },
+    "look_trail": {
+      "branch": "look",
+      "row": 0,
+      "name": {"de": "Formelspur", "en": "Formula trail"},
+      "text": {"de": "Hinter deinen Schritten leuchten Formeln aus Kreide auf.", "en": "Chalk formulas glow up behind your steps."},
+      "cost": 10,
+      "stage": 1,
+      "gives": [{"unlock": "cosmetic.formula_trail"}]
+    },
+    "look_sparks": {
+      "branch": "look",
+      "row": 1,
+      "name": {"de": "Funkenschlag", "en": "Static"},
+      "text": {"de": "Kleine Funken knistern dir um die Hände.", "en": "Small sparks crackle around your hands."},
+      "cost": 15,
+      "stage": 2,
+      "needs": ["look_trail"],
+      "gives": [{"unlock": "cosmetic.static_sparks"}]
+    },
+    "look_atom": {
+      "branch": "look",
+      "row": 2,
+      "name": {"de": "Atommodell", "en": "Atom model"},
+      "text": {"de": "Drei winzige Elektronen kreisen um deinen Kopf.", "en": "Three tiny electrons circle your head."},
+      "cost": 20,
+      "stage": 3,
+      "needs": ["look_sparks"],
+      "gives": [{"unlock": "cosmetic.atom_orbit"}]
+    },
+    "look_drone": {
+      "branch": "look",
+      "row": 3,
+      "name": {"de": "Forschungsdrohne", "en": "Research drone"},
+      "text": {"de": "Eine kleine Drohne begleitet dich.", "en": "A small drone keeps you company."},
+      "cost": 40,
+      "stage": 4,
+      "needs": ["look_atom"],
+      "gives": [{"unlock": "cosmetic.research_drone"}]
+    }
+  },
+  "locks": [
+    {
+      "id": "research_simulation",
+      "unlock": "research.simulation",
+      "from": "scientist",
+      "name": {"de": "Simulationskammer", "en": "Simulation chamber"},
+      "text": {"de": "Ein Knoten seines Forschungsbaums, ab Stufe 3.", "en": "A node of his research tree, from stage 3."},
+      "items": ["hostilenetworks:sim_chamber"]
+    },
+    {
+      "id": "research_capture",
+      "unlock": "research.capture",
+      "from": "scientist",
+      "name": {"de": "Mob-Gefängnis", "en": "Mob imprisonment tool"},
+      "text": {"de": "Ein Knoten seines Forschungsbaums, ab Stufe 3.", "en": "A node of his research tree, from stage 3."},
+      "items": ["industrialforegoing:mob_imprisonment_tool"]
+    },
+    {
+      "id": "research_fabrication",
+      "unlock": "research.fabrication",
+      "from": "scientist",
+      "name": {"de": "Beute-Fabrikator", "en": "Loot fabricator"},
+      "text": {"de": "Ein Knoten seines Forschungsbaums, ab Stufe 4.", "en": "A node of his research tree, from stage 4."},
+      "items": ["hostilenetworks:loot_fabricator"]
+    },
+    {
+      "id": "research_formula_trail",
+      "unlock": "cosmetic.formula_trail",
+      "from": "scientist",
+      "name": {"de": "Formelspur", "en": "Formula trail"},
+      "text": {
+        "de": "Wo du gehst, leuchten Formeln aus Kreide auf dem Boden auf und verblassen nach ein paar Sekunden.",
+        "en": "Where you walk, chalk formulas light up on the ground and fade after a few seconds."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_static_sparks",
+      "unlock": "cosmetic.static_sparks",
+      "from": "scientist",
+      "name": {"de": "Funkenschlag", "en": "Static"},
+      "text": {
+        "de": "Kleine blaue Funken knistern dir um die Hände, wenn du etwas herstellst, und springen über, wenn du jemandem die Hand gibst.",
+        "en": "Small blue sparks crackle around your hands when you craft, and jump across when you shake someone's hand."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_atom_orbit",
+      "unlock": "cosmetic.atom_orbit",
+      "from": "scientist",
+      "name": {"de": "Atommodell", "en": "Atom model"},
+      "text": {
+        "de": "Drei winzige leuchtende Elektronen kreisen auf schiefen Bahnen um deinen Kopf, schneller, wenn du rennst.",
+        "en": "Three tiny glowing electrons circle your head on tilted orbits, faster when you run."
+      },
+      "feature": true
+    },
+    {
+      "id": "research_drone",
+      "unlock": "cosmetic.research_drone",
+      "from": "scientist",
+      "name": {"de": "Forschungsdrohne", "en": "Research drone"},
+      "text": {
+        "de": "Eine kleine Drohne umkreist dich und tastet den Block, den du ansiehst, mit einem Gitter aus Licht ab. Sie ist nur zum Anschauen: Sie verrät nichts, was du nicht selbst siehst.",
+        "en": "A small drone circles you and scans the block you look at with a grid of light. It is only to look at: it reveals nothing you don't see yourself."
+      },
+      "feature": true
+    }
+  ]
+}

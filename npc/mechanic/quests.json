@@ -1,0 +1,141 @@
+{
+  "note": "The mechanic's questline: ten quests from stage 1 to stage 4. The letters he gives are the locks mechanic_* of village/locks.json.",
+  "quests": {
+    "handshake": {
+      "title": {"de": "Ein Händedruck mit Öl", "en": "A handshake with oil"},
+      "text": {
+        "de": "Der Mechaniker will sehen, ob du mit Create umgehen kannst, bevor er dir etwas beibringt.",
+        "en": "The mechanic wants to see whether you can handle Create before he teaches you anything."
+      },
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "alloy", "type": "give", "item": "create:andesite_alloy", "count": 16},
+        {"id": "cogs", "type": "give", "item": "create:cogwheel", "count": 8}
+      ],
+      "rewards": [{"item": "create:goggles", "count": 1}]
+    },
+    "apprentice": {
+      "title": {"de": "Der Lehrbrief", "en": "The apprentice's letter"},
+      "text": {
+        "de": "Bau einen Verpacker und bring dem Mechaniker Karton und zwei Frosch-Anschlüsse. Sein Lehrbrief öffnet dir das Lagernetz von Create: Lagerverbindung, Lagerticker, Redstone-Anfrager und Fabrikanzeige.",
+        "en": "Build a packager and bring the mechanic cardboard and two frogports. His apprentice's letter opens Create's stock network to you: stock links, stock tickers, redstone requesters and factory gauges."
+      },
+      "requires": {"done": "mechanic/handshake"},
+      "tasks": [
+        {"id": "packager", "type": "craft", "item": "create:packager", "count": 1},
+        {"id": "cardboard", "type": "give", "item": "create:cardboard", "count": 16},
+        {"id": "frogports", "type": "give", "item": "create:package_frogport", "count": 2}
+      ],
+      "rewards": [{"unlock": "mechanic_logistics"}]
+    },
+    "brass": {
+      "title": {"de": "Messing und Lohe", "en": "Brass and blaze"},
+      "text": {
+        "de": "Mit dem Nether gibt es endlich Feuer, das etwas taugt. Der Mechaniker braucht einen Lohenbrenner und Messing.",
+        "en": "With the Nether there is finally fire worth something. The mechanic needs a blaze burner and brass."
+      },
+      "requires": {"done": "mechanic/apprentice", "stage": 2},
+      "tasks": [
+        {"id": "burner", "type": "give", "item": "create:blaze_burner", "count": 1},
+        {"id": "brass", "type": "give", "item": "create:brass_ingot", "count": 32}
+      ],
+      "rewards": [{"item": "create:electron_tube", "count": 4}]
+    },
+    "precision": {
+      "title": {"de": "Der Werkstattschlüssel", "en": "The workshop key"},
+      "text": {
+        "de": "Ein Arm, der für dich greift, braucht Feingefühl. Bring dem Mechaniker Präzisionsgetriebe und Messingrahmen; sein Werkstattschlüssel öffnet dir mechanische Arme und die Bauplankanone.",
+        "en": "An arm that reaches for you needs a fine touch. Bring the mechanic precision mechanisms and brass casings; his workshop key opens mechanical arms and the schematicannon to you."
+      },
+      "requires": {"done": "mechanic/brass"},
+      "tasks": [
+        {"id": "mechanisms", "type": "give", "item": "create:precision_mechanism", "count": 4},
+        {"id": "casings", "type": "give", "item": "create:brass_casing", "count": 2}
+      ],
+      "rewards": [{"unlock": "mechanic_workshop"}]
+    },
+    "steel": {
+      "title": {"de": "Stahl für das Herz", "en": "Steel for the heart"},
+      "text": {"de": "Das Herz, das der Mechaniker dem Dorf baut, braucht Stahl.", "en": "The heart the mechanic is building for the village needs steel."},
+      "requires": {"done": "mechanic/precision"},
+      "tasks": [
+        {
+          "id": "steel",
+          "type": "give",
+          "item": "#c:ingots/steel",
+          "count": 16,
+          "text": {"de": "Abgeben: Stahlbarren", "en": "Hand over: steel ingots"}
+        },
+        {"id": "casings", "type": "give", "item": "mekanism:steel_casing", "count": 2}
+      ],
+      "rewards": [{"item": "mekanism:configurator", "count": 1}]
+    },
+    "exam": {
+      "title": {"de": "Die Gesellenprüfung", "en": "The journeyman's exam"},
+      "text": {
+        "de": "Drei Werkstätten, ein Geselle: Mekanism, Applied Energistics und Immersive Engineering. Wer besteht, bekommt den Gesellenbrief und darf Abbaumaschinen bauen: das Digitale Abbaugerät, die Bohranlagen von Create Ore Excavation und die Mining Gadgets.",
+        "en": "Three workshops, one journeyman: Mekanism, Applied Energistics and Immersive Engineering. Whoever passes gets the journeyman's letter and may build mining machines: the digital miner, Create Ore Excavation's drilling machines and the mining gadgets."
+      },
+      "requires": {"done": "mechanic/steel", "stage": 3},
+      "tasks": [
+        {"id": "circuits", "type": "give", "item": "mekanism:advanced_control_circuit", "count": 6},
+        {"id": "processors", "type": "give", "item": "ae2:engineering_processor", "count": 4},
+        {"id": "blocks", "type": "give", "item": "immersiveengineering:heavy_engineering", "count": 2}
+      ],
+      "rewards": [{"unlock": "mechanic_mining"}]
+    },
+    "distance": {
+      "title": {"de": "Auf Wanderschaft", "en": "On the road"},
+      "text": {
+        "de": "Ein Geselle geht auf Wanderschaft, sagt der Mechaniker, aber springen ist schneller. Teleportationskerne und Platinen öffnen dir Teleporter und die Drohnen von PneumaticCraft.",
+        "en": "A journeyman goes travelling, says the mechanic, but jumping is quicker. Teleportation cores and circuit boards open teleporters and PneumaticCraft's drones to you."
+      },
+      "requires": {"done": "mechanic/exam"},
+      "tasks": [
+        {"id": "cores", "type": "give", "item": "mekanism:teleportation_core", "count": 2},
+        {"id": "boards", "type": "give", "item": "pneumaticcraft:printed_circuit_board", "count": 8}
+      ],
+      "rewards": [{"unlock": "mechanic_remote"}]
+    },
+    "end_metal": {
+      "title": {"de": "Drachenmetall", "en": "Dragon metal"},
+      "text": {
+        "de": "Im End liegt Metall, das nach Drache riecht. Mit Draconium und elitären Steuerschaltkreisen öffnet dir der Mechaniker die Großanlagen: QIO, den Builder von RFTools und den Energiekern von Draconic Evolution.",
+        "en": "In the End lies metal that smells of dragon. With draconium and elite control circuits the mechanic opens the grand installations to you: QIO, RFTools' builder and Draconic Evolution's energy core."
+      },
+      "requires": {"done": "mechanic/distance", "stage": 4},
+      "tasks": [
+        {"id": "draconium", "type": "give", "item": "draconicevolution:draconium_ingot", "count": 8},
+        {"id": "circuits", "type": "give", "item": "mekanism:elite_control_circuit", "count": 2}
+      ],
+      "rewards": [{"unlock": "mechanic_grand"}]
+    },
+    "masterpiece": {
+      "title": {"de": "Das Meisterstück", "en": "The masterpiece"},
+      "text": {
+        "de": "Dein Meisterstück: ultimative Steuerschaltkreise und ein Wyvernkern. Der Meisterbrief öffnet dir die Reaktoren: Kernspaltung und Fusion von Mekanism, die Reaktoren von NuclearCraft und den Reaktor von Draconic Evolution.",
+        "en": "Your masterpiece: ultimate control circuits and a wyvern core. The master's letter opens the reactors to you: Mekanism's fission and fusion, NuclearCraft's reactors and Draconic Evolution's reactor."
+      },
+      "requires": {"done": "mechanic/end_metal"},
+      "tasks": [
+        {"id": "circuits", "type": "give", "item": "mekanism:ultimate_control_circuit", "count": 2},
+        {"id": "core", "type": "give", "item": "draconicevolution:wyvern_core", "count": 1}
+      ],
+      "rewards": [{"unlock": "mechanic_reactors"}]
+    },
+    "wings": {
+      "title": {"de": "Flügel", "en": "Wings"},
+      "text": {
+        "de": "Der Mechaniker hat etwas gebaut und traut sich nicht. Bring ihm Poloniumpellets aus deinem Reaktor, Windmühlen-Segel und Messing.",
+        "en": "The mechanic built something and does not dare. Bring him polonium pellets from your reactor, windmill sails and brass."
+      },
+      "requires": {"done": "mechanic/masterpiece"},
+      "tasks": [
+        {"id": "polonium", "type": "give", "item": "mekanism:pellet_polonium", "count": 2},
+        {"id": "sails", "type": "give", "item": "create:white_sail", "count": 12},
+        {"id": "brass", "type": "give", "item": "create:brass_ingot", "count": 32}
+      ],
+      "rewards": [{"unlock": "cosmetic.clockwork_wings"}]
+    }
+  }
+}

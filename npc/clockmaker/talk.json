@@ -1,0 +1,840 @@
+{
+  "note": "The clockmaker's questline: the village clock has frozen and he keeps time with the players' help. A day's work for each weekday and a week's work for each stage repeat; milestones count them (counters clockmaker_days and clockmaker_weeks) and give titles, the hourglass and at the end the wreath of time; feast days of the 2027 season give titles of their own.",
+  "name": {"de": "Uhrmacher", "en": "Clockmaker"},
+  "start": [
+    {"if": {"ready": "clockmaker/early_spring"}, "go": "early_spring_done"},
+    {"if": {"ready": "clockmaker/valentine"}, "go": "valentine_done"},
+    {"if": {"ready": "clockmaker/carnival"}, "go": "carnival_done"},
+    {"if": {"ready": "clockmaker/candlemas"}, "go": "candlemas_done"},
+    {"if": {"ready": "clockmaker/winter_end"}, "go": "winter_end_done"},
+    {"if": {"ready": "clockmaker/first_day"}, "go": "first_day_done"},
+    {"if": {"ready": "clockmaker/wreath"}, "go": "wreath_done"},
+    {"if": {"ready": "clockmaker/in_time"}, "go": "in_time_done"},
+    {"if": {"ready": "clockmaker/clockwork"}, "go": "clockwork_done"},
+    {"if": {"ready": "clockmaker/punctual"}, "go": "punctual_done"},
+    {"if": {"ready": "clockmaker/week_5"}, "go": "week_5_done"},
+    {"if": {"ready": "clockmaker/week_4"}, "go": "week_4_done"},
+    {"if": {"ready": "clockmaker/week_3"}, "go": "week_3_done"},
+    {"if": {"ready": "clockmaker/week_2"}, "go": "week_2_done"},
+    {"if": {"ready": "clockmaker/week_1"}, "go": "week_1_done"},
+    {"if": {"ready": "clockmaker/sunday"}, "go": "sunday_done"},
+    {"if": {"ready": "clockmaker/saturday"}, "go": "saturday_done"},
+    {"if": {"ready": "clockmaker/friday"}, "go": "friday_done"},
+    {"if": {"ready": "clockmaker/thursday"}, "go": "thursday_done"},
+    {"if": {"ready": "clockmaker/wednesday"}, "go": "wednesday_done"},
+    {"if": {"ready": "clockmaker/tuesday"}, "go": "tuesday_done"},
+    {"if": {"ready": "clockmaker/monday"}, "go": "monday_done"},
+    {"if": {"ready": "clockmaker/hello"}, "go": "hello_done"},
+    {"if": {"available": "clockmaker/hello"}, "go": "meet"},
+    {"if": {"active": "clockmaker/hello"}, "go": "hello_wait"},
+    {"if": {"available": "clockmaker/wreath"}, "go": "wreath_offer"},
+    {"if": {"available": "clockmaker/in_time"}, "go": "in_time_offer"},
+    {"if": {"available": "clockmaker/clockwork"}, "go": "clockwork_offer"},
+    {"if": {"available": "clockmaker/punctual"}, "go": "punctual_offer"},
+    {"go": "workshop"}
+  ],
+  "nodes": {
+    "meet": {
+      "text": {
+        "de": "Du kommst spät. Alle kommen spät. Seit die Dorfuhr eingefroren ist, weiß hier keiner mehr, wie spät es ist.",
+        "en": "You're late. Everyone is late. Since the village clock froze, nobody here knows what time it is."
+      },
+      "choices": [
+        {"text": {"de": "Wer bist du?", "en": "Who are you?"}, "go": "who"},
+        {"text": {"de": "Kann ich helfen?", "en": "Can I help?"}, "if": {"available": "clockmaker/hello"}, "go": "hello_offer"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "who": {
+      "text": {
+        "de": "Der Uhrmacher. Ich halte die Zeit zusammen, damit sie nicht davonläuft. Sie versucht es ständig.",
+        "en": "The clockmaker. I hold time together so it doesn't run away. It keeps trying."
+      },
+      "next": "meet"
+    },
+    "hello_offer": {
+      "text": {
+        "de": "Bring mir eine Uhr, eine ganz gewöhnliche. Dann weiß ich wenigstens wieder, wie spät es ist.",
+        "en": "Bring me a clock, a perfectly ordinary one. Then at least I'll know what time it is again."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/hello"}, "do": [{"start": "clockmaker/hello"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "hello_wait": {
+      "text": {"de": "Eine Uhr. Vier Gold und ein Redstone. Keine Hexerei.", "en": "A clock. Four gold and one redstone. No witchcraft."},
+      "choices": [
+        {
+          "text": {"de": "Hier ist eine Uhr.", "en": "Here's a clock."},
+          "if": {"has": {"item": "minecraft:clock"}},
+          "do": [{"hand_in": "clockmaker/hello"}],
+          "go": "hello_done"
+        },
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "hello_done": {
+      "text": {
+        "de": "Halb drei. Oder halb vier? Egal, sie tickt. Ab jetzt habe ich jeden Tag ein Tagwerk für dich und jede Woche ein Wochenwerk.",
+        "en": "Half past two. Or half past three? Never mind, it ticks. From now on I have a day's work for you every day and a week's work every week."
+      },
+      "do": [{"finish": "clockmaker/hello"}],
+      "next": "how"
+    },
+    "how": {
+      "text": {
+        "de": "Ein neuer Tag beginnt bei mir um vier Uhr früh, eine neue Woche am Montag. Und ich führe Buch: Wer oft kommt, bekommt einen Titel.",
+        "en": "With me a new day begins at four in the morning, a new week on Monday. And I keep a ledger: whoever comes often gets a title."
+      },
+      "next": "workshop"
+    },
+    "workshop": {
+      "text": {"de": "Ah, du. Auf die Minute. Fast.", "en": "Ah, you. On the minute. Almost."},
+      "choices": [
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/monday"}, "go": "monday_offer"},
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/tuesday"}, "go": "tuesday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/wednesday"},
+          "go": "wednesday_offer"
+        },
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/thursday"},
+          "go": "thursday_offer"
+        },
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/friday"}, "go": "friday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/saturday"},
+          "go": "saturday_offer"
+        },
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/sunday"}, "go": "sunday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {
+            "not": {
+              "any": [
+                {"available": "clockmaker/monday"},
+                {"available": "clockmaker/tuesday"},
+                {"available": "clockmaker/wednesday"},
+                {"available": "clockmaker/thursday"},
+                {"available": "clockmaker/friday"},
+                {"available": "clockmaker/saturday"},
+                {"available": "clockmaker/sunday"}
+              ]
+            }
+          },
+          "go": "today_done"
+        },
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_1"}, "go": "week_1_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_2"}, "go": "week_2_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_3"}, "go": "week_3_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_4"}, "go": "week_4_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_5"}, "go": "week_5_offer"},
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/first_day"},
+          "go": "first_day_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/winter_end"},
+          "go": "winter_end_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/candlemas"},
+          "go": "candlemas_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/carnival"},
+          "go": "carnival_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/valentine"},
+          "go": "valentine_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/early_spring"},
+          "go": "early_spring_offer"
+        },
+        {
+          "text": {"de": "Hier, für dich.", "en": "Here, for you."},
+          "if": {
+            "any": [
+              {"active": "clockmaker/hello", "has": {"item": "minecraft:clock"}},
+              {"active": "clockmaker/tuesday", "has": {"item": "#minecraft:coals"}},
+              {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
+              {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
+              {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
+              {
+                "active": "clockmaker/week_1",
+                "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}, {"has": {"item": "create:cuckoo_clock"}}]
+              },
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:clockwork_bearing"}}, {"has": {"item": "create:electron_tube"}}]},
+              {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
+              {
+                "active": "clockmaker/week_4",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "minecraft:chorus_fruit"}}]
+              },
+              {
+                "active": "clockmaker/week_5",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "mysticalagriculture:supremium_essence"}}]
+              },
+              {
+                "active": "clockmaker/wreath",
+                "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "minecraft:gold_ingot"}}, {"has": {"item": "minecraft:clock"}}]
+              },
+              {"active": "clockmaker/winter_end", "has": {"item": "minecraft:snowball"}},
+              {"active": "clockmaker/candlemas", "has": {"item": "#minecraft:candles"}},
+              {"active": "clockmaker/carnival", "any": [{"has": {"item": "minecraft:carved_pumpkin"}}, {"has": {"item": "minecraft:cookie"}}]},
+              {"active": "clockmaker/valentine", "any": [{"has": {"item": "minecraft:cake"}}, {"has": {"item": "#minecraft:small_flowers"}}]},
+              {"active": "clockmaker/early_spring", "has": {"item": "#minecraft:small_flowers"}}
+            ]
+          },
+          "do": [
+            {"hand_in": "clockmaker/hello"},
+            {"hand_in": "clockmaker/tuesday"},
+            {"hand_in": "clockmaker/wednesday"},
+            {"hand_in": "clockmaker/thursday"},
+            {"hand_in": "clockmaker/friday"},
+            {"hand_in": "clockmaker/week_1"},
+            {"hand_in": "clockmaker/week_2"},
+            {"hand_in": "clockmaker/week_3"},
+            {"hand_in": "clockmaker/week_4"},
+            {"hand_in": "clockmaker/week_5"},
+            {"hand_in": "clockmaker/wreath"},
+            {"hand_in": "clockmaker/winter_end"},
+            {"hand_in": "clockmaker/candlemas"},
+            {"hand_in": "clockmaker/carnival"},
+            {"hand_in": "clockmaker/valentine"},
+            {"hand_in": "clockmaker/early_spring"}
+          ],
+          "go": "handed"
+        },
+        {"text": {"de": "Was steht im Kalender?", "en": "What's in the calendar?"}, "go": "calendar"},
+        {"text": {"de": "Zeig mir dein Buch.", "en": "Show me your ledger."}, "journal": true},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "more": {
+      "text": {"de": "Sonst noch etwas?", "en": "Anything else?"},
+      "choices": [
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/monday"}, "go": "monday_offer"},
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/tuesday"}, "go": "tuesday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/wednesday"},
+          "go": "wednesday_offer"
+        },
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/thursday"},
+          "go": "thursday_offer"
+        },
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/friday"}, "go": "friday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {"available": "clockmaker/saturday"},
+          "go": "saturday_offer"
+        },
+        {"text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"}, "if": {"available": "clockmaker/sunday"}, "go": "sunday_offer"},
+        {
+          "text": {"de": "Was ist heute zu tun?", "en": "What's to be done today?"},
+          "if": {
+            "not": {
+              "any": [
+                {"available": "clockmaker/monday"},
+                {"available": "clockmaker/tuesday"},
+                {"available": "clockmaker/wednesday"},
+                {"available": "clockmaker/thursday"},
+                {"available": "clockmaker/friday"},
+                {"available": "clockmaker/saturday"},
+                {"available": "clockmaker/sunday"}
+              ]
+            }
+          },
+          "go": "today_done"
+        },
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_1"}, "go": "week_1_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_2"}, "go": "week_2_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_3"}, "go": "week_3_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_4"}, "go": "week_4_offer"},
+        {"text": {"de": "Und diese Woche?", "en": "And this week?"}, "if": {"available": "clockmaker/week_5"}, "go": "week_5_offer"},
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/first_day"},
+          "go": "first_day_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/winter_end"},
+          "go": "winter_end_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/candlemas"},
+          "go": "candlemas_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/carnival"},
+          "go": "carnival_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/valentine"},
+          "go": "valentine_offer"
+        },
+        {
+          "text": {"de": "Heute ist doch ein besonderer Tag?", "en": "Isn't today a special day?"},
+          "if": {"available": "clockmaker/early_spring"},
+          "go": "early_spring_offer"
+        },
+        {
+          "text": {"de": "Hier, für dich.", "en": "Here, for you."},
+          "if": {
+            "any": [
+              {"active": "clockmaker/hello", "has": {"item": "minecraft:clock"}},
+              {"active": "clockmaker/tuesday", "has": {"item": "#minecraft:coals"}},
+              {"active": "clockmaker/wednesday", "has": {"item": "#minecraft:logs"}},
+              {"active": "clockmaker/thursday", "has": {"item": "minecraft:bread"}},
+              {"active": "clockmaker/friday", "has": {"item": "#minecraft:fishes"}},
+              {
+                "active": "clockmaker/week_1",
+                "any": [{"has": {"item": "create:cogwheel"}}, {"has": {"item": "create:large_cogwheel"}}, {"has": {"item": "create:cuckoo_clock"}}]
+              },
+              {"active": "clockmaker/week_2", "any": [{"has": {"item": "create:clockwork_bearing"}}, {"has": {"item": "create:electron_tube"}}]},
+              {"active": "clockmaker/week_3", "any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "minecraft:diamond"}}]},
+              {
+                "active": "clockmaker/week_4",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "minecraft:chorus_fruit"}}]
+              },
+              {
+                "active": "clockmaker/week_5",
+                "any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "mysticalagriculture:supremium_essence"}}]
+              },
+              {
+                "active": "clockmaker/wreath",
+                "any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "minecraft:gold_ingot"}}, {"has": {"item": "minecraft:clock"}}]
+              },
+              {"active": "clockmaker/winter_end", "has": {"item": "minecraft:snowball"}},
+              {"active": "clockmaker/candlemas", "has": {"item": "#minecraft:candles"}},
+              {"active": "clockmaker/carnival", "any": [{"has": {"item": "minecraft:carved_pumpkin"}}, {"has": {"item": "minecraft:cookie"}}]},
+              {"active": "clockmaker/valentine", "any": [{"has": {"item": "minecraft:cake"}}, {"has": {"item": "#minecraft:small_flowers"}}]},
+              {"active": "clockmaker/early_spring", "has": {"item": "#minecraft:small_flowers"}}
+            ]
+          },
+          "do": [
+            {"hand_in": "clockmaker/hello"},
+            {"hand_in": "clockmaker/tuesday"},
+            {"hand_in": "clockmaker/wednesday"},
+            {"hand_in": "clockmaker/thursday"},
+            {"hand_in": "clockmaker/friday"},
+            {"hand_in": "clockmaker/week_1"},
+            {"hand_in": "clockmaker/week_2"},
+            {"hand_in": "clockmaker/week_3"},
+            {"hand_in": "clockmaker/week_4"},
+            {"hand_in": "clockmaker/week_5"},
+            {"hand_in": "clockmaker/wreath"},
+            {"hand_in": "clockmaker/winter_end"},
+            {"hand_in": "clockmaker/candlemas"},
+            {"hand_in": "clockmaker/carnival"},
+            {"hand_in": "clockmaker/valentine"},
+            {"hand_in": "clockmaker/early_spring"}
+          ],
+          "go": "handed"
+        },
+        {"text": {"de": "Was steht im Kalender?", "en": "What's in the calendar?"}, "go": "calendar"},
+        {"text": {"de": "Zeig mir dein Buch.", "en": "Show me your ledger."}, "journal": true},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "today_done": {
+      "text": {
+        "de": "Dein Tagwerk für heute ist getan, oder es läuft noch. Ein neues gibt es morgen früh um vier.",
+        "en": "Your day's work for today is done, or it's still running. There's a new one tomorrow at four in the morning."
+      },
+      "next": "workshop"
+    },
+    "handed": {
+      "text": {"de": "Ich trage es ein. Was noch fehlt, steht in deinem Journal.", "en": "I'll write it down. What's still missing is in your journal."},
+      "choices": [
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/monday"}, "go": "monday_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/tuesday"}, "go": "tuesday_done"},
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/wednesday"},
+          "go": "wednesday_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/thursday"},
+          "go": "thursday_done"
+        },
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/friday"}, "go": "friday_done"},
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/saturday"},
+          "go": "saturday_done"
+        },
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/sunday"}, "go": "sunday_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/week_1"}, "go": "week_1_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/week_2"}, "go": "week_2_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/week_3"}, "go": "week_3_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/week_4"}, "go": "week_4_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/week_5"}, "go": "week_5_done"},
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/punctual"},
+          "go": "punctual_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/clockwork"},
+          "go": "clockwork_done"
+        },
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/in_time"}, "go": "in_time_done"},
+        {"text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"}, "if": {"ready": "clockmaker/wreath"}, "go": "wreath_done"},
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/first_day"},
+          "go": "first_day_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/winter_end"},
+          "go": "winter_end_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/candlemas"},
+          "go": "candlemas_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/carnival"},
+          "go": "carnival_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/valentine"},
+          "go": "valentine_done"
+        },
+        {
+          "text": {"de": "Damit ist es fertig, oder?", "en": "That's it done, isn't it?"},
+          "if": {"ready": "clockmaker/early_spring"},
+          "go": "early_spring_done"
+        },
+        {"text": {"de": "Und sonst?", "en": "And otherwise?"}, "go": "more"},
+        {"text": {"de": "Bis später.", "en": "See you later."}}
+      ]
+    },
+    "calendar": {
+      "text": {
+        "de": "Jeden Tag ein Tagwerk, jede Woche ein Wochenwerk. Und die Festtage: der erste Tag am sechzehnten und siebzehnten Januar, das Ende des tiefen Winters am dreißigsten und einunddreißigsten.",
+        "en": "A day's work every day, a week's work every week. And the feast days: the first day on the sixteenth and seventeenth of January, the end of deep winter on the thirtieth and thirty-first."
+      },
+      "next": "calendar_2"
+    },
+    "calendar_2": {
+      "text": {
+        "de": "Lichtmess am zweiten und dritten Februar, Fasching vom vierten bis neunten, Valentinstag am dreizehnten und vierzehnten, und ab dem siebenundzwanzigsten der Vorfrühling.",
+        "en": "Candlemas on the second and third of February, carnival from the fourth to the ninth, Valentine's Day on the thirteenth and fourteenth, and from the twenty-seventh early spring."
+      },
+      "next": "workshop"
+    },
+    "monday_offer": {
+      "text": {
+        "de": "Montag. Die Zombies haben die ganze Nacht an meine Tür geklopft, und nicht einmal im Takt. Erledige acht von ihnen.",
+        "en": "Monday. The zombies knocked on my door all night, and not even in time. Deal with eight of them."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/monday"}, "do": [{"start": "clockmaker/monday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "monday_done": {
+      "text": {"de": "Ruhe. Herrlich. So fängt eine Woche an.", "en": "Silence. Lovely. That's how a week begins."},
+      "do": [{"finish": "clockmaker/monday"}],
+      "next": "more"
+    },
+    "tuesday_offer": {
+      "text": {
+        "de": "Dienstag. Meine Werkstatt ist kalt, und kaltes Öl ist zähes Öl. Zweiunddreißig Kohle, bitte.",
+        "en": "Tuesday. My workshop is cold, and cold oil is thick oil. Thirty-two coal, please."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/tuesday"}, "do": [{"start": "clockmaker/tuesday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "tuesday_done": {
+      "text": {"de": "Es wird warm, die Zeiger laufen leichter. Danke.", "en": "It's getting warm, the hands run easier. Thank you."},
+      "do": [{"finish": "clockmaker/tuesday"}],
+      "next": "more"
+    },
+    "wednesday_offer": {
+      "text": {
+        "de": "Mittwoch, die Mitte der Woche. Ich baue Gehäuse für meine Uhren. Zweiunddreißig Stämme, das Holz ist mir gleich.",
+        "en": "Wednesday, the middle of the week. I'm building cases for my clocks. Thirty-two logs, any wood will do."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/wednesday"}, "do": [{"start": "clockmaker/wednesday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "wednesday_done": {
+      "text": {"de": "Gutes Holz. Darin tickt es sich gern.", "en": "Good wood. A clock likes to tick in that."},
+      "do": [{"finish": "clockmaker/wednesday"}],
+      "next": "more"
+    },
+    "thursday_offer": {
+      "text": {
+        "de": "Donnerstag. Über der Arbeit vergesse ich das Essen. Bring mir acht Brote, dann erinnere ich mich.",
+        "en": "Thursday. I forget to eat over my work. Bring me eight loaves of bread, then I'll remember."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/thursday"}, "do": [{"start": "clockmaker/thursday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "thursday_done": {
+      "text": {"de": "Brot! Jetzt merke ich erst, wie hungrig ich war.", "en": "Bread! Only now do I notice how hungry I was."},
+      "do": [{"finish": "clockmaker/thursday"}],
+      "next": "more"
+    },
+    "friday_offer": {
+      "text": {
+        "de": "Freitag ist Fischtag, das war schon immer so. Sechs Fische, bitte. Roh oder gebraten, ich bin nicht wählerisch.",
+        "en": "Friday is fish day, it always has been. Six fish, please. Raw or cooked, I'm not fussy."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/friday"}, "do": [{"start": "clockmaker/friday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "friday_done": {
+      "text": {
+        "de": "Fisch am Freitag. Manche Dinge ändern sich nie, und das ist gut so.",
+        "en": "Fish on Friday. Some things never change, and that's a good thing."
+      },
+      "do": [{"finish": "clockmaker/friday"}],
+      "next": "more"
+    },
+    "saturday_offer": {
+      "text": {
+        "de": "Samstag wird aufgeräumt. Die Skelette da draußen klappern mir zu unregelmäßig. Acht Stück, bitte.",
+        "en": "Saturday is for tidying up. The skeletons out there rattle far too irregularly. Eight of them, please."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/saturday"}, "do": [{"start": "clockmaker/saturday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "saturday_done": {
+      "text": {"de": "Kein Klappern mehr. Jetzt höre ich wieder meine Uhren.", "en": "No more rattling. Now I can hear my clocks again."},
+      "do": [{"finish": "clockmaker/saturday"}],
+      "next": "more"
+    },
+    "sunday_offer": {
+      "text": {
+        "de": "Sonntag ist Besuchstag. Sag der Wirtin und der Gärtnerin einen Gruß von mir, ich komme hier nicht weg.",
+        "en": "Sunday is visiting day. Give the innkeeper and the gardener my regards, I can't get away from here."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/sunday"}, "do": [{"start": "clockmaker/sunday"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "sunday_done": {
+      "text": {"de": "Sie lassen grüßen? Wie schön. Nächsten Sonntag wieder.", "en": "They send their regards? How lovely. Again next Sunday."},
+      "do": [{"finish": "clockmaker/sunday"}],
+      "next": "more"
+    },
+    "week_1_offer": {
+      "text": {
+        "de": "Diese Woche baue ich das Gangwerk der Dorfuhr neu. Sechzehn Zahnräder, vier große und eine Kuckucksuhr für die Wirtsstube.",
+        "en": "This week I'm rebuilding the going train of the village clock. Sixteen cogwheels, four large ones and a cuckoo clock for the inn."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_1"}, "do": [{"start": "clockmaker/week_1"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "week_1_done": {
+      "text": {"de": "Sie greifen ineinander wie Hände. Die Woche ist gerettet.", "en": "They mesh like hands. The week is saved."},
+      "do": [{"finish": "clockmaker/week_1"}],
+      "next": "more"
+    },
+    "week_2_offer": {
+      "text": {
+        "de": "Eine Uhr ohne Zeiger ist nur ein Kasten. Zwei Uhrwerk-Lager für die Zeiger der Dorfuhr und acht Elektronenröhren, dann schlägt sie wieder.",
+        "en": "A clock without hands is just a box. Two clockwork bearings for the village clock's hands and eight electron tubes, then it beats again."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_2"}, "do": [{"start": "clockmaker/week_2"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "week_2_done": {
+      "text": {"de": "Hörst du das? Tick. Tack. Wunderbar.", "en": "Do you hear that? Tick. Tock. Wonderful."},
+      "do": [{"finish": "clockmaker/week_2"}],
+      "next": "more"
+    },
+    "week_3_offer": {
+      "text": {
+        "de": "Gute Uhren laufen auf Stahlfedern und Edelsteinen. Vierundzwanzig Stahlbarren und zwei Diamanten. Die Steine sind für die Lager, nicht für mich.",
+        "en": "Good clocks run on steel springs and jewels. Twenty-four steel ingots and two diamonds. The stones are for the bearings, not for me."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_3"}, "do": [{"start": "clockmaker/week_3"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "week_3_done": {
+      "text": {
+        "de": "Die Federn sind straff, die Lager glänzen. Diese Woche geht sie genau.",
+        "en": "The springs are taut, the bearings shine. This week it keeps exact time."
+      },
+      "do": [{"finish": "clockmaker/week_3"}],
+      "next": "more"
+    },
+    "week_4_offer": {
+      "text": {
+        "de": "Im End vergeht die Zeit anders, sagt man. Ich will es nachmessen. Acht Draconiumbarren und sechzehn Chorusfrüchte.",
+        "en": "They say time passes differently in the End. I want to measure it. Eight draconium ingots and sixteen chorus fruit."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_4"}, "do": [{"start": "clockmaker/week_4"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "week_4_done": {
+      "text": {
+        "de": "Sie geht dort tatsächlich anders. Um vier Sekunden. Ich bin entsetzt und begeistert.",
+        "en": "It really does pass differently there. By four seconds. I'm horrified and delighted."
+      },
+      "do": [{"finish": "clockmaker/week_4"}],
+      "next": "more"
+    },
+    "week_5_offer": {
+      "text": {
+        "de": "Die Saison geht zu Ende, und die Dorfuhr braucht ein letztes Rad, eins, das hält. Sechzehn Draconiumbarren und vier Supremiumessenz.",
+        "en": "The season is coming to an end, and the village clock needs one last wheel, one that lasts. Sixteen draconium ingots and four supremium essence."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/week_5"}, "do": [{"start": "clockmaker/week_5"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "week_5_done": {
+      "text": {"de": "Dieses Rad dreht sich noch, wenn wir alle längst schlafen.", "en": "This wheel will still turn when we're all long asleep."},
+      "do": [{"finish": "clockmaker/week_5"}],
+      "next": "more"
+    },
+    "punctual_offer": {
+      "text": {
+        "de": "Ich führe Buch über alle, die mir helfen. Drei Tagwerke, und du stehst mit Namen drin.",
+        "en": "I keep a ledger of everyone who helps me. Three days' work, and you're in it by name."
+      },
+      "choices": [
+        {
+          "text": {"de": "Schreib mich auf.", "en": "Put me down."},
+          "if": {"available": "clockmaker/punctual"},
+          "do": [{"start": "clockmaker/punctual"}],
+          "go": "workshop"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "punctual_done": {
+      "text": {
+        "de": "Drei Tage, drei Häkchen. Ab heute steht in meinem Buch: Pünktlich.",
+        "en": "Three days, three ticks. From today my ledger says: Punctual."
+      },
+      "do": [{"finish": "clockmaker/punctual"}],
+      "next": "more"
+    },
+    "clockwork_offer": {
+      "text": {
+        "de": "Acht Tagwerke und ein Wochenwerk. Dann hast du dir etwas verdient, das mitzählt.",
+        "en": "Eight days' work and one week's work. Then you've earned something that counts along."
+      },
+      "choices": [
+        {
+          "text": {"de": "Schreib mich auf.", "en": "Put me down."},
+          "if": {"available": "clockmaker/clockwork"},
+          "do": [{"start": "clockmaker/clockwork"}],
+          "go": "workshop"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "clockwork_done": {
+      "text": {
+        "de": "Für dich: eine Sanduhr, die dir über der Schulter rieselt. Und in meinem Buch heißt du jetzt Uhrwerk.",
+        "en": "For you: an hourglass that trickles above your shoulder. And in my ledger your name is now Clockwork."
+      },
+      "do": [{"finish": "clockmaker/clockwork"}],
+      "next": "more"
+    },
+    "in_time_offer": {
+      "text": {
+        "de": "Vierzehn Tagwerke und zwei Wochenwerke. Wer so oft kommt, gibt hier den Takt an.",
+        "en": "Fourteen days' work and two weeks' work. Whoever comes that often sets the beat here."
+      },
+      "choices": [
+        {
+          "text": {"de": "Schreib mich auf.", "en": "Put me down."},
+          "if": {"available": "clockmaker/in_time"},
+          "do": [{"start": "clockmaker/in_time"}],
+          "go": "workshop"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "in_time_done": {
+      "text": {
+        "de": "Du kommst, wenn man dich braucht. Das nenne ich Takt. Im Takt, so steht es jetzt bei mir.",
+        "en": "You come when you're needed. That's what I call rhythm. In time, that's what my ledger says now."
+      },
+      "do": [{"finish": "clockmaker/in_time"}],
+      "next": "more"
+    },
+    "wreath_offer": {
+      "text": {
+        "de": "Zwanzig Tagwerke und vier Wochenwerke. Und für das, was ich dir dann baue: vier Präzisionsgetriebe, acht Goldbarren und eine Uhr.",
+        "en": "Twenty days' work and four weeks' work. And for what I'll build you then: four precision mechanisms, eight gold ingots and a clock."
+      },
+      "choices": [
+        {
+          "text": {"de": "Schreib mich auf.", "en": "Put me down."},
+          "if": {"available": "clockmaker/wreath"},
+          "do": [{"start": "clockmaker/wreath"}],
+          "go": "workshop"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "wreath_done": {
+      "text": {
+        "de": "Der Zeitkranz. Seine Zeiger gehen mit der echten Zeit, und wenn du rennst, bleibt die Zeit kurz hinter dir stehen. Zeitlos, das bist du.",
+        "en": "The wreath of time. Its hands keep real time, and when you run, time stands still behind you for a moment. Timeless, that's what you are."
+      },
+      "do": [{"finish": "clockmaker/wreath"}],
+      "next": "more"
+    },
+    "first_day_offer": {
+      "text": {
+        "de": "Heute beginnt die Saison, und du bist da. Das schreibe ich mit Tinte auf, nicht mit Bleistift.",
+        "en": "Today the season begins, and you're here. I'll write that down in ink, not in pencil."
+      },
+      "choices": [
+        {
+          "text": {"de": "Ich bin da.", "en": "I'm here."},
+          "if": {"available": "clockmaker/first_day"},
+          "do": [{"start": "clockmaker/first_day"}, {"finish": "clockmaker/first_day"}],
+          "go": "first_day_done"
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "first_day_done": {
+      "text": {
+        "de": "Von Anfang an. So steht es in meinem Buch, solange meine Uhren gehen.",
+        "en": "From day one. That's what my ledger says, as long as my clocks run."
+      },
+      "next": "more"
+    },
+    "winter_end_offer": {
+      "text": {
+        "de": "Der tiefe Winter geht zu Ende. Bring mir sechzehn Schneebälle, ich will ihn ordentlich verabschieden.",
+        "en": "Deep winter is coming to an end. Bring me sixteen snowballs, I want to see it off properly."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/winter_end"}, "do": [{"start": "clockmaker/winter_end"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "winter_end_done": {
+      "text": {
+        "de": "Leb wohl, Winter. Du warst kalt, aber pünktlich. Und du bist winterfest.",
+        "en": "Farewell, winter. You were cold, but punctual. And you are winterproof."
+      },
+      "do": [{"finish": "clockmaker/winter_end"}],
+      "next": "more"
+    },
+    "candlemas_offer": {
+      "text": {
+        "de": "Lichtmess. Ab heute wird es abends heller, so sagt man. Vier Kerzen, damit ich es nachprüfen kann.",
+        "en": "Candlemas. From today the evenings get lighter, so they say. Four candles, so I can check."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/candlemas"}, "do": [{"start": "clockmaker/candlemas"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "candlemas_done": {
+      "text": {"de": "Sie brennen gleichmäßig. Ein gutes Zeichen. Du bist ein Lichtblick.", "en": "They burn evenly. A good sign. You're a ray of light."},
+      "do": [{"finish": "clockmaker/candlemas"}],
+      "next": "more"
+    },
+    "carnival_offer": {
+      "text": {
+        "de": "Fasching! Die einzige Woche, in der meine Uhren falsch gehen dürfen. Bring mir eine Maske, einen geschnitzten Kürbis, und acht Kekse.",
+        "en": "Carnival! The only week my clocks may run wrong. Bring me a mask, a carved pumpkin, and eight cookies."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/carnival"}, "do": [{"start": "clockmaker/carnival"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "carnival_done": {
+      "text": {
+        "de": "Helau! So, das habe ich jetzt einmal gesagt. Für ein Jahr reicht das.",
+        "en": "Helau! There, I've said it once. That will do for a year."
+      },
+      "do": [{"finish": "clockmaker/carnival"}],
+      "next": "more"
+    },
+    "valentine_offer": {
+      "text": {
+        "de": "Valentinstag. Vor vierzig Jahren habe ich meiner Frau eine Uhr geschenkt, und sie geht noch. Bring mir einen Kuchen und sechs Blumen, ich besuche sie heute.",
+        "en": "Valentine's Day. Forty years ago I gave my wife a clock, and it still runs. Bring me a cake and six flowers, I'm visiting her today."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/valentine"}, "do": [{"start": "clockmaker/valentine"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "valentine_done": {
+      "text": {
+        "de": "Sie hätte dich gemocht. Herzblatt, so hätte sie dich genannt.",
+        "en": "She would have liked you. Sweetheart, that's what she would have called you."
+      },
+      "do": [{"finish": "clockmaker/valentine"}],
+      "next": "more"
+    },
+    "early_spring_offer": {
+      "text": {
+        "de": "Der Schnee zieht sich zurück. Bring mir acht Blumen, ich will sehen, ob der Frühling pünktlich ist.",
+        "en": "The snow is retreating. Bring me eight flowers, I want to see whether spring is on time."
+      },
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "clockmaker/early_spring"}, "do": [{"start": "clockmaker/early_spring"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "early_spring_done": {
+      "text": {"de": "Pünktlich wie ich. Erste Blüte, das passt zu dir.", "en": "As punctual as I am. First bloom, that suits you."},
+      "do": [{"finish": "clockmaker/early_spring"}],
+      "next": "more"
+    }
+  }
+}

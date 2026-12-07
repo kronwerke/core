@@ -1,0 +1,1111 @@
+{
+  "note": "The scientist's questline. He stands apart from the village and pays in research points only: studies of samples from every mod by stage, catches with the specimen jar (offered once the item exists), a weekly series of measurements per stage, and the theory of everything at the end, which gives the rift.",
+  "name": {"de": "Forscher", "en": "Scientist"},
+  "start": [
+    {"if": {"ready": "scientist/formula"}, "go": "formula_done"},
+    {"if": {"ready": "scientist/catch_starlight"}, "go": "catch_starlight_done"},
+    {"if": {"ready": "scientist/catch_far"}, "go": "catch_far_done"},
+    {"if": {"ready": "scientist/catch_deep"}, "go": "catch_deep_done"},
+    {"if": {"ready": "scientist/catch_sky"}, "go": "catch_sky_done"},
+    {"if": {"ready": "scientist/catch_snow"}, "go": "catch_snow_done"},
+    {"if": {"ready": "scientist/study_stars"}, "go": "study_stars_done"},
+    {"if": {"ready": "scientist/study_end"}, "go": "study_end_done"},
+    {"if": {"ready": "scientist/study_spirits"}, "go": "study_spirits_done"},
+    {"if": {"ready": "scientist/study_order"}, "go": "study_order_done"},
+    {"if": {"ready": "scientist/study_depths"}, "go": "study_depths_done"},
+    {"if": {"ready": "scientist/study_machines"}, "go": "study_machines_done"},
+    {"if": {"ready": "scientist/study_sky"}, "go": "study_sky_done"},
+    {"if": {"ready": "scientist/study_nether"}, "go": "study_nether_done"},
+    {"if": {"ready": "scientist/study_mechanics"}, "go": "study_mechanics_done"},
+    {"if": {"ready": "scientist/study_magic"}, "go": "study_magic_done"},
+    {"if": {"ready": "scientist/intrusion"}, "go": "intrusion_done"},
+    {
+      "if": {
+        "any": [
+          {"ready": "scientist/series_1"},
+          {"ready": "scientist/series_2"},
+          {"ready": "scientist/series_3"},
+          {"ready": "scientist/series_4"},
+          {"ready": "scientist/series_5"}
+        ]
+      },
+      "go": "series_done"
+    },
+    {"if": {"available": "scientist/intrusion"}, "go": "meet"},
+    {"if": {"active": "scientist/intrusion"}, "go": "intrusion_wait"},
+    {"if": {"done": "scientist/formula", "not": {"flag": "scientist_formula_told"}}, "go": "after"},
+    {"go": "lab"}
+  ],
+  "nodes": {
+    "meet": {
+      "text": {
+        "de": "Halt! Nicht weiter! Du stehst in meiner Versuchsanordnung. Ach, egal, die war sowieso verschneit.",
+        "en": "Stop! Not a step further! You're standing in my experiment. Oh, never mind, it was snowed in anyway."
+      },
+      "anim": "book_kick",
+      "choices": [
+        {"text": {"de": "Wer bist du?", "en": "Who are you?"}, "go": "who"},
+        {"text": {"de": "Kann ich helfen?", "en": "Can I help?"}, "if": {"available": "scientist/intrusion"}, "go": "intrusion_offer"},
+        {"text": {"de": "Entschuldigung.", "en": "Sorry."}}
+      ]
+    },
+    "who": {
+      "text": {
+        "de": "Der Forscher. Der Einzige hier, der Fragen stellt, statt Zahnräder zu drehen oder Zauberstäbe zu schwenken.",
+        "en": "The scientist. The only one here who asks questions instead of turning cogs or waving wands."
+      },
+      "anim": "tuft_smooth",
+      "next": "about"
+    },
+    "about": {
+      "text": {
+        "de": "Magie neben Dampfmaschinen! Das ist absurd. Irgendwo gibt es eine Formel, die beides erklärt, und ich finde sie.",
+        "en": "Magic next to steam engines! That's absurd. Somewhere there's a formula that explains both, and I'll find it."
+      },
+      "anim": "air_math",
+      "next": "about_points"
+    },
+    "about_points": {
+      "text": {
+        "de": "Dafür brauche ich Proben. Von allem. Wer mir Proben bringt, bekommt Forschungspunkte, und damit lernst du, was ich gelernt habe.",
+        "en": "For that I need samples. Of everything. Whoever brings me samples gets research points, and with them you learn what I've learned."
+      },
+      "anim": "scribble",
+      "choices": [
+        {"text": {"de": "Kann ich helfen?", "en": "Can I help?"}, "if": {"available": "scientist/intrusion"}, "go": "intrusion_offer"},
+        {"text": {"de": "Was kann ich mit den Punkten machen?", "en": "What can I do with the points?"}, "go": "points"},
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "points": {
+      "text": {
+        "de": "Forschungspunkte sind Erkenntnis, die man ausgeben kann. Ich baue gerade an einem Baum, an dem du sie einlöst: stärker werden, Neues freischalten, ein bisschen glänzen. Er wächst noch.",
+        "en": "Research points are insight you can spend. I'm building a tree where you'll cash them in: grow stronger, unlock new things, shine a little. It's still growing."
+      },
+      "anim": "ponder"
+    },
+    "intrusion_wait": {
+      "text": {"de": "Du schon wieder. Schnee schmilzt, weißt du.", "en": "You again. Snow melts, you know."},
+      "anim": "snow_nose",
+      "choices": [
+        {
+          "text": {"de": "Hier ist dein Schnee.", "en": "Here's your snow."},
+          "if": {"any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "minecraft:powder_snow_bucket"}}]},
+          "do": [{"hand_in": "scientist/intrusion"}],
+          "go": "handed"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Gleich.", "en": "In a moment."}}
+      ]
+    },
+    "lab": {
+      "text": {
+        "de": "Du schon wieder. Gut. Ich hatte gerade eine Idee, die ich vergessen habe.",
+        "en": "You again. Good. I just had an idea that I've forgotten."
+      },
+      "anim": "pocket_check",
+      "choices": [
+        {
+          "text": {"de": "Ich habe Proben dabei.", "en": "I've brought samples."},
+          "if": {
+            "any": [
+              {"active": "scientist/intrusion", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "minecraft:powder_snow_bucket"}}]},
+              {
+                "active": "scientist/study_magic",
+                "any": [
+                  {"has": {"item": "ars_nouveau:source_gem"}},
+                  {"has": {"item": "botania:mana_powder"}},
+                  {"has": {"item": "naturesaura:gold_leaf"}},
+                  {"has": {"item": "mysticalagriculture:inferium_essence"}},
+                  {"has": {"item": "irons_spellbooks:arcane_essence"}}
+                ]
+              },
+              {
+                "active": "scientist/study_mechanics",
+                "any": [
+                  {"has": {"item": "create:andesite_alloy"}},
+                  {"has": {"item": "create:polished_rose_quartz"}},
+                  {"has": {"item": "create:zinc_ingot"}},
+                  {"has": {"item": "silentgear:blueprint_paper"}}
+                ]
+              },
+              {
+                "active": "scientist/study_nether",
+                "any": [
+                  {"has": {"item": "minecraft:blaze_rod"}},
+                  {"has": {"item": "evilcraft:dark_gem"}},
+                  {"has": {"item": "forbidden_arcanus:arcane_crystal"}},
+                  {"has": {"item": "hexerei:mandrake_root"}},
+                  {"has": {"item": "justdirethings:ferricore_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_sky",
+                "any": [
+                  {"has": {"item": "aether:ambrosium_shard"}},
+                  {"has": {"item": "aether:zanite_gemstone"}},
+                  {"has": {"item": "aether:golden_amber"}},
+                  {"has": {"item": "aether:swet_ball"}},
+                  {"has": {"item": "aether:aechor_petal"}}
+                ]
+              },
+              {
+                "active": "scientist/study_machines",
+                "any": [
+                  {"has": {"item": "create:precision_mechanism"}},
+                  {"has": {"item": "botania:manasteel_ingot"}},
+                  {"has": {"item": "mekanism:alloy_infused"}},
+                  {"has": {"item": "pneumaticcraft:ingot_iron_compressed"}},
+                  {"has": {"item": "occultism:spirit_attuned_gem"}}
+                ]
+              },
+              {
+                "active": "scientist/study_depths",
+                "any": [
+                  {"has": {"item": "undergarden:cloggrum_ingot"}},
+                  {"has": {"item": "undergarden:utherium_crystal"}},
+                  {"has": {"item": "undergarden:regalium_crystal"}},
+                  {"has": {"item": "deeperdarker:soul_dust"}},
+                  {"has": {"item": "deeperdarker:sculk_bone"}}
+                ]
+              },
+              {
+                "active": "scientist/study_order",
+                "any": [
+                  {"has": {"item": "ae2:fluix_crystal"}},
+                  {"has": {"item": "mekanism:alloy_reinforced"}},
+                  {"has": {"item": "powah:steel_energized"}},
+                  {"has": {"item": "fluxnetworks:flux_dust"}},
+                  {"has": {"item": "enderio:dark_steel_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_spirits",
+                "any": [
+                  {"has": {"item": "occultism:afrit_essence"}},
+                  {"has": {"item": "malum:arcane_spirit"}},
+                  {"has": {"item": "eidolon_repraised:soul_shard"}},
+                  {"has": {"item": "theurgy:mercury_shard"}},
+                  {"has": {"item": "botania:elementium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_end",
+                "any": [
+                  {"has": {"item": "minecraft:chorus_fruit"}},
+                  {"has": {"item": "minecraft:shulker_shell"}},
+                  {"has": {"item": "minecraft:dragon_breath"}},
+                  {"has": {"item": "draconicevolution:draconium_dust"}}
+                ]
+              },
+              {
+                "active": "scientist/study_stars",
+                "any": [
+                  {"has": {"item": "botania:gaia_spirit"}},
+                  {"has": {"item": "mysticalagriculture:imperium_essence"}},
+                  {"has": {"item": "justdirethings:eclipsealloy_ingot"}},
+                  {"has": {"item": "nuclearcraft:thorium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/formula",
+                "any": [
+                  {"has": {"item": "mysticalagriculture:supremium_essence"}},
+                  {"has": {"item": "mysticalagradditions:insanium_essence"}},
+                  {"has": {"item": "justdirethings:time_crystal"}}
+                ]
+              },
+              {"active": "scientist/series_1", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "ars_nouveau:source_gem"}}]},
+              {"active": "scientist/series_2", "any": [{"has": {"item": "aether:ambrosium_shard"}}, {"has": {"item": "botania:manasteel_ingot"}}]},
+              {"active": "scientist/series_3", "any": [{"has": {"item": "ae2:fluix_crystal"}}, {"has": {"item": "undergarden:utherium_crystal"}}]},
+              {
+                "active": "scientist/series_4",
+                "any": [{"has": {"item": "minecraft:chorus_fruit"}}, {"has": {"item": "draconicevolution:draconium_dust"}}]
+              },
+              {
+                "active": "scientist/series_5",
+                "any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:imperium_essence"}}]
+              }
+            ]
+          },
+          "do": [
+            {"hand_in": "scientist/intrusion"},
+            {"hand_in": "scientist/study_magic"},
+            {"hand_in": "scientist/study_mechanics"},
+            {"hand_in": "scientist/study_nether"},
+            {"hand_in": "scientist/study_sky"},
+            {"hand_in": "scientist/study_machines"},
+            {"hand_in": "scientist/study_depths"},
+            {"hand_in": "scientist/study_order"},
+            {"hand_in": "scientist/study_spirits"},
+            {"hand_in": "scientist/study_end"},
+            {"hand_in": "scientist/study_stars"},
+            {"hand_in": "scientist/formula"},
+            {"hand_in": "scientist/series_1"},
+            {"hand_in": "scientist/series_2"},
+            {"hand_in": "scientist/series_3"},
+            {"hand_in": "scientist/series_4"},
+            {"hand_in": "scientist/series_5"}
+          ],
+          "go": "handed"
+        },
+        {"text": {"de": "Die Weltformel?", "en": "The theory of everything?"}, "if": {"available": "scientist/formula"}, "go": "formula_offer"},
+        {
+          "text": {"de": "Was ist mit Tieren?", "en": "What about animals?"},
+          "if": {
+            "any": [
+              {"available": "scientist/catch_snow"},
+              {"available": "scientist/catch_sky"},
+              {"available": "scientist/catch_deep"},
+              {"available": "scientist/catch_far"},
+              {"available": "scientist/catch_starlight"}
+            ]
+          },
+          "go": "bestiary"
+        },
+        {
+          "text": {"de": "Studien aus dem Sternwerk?", "en": "Studies from the Star Works?"},
+          "if": {"any": [{"available": "scientist/study_end"}, {"available": "scientist/study_stars"}]},
+          "go": "studies_4"
+        },
+        {
+          "text": {"de": "Studien aus dem Stahlwerk?", "en": "Studies from the Steel Works?"},
+          "if": {"any": [{"available": "scientist/study_depths"}, {"available": "scientist/study_order"}, {"available": "scientist/study_spirits"}]},
+          "go": "studies_3"
+        },
+        {
+          "text": {"de": "Studien aus dem Messingwerk?", "en": "Studies from the Brass Works?"},
+          "if": {"any": [{"available": "scientist/study_nether"}, {"available": "scientist/study_sky"}, {"available": "scientist/study_machines"}]},
+          "go": "studies_2"
+        },
+        {
+          "text": {"de": "Studien aus dem Steinwerk?", "en": "Studies from the Stone Works?"},
+          "if": {"any": [{"available": "scientist/study_magic"}, {"available": "scientist/study_mechanics"}]},
+          "go": "studies_1"
+        },
+        {
+          "text": {"de": "Gibt es eine Messreihe?", "en": "Is there a series of measurements?"},
+          "if": {
+            "any": [
+              {"available": "scientist/series_1"},
+              {"available": "scientist/series_2"},
+              {"available": "scientist/series_3"},
+              {"available": "scientist/series_4"},
+              {"available": "scientist/series_5"}
+            ]
+          },
+          "go": "series_offer"
+        },
+        {"text": {"de": "Was kann ich mit den Punkten machen?", "en": "What can I do with the points?"}, "go": "points"},
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "more": {
+      "text": {"de": "Noch etwas? Schnell, bevor ich es vergesse.", "en": "Anything else? Quickly, before I forget."},
+      "anim": "pocket_check",
+      "choices": [
+        {
+          "text": {"de": "Ich habe Proben dabei.", "en": "I've brought samples."},
+          "if": {
+            "any": [
+              {"active": "scientist/intrusion", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "minecraft:powder_snow_bucket"}}]},
+              {
+                "active": "scientist/study_magic",
+                "any": [
+                  {"has": {"item": "ars_nouveau:source_gem"}},
+                  {"has": {"item": "botania:mana_powder"}},
+                  {"has": {"item": "naturesaura:gold_leaf"}},
+                  {"has": {"item": "mysticalagriculture:inferium_essence"}},
+                  {"has": {"item": "irons_spellbooks:arcane_essence"}}
+                ]
+              },
+              {
+                "active": "scientist/study_mechanics",
+                "any": [
+                  {"has": {"item": "create:andesite_alloy"}},
+                  {"has": {"item": "create:polished_rose_quartz"}},
+                  {"has": {"item": "create:zinc_ingot"}},
+                  {"has": {"item": "silentgear:blueprint_paper"}}
+                ]
+              },
+              {
+                "active": "scientist/study_nether",
+                "any": [
+                  {"has": {"item": "minecraft:blaze_rod"}},
+                  {"has": {"item": "evilcraft:dark_gem"}},
+                  {"has": {"item": "forbidden_arcanus:arcane_crystal"}},
+                  {"has": {"item": "hexerei:mandrake_root"}},
+                  {"has": {"item": "justdirethings:ferricore_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_sky",
+                "any": [
+                  {"has": {"item": "aether:ambrosium_shard"}},
+                  {"has": {"item": "aether:zanite_gemstone"}},
+                  {"has": {"item": "aether:golden_amber"}},
+                  {"has": {"item": "aether:swet_ball"}},
+                  {"has": {"item": "aether:aechor_petal"}}
+                ]
+              },
+              {
+                "active": "scientist/study_machines",
+                "any": [
+                  {"has": {"item": "create:precision_mechanism"}},
+                  {"has": {"item": "botania:manasteel_ingot"}},
+                  {"has": {"item": "mekanism:alloy_infused"}},
+                  {"has": {"item": "pneumaticcraft:ingot_iron_compressed"}},
+                  {"has": {"item": "occultism:spirit_attuned_gem"}}
+                ]
+              },
+              {
+                "active": "scientist/study_depths",
+                "any": [
+                  {"has": {"item": "undergarden:cloggrum_ingot"}},
+                  {"has": {"item": "undergarden:utherium_crystal"}},
+                  {"has": {"item": "undergarden:regalium_crystal"}},
+                  {"has": {"item": "deeperdarker:soul_dust"}},
+                  {"has": {"item": "deeperdarker:sculk_bone"}}
+                ]
+              },
+              {
+                "active": "scientist/study_order",
+                "any": [
+                  {"has": {"item": "ae2:fluix_crystal"}},
+                  {"has": {"item": "mekanism:alloy_reinforced"}},
+                  {"has": {"item": "powah:steel_energized"}},
+                  {"has": {"item": "fluxnetworks:flux_dust"}},
+                  {"has": {"item": "enderio:dark_steel_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_spirits",
+                "any": [
+                  {"has": {"item": "occultism:afrit_essence"}},
+                  {"has": {"item": "malum:arcane_spirit"}},
+                  {"has": {"item": "eidolon_repraised:soul_shard"}},
+                  {"has": {"item": "theurgy:mercury_shard"}},
+                  {"has": {"item": "botania:elementium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/study_end",
+                "any": [
+                  {"has": {"item": "minecraft:chorus_fruit"}},
+                  {"has": {"item": "minecraft:shulker_shell"}},
+                  {"has": {"item": "minecraft:dragon_breath"}},
+                  {"has": {"item": "draconicevolution:draconium_dust"}}
+                ]
+              },
+              {
+                "active": "scientist/study_stars",
+                "any": [
+                  {"has": {"item": "botania:gaia_spirit"}},
+                  {"has": {"item": "mysticalagriculture:imperium_essence"}},
+                  {"has": {"item": "justdirethings:eclipsealloy_ingot"}},
+                  {"has": {"item": "nuclearcraft:thorium_ingot"}}
+                ]
+              },
+              {
+                "active": "scientist/formula",
+                "any": [
+                  {"has": {"item": "mysticalagriculture:supremium_essence"}},
+                  {"has": {"item": "mysticalagradditions:insanium_essence"}},
+                  {"has": {"item": "justdirethings:time_crystal"}}
+                ]
+              },
+              {"active": "scientist/series_1", "any": [{"has": {"item": "minecraft:snowball"}}, {"has": {"item": "ars_nouveau:source_gem"}}]},
+              {"active": "scientist/series_2", "any": [{"has": {"item": "aether:ambrosium_shard"}}, {"has": {"item": "botania:manasteel_ingot"}}]},
+              {"active": "scientist/series_3", "any": [{"has": {"item": "ae2:fluix_crystal"}}, {"has": {"item": "undergarden:utherium_crystal"}}]},
+              {
+                "active": "scientist/series_4",
+                "any": [{"has": {"item": "minecraft:chorus_fruit"}}, {"has": {"item": "draconicevolution:draconium_dust"}}]
+              },
+              {
+                "active": "scientist/series_5",
+                "any": [{"has": {"item": "mysticalagriculture:supremium_essence"}}, {"has": {"item": "mysticalagriculture:imperium_essence"}}]
+              }
+            ]
+          },
+          "do": [
+            {"hand_in": "scientist/intrusion"},
+            {"hand_in": "scientist/study_magic"},
+            {"hand_in": "scientist/study_mechanics"},
+            {"hand_in": "scientist/study_nether"},
+            {"hand_in": "scientist/study_sky"},
+            {"hand_in": "scientist/study_machines"},
+            {"hand_in": "scientist/study_depths"},
+            {"hand_in": "scientist/study_order"},
+            {"hand_in": "scientist/study_spirits"},
+            {"hand_in": "scientist/study_end"},
+            {"hand_in": "scientist/study_stars"},
+            {"hand_in": "scientist/formula"},
+            {"hand_in": "scientist/series_1"},
+            {"hand_in": "scientist/series_2"},
+            {"hand_in": "scientist/series_3"},
+            {"hand_in": "scientist/series_4"},
+            {"hand_in": "scientist/series_5"}
+          ],
+          "go": "handed"
+        },
+        {"text": {"de": "Die Weltformel?", "en": "The theory of everything?"}, "if": {"available": "scientist/formula"}, "go": "formula_offer"},
+        {
+          "text": {"de": "Was ist mit Tieren?", "en": "What about animals?"},
+          "if": {
+            "any": [
+              {"available": "scientist/catch_snow"},
+              {"available": "scientist/catch_sky"},
+              {"available": "scientist/catch_deep"},
+              {"available": "scientist/catch_far"},
+              {"available": "scientist/catch_starlight"}
+            ]
+          },
+          "go": "bestiary"
+        },
+        {
+          "text": {"de": "Studien aus dem Sternwerk?", "en": "Studies from the Star Works?"},
+          "if": {"any": [{"available": "scientist/study_end"}, {"available": "scientist/study_stars"}]},
+          "go": "studies_4"
+        },
+        {
+          "text": {"de": "Studien aus dem Stahlwerk?", "en": "Studies from the Steel Works?"},
+          "if": {"any": [{"available": "scientist/study_depths"}, {"available": "scientist/study_order"}, {"available": "scientist/study_spirits"}]},
+          "go": "studies_3"
+        },
+        {
+          "text": {"de": "Studien aus dem Messingwerk?", "en": "Studies from the Brass Works?"},
+          "if": {"any": [{"available": "scientist/study_nether"}, {"available": "scientist/study_sky"}, {"available": "scientist/study_machines"}]},
+          "go": "studies_2"
+        },
+        {
+          "text": {"de": "Studien aus dem Steinwerk?", "en": "Studies from the Stone Works?"},
+          "if": {"any": [{"available": "scientist/study_magic"}, {"available": "scientist/study_mechanics"}]},
+          "go": "studies_1"
+        },
+        {
+          "text": {"de": "Gibt es eine Messreihe?", "en": "Is there a series of measurements?"},
+          "if": {
+            "any": [
+              {"available": "scientist/series_1"},
+              {"available": "scientist/series_2"},
+              {"available": "scientist/series_3"},
+              {"available": "scientist/series_4"},
+              {"available": "scientist/series_5"}
+            ]
+          },
+          "go": "series_offer"
+        },
+        {"text": {"de": "Was kann ich mit den Punkten machen?", "en": "What can I do with the points?"}, "go": "points"},
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "handed": {
+      "text": {
+        "de": "Notiert, gewogen, einmal probiert. Was noch fehlt, steht in deinem Journal.",
+        "en": "Noted, weighed, tasted once. What's still missing is in your journal."
+      },
+      "anim": "taste",
+      "choices": [
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/intrusion"},
+          "go": "intrusion_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_magic"},
+          "go": "study_magic_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_mechanics"},
+          "go": "study_mechanics_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_nether"},
+          "go": "study_nether_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_sky"},
+          "go": "study_sky_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_machines"},
+          "go": "study_machines_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_depths"},
+          "go": "study_depths_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_order"},
+          "go": "study_order_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_spirits"},
+          "go": "study_spirits_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_end"},
+          "go": "study_end_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/study_stars"},
+          "go": "study_stars_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/catch_snow"},
+          "go": "catch_snow_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/catch_sky"},
+          "go": "catch_sky_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/catch_deep"},
+          "go": "catch_deep_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/catch_far"},
+          "go": "catch_far_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/catch_starlight"},
+          "go": "catch_starlight_done"
+        },
+        {
+          "text": {"de": "Ist die Studie damit fertig?", "en": "Is the study complete now?"},
+          "if": {"ready": "scientist/formula"},
+          "go": "formula_done"
+        },
+        {
+          "text": {"de": "Ist die Messreihe damit fertig?", "en": "Is the series complete now?"},
+          "if": {
+            "any": [
+              {"ready": "scientist/series_1"},
+              {"ready": "scientist/series_2"},
+              {"ready": "scientist/series_3"},
+              {"ready": "scientist/series_4"},
+              {"ready": "scientist/series_5"}
+            ]
+          },
+          "go": "series_done"
+        },
+        {"text": {"de": "Und sonst?", "en": "And otherwise?"}, "go": "more"},
+        {"text": {"de": "Bis bald.", "en": "See you soon."}}
+      ]
+    },
+    "series_offer": {
+      "text": {
+        "de": "Messreihen sind langweilig und unverzichtbar. Jede Woche dieselben Proben, damit ich sehe, was sich ändert. Was ich brauche, steht dann in deinem Journal.",
+        "en": "Measurement series are boring and indispensable. The same samples every week, so I see what changes. What I need will be in your journal."
+      },
+      "anim": "measure",
+      "choices": [
+        {
+          "text": {"de": "Ich messe mit.", "en": "I'll measure with you."},
+          "if": {"available": "scientist/series_1"},
+          "do": [{"start": "scientist/series_1"}]
+        },
+        {
+          "text": {"de": "Ich messe mit.", "en": "I'll measure with you."},
+          "if": {"available": "scientist/series_2"},
+          "do": [{"start": "scientist/series_2"}]
+        },
+        {
+          "text": {"de": "Ich messe mit.", "en": "I'll measure with you."},
+          "if": {"available": "scientist/series_3"},
+          "do": [{"start": "scientist/series_3"}]
+        },
+        {
+          "text": {"de": "Ich messe mit.", "en": "I'll measure with you."},
+          "if": {"available": "scientist/series_4"},
+          "do": [{"start": "scientist/series_4"}]
+        },
+        {
+          "text": {"de": "Ich messe mit.", "en": "I'll measure with you."},
+          "if": {"available": "scientist/series_5"},
+          "do": [{"start": "scientist/series_5"}]
+        },
+        {"text": {"de": "Nächste Woche vielleicht.", "en": "Next week, maybe."}}
+      ]
+    },
+    "series_done": {
+      "text": {
+        "de": "Die Werte schwanken. Faszinierend, oder ein Messfehler. Beides gibt Punkte. Nächsten Montag wieder.",
+        "en": "The values fluctuate. Fascinating, or a measuring error. Both earn points. Again next Monday."
+      },
+      "anim": "scribble",
+      "do": [
+        {"finish": "scientist/series_1"},
+        {"finish": "scientist/series_2"},
+        {"finish": "scientist/series_3"},
+        {"finish": "scientist/series_4"},
+        {"finish": "scientist/series_5"}
+      ],
+      "next": "more"
+    },
+    "after": {
+      "text": {"de": "Die Formel steht. Jetzt verstehe ich alles. Außer Pilzen.", "en": "The formula stands. Now I understand everything. Except mushrooms."},
+      "anim": "hum",
+      "do": [{"flag": "scientist_formula_told"}],
+      "next": "lab"
+    },
+    "bestiary": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {"text": {"de": "Was ist das für ein Glas?", "en": "What's that jar?"}, "if": {"available": "scientist/catch_snow"}, "go": "catch_snow_offer"},
+        {
+          "text": {"de": "Bestiarium: Himmel und Hölle?", "en": "Bestiary: heaven and hell?"},
+          "if": {"available": "scientist/catch_sky"},
+          "go": "catch_sky_offer"
+        },
+        {
+          "text": {"de": "Bestiarium: Was im Dunkeln lebt?", "en": "Bestiary: what lives in the dark?"},
+          "if": {"available": "scientist/catch_deep"},
+          "go": "catch_deep_offer"
+        },
+        {
+          "text": {"de": "Bestiarium: Ferne Arten?", "en": "Bestiary: distant species?"},
+          "if": {"available": "scientist/catch_far"},
+          "go": "catch_far_offer"
+        },
+        {
+          "text": {"de": "Ich darf nach Eternal Starlight.", "en": "I may enter Eternal Starlight."},
+          "if": {"available": "scientist/catch_starlight"},
+          "go": "catch_starlight_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_4": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Das Ende der Welt?", "en": "Study: the end of the world?"},
+          "if": {"available": "scientist/study_end"},
+          "go": "study_end_offer"
+        },
+        {"text": {"de": "Studie: Sternenstaub?", "en": "Study: stardust?"}, "if": {"available": "scientist/study_stars"}, "go": "study_stars_offer"},
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_3": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Unter der Welt?", "en": "Study: beneath the world?"},
+          "if": {"available": "scientist/study_depths"},
+          "go": "study_depths_offer"
+        },
+        {
+          "text": {"de": "Studie: Die Ordnung der Dinge?", "en": "Study: the order of things?"},
+          "if": {"available": "scientist/study_order"},
+          "go": "study_order_offer"
+        },
+        {
+          "text": {"de": "Studie: Geister und Seelen?", "en": "Study: spirits and souls?"},
+          "if": {"available": "scientist/study_spirits"},
+          "go": "study_spirits_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_2": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Die heiße Seite?", "en": "Study: the hot side?"},
+          "if": {"available": "scientist/study_nether"},
+          "go": "study_nether_offer"
+        },
+        {
+          "text": {"de": "Studie: Der Himmel darüber?", "en": "Study: the sky above?"},
+          "if": {"available": "scientist/study_sky"},
+          "go": "study_sky_offer"
+        },
+        {
+          "text": {"de": "Studie: Messing und Mana?", "en": "Study: brass and mana?"},
+          "if": {"available": "scientist/study_machines"},
+          "go": "study_machines_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_1": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Magie im Schnee?", "en": "Study: magic in the snow?"},
+          "if": {"available": "scientist/study_magic"},
+          "go": "study_magic_offer"
+        },
+        {
+          "text": {"de": "Studie: Dampf und Zahnrad?", "en": "Study: steam and cogs?"},
+          "if": {"available": "scientist/study_mechanics"},
+          "go": "study_mechanics_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "intrusion_offer": {
+      "text": {
+        "de": "Wenn du schon hier stehst: Ich brauche sechzehn Schneebälle und einen Eimer Pulverschnee. Frisch, bitte. Nicht angetaut.",
+        "en": "Since you're standing here anyway: I need sixteen snowballs and a bucket of powder snow. Fresh, please. Not thawed."
+      },
+      "anim": "flake_peer",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/intrusion"}, "do": [{"start": "scientist/intrusion"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "intrusion_done": {
+      "text": {
+        "de": "Die Kristallstruktur ist ... akzeptabel. Fünf Forschungspunkte. Du darfst wiederkommen. Selten.",
+        "en": "The crystal structure is ... acceptable. Five research points. You may come back. Rarely."
+      },
+      "anim": "polish_lens",
+      "do": [{"finish": "scientist/intrusion"}],
+      "next": "more"
+    },
+    "study_magic_offer": {
+      "text": {
+        "de": "Studie eins: alles, was hier leuchtet und summt. Quelljuwelen, Manapuder, Goldblätter, Inferiumessenz und arkane Essenz. Die genaue Liste steht in deinem Journal.",
+        "en": "Study one: everything here that glows and hums. Source gems, mana powder, gold leaves, inferium essence and arcane essence. The exact list is in your journal."
+      },
+      "anim": "lens_peek",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_magic"}, "do": [{"start": "scientist/study_magic"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_magic_done": {
+      "text": {
+        "de": "Es leuchtet, weil es will. Das ist keine Erklärung! Zehn Punkte, ich muss nachdenken.",
+        "en": "It glows because it wants to. That's no explanation! Ten points, I need to think."
+      },
+      "anim": "ponder",
+      "do": [{"finish": "scientist/study_magic"}],
+      "next": "more"
+    },
+    "study_mechanics_offer": {
+      "text": {
+        "de": "Jetzt die andere Seite. Andesitlegierung, Rosenquarz, Zink und Blaues Papier. Dinge, die sich ehrlich drehen.",
+        "en": "Now the other side. Andesite alloy, rose quartz, zinc and blueprint paper. Things that turn honestly."
+      },
+      "anim": "measure",
+      "choices": [
+        {
+          "text": {"de": "Mach ich.", "en": "Will do."},
+          "if": {"available": "scientist/study_mechanics"},
+          "do": [{"start": "scientist/study_mechanics"}]
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_mechanics_done": {
+      "text": {"de": "Zahnräder lügen nicht. Zauberstäbe schon. Zehn Punkte.", "en": "Cogs don't lie. Wands do. Ten points."},
+      "anim": "scribble",
+      "do": [{"finish": "scientist/study_mechanics"}],
+      "next": "more"
+    },
+    "study_nether_offer": {
+      "text": {
+        "de": "Der Nether! Endlich Wärme, die man messen kann. Lohenruten, dunkle Edelsteine, arkane Kristalle, Alraunenwurzeln und Ferricore.",
+        "en": "The Nether! Finally heat you can measure. Blaze rods, dark gems, arcane crystals, mandrake roots and ferricore."
+      },
+      "anim": "cold_hands",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_nether"}, "do": [{"start": "scientist/study_nether"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_nether_done": {
+      "text": {"de": "Die Alraune hat geschrien. Ich auch. Fünfzehn Punkte.", "en": "The mandrake screamed. So did I. Fifteen points."},
+      "anim": "boom",
+      "do": [{"finish": "scientist/study_nether"}],
+      "next": "more"
+    },
+    "study_sky_offer": {
+      "text": {
+        "de": "Über den Wolken liegt eine Welt, und keiner hat sie vermessen. Ambrosium, Zanit, goldener Bernstein, Swet-Bälle und Aechor-Blüten, bitte.",
+        "en": "Above the clouds lies a world and nobody has measured it. Ambrosium, zanite, golden amber, swet balls and aechor petals, please."
+      },
+      "anim": "wind_test",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_sky"}, "do": [{"start": "scientist/study_sky"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_sky_done": {
+      "text": {
+        "de": "Goldener Bernstein! Das riecht nach Honig und Physik. Fünfzehn Punkte.",
+        "en": "Golden amber! That smells of honey and physics. Fifteen points."
+      },
+      "anim": "taste",
+      "do": [{"finish": "scientist/study_sky"}],
+      "next": "more"
+    },
+    "study_machines_offer": {
+      "text": {
+        "de": "Wo Technik und Magie sich berühren, wird es spannend. Ein Präzisionsgetriebe, Manastahl, infundierte Legierung, komprimiertes Eisen und ein geistgestimmter Edelstein.",
+        "en": "Where technology and magic touch, it gets exciting. A precision mechanism, manasteel, infused alloy, compressed iron and a spirit attuned gem."
+      },
+      "anim": "spark",
+      "choices": [
+        {
+          "text": {"de": "Mach ich.", "en": "Will do."},
+          "if": {"available": "scientist/study_machines"},
+          "do": [{"start": "scientist/study_machines"}]
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_machines_done": {
+      "text": {
+        "de": "Das Getriebe tickt, der Edelstein flüstert. Beides im Takt! Fünfzehn Punkte.",
+        "en": "The mechanism ticks, the gem whispers. Both in time! Fifteen points."
+      },
+      "anim": "eureka",
+      "do": [{"finish": "scientist/study_machines"}],
+      "next": "more"
+    },
+    "study_depths_offer": {
+      "text": {
+        "de": "Unter uns liegt noch eine Welt, und darunter noch eine. Cloggrum, Utherium und Regalium aus dem Undergarden, Seelenstaub und Sculkknochen aus der Otherside.",
+        "en": "Beneath us lies another world, and beneath that another. Cloggrum, utherium and regalium from the Undergarden, soul dust and sculk bones from the Otherside."
+      },
+      "anim": "peer_ground",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_depths"}, "do": [{"start": "scientist/study_depths"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_depths_done": {
+      "text": {"de": "Es riecht nach Keller und Ewigkeit. Zwanzig Punkte.", "en": "It smells of cellar and eternity. Twenty points."},
+      "anim": "sniffle",
+      "do": [{"finish": "scientist/study_depths"}],
+      "next": "more"
+    },
+    "study_order_offer": {
+      "text": {
+        "de": "Netze, Kristalle, Ströme. Fluixkristalle, verstärkte Legierung, energetisierter Stahl, Flux und Dunkelstahl. Ordnung, endlich.",
+        "en": "Networks, crystals, currents. Fluix crystals, reinforced alloy, energized steel, flux and dark steel. Order, at last."
+      },
+      "anim": "air_math",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_order"}, "do": [{"start": "scientist/study_order"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_order_done": {
+      "text": {
+        "de": "Alles fließt, alles ist verbunden. Fast wie Magie. Sag es keinem. Zwanzig Punkte.",
+        "en": "Everything flows, everything is connected. Almost like magic. Don't tell anyone. Twenty points."
+      },
+      "anim": "air_math",
+      "do": [{"finish": "scientist/study_order"}],
+      "next": "more"
+    },
+    "study_spirits_offer": {
+      "text": {
+        "de": "Jetzt wird es unheimlich. Afrit-Essenz, arkane Geister, Seelensplitter, Quecksilber und Elementium. Bitte gut verschließen.",
+        "en": "Now it gets eerie. Afrit essence, arcane spirits, soul shards, mercury and elementium. Close them tightly, please."
+      },
+      "anim": "sniff_vial",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_spirits"}, "do": [{"start": "scientist/study_spirits"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_spirits_done": {
+      "text": {
+        "de": "Einer der Geister hat mir zugezwinkert. Das stand nicht im Versuchsplan. Zwanzig Punkte.",
+        "en": "One of the spirits winked at me. That wasn't in the plan. Twenty points."
+      },
+      "anim": "back_crack",
+      "do": [{"finish": "scientist/study_spirits"}],
+      "next": "more"
+    },
+    "study_end_offer": {
+      "text": {
+        "de": "Am Rand der Welt gelten andere Regeln. Chorusfrüchte, Shulkerschalen, Drachenatem und Draconiumstaub, und ich schreibe sie auf.",
+        "en": "At the edge of the world other rules hold. Chorus fruit, shulker shells, dragon's breath and draconium dust, and I'll write them down."
+      },
+      "anim": "scribble",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_end"}, "do": [{"start": "scientist/study_end"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_end_done": {
+      "text": {
+        "de": "Die Chorusfrucht hat mich zwei Meter weit teleportiert. Großartig. Fünfundzwanzig Punkte.",
+        "en": "The chorus fruit teleported me two metres. Splendid. Twenty-five points."
+      },
+      "anim": "pocket_check",
+      "do": [{"finish": "scientist/study_end"}],
+      "next": "more"
+    },
+    "study_stars_offer": {
+      "text": {
+        "de": "Jetzt das Seltenste. Eine Gaia-Seele, Imperiumessenz, Eclipse-Legierung und Thorium. Ich ahne schon, wie die Formel aussieht.",
+        "en": "Now the rarest. A Gaia spirit, imperium essence, eclipse alloy and thorium. I can already sense what the formula looks like."
+      },
+      "anim": "ponder",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/study_stars"}, "do": [{"start": "scientist/study_stars"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "study_stars_done": {
+      "text": {"de": "Ich hab sie fast. Fast! Fünfundzwanzig Punkte.", "en": "I've almost got it. Almost! Twenty-five points."},
+      "anim": "eureka",
+      "do": [{"finish": "scientist/study_stars"}],
+      "next": "more"
+    },
+    "catch_snow_offer": {
+      "text": {
+        "de": "Ich habe ein Glas erfunden, in das ein ganzes Tier passt. Frag nicht. Hier ist eins: Fang mir ein Kaninchen, einen Fuchs und eine Ziege. Lebend!",
+        "en": "I invented a jar that fits a whole animal. Don't ask. Here's one: catch me a rabbit, a fox and a goat. Alive!"
+      },
+      "anim": "jar_dance",
+      "choices": [
+        {
+          "text": {"de": "Mach ich.", "en": "Will do."},
+          "if": {"available": "scientist/catch_snow"},
+          "do": [{"start": "scientist/catch_snow"}, {"give": {"item": "kronwerke:specimen_jar", "count": 1}}]
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "catch_snow_done": {
+      "text": {
+        "de": "Wunderbar. Der Fuchs hat mich gebissen, das notiere ich als Ergebnis. Zehn Punkte.",
+        "en": "Wonderful. The fox bit me, I'll note that as a result. Ten points."
+      },
+      "anim": "scribble",
+      "do": [{"finish": "scientist/catch_snow"}],
+      "next": "more"
+    },
+    "catch_sky_offer": {
+      "text": {
+        "de": "Ein Schreiter aus dem Nether, eine Moa, ein Aerbunny und ein Phyg aus dem Aether. Ja, ein fliegendes Schwein. Ich muss es sehen.",
+        "en": "A strider from the Nether, a moa, an aerbunny and a phyg from the Aether. Yes, a flying pig. I have to see it."
+      },
+      "anim": "critter_chase",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/catch_sky"}, "do": [{"start": "scientist/catch_sky"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "catch_sky_done": {
+      "text": {
+        "de": "Das Schwein fliegt wirklich. Ich habe so viele Fragen. Fünfzehn Punkte.",
+        "en": "The pig really flies. I have so many questions. Fifteen points."
+      },
+      "anim": "net_miss",
+      "do": [{"finish": "scientist/catch_sky"}],
+      "next": "more"
+    },
+    "catch_deep_offer": {
+      "text": {
+        "de": "Im Undergarden leben Wesen, die nie die Sonne gesehen haben. Fang mir einen Gloomper, einen Mog und einen Bewohner.",
+        "en": "In the Undergarden live creatures that have never seen the sun. Catch me a gloomper, a mog and a dweller."
+      },
+      "anim": "pounce",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/catch_deep"}, "do": [{"start": "scientist/catch_deep"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "catch_deep_done": {
+      "text": {"de": "Sie blinzeln. Ich auch. Zwanzig Punkte.", "en": "They blink. So do I. Twenty points."},
+      "anim": "lens_lost",
+      "do": [{"finish": "scientist/catch_deep"}],
+      "next": "more"
+    },
+    "catch_far_offer": {
+      "text": {
+        "de": "Am anderen Ende der Welt gibt es Tiere, die ich nur aus Büchern kenne. Ein Panda, ein Papagei, ein Axolotl und eine Schildkröte.",
+        "en": "At the far end of the world there are animals I only know from books. A panda, a parrot, an axolotl and a turtle."
+      },
+      "anim": "page_chase",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/catch_far"}, "do": [{"start": "scientist/catch_far"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "catch_far_done": {
+      "text": {
+        "de": "Der Papagei redet. Hoffentlich nicht über mich. Fünfundzwanzig Punkte.",
+        "en": "The parrot talks. Hopefully not about me. Twenty-five points."
+      },
+      "anim": "listen",
+      "do": [{"finish": "scientist/catch_far"}],
+      "next": "more"
+    },
+    "catch_starlight_offer": {
+      "text": {
+        "de": "Du darfst nach Eternal Starlight? Bring mir einen Polarlichthirsch und eine Schattenschnecke mit. Und kein Wort zur Magierin.",
+        "en": "You may enter Eternal Starlight? Bring me an aurora deer and a shadow snail. And not a word to the sorceress."
+      },
+      "anim": "jar_whistle",
+      "choices": [
+        {
+          "text": {"de": "Mach ich.", "en": "Will do."},
+          "if": {"available": "scientist/catch_starlight"},
+          "do": [{"start": "scientist/catch_starlight"}]
+        },
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "catch_starlight_done": {
+      "text": {
+        "de": "Ein Hirsch, der leuchtet. Die Magierin hatte also recht. Sag es ihr nicht. Zwanzig Punkte.",
+        "en": "A deer that glows. So the sorceress was right. Don't tell her. Twenty points."
+      },
+      "anim": "tuft_smooth",
+      "do": [{"finish": "scientist/catch_starlight"}],
+      "next": "more"
+    },
+    "formula_offer": {
+      "text": {
+        "de": "Mir fehlt nur noch ein Beweis: Materie, Wachstum und Zeit. Acht Supremiumessenz, vier Insaniumessenz und zwei Zeitkristalle. Dann schreibe ich die Formel an die Tafel.",
+        "en": "I'm only missing one proof: matter, growth and time. Eight supremium essence, four insanium essence and two time crystals. Then I'll write the formula on the board."
+      },
+      "anim": "eureka",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "scientist/formula"}, "do": [{"start": "scientist/formula"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "formula_done": {
+      "text": {
+        "de": "Das ist sie, die Weltformel. Sie ist ... ein Riss. Ein Riss in allem. Er gehört dir, und dreißig Punkte dazu.",
+        "en": "That's it, the theory of everything. It is ... a rift. A rift in everything. It's yours, and thirty points with it."
+      },
+      "anim": "eureka",
+      "do": [{"finish": "scientist/formula"}],
+      "next": "more"
+    }
+  }
+}

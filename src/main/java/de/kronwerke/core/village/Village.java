@@ -18,6 +18,7 @@ import com.google.gson.JsonParser;
 
 import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.npc.NpcStore;
+import de.kronwerke.core.village.logic.Clock;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.QuestDef;
 import de.kronwerke.core.village.logic.TalkDef;
@@ -48,8 +49,8 @@ public final class Village {
 
     /** Everything read in one go; swapped as a whole, so nobody sees half of a reload. */
     public record Data(Map<String, TalkDef> talks, Map<String, QuestDef> quests, Map<String, List<QuestDef>> byKind, List<LockRule> locks, Map<String, JsonElement> names,
-            Map<String, String> lines, Map<String, JsonElement> pointNames, int exploreRadius, double reach, List<String> problems) {
-        static final Data EMPTY = new Data(Map.of(), Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), 3, 8, List.of());
+            Map<String, String> lines, Map<String, JsonElement> pointNames, Clock clock, int exploreRadius, double reach, List<String> problems) {
+        static final Data EMPTY = new Data(Map.of(), Map.of(), Map.of(), List.of(), Map.of(), Map.of(), Map.of(), Clock.DEFAULT, 3, 8, List.of());
 
         /** What a villager is called, in the language. */
         public String name(String kind, String lang) {
@@ -203,6 +204,7 @@ public final class Village {
         Map<String, List<QuestDef>> byKind = new LinkedHashMap<>();
         List<LockRule> locks = new ArrayList<>();
         Map<String, JsonElement> names = new HashMap<>(), pointNames = new HashMap<>();
+        Clock clock = Clock.DEFAULT;
         Map<String, String> lines = new HashMap<>();
         List<String> problems = new ArrayList<>();
         int radius = 3;
@@ -268,6 +270,7 @@ public final class Village {
                 if (settings.get("explore") instanceof JsonObject ex && ex.has("radius")) radius = Math.max(0, Math.min(8, ex.get("radius").getAsInt()));
                 if (settings.has("reach")) reach = Math.max(3, Math.min(32, settings.get("reach").getAsDouble()));
                 if (settings.get("points") instanceof JsonObject p) p.entrySet().forEach(e -> pointNames.put(e.getKey(), e.getValue()));
+                clock = Clock.parse(settings.get("calendar"));
             } catch (RuntimeException e) {
                 problems.add("village/village.json: " + e.getMessage());
             }
@@ -280,7 +283,7 @@ public final class Village {
                 for (TalkDef.Choice c : n.choices()) refs(t.kind() + ": a choice of node " + n.id(), c.effects(), quests, problems);
             }
         }
-        return new Data(Map.copyOf(talks), quests, byKind, List.copyOf(locks), Map.copyOf(names), Map.copyOf(lines), Map.copyOf(pointNames), radius, reach, List.copyOf(problems));
+        return new Data(Map.copyOf(talks), quests, byKind, List.copyOf(locks), Map.copyOf(names), Map.copyOf(lines), Map.copyOf(pointNames), clock, radius, reach, List.copyOf(problems));
     }
 
     private static void refs(String where, List<JsonObject> effects, Map<String, QuestDef> quests, List<String> problems) {

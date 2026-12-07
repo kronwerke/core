@@ -332,6 +332,7 @@
   "kronwerke.village.task.have": "Carry: %s",
   "kronwerke.village.task.craft": "Craft: %s",
   "kronwerke.village.task.kill": "Defeat: %s",
+  "kronwerke.village.task.catch": "Catch: %s",
   "kronwerke.village.task.explore": "Explore: %s (chunks)",
   "kronwerke.village.task.talk": "Talk to: %s",
   "kronwerke.village.task.visit": "Visit: %s",

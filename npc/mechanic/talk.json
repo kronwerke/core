@@ -1,0 +1,492 @@
+{
+  "note": "The mechanic's questline: from apprentice to master. Each letter opens a tier of premium technology for the one player (npc/village/locks.json, the locks mechanic_*), from Create's stock network in stage 1 to the reactors in stage 4; the line ends with the clockwork wings.",
+  "name": {"de": "Mechaniker", "en": "Mechanic"},
+  "start": [
+    {"if": {"done": "mechanic/wings"}, "go": "master"},
+    {"if": {"ready": "mechanic/wings"}, "go": "wings_done"},
+    {"if": {"active": "mechanic/wings"}, "go": "wings_wait"},
+    {"if": {"ready": "mechanic/masterpiece"}, "go": "masterpiece_done"},
+    {"if": {"active": "mechanic/masterpiece"}, "go": "masterpiece_wait"},
+    {"if": {"ready": "mechanic/end_metal"}, "go": "end_metal_done"},
+    {"if": {"active": "mechanic/end_metal"}, "go": "end_metal_wait"},
+    {"if": {"ready": "mechanic/distance"}, "go": "distance_done"},
+    {"if": {"active": "mechanic/distance"}, "go": "distance_wait"},
+    {"if": {"ready": "mechanic/exam"}, "go": "exam_done"},
+    {"if": {"active": "mechanic/exam"}, "go": "exam_wait"},
+    {"if": {"ready": "mechanic/steel"}, "go": "steel_done"},
+    {"if": {"active": "mechanic/steel"}, "go": "steel_wait"},
+    {"if": {"ready": "mechanic/precision"}, "go": "precision_done"},
+    {"if": {"active": "mechanic/precision"}, "go": "precision_wait"},
+    {"if": {"ready": "mechanic/brass"}, "go": "brass_done"},
+    {"if": {"active": "mechanic/brass"}, "go": "brass_wait"},
+    {"if": {"ready": "mechanic/apprentice"}, "go": "apprentice_done"},
+    {"if": {"active": "mechanic/apprentice"}, "go": "apprentice_wait"},
+    {"if": {"ready": "mechanic/handshake"}, "go": "handshake_done"},
+    {"if": {"active": "mechanic/handshake"}, "go": "handshake_wait"},
+    {"if": {"available": "mechanic/wings"}, "go": "wings_offer"},
+    {"if": {"available": "mechanic/masterpiece"}, "go": "masterpiece_offer"},
+    {"if": {"available": "mechanic/end_metal"}, "go": "end_metal_offer"},
+    {"if": {"available": "mechanic/distance"}, "go": "distance_offer"},
+    {"if": {"available": "mechanic/exam"}, "go": "exam_offer"},
+    {"if": {"available": "mechanic/steel"}, "go": "steel_offer"},
+    {"if": {"available": "mechanic/precision"}, "go": "precision_offer"},
+    {"if": {"available": "mechanic/brass"}, "go": "brass_offer"},
+    {"if": {"available": "mechanic/apprentice"}, "go": "apprentice_offer"},
+    {"if": {"done": "mechanic/distance"}, "go": "wait_stage_4"},
+    {"if": {"done": "mechanic/steel"}, "go": "wait_stage_3"},
+    {"if": {"done": "mechanic/apprentice"}, "go": "wait_stage_2"},
+    {"go": "hello"}
+  ],
+  "nodes": {
+    "hello": {
+      "text": {
+        "de": "Na, neu hier? Ich bin der Mechaniker. Alles, was sich dreht, zischt oder qualmt, geht durch meine Hände.",
+        "en": "Well, new here? I'm the mechanic. Everything that turns, hisses or smokes goes through my hands."
+      },
+      "anim": "twirl",
+      "choices": [
+        {"text": {"de": "Was baust du da?", "en": "What are you building?"}, "go": "about"},
+        {
+          "text": {"de": "Kann ich bei dir lernen?", "en": "Can I learn from you?"},
+          "if": {"available": "mechanic/handshake"},
+          "go": "handshake_offer"
+        },
+        {"text": {"de": "Bis dann.", "en": "See you."}}
+      ]
+    },
+    "about": {
+      "text": {
+        "de": "Ein Herz fürs Dorf. Eine Maschine, die uns durch den Winter wärmt. Und wer mir hilft, dem zeig ich, wie man die richtig guten Sachen baut.",
+        "en": "A heart for the village. A machine that keeps us warm through the winter. And whoever helps me, I'll show how to build the really good stuff."
+      },
+      "anim": "survey",
+      "next": "about_letters"
+    },
+    "about_letters": {
+      "text": {
+        "de": "Arme, Teleporter, Reaktoren. Gefährliches Zeug. Das gibt es bei mir nur mit Brief und Stempel.",
+        "en": "Arms, teleporters, reactors. Dangerous stuff. With me you only get those with a letter and a stamp."
+      },
+      "anim": "stamp",
+      "next": "hello"
+    },
+    "given": {
+      "text": {"de": "Abgelegt. Was noch fehlt, steht in deinem Journal.", "en": "Put down. What's still missing is in your journal."},
+      "anim": "drop_bolt",
+      "choices": [
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/handshake"},
+          "go": "handshake_done"
+        },
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/apprentice"},
+          "go": "apprentice_done"
+        },
+        {"text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"}, "if": {"ready": "mechanic/brass"}, "go": "brass_done"},
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/precision"},
+          "go": "precision_done"
+        },
+        {"text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"}, "if": {"ready": "mechanic/steel"}, "go": "steel_done"},
+        {"text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"}, "if": {"ready": "mechanic/exam"}, "go": "exam_done"},
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/distance"},
+          "go": "distance_done"
+        },
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/end_metal"},
+          "go": "end_metal_done"
+        },
+        {
+          "text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"},
+          "if": {"ready": "mechanic/masterpiece"},
+          "go": "masterpiece_done"
+        },
+        {"text": {"de": "Damit ist alles da, oder?", "en": "That's everything, isn't it?"}, "if": {"ready": "mechanic/wings"}, "go": "wings_done"},
+        {"text": {"de": "Bis gleich.", "en": "See you soon."}}
+      ]
+    },
+    "wait_stage_2": {
+      "text": {
+        "de": "Für den nächsten Schritt brauch ich Messing, und ohne Nether keine Lohe. Komm wieder, wenn Stufe zwei offen ist.",
+        "en": "For the next step I need brass, and without the Nether there's no blaze. Come back when stage two is open."
+      },
+      "anim": "nod_off"
+    },
+    "wait_stage_3": {
+      "text": {
+        "de": "Die Gesellenprüfung braucht das Stahlwerk. Stufe drei. Bis dahin: üben.",
+        "en": "The journeyman's exam needs the steelworks. Stage three. Until then: practise."
+      },
+      "anim": "jammed"
+    },
+    "wait_stage_4": {
+      "text": {
+        "de": "Das nächste Metall liegt im End. Stufe vier. Ich warte, ich hab ja ein Sandwich.",
+        "en": "The next metal lies in the End. Stage four. I'll wait, I've got a sandwich."
+      },
+      "anim": "sandwich"
+    },
+    "master": {
+      "text": {
+        "de": "Mit Meisterbrief und Flügeln. Ich hab dir nichts mehr beizubringen. Aber ein Sandwich hätte ich noch.",
+        "en": "A master's letter and wings. I've nothing left to teach you. But I do have a sandwich left."
+      },
+      "anim": "sandwich",
+      "choices": [
+        {"text": {"de": "Zeig mir meine Briefe.", "en": "Show me my letters."}, "journal": true},
+        {"text": {"de": "Bis dann, Meister.", "en": "See you, master."}}
+      ]
+    },
+    "handshake_offer": {
+      "text": {
+        "de": "Erst mal sehen, ob du Hände hast. Bring mir sechzehn Andesitlegierung und acht Zahnräder.",
+        "en": "First let's see if you have hands. Bring me sixteen andesite alloy and eight cogwheels."
+      },
+      "anim": "measure",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/handshake"}, "do": [{"start": "mechanic/handshake"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "handshake_wait": {
+      "text": {"de": "Und? Klappert schon was in deinen Taschen?", "en": "Well? Anything rattling in your pockets yet?"},
+      "anim": "twirl",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "create:andesite_alloy"}}, {"has": {"item": "create:cogwheel"}}]},
+          "do": [{"hand_in": "mechanic/handshake"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "handshake_done": {
+      "text": {
+        "de": "Saubere Legierung, gerade Zähne. Hier, meine alte Ingenieursbrille. Damit siehst du, was sich dreht.",
+        "en": "Clean alloy, straight teeth. Here, my old engineer's goggles. With them you see what turns."
+      },
+      "anim": "polish",
+      "do": [{"finish": "mechanic/handshake"}],
+      "next": "apprentice_offer"
+    },
+    "apprentice_offer": {
+      "text": {
+        "de": "Ich hab es satt, alles selbst zu schleppen. Bau einen Verpacker und bring mir sechzehn Karton und zwei Frosch-Anschlüsse. Dann kriegst du deinen Lehrbrief.",
+        "en": "I'm tired of hauling everything myself. Build a packager and bring me sixteen cardboard and two frogports. Then you get your apprentice's letter."
+      },
+      "anim": "back_scratch",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/apprentice"}, "do": [{"start": "mechanic/apprentice"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "apprentice_wait": {
+      "text": {"de": "Pakete packen sich nicht von allein. Noch nicht, jedenfalls.", "en": "Packages don't pack themselves. Not yet, anyway."},
+      "anim": "stamp",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "create:cardboard"}}, {"has": {"item": "create:package_frogport"}}]},
+          "do": [{"hand_in": "mechanic/apprentice"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "apprentice_done": {
+      "text": {
+        "de": "Lehrbrief, gestempelt und kaum verschmiert. Ab jetzt darfst du an mein Lagernetz. Für mehr brauch ich Messing, und das gibt es erst mit dem Nether.",
+        "en": "Apprentice's letter, stamped and hardly smudged. From now on you may use my stock network. For more I need brass, and that comes with the Nether."
+      },
+      "anim": "stamp",
+      "do": [{"finish": "mechanic/apprentice"}]
+    },
+    "brass_offer": {
+      "text": {
+        "de": "Der Nether ist offen, endlich gibt es Feuer, das was taugt. Bring mir einen Lohenbrenner und zweiunddreißig Messingbarren.",
+        "en": "The Nether is open, finally there's fire worth something. Bring me a blaze burner and thirty-two brass ingots."
+      },
+      "anim": "warm_back",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/brass"}, "do": [{"start": "mechanic/brass"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "brass_wait": {
+      "text": {"de": "Na, schon Messing im Gepäck?", "en": "So, any brass in your bags yet?"},
+      "anim": "polish",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "create:blaze_burner"}}, {"has": {"item": "create:brass_ingot"}}]},
+          "do": [{"hand_in": "mechanic/brass"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "brass_done": {
+      "text": {
+        "de": "Warm, golden, perfekt. Nimm die Elektronenröhren, die brauchst du gleich.",
+        "en": "Warm, golden, perfect. Take these electron tubes, you'll need them soon."
+      },
+      "anim": "proud",
+      "do": [{"finish": "mechanic/brass"}],
+      "next": "precision_offer"
+    },
+    "precision_offer": {
+      "text": {
+        "de": "Ein Arm, der für dich greift, braucht Feingefühl. Bring mir vier Präzisionsgetriebe und zwei Messingrahmen, dann kriegst du den Schlüssel zu meiner Werkstatt.",
+        "en": "An arm that reaches for you needs a fine touch. Bring me four precision mechanisms and two brass casings, then you get the key to my workshop."
+      },
+      "anim": "little_gear",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/precision"}, "do": [{"start": "mechanic/precision"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "precision_wait": {
+      "text": {"de": "Präzision heißt: Nichts klappert. Auch nicht in deinen Taschen.", "en": "Precision means nothing rattles. Not in your pockets either."},
+      "anim": "measure",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "create:precision_mechanism"}}, {"has": {"item": "create:brass_casing"}}]},
+          "do": [{"hand_in": "mechanic/precision"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "precision_done": {
+      "text": {
+        "de": "Die laufen wie geschmiert. Hier, der Werkstattschlüssel: mechanische Arme und die Bauplankanone gehören jetzt dir.",
+        "en": "They run like they're oiled. Here, the workshop key: mechanical arms and the schematicannon are yours now."
+      },
+      "anim": "twirl",
+      "do": [{"finish": "mechanic/precision"}],
+      "next": "steel_offer"
+    },
+    "steel_offer": {
+      "text": {
+        "de": "Das Herz fürs Dorf braucht Stahl, und zwar ordentlich. Sechzehn Stahlbarren und zwei Stahlgehäuse.",
+        "en": "The village's heart needs steel, and proper steel. Sixteen steel ingots and two steel casings."
+      },
+      "anim": "knock_pipe",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/steel"}, "do": [{"start": "mechanic/steel"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "steel_wait": {
+      "text": {"de": "Stahl ist geduldig. Ich nicht.", "en": "Steel is patient. I'm not."},
+      "anim": "sandwich",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "#c:ingots/steel"}}, {"has": {"item": "mekanism:steel_casing"}}]},
+          "do": [{"hand_in": "mechanic/steel"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "steel_done": {
+      "text": {
+        "de": "Aus so was baut man Herzen. Hier, ein Konfigurator. Für die Gesellenprüfung musst du aber warten, bis das Stahlwerk läuft.",
+        "en": "That's what hearts are made of. Here, a configurator. For the journeyman's exam you'll have to wait until the steelworks run."
+      },
+      "anim": "weld",
+      "do": [{"finish": "mechanic/steel"}]
+    },
+    "exam_offer": {
+      "text": {
+        "de": "Zeit für die Gesellenprüfung. Sechs fortschrittliche Steuerschaltkreise, vier Konstruktionsprozessoren und zwei schwere Ingenieursbausteine.",
+        "en": "Time for the journeyman's exam. Six advanced control circuits, four engineering processors and two heavy engineering blocks."
+      },
+      "anim": "goggles",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/exam"}, "do": [{"start": "mechanic/exam"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "exam_wait": {
+      "text": {"de": "Eine Prüfung schiebt man nicht. Man besteht sie.", "en": "You don't put off an exam. You pass it."},
+      "anim": "watch",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {
+            "any": [
+              {"has": {"item": "mekanism:advanced_control_circuit"}},
+              {"has": {"item": "ae2:engineering_processor"}},
+              {"has": {"item": "immersiveengineering:heavy_engineering"}}
+            ]
+          },
+          "do": [{"hand_in": "mechanic/exam"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "exam_done": {
+      "text": {
+        "de": "Bestanden! Dein Gesellenbrief. Ab jetzt baust du Digitale Abbaugeräte, Bohranlagen und Mining Gadgets.",
+        "en": "Passed! Your journeyman's letter. From now on you build digital miners, drilling machines and mining gadgets."
+      },
+      "anim": "proud",
+      "do": [{"finish": "mechanic/exam"}],
+      "next": "distance_offer"
+    },
+    "distance_offer": {
+      "text": {
+        "de": "Ein Geselle geht auf Wanderschaft. Ich lass dich lieber springen. Bring mir zwei Teleportationskerne und acht fertige Platinen.",
+        "en": "A journeyman goes travelling. I'd rather let you jump. Bring me two teleportation cores and eight finished circuit boards."
+      },
+      "anim": "juggle",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/distance"}, "do": [{"start": "mechanic/distance"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "distance_wait": {
+      "text": {"de": "Ohne Kerne springt hier keiner.", "en": "Without cores nobody jumps."},
+      "anim": "spring",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "mekanism:teleportation_core"}}, {"has": {"item": "pneumaticcraft:printed_circuit_board"}}]},
+          "do": [{"hand_in": "mechanic/distance"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "distance_done": {
+      "text": {
+        "de": "Fein. Teleporter und Drohnen darfst du jetzt bauen. Schick mir mal eine mit einem Sandwich. Der Rest wartet auf das End.",
+        "en": "Fine. You may build teleporters and drones now. Send me one with a sandwich sometime. The rest waits for the End."
+      },
+      "anim": "sandwich",
+      "do": [{"finish": "mechanic/distance"}]
+    },
+    "end_metal_offer": {
+      "text": {
+        "de": "Im End liegt Metall, das nach Drache riecht. Bring mir acht Draconiumbarren und zwei elitäre Steuerschaltkreise.",
+        "en": "In the End there's metal that smells of dragon. Bring me eight draconium ingots and two elite control circuits."
+      },
+      "anim": "survey",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/end_metal"}, "do": [{"start": "mechanic/end_metal"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "end_metal_wait": {
+      "text": {"de": "Draconium beißt nicht. Meistens.", "en": "Draconium doesn't bite. Mostly."},
+      "anim": "oil_neck",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "draconicevolution:draconium_ingot"}}, {"has": {"item": "mekanism:elite_control_circuit"}}]},
+          "do": [{"hand_in": "mechanic/end_metal"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "end_metal_done": {
+      "text": {
+        "de": "Damit baust du jetzt die großen Anlagen: QIO, den Builder und den Energiekern. Pass auf deine Finger auf.",
+        "en": "With that you build the big installations now: QIO, the builder and the energy core. Mind your fingers."
+      },
+      "anim": "stretch_back",
+      "do": [{"finish": "mechanic/end_metal"}],
+      "next": "masterpiece_offer"
+    },
+    "masterpiece_offer": {
+      "text": {
+        "de": "Jetzt dein Meisterstück. Zwei ultimative Steuerschaltkreise und einen Wyvernkern. Wer das baut, dem geb ich einen Reaktor.",
+        "en": "Now your masterpiece. Two ultimate control circuits and a wyvern core. Whoever builds that gets a reactor from me."
+      },
+      "anim": "neck_crack",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/masterpiece"}, "do": [{"start": "mechanic/masterpiece"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "masterpiece_wait": {
+      "text": {
+        "de": "Ein Meisterstück macht man nicht nebenbei. Aber auch nicht nie.",
+        "en": "You don't make a masterpiece on the side. But not never either."
+      },
+      "anim": "hum",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "mekanism:ultimate_control_circuit"}}, {"has": {"item": "draconicevolution:wyvern_core"}}]},
+          "do": [{"hand_in": "mechanic/masterpiece"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "masterpiece_done": {
+      "text": {
+        "de": "Das ist ein Meisterstück. Hier dein Meisterbrief: Kernspaltung, Fusion, NuclearCraft und der Draconic-Reaktor. Bau sie mit Respekt.",
+        "en": "That is a masterpiece. Here's your master's letter: fission, fusion, NuclearCraft and the draconic reactor. Build them with respect."
+      },
+      "anim": "stamp",
+      "do": [{"finish": "mechanic/masterpiece"}],
+      "next": "wings_offer"
+    },
+    "wings_offer": {
+      "text": {
+        "de": "Noch eins. Ich hab was gebaut und trau mich nicht. Bring mir zwei Poloniumpellets aus deinem Reaktor, zwölf Windmühlen-Segel und zweiunddreißig Messingbarren.",
+        "en": "One more thing. I built something and I don't dare. Bring me two polonium pellets from your reactor, twelve windmill sails and thirty-two brass ingots."
+      },
+      "anim": "nose_streak",
+      "choices": [
+        {"text": {"de": "Mach ich.", "en": "Will do."}, "if": {"available": "mechanic/wings"}, "do": [{"start": "mechanic/wings"}]},
+        {"text": {"de": "Später.", "en": "Later."}}
+      ]
+    },
+    "wings_wait": {
+      "text": {"de": "Die Segel nicht knicken, bitte.", "en": "Don't crease the sails, please."},
+      "anim": "cap_steam",
+      "choices": [
+        {
+          "text": {"de": "Hier, nimm.", "en": "Here, take it."},
+          "if": {"any": [{"has": {"item": "mekanism:pellet_polonium"}}, {"has": {"item": "create:white_sail"}}, {"has": {"item": "create:brass_ingot"}}]},
+          "do": [{"hand_in": "mechanic/wings"}],
+          "go": "given"
+        },
+        {"text": {"de": "Was fehlt noch?", "en": "What's still missing?"}, "journal": true},
+        {"text": {"de": "Noch nicht.", "en": "Not yet."}}
+      ]
+    },
+    "wings_done": {
+      "text": {
+        "de": "Uhrwerk-Flügel. Messing, Zahnräder, Segeltuch und ein bisschen Mut. Ich trau mich nicht, aber du. Flieg.",
+        "en": "Clockwork wings. Brass, gears, sailcloth and a bit of courage. I don't dare, but you do. Fly."
+      },
+      "anim": "proud",
+      "do": [{"finish": "mechanic/wings"}]
+    }
+  }
+}

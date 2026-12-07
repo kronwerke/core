@@ -1,0 +1,477 @@
+{
+  "note": "The clockmaker's questline: a day's work for every weekday and a week's work for every stage (quests that repeat), milestones on how many were done, and the feast days of the 2027 season. It gives titles and cosmetics, no locks.",
+  "quests": {
+    "hello": {
+      "title": {"de": "Zu spät!", "en": "Too late!"},
+      "text": {
+        "de": "Seit die Dorfuhr eingefroren ist, weiß keiner mehr, wie spät es ist. Der Uhrmacher braucht eine gewöhnliche Uhr.",
+        "en": "Since the village clock froze, nobody knows what time it is. The clockmaker needs an ordinary clock."
+      },
+      "requires": {"stage": 1},
+      "tasks": [{"id": "clock", "type": "give", "item": "minecraft:clock", "count": 1}],
+      "rewards": [{"item": "minecraft:experience_bottle", "count": 4}]
+    },
+    "monday": {
+      "title": {"de": "Montag: Die Nacht war laut", "en": "Monday: a noisy night"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "mon"},
+      "repeat": "daily",
+      "tasks": [
+        {
+          "id": "zombies",
+          "type": "kill",
+          "entity": "#minecraft:zombies",
+          "count": 8,
+          "text": {"de": "Besiegen: Zombies aller Art", "en": "Defeat: zombies of any kind"}
+        }
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "tuesday": {
+      "title": {"de": "Dienstag: Kohle für den Ofen", "en": "Tuesday: coal for the stove"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "tue"},
+      "repeat": "daily",
+      "tasks": [
+        {
+          "id": "coal",
+          "type": "give",
+          "item": "#minecraft:coals",
+          "count": 32,
+          "text": {"de": "Abgeben: Kohle oder Holzkohle", "en": "Hand over: coal or charcoal"}
+        }
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "wednesday": {
+      "title": {"de": "Mittwoch: Holz für die Gehäuse", "en": "Wednesday: wood for the cases"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "wed"},
+      "repeat": "daily",
+      "tasks": [
+        {
+          "id": "logs",
+          "type": "give",
+          "item": "#minecraft:logs",
+          "count": 32,
+          "text": {"de": "Abgeben: Holzstämme, gleich welche", "en": "Hand over: logs of any wood"}
+        }
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "thursday": {
+      "title": {"de": "Donnerstag: Brotzeit", "en": "Thursday: a bite to eat"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "thu"},
+      "repeat": "daily",
+      "tasks": [{"id": "bread", "type": "give", "item": "minecraft:bread", "count": 8}],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "friday": {
+      "title": {"de": "Freitag: Fischtag", "en": "Friday: fish day"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "fri"},
+      "repeat": "daily",
+      "tasks": [
+        {
+          "id": "fish",
+          "type": "give",
+          "item": "#minecraft:fishes",
+          "count": 6,
+          "text": {"de": "Abgeben: Fische, roh oder gebraten", "en": "Hand over: fish, raw or cooked"}
+        }
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "saturday": {
+      "title": {"de": "Samstag: Großreinemachen", "en": "Saturday: spring cleaning"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "sat"},
+      "repeat": "daily",
+      "tasks": [
+        {
+          "id": "skeletons",
+          "type": "kill",
+          "entity": "#minecraft:skeletons",
+          "count": 8,
+          "text": {"de": "Besiegen: Skelette aller Art", "en": "Defeat: skeletons of any kind"}
+        }
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "sunday": {
+      "title": {"de": "Sonntag: Besuchstag", "en": "Sunday: visiting day"},
+      "text": {
+        "de": "Ein Tagwerk für den Uhrmacher. Es kommt jede Woche an diesem Tag wieder, ab vier Uhr früh.",
+        "en": "A day's work for the clockmaker. It comes back every week on this day, from four in the morning."
+      },
+      "requires": {"done": "clockmaker/hello", "weekday": "sun"},
+      "repeat": "daily",
+      "tasks": [{"id": "innkeeper", "type": "talk", "npc": "innkeeper"}, {"id": "gardener", "type": "talk", "npc": "gardener"}],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 3},
+        {
+          "counter": "clockmaker_days",
+          "count": 1,
+          "text": {"de": "Ein Tagwerk im Buch des Uhrmachers", "en": "A day's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "week_1": {
+      "title": {"de": "Wochenwerk: Das Gangwerk", "en": "Week's work: the going train"},
+      "text": {
+        "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
+        "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "clockmaker/hello", "stage": 1, "not": {"stage": 2}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "cogs", "type": "give", "item": "create:cogwheel", "count": 16},
+        {"id": "large", "type": "give", "item": "create:large_cogwheel", "count": 4},
+        {"id": "cuckoo", "type": "give", "item": "create:cuckoo_clock", "count": 1}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 8},
+        {
+          "counter": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Ein Wochenwerk im Buch des Uhrmachers", "en": "A week's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "week_2": {
+      "title": {"de": "Wochenwerk: Die Zeiger", "en": "Week's work: the hands"},
+      "text": {
+        "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
+        "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "clockmaker/hello", "stage": 2, "not": {"stage": 3}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "bearings", "type": "give", "item": "create:clockwork_bearing", "count": 2},
+        {"id": "tubes", "type": "give", "item": "create:electron_tube", "count": 8}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 8},
+        {
+          "counter": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Ein Wochenwerk im Buch des Uhrmachers", "en": "A week's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "week_3": {
+      "title": {"de": "Wochenwerk: Federn und Steine", "en": "Week's work: springs and jewels"},
+      "text": {
+        "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
+        "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "clockmaker/hello", "stage": 3, "not": {"stage": 4}},
+      "repeat": "weekly",
+      "tasks": [
+        {
+          "id": "steel",
+          "type": "give",
+          "item": "#c:ingots/steel",
+          "count": 24,
+          "text": {"de": "Abgeben: Stahlbarren", "en": "Hand over: steel ingots"}
+        },
+        {"id": "diamonds", "type": "give", "item": "minecraft:diamond", "count": 2}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 8},
+        {
+          "counter": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Ein Wochenwerk im Buch des Uhrmachers", "en": "A week's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "week_4": {
+      "title": {"de": "Wochenwerk: Sternenzeit", "en": "Week's work: star time"},
+      "text": {
+        "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
+        "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "clockmaker/hello", "stage": 4, "not": {"stage": 5}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "draconium", "type": "give", "item": "draconicevolution:draconium_ingot", "count": 8},
+        {"id": "chorus", "type": "give", "item": "minecraft:chorus_fruit", "count": 16}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 8},
+        {
+          "counter": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Ein Wochenwerk im Buch des Uhrmachers", "en": "A week's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "week_5": {
+      "title": {"de": "Wochenwerk: Das letzte Rad", "en": "Week's work: the last wheel"},
+      "text": {
+        "de": "Das Wochenwerk dieser Stufe. Es kommt jeden Montag wieder, solange die Stufe die offene ist.",
+        "en": "This stage's week's work. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "clockmaker/hello", "stage": 5},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "draconium", "type": "give", "item": "draconicevolution:draconium_ingot", "count": 16},
+        {"id": "supremium", "type": "give", "item": "mysticalagriculture:supremium_essence", "count": 4}
+      ],
+      "rewards": [
+        {"item": "minecraft:experience_bottle", "count": 8},
+        {
+          "counter": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Ein Wochenwerk im Buch des Uhrmachers", "en": "A week's work in the clockmaker's ledger"}
+        }
+      ]
+    },
+    "punctual": {
+      "title": {"de": "Pünktlich", "en": "Punctual"},
+      "text": {
+        "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
+      },
+      "requires": {"done": "clockmaker/hello"},
+      "tasks": [
+        {
+          "id": "days",
+          "type": "counter",
+          "name": "clockmaker_days",
+          "count": 3,
+          "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
+        }
+      ],
+      "rewards": [{"unlock": "title.punctual"}]
+    },
+    "clockwork": {
+      "title": {"de": "Uhrwerk", "en": "Clockwork"},
+      "text": {
+        "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
+      },
+      "requires": {"done": "clockmaker/punctual", "stage": 2},
+      "tasks": [
+        {
+          "id": "days",
+          "type": "counter",
+          "name": "clockmaker_days",
+          "count": 8,
+          "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
+        },
+        {
+          "id": "weeks",
+          "type": "counter",
+          "name": "clockmaker_weeks",
+          "count": 1,
+          "text": {"de": "Wochenwerke für den Uhrmacher", "en": "Week's works for the clockmaker"}
+        }
+      ],
+      "rewards": [{"unlock": "cosmetic.hourglass"}, {"unlock": "title.clockwork"}]
+    },
+    "in_time": {
+      "title": {"de": "Im Takt", "en": "In time"},
+      "text": {
+        "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
+      },
+      "requires": {"done": "clockmaker/clockwork", "stage": 3},
+      "tasks": [
+        {
+          "id": "days",
+          "type": "counter",
+          "name": "clockmaker_days",
+          "count": 14,
+          "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
+        },
+        {
+          "id": "weeks",
+          "type": "counter",
+          "name": "clockmaker_weeks",
+          "count": 2,
+          "text": {"de": "Wochenwerke für den Uhrmacher", "en": "Week's works for the clockmaker"}
+        }
+      ],
+      "rewards": [{"unlock": "title.in_time"}]
+    },
+    "wreath": {
+      "title": {"de": "Der Zeitkranz", "en": "The wreath of time"},
+      "text": {
+        "de": "Der Uhrmacher baut dir einen Kranz aus Uhrwerk, wenn du ihm lange genug die Treue hältst.",
+        "en": "The clockmaker builds you a wreath of clockwork if you stay loyal to him long enough."
+      },
+      "requires": {"done": "clockmaker/in_time", "stage": 4},
+      "tasks": [
+        {
+          "id": "days",
+          "type": "counter",
+          "name": "clockmaker_days",
+          "count": 20,
+          "text": {"de": "Tagwerke für den Uhrmacher", "en": "Day's works for the clockmaker"}
+        },
+        {
+          "id": "weeks",
+          "type": "counter",
+          "name": "clockmaker_weeks",
+          "count": 4,
+          "text": {"de": "Wochenwerke für den Uhrmacher", "en": "Week's works for the clockmaker"}
+        },
+        {"id": "mechanisms", "type": "give", "item": "create:precision_mechanism", "count": 4},
+        {"id": "gold", "type": "give", "item": "minecraft:gold_ingot", "count": 8},
+        {"id": "clock", "type": "give", "item": "minecraft:clock", "count": 1}
+      ],
+      "rewards": [{"unlock": "cosmetic.time_wreath"}, {"unlock": "title.timeless"}]
+    },
+    "first_day": {
+      "title": {"de": "Der erste Tag", "en": "The first day"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-01-16", "to": "2027-01-17"}},
+      "tasks": [],
+      "rewards": [{"unlock": "title.from_day_one"}]
+    },
+    "winter_end": {
+      "title": {"de": "Das Ende des tiefen Winters", "en": "The end of deep winter"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-01-30", "to": "2027-01-31"}},
+      "tasks": [{"id": "snow", "type": "give", "item": "minecraft:snowball", "count": 16}],
+      "rewards": [{"unlock": "title.winterproof"}]
+    },
+    "candlemas": {
+      "title": {"de": "Lichtmess", "en": "Candlemas"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-02-02", "to": "2027-02-03"}},
+      "tasks": [
+        {
+          "id": "candles",
+          "type": "give",
+          "item": "#minecraft:candles",
+          "count": 4,
+          "text": {"de": "Abgeben: Kerzen, gleich welche Farbe", "en": "Hand over: candles of any colour"}
+        }
+      ],
+      "rewards": [{"unlock": "title.ray_of_light"}]
+    },
+    "carnival": {
+      "title": {"de": "Fasching", "en": "Carnival"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-02-04", "to": "2027-02-09"}},
+      "tasks": [
+        {"id": "mask", "type": "give", "item": "minecraft:carved_pumpkin", "count": 1},
+        {"id": "cookies", "type": "give", "item": "minecraft:cookie", "count": 8}
+      ],
+      "rewards": [{"unlock": "title.helau"}]
+    },
+    "valentine": {
+      "title": {"de": "Valentinstag", "en": "Valentine's Day"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-02-13", "to": "2027-02-14"}},
+      "tasks": [
+        {"id": "cake", "type": "give", "item": "minecraft:cake", "count": 1},
+        {
+          "id": "flowers",
+          "type": "give",
+          "item": "#minecraft:small_flowers",
+          "count": 6,
+          "text": {"de": "Abgeben: Blumen", "en": "Hand over: flowers"}
+        }
+      ],
+      "rewards": [{"unlock": "title.sweetheart"}]
+    },
+    "early_spring": {
+      "title": {"de": "Vorfrühling", "en": "Early spring"},
+      "text": {
+        "de": "Ein Festtag im Kalender des Uhrmachers. Es gibt ihn nur an diesen Tagen, einmal in der Saison.",
+        "en": "A feast day in the clockmaker's calendar. It is only there on these days, once in the season."
+      },
+      "requires": {"date": {"from": "2027-02-27", "to": "2027-03-07"}},
+      "tasks": [
+        {
+          "id": "flowers",
+          "type": "give",
+          "item": "#minecraft:small_flowers",
+          "count": 8,
+          "text": {"de": "Abgeben: Blumen", "en": "Hand over: flowers"}
+        }
+      ],
+      "rewards": [{"unlock": "title.first_bloom"}]
+    }
+  }
+}

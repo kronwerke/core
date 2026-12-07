@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -15,6 +18,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import de.kronwerke.core.village.logic.Clock;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.Fighters;
 import de.kronwerke.core.village.logic.LockRule;
@@ -35,7 +39,11 @@ class VillageLogicTest {
         final PlayerState state = new PlayerState();
         final Map<String, QuestDef> quests = new HashMap<>();
         final Map<String, Integer> carried = new HashMap<>();
+        final Set<String> items = new HashSet<>();
         int stage = 1;
+        Clock clock = Clock.DEFAULT;
+        /** Seconds since 1970: Monday, 18 January 2027, noon in Berlin. */
+        long now = at(2027, 1, 18, 12);
 
         @Override
         public boolean done(String quest) {
@@ -56,7 +64,7 @@ class VillageLogicTest {
         @Override
         public boolean available(String quest) {
             QuestDef def = quests.get(quest);
-            return def != null && !state.quests.containsKey(quest) && Cond.holds(def.requires(), this);
+            return def != null && def.open(state.quests.get(quest), now, clock) && Cond.holds(def.requires(), this);
         }
 
         @Override
@@ -98,6 +106,37 @@ class VillageLogicTest {
         public int seen(String dimension) {
             return state.seen(dimension);
         }
+
+        @Override
+        public LocalDate today() {
+            return clock.day(now);
+        }
+
+        @Override
+        public boolean exists(String item) {
+            return items.contains(item);
+        }
+
+        /** Finishes a running quest at the moment the player is at, as the server does. */
+        void finish(String quest) {
+            PlayerState.Quest q = state.quests.get(quest);
+            q.state = PlayerState.DONE;
+            q.finished = now;
+            q.runs++;
+        }
+
+        /** Takes a quest anew, keeping how often it was done, as the server does. */
+        void take(String quest) {
+            PlayerState.Quest before = state.quests.get(quest);
+            PlayerState.Quest run = quests.get(quest).begin(this, now);
+            if (before != null) run.runs = before.runs;
+            state.quests.put(quest, run);
+        }
+    }
+
+    /** Seconds since 1970 at that hour of that day in Berlin. */
+    static long at(int year, int month, int day, int hour) {
+        return ZonedDateTime.of(year, month, day, hour, 0, 0, 0, ZoneId.of("Europe/Berlin")).toEpochSecond();
     }
 
     private static JsonObject json(String text) {
@@ -187,6 +226,118 @@ class VillageLogicTest {
         assertFalse(Cond.holds(cond("{'ready': 'sorceress/first'}"), p));
         assertTrue(Cond.holds(cond("{'available': 'sorceress/second'}"), p));
         assertNotNull(second);
+    }
+
+    // ---- the calendar and quests that repeat ----
+
+    @Test
+    void aDayBeginsAtTheHourTheCalendarSays() {
+        Clock c = Clock.DEFAULT;
+        assertEquals(LocalDate.of(2027, 1, 17), c.day(at(2027, 1, 18, 3)), "three at night is still Sunday");
+        assertEquals(LocalDate.of(2027, 1, 18), c.day(at(2027, 1, 18, 4)));
+        assertEquals(at(2027, 1, 19, 4), c.nextDay(at(2027, 1, 18, 23)));
+        assertEquals(at(2027, 1, 18, 4), c.nextDay(at(2027, 1, 18, 2)), "after one at night the next day begins at four that morning");
+        assertEquals(at(2027, 1, 25, 4), c.nextWeek(at(2027, 1, 20, 12)), "from a Wednesday to the next Monday");
+        assertEquals(at(2027, 1, 18, 4), c.nextWeek(at(2027, 1, 18, 1)), "Monday at one is still last week");
+        assertEquals(at(2027, 3, 29, 4), c.nextDay(at(2027, 3, 28, 12)), "the clocks go forward in the night between");
+        Clock utc = Clock.parse(json("{'zone': 'UTC', 'day_starts': 0}"));
+        assertEquals(LocalDate.of(2027, 1, 18), utc.day(at(2027, 1, 18, 3)));
+        assertEquals(Clock.DEFAULT, Clock.parse(null));
+    }
+
+    @Test
+    void aDailyQuestComesBackWithTheNextDay() {
+        Player p = new Player();
+        QuestDef daily = quest(p, "daily", "{'repeat': 'daily', 'tasks': [{'id': 'coal', 'type': 'give', 'item': 'minecraft:coal', 'count': 4}]}");
+        assertTrue(daily.repeats());
+        assertTrue(p.available(daily.id()));
+        p.take(daily.id());
+        assertFalse(p.available(daily.id()), "a running quest is not offered");
+        assertFalse(p.done(daily.id()));
+        QuestDef.add(daily.task("coal"), p.state.quests.get(daily.id()), 4);
+        p.finish(daily.id());
+        assertTrue(p.done(daily.id()));
+        assertFalse(p.available(daily.id()), "not again on the same day");
+        p.now = at(2027, 1, 19, 3);
+        assertFalse(p.available(daily.id()), "the next day begins at four");
+        p.now = at(2027, 1, 19, 4);
+        assertTrue(p.available(daily.id()));
+        assertEquals(at(2027, 1, 19, 4), daily.again(p.state.quests.get(daily.id()), p.clock));
+
+        p.take(daily.id());
+        PlayerState.Quest again = p.state.quests.get(daily.id());
+        assertTrue(p.active(daily.id()));
+        assertEquals(0, QuestDef.progress(daily.task("coal"), again, p), "taken anew, nothing is counted yet");
+        assertEquals(1, again.runs);
+        assertTrue(p.done(daily.id()), "done once stays done while it runs again");
+        assertFalse(p.ready(daily.id()));
+        QuestDef.add(daily.task("coal"), again, 4);
+        p.finish(daily.id());
+        assertEquals(2, p.state.quests.get(daily.id()).runs);
+    }
+
+    @Test
+    void aWeeklyQuestAndOneWithACooldown() {
+        Player p = new Player();
+        QuestDef weekly = quest(p, "weekly", "{'repeat': 'weekly'}");
+        QuestDef hour = quest(p, "hour", "{'repeat': 3600}");
+        QuestDef once = quest(p, "once", "{}");
+        p.now = at(2027, 1, 20, 12);
+        for (QuestDef q : new QuestDef[] {weekly, hour, once}) {
+            p.take(q.id());
+            p.finish(q.id());
+        }
+        p.now = at(2027, 1, 20, 12) + 3599;
+        assertFalse(p.available(hour.id()));
+        p.now += 1;
+        assertTrue(p.available(hour.id()));
+        p.now = at(2027, 1, 24, 23);
+        assertFalse(p.available(weekly.id()), "Sunday is still this week");
+        p.now = at(2027, 1, 25, 4);
+        assertTrue(p.available(weekly.id()));
+        assertFalse(p.available(once.id()), "a quest that does not repeat is done for good");
+        assertEquals(0, once.again(p.state.quests.get(once.id()), p.clock));
+    }
+
+    @Test
+    void aRepeatThatDoesNotFitIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> QuestDef.parse("clockmaker", "x", json("{'repeat': 'hourly'}"), 0));
+        assertThrows(IllegalArgumentException.class, () -> QuestDef.parse("clockmaker", "x", json("{'repeat': 0}"), 0));
+        assertEquals("", QuestDef.parse("clockmaker", "x", json("{}"), 0).repeat());
+        assertEquals("90", QuestDef.parse("clockmaker", "x", json("{'repeat': 90}"), 0).repeat());
+    }
+
+    @Test
+    void weekdaysDatesAndThingsThatExist() {
+        Player p = new Player();
+        p.now = at(2027, 2, 8, 20);                       // Monday, 8 February 2027
+        assertTrue(Cond.holds(cond("{'weekday': 'mon'}"), p));
+        assertTrue(Cond.holds(cond("{'weekday': ['sat', 'Sunday', 'monday']}"), p), "a list of days is any of them");
+        assertFalse(Cond.holds(cond("{'weekday': ['sat', 'sun']}"), p));
+        assertFalse(Cond.holds(cond("{'weekday': 'someday'}"), p));
+        p.now = at(2027, 2, 9, 2);                        // two at night: still the Monday
+        assertTrue(Cond.holds(cond("{'weekday': 'mon', 'date': '2027-02-08'}"), p));
+        assertTrue(Cond.holds(cond("{'date': {'from': '2027-02-08', 'to': '2027-02-09'}}"), p));
+        assertFalse(Cond.holds(cond("{'date': {'from': '2027-02-09'}}"), p));
+        assertTrue(Cond.holds(cond("{'date': {'to': '2027-02-08'}}"), p));
+        assertFalse(Cond.holds(cond("{'date': 'next tuesday'}"), p), "a date that does not read never holds");
+        assertFalse(Cond.holds(cond("{'exists': 'kronwerke:specimen_jar'}"), p));
+        p.items.add("kronwerke:specimen_jar");
+        assertTrue(Cond.holds(cond("{'exists': 'kronwerke:specimen_jar'}"), p));
+    }
+
+    @Test
+    void aCatchTaskIsCountedAndACounterIsAReward() {
+        Player p = new Player();
+        QuestDef q = quest(p, "jar", "{'tasks': [{'id': 'fox', 'type': 'catch', 'entity': 'minecraft:fox', 'count': 2}],"
+                + "'rewards': [{'counter': 'days', 'count': 1, 'text': 'One more day'}, {'points': 'research', 'count': 5}]}");
+        assertTrue(q.task("fox").counted());
+        PlayerState.Quest run = q.begin(p, 0);
+        assertEquals(1, QuestDef.add(q.task("fox"), run, 1));
+        assertFalse(q.ready(run, p));
+        assertEquals(1, QuestDef.add(q.task("fox"), run, 5));
+        assertEquals(2, q.rewards().size());
+        assertThrows(IllegalArgumentException.class, () -> QuestDef.parse("scientist", "x", json("{'tasks': [{'type': 'catch', 'count': 2}]}"), 0));
     }
 
     // ---- tasks ----
@@ -336,6 +487,17 @@ class VillageLogicTest {
     }
 
     @Test
+    void aFeatureCatchesNoItemAndReadsBackAsItWasWritten() {
+        LockRule f = LockRule.parse(json("{'id': 'clockmaker_title_punctual', 'unlock': 'title.punctual', 'from': 'clockmaker', 'name': {'de': 'Pünktlich', 'en': 'Punctual'}, 'text': 'T', 'feature': true}"), 0);
+        assertTrue(f.feature());
+        assertFalse(f.hasItems());
+        assertFalse(f.catchesItem("minecraft:stick", tag -> true));
+        assertFalse(f.catchesEnchant("minecraft:mending", 5, tag -> true));
+        assertEquals(f, LockRule.parse(f.toJson(), 1));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'feature': true, 'items': ['minecraft:stick']}"), 0));
+    }
+
+    @Test
     void aLockThatDoesNotFitIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'items': ['minecraft:stick']}"), 0));
         assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x'}"), 0));
@@ -390,7 +552,11 @@ class VillageLogicTest {
         PlayerState.Quest d = new PlayerState.Quest();
         d.state = PlayerState.DONE;
         d.finished = 456;
+        d.runs = 1;
         s.quests.put("sorceress/zero", d);
+        PlayerState.Quest daily = new PlayerState.Quest();
+        daily.runs = 3;
+        s.quests.put("clockmaker/daily", daily);
         s.unlocks.add("starlight");
         s.flags.add("met");
         s.counters.put("captured", 4L);
@@ -409,6 +575,9 @@ class VillageLogicTest {
         assertEquals(s.toJson(), back.toJson());
         assertEquals(2, back.season);
         assertTrue(back.active("sorceress/first") && back.done("sorceress/zero"));
+        assertTrue(back.active("clockmaker/daily") && back.done("clockmaker/daily"), "a quest that repeats is done while it runs again");
+        assertEquals(3, back.quests.get("clockmaker/daily").runs);
+        assertFalse(back.done("sorceress/first"));
         assertEquals(5L, back.quests.get("sorceress/first").tasks.get("dust"));
         assertEquals(3, back.seen("minecraft:overworld"));
         assertTrue(back.seen.get("minecraft:overworld").has(-1, -1) && back.seen.get("minecraft:overworld").has(1000, -2000));

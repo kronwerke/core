@@ -18,6 +18,7 @@ kronwerke/npc/
   <kind>/acts.json        what the figure does by itself and how long things take (export.py)
   <kind>/talk.json        the villager's conversation                       written by hand
   <kind>/quests.json      the villager's quests                             written by hand
+  <kind>/research.json    a research tree (the scientist's), a design       written by hand
   village/locks.json      what is locked and which unlock lifts it          written by hand
   village/village.json    settings                                          written by hand
 ```
@@ -25,7 +26,7 @@ kronwerke/npc/
 `village` is a folder name no figure can have.
 
 A game is sent the figure's files only (model, texture, movements, lines, voices), as before.
-`talk.json`, `quests.json`, `acts.json` and everything in `village/` stay on the server: the
+`talk.json`, `quests.json`, `acts.json`, `research.json` and everything in `village/` stay on the server: the
 server reads them and tells each game what it has to show. So a quest nobody has reached yet
 is in nobody's game.
 
@@ -55,10 +56,10 @@ needs before it can be taken). An object; every key in it must hold.
 
 | Key | Holds when |
 | --- | --- |
-| `"done": "sorceress/first_light"` | the quest is finished (a list: all of them) |
+| `"done": "sorceress/first_light"` | the quest was finished at least once (a list: all of them); one that repeats stays done while it runs again |
 | `"active": "..."` | the quest runs |
 | `"ready": "..."` | the quest runs and every task is done |
-| `"available": "..."` | the quest is not taken and its `requires` holds |
+| `"available": "..."` | the quest can be taken: not taken yet, or one that repeats whose time has come again; and its `requires` holds |
 | `"unlock": "starlight"` | the player has the unlock (a list: all of them) |
 | `"stage": 3` | the season's stage is at least 3 |
 | `"has": {"item": "minecraft:diamond", "count": 2}` | the player carries the items (`#tag` works) |
@@ -66,6 +67,9 @@ needs before it can be taken). An object; every key in it must hold.
 | `"counter": {"name": "captured", "min": 5}` | the named counter is at least that |
 | `"points": {"name": "research", "min": 10}` | the named points are at least that |
 | `"knows": "smith"` | the player has talked to that villager |
+| `"weekday": ["sat", "sun"]` | today is one of these days (`mon` to `sun`, or the whole English name) |
+| `"date": {"from": "2027-02-08", "to": "2027-02-09"}` | today is one of these days, both included; a side left out is open; `"2027-02-14"` is that one day |
+| `"exists": "kronwerke:specimen_jar"` | the game has an item of that id (a list: all of them): data can wait for content a later Core brings |
 | `"not": { ... }` | the condition inside does not hold |
 | `"any": [ { ... }, { ... } ]` | one of them holds |
 | `"all": [ { ... }, { ... } ]` | all of them hold |
@@ -170,6 +174,13 @@ A quest's id is `<kind>/<name>`. The quest book (FTB Quests) has no part in this
 - `finish`: `"talk"` (the default: a conversation's `finish` effect ends the quest, at the
   villager) or `"auto"` (it ends the moment the last task is done).
 - `order`: a number; the journal lists a villager's quests by it (default: the order in the file).
+- `repeat`: `"daily"`, `"weekly"` or a number of seconds. A finished quest that repeats can be
+  taken again: `daily` from the next day on, `weekly` from the next Monday on, a number that
+  many seconds after it was finished. Days and weeks are the village's calendar (village.json),
+  so a daily task done at one at night comes back at four that morning, not a day later. Taken
+  again, its tasks count from nothing; how often it was done is kept (`runs`). A running one
+  does not run out: it can be finished the next day as well. What it `requires` is asked anew
+  each time, so a quest for Mondays has `"requires": {"weekday": "mon"}` and repeats `daily`.
 
 Tasks. Every task may carry `id` (a name that stays when the list changes; without it the
 place in the list is the name), `text` (its line in the journal, instead of the one Core
@@ -180,6 +191,7 @@ writes) and `count` (default 1).
 | `give` | `item` (id or `#tag`), `count` | that many were handed over in a conversation (`hand_in`); they are taken |
 | `have` | `item`, `count` | the player carries that many (looked at when asked; nothing is taken) |
 | `kill` | `entity` (id or `#tag`), `count` | the player has killed that many since the quest began; a boss counts for everybody who fought it (below) |
+| `catch` | `entity` (id or `#tag`), `count` | the player has caught that many with the item that catches since the quest began (see "Catching animals") |
 | `visit` | any of `dimension`, `pos` ([x, z] or [x, y, z]) with `radius`, `biome` (id or `#tag`), `structure` (id or `#tag`) | the player was once at a place where all that is given holds |
 | `explore` | `dimension`, `count` (chunks) | the player has seen that many chunks of the dimension, ever |
 | `craft` | `item`, `count` | the player has crafted or smelted that many since the quest began |
@@ -203,14 +215,70 @@ Rewards.
 | `{"effect": "minecraft:haste", "level": 1}` | an effect that stays: it is put back after death, milk and on every server |
 | `{"attribute": "minecraft:generic.max_health", "amount": 2}` | a lasting change of an attribute; several add up |
 | `{"command": "say %player% ..."}` | a console command |
+| `{"counter": "clockmaker_days", "count": 1}` | raises a named counter (the journal shows it only with a `text`) |
 
 A reward may carry `text`, its line in the journal.
+
+A counter as a reward makes a line out of quests that repeat: the daily quests raise a counter,
+and a later quest wants it at 10 with a `counter` task, which the journal shows as progress.
 
 Explored chunks: a chunk counts as seen once the player was within `explore.radius` chunks
 of it (village.json, default 3). Chunks past the world's edge do not count. The Nether and
 the End are counted on their own servers under their dimension's id; a side world that is
 no dimension server (the mining world) counts under `<role>/<dimension>`, so its ground,
 which is reset, is not taken for the main world's.
+
+## Catching animals
+
+The `catch` task is counted when an item that catches calls `Quests.caught(player, animal)`,
+once, when the animal goes in. No such item is in Core yet; the scientist's quests that want a
+catch wait for it with `"exists": "kronwerke:specimen_jar"` in their `requires`, so nobody is
+offered a task that cannot be done. What the item has to do for the machine:
+
+- Call `Quests.caught` on the server with the player and the animal, before the animal is
+  taken out of the world. It returns whether the catch counted.
+- Keep the animal's whole saved data (`Entity.save`) and put it back on release. A catch counts
+  once per animal and player: the animal carries the players who caught it in its own data
+  (`kronwerke:caught_by` in NeoForge's persistent data), so letting it go and catching it again
+  counts nothing, while another player may catch the same animal for their own quest.
+- Machines and fake players never count.
+
+`/kwnpc caught <player> <animal>` counts a catch the same way, for support and to try a quest's
+catch tasks before the item exists.
+
+What it catches (animals, not monsters, bosses or other players' pets), what it looks like and
+how it is made is the item's own design (the scientist's questline in `npc/scientist` and its
+overview).
+
+## A research tree: `<kind>/research.json`
+
+The scientist pays in research points, and they are meant to be spent on a research tree. No
+Core reads the tree yet; `research.json` is its design as data, in the form the machine is to
+read, and `check.py` checks it (nodes that hang together, what they give, the sum of the costs).
+
+```json
+{
+  "points": "research",
+  "branches": {"body": {"name": {"de": "Körper", "en": "Body"}, "text": {...}, "column": 0}},
+  "nodes": {
+    "body_heart_1": {"branch": "body", "row": 0, "name": {...}, "text": {...}, "cost": 10, "stage": 1,
+                     "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]},
+    "body_heart_2": {"branch": "body", "row": 1, "name": {...}, "text": {...}, "cost": 20, "stage": 2,
+                     "needs": ["body_heart_1"], "gives": [{"attribute": "minecraft:generic.max_health", "amount": 2}]}
+  },
+  "locks": [ ...what the tree would lock and the cosmetics it names, in the form of village/locks.json... ]
+}
+```
+
+- `points`: the kind of points it is bought with (village.json names them).
+- A node can be bought when the season's stage is at least its `stage`, every node in `needs`
+  is bought, its `if` (a condition, optional) holds and the player has `cost` points. Buying
+  spends the points and gives `gives`: rewards as a quest has them (attribute, effect,
+  unlock, item, points, counter, command). Nodes are not sold back.
+- `branch`, `row` and the branch's `column` place a node in the screen that will show the tree.
+- `locks` are what the tree's unlocks would close, and the features that name the cosmetics it
+  gives. They are moved into `village/locks.json` when the tree is built and not before: a lock
+  that nothing can lift would close its items for everybody.
 
 ## Locks and unlocks: `village/locks.json`
 
@@ -276,21 +344,25 @@ the first one that is missing. Levels of enchantments are simply several locks (
 above 2, ...).
 
 A feature is an entry with `"feature": true` that catches nothing: its unlock is read by name
-somewhere else (a cosmetic at the mirror, an ability). The entry gives that unlock its name for
-the journal and the chat, and its sentence; for a cosmetic the sentence says what it looks
-like. A feature names no items, dimensions, enchantments or components, and it is not sent to
-the games. Cosmetics are unlocks named `cosmetic.<name>`.
+somewhere else (a cosmetic at the mirror, an ability such as travelling by the map). The entry
+gives that unlock its name for the journal and the chat, and its sentence; for a cosmetic the
+sentence says what it looks like. A feature names no items, dimensions, enchantments or
+components, and it is not sent to the games. Cosmetics are unlocks named `cosmetic.<name>`.
 
 ```json
 {
-  "id": "huntress_ghost_pup",
-  "unlock": "cosmetic.ghost_pup",
-  "from": "huntress",
-  "name": {"de": "Geisterwelpe", "en": "Ghost pup"},
-  "text": {"de": "Ein durchscheinender Wolfswelpe läuft neben dir her ...", "en": "A translucent wolf pup trots beside you ..."},
+  "id": "innkeeper_kitchen_spirits",
+  "unlock": "cosmetic.kitchen_spirits",
+  "from": "innkeeper",
+  "name": {"de": "Küchengeister", "en": "Kitchen spirits"},
+  "text": {"de": "Topf, Pfanne und Kelle schweben um dich herum ...", "en": "A pot, a pan and a ladle float round you ..."},
   "feature": true
 }
 ```
+
+Titles are features as well, unlocks named `title.<name>`: the `name` is the title a player may
+wear beside their own, the sentence says how it was earned. Nothing shows a title in the game
+yet; it is kept and named.
 
 Which of the server's items and data components a lock names, and how many items it catches,
 is written to the log for every lock when the data is read; a name nothing answers to is a
@@ -314,11 +386,16 @@ No file, or a file without locks: nothing is locked and nothing is checked.
 ```json
 {
   "explore": {"radius": 3},
-  "reach": 8
+  "reach": 8,
+  "points": {"research": {"de": "Forschungspunkte", "en": "Research points"}},
+  "calendar": {"zone": "Europe/Berlin", "day_starts": 4}
 }
 ```
 
-`reach`: how many blocks from the villager a conversation holds.
+`reach`: how many blocks from the villager a conversation holds. `points`: what each kind of
+points is called. `calendar`: the time zone the village's days are counted in and the hour a
+day begins (default Europe/Berlin and 4): it decides `weekday`, `date` and when a quest that
+repeats comes back.
 
 ## What the server keeps for a player
 
@@ -328,7 +405,8 @@ One file per player: `<world>/kronwerke/village/<uuid>.json`.
 {
   "season": 2,
   "known": ["sorceress"],
-  "quests": {"sorceress/first_light": {"state": "active", "tasks": {"dust": 5, "undead": 3}, "started": 1796400000}},
+  "quests": {"sorceress/first_light": {"state": "active", "tasks": {"dust": 5, "undead": 3}, "started": 1796400000},
+             "clockmaker/monday": {"state": "done", "tasks": {"coal": 32}, "started": 1796400000, "finished": 1796403600, "runs": 3}},
   "unlocks": ["starlight"],
   "flags": ["met_sorceress"],
   "counters": {"captured": 4},
@@ -389,7 +467,7 @@ A server turns the tracker off for everybody with `questtracker` in `[client] of
 | Packet | Direction | Holds |
 | --- | --- | --- |
 | `village_locks` | to the game | every lock (what it catches, who to learn it from, name and sentence in both languages) and the player's unlocks. At login, after a reload, and whenever the player's unlocks change: the game forgets what it worked out, and EMI's list is cut again. |
-| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress and what each is (its type and the item it wants), rewards, what each villager can open for the player and whether it has, points, lasting effects, the followed quest, the season's name. Sent at login and whenever something in it changed, at most once a second. |
+| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress and what each is (its type and the item it wants), rewards, what each villager can open for the player and whether it has, points, lasting effects, the followed quest, the season's name; for a quest that repeats how often it was done (`runs`) and when it comes back (`again`, seconds since 1970, 0 when it can be taken). Sent at login and whenever something in it changed, at most once a second. |
 | `village_say` | to the game | a conversation's line: the villager, the text, the recorded line or movement, the choices. |
 | `village_end` | to the game | the conversation is over. |
 | `village_act` | to the server | go on, choice n, leave, open the journal's side of things (follow a quest). |
@@ -408,6 +486,7 @@ All under `/kwnpc`, for operators (level 2):
 /kwnpc quest advance <player> <quest> [task] [amount]
 /kwnpc counter <player> <name> <amount>            raises a named counter (a negative amount lowers it)
 /kwnpc points <player> <name> <amount>
+/kwnpc caught <player> <animal>                    counts a catch of that animal, as the item that catches does (once per animal)
 /kwnpc reset <player>                              everything of the player
 /kwnpc reload                                      reads all data again and tells the games; passed on to the other servers
 /kwnpc pull <set>                                  fetches a set and puts it in place; passed on to the other servers

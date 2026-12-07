@@ -24,6 +24,8 @@ public final class PlayerState {
         public final Map<String, Long> tasks = new LinkedHashMap<>();
         /** Seconds since 1970. */
         public long started, finished;
+        /** How often it was finished; a quest that repeats is taken anew and keeps the count. */
+        public int runs;
     }
 
     /** The number of the season this state belongs to; -1 while no season was known when it was made. */
@@ -42,9 +44,10 @@ public final class PlayerState {
     public final Map<String, Seen> seen = new LinkedHashMap<>();
     public String followed = "";
 
+    /** Finished at least once: a quest that repeats stays done while it runs again. */
     public boolean done(String quest) {
         Quest q = quests.get(quest);
-        return q != null && DONE.equals(q.state);
+        return q != null && (DONE.equals(q.state) || q.runs > 0);
     }
 
     public boolean active(String quest) {
@@ -84,6 +87,7 @@ public final class PlayerState {
             q.add("tasks", t);
             q.addProperty("started", e.getValue().started);
             if (e.getValue().finished != 0) q.addProperty("finished", e.getValue().finished);
+            if (e.getValue().runs != 0) q.addProperty("runs", e.getValue().runs);
             qs.add(e.getKey(), q);
         }
         o.add("quests", qs);
@@ -114,6 +118,7 @@ public final class PlayerState {
                 if (q.get("tasks") instanceof JsonObject t) for (Map.Entry<String, JsonElement> te : t.entrySet()) quest.tasks.put(te.getKey(), num(te.getValue()).longValue());
                 quest.started = num(q.get("started")).longValue();
                 quest.finished = num(q.get("finished")).longValue();
+                quest.runs = num(q.get("runs")).intValue();
                 s.quests.put(e.getKey(), quest);
             }
         }

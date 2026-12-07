@@ -60,7 +60,11 @@ public final class Talks {
     /** A click on a villager. False when its kind has no conversation: the figure then plays its greeting as before. */
     public static boolean open(ServerPlayer p, NpcEntity npc) {
         TalkDef def = Village.data().talks().get(npc.kind());
-        if (def == null) return false;
+        // a talk task is met by a click on a villager that only greets as well, or nobody could pay it a visit
+        if (def == null) {
+            Quests.talkedTo(p, npc.kind());
+            return false;
+        }
         Session old = OPEN.get(p.getUUID());
         if (old != null) {
             if (old.npc == npc.getId()) return true;            // a second click while the box is up

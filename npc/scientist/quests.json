@@ -1,0 +1,341 @@
+{
+  "note": "The scientist's questline: studies of every mod's samples and catches with the specimen jar, paid in research points (village.json, points research); the research tree they are spent on is designed in research.json.",
+  "quests": {
+    "intrusion": {
+      "title": {"de": "Ein Besucher! Wie lästig.", "en": "A visitor! How tiresome."},
+      "text": {
+        "de": "Der Forscher steht abseits vom Dorf und will eigentlich nicht gestört werden. Eine Probe Schnee stimmt ihn vielleicht milder.",
+        "en": "The scientist stands apart from the village and would rather not be disturbed. A sample of snow might soften him."
+      },
+      "requires": {"stage": 1},
+      "tasks": [
+        {"id": "snow", "type": "give", "item": "minecraft:snowball", "count": 16},
+        {"id": "powder", "type": "give", "item": "minecraft:powder_snow_bucket", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 5}]
+    },
+    "study_magic": {
+      "title": {"de": "Studie: Magie im Schnee", "en": "Study: magic in the snow"},
+      "text": {
+        "de": "Der Forscher will wissen, warum hier alles leuchtet und summt: Proben aus Ars Nouveau, Botania, Nature's Aura, Mystical Agriculture und Iron's Spells.",
+        "en": "The scientist wants to know why everything here glows and hums: samples from Ars Nouveau, Botania, Nature's Aura, Mystical Agriculture and Iron's Spells."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 1},
+      "tasks": [
+        {"id": "gems", "type": "give", "item": "ars_nouveau:source_gem", "count": 4},
+        {"id": "powder", "type": "give", "item": "botania:mana_powder", "count": 8},
+        {"id": "leaves", "type": "give", "item": "naturesaura:gold_leaf", "count": 4},
+        {"id": "essence", "type": "give", "item": "mysticalagriculture:inferium_essence", "count": 16},
+        {"id": "arcane", "type": "give", "item": "irons_spellbooks:arcane_essence", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 10}]
+    },
+    "study_mechanics": {
+      "title": {"de": "Studie: Dampf und Zahnrad", "en": "Study: steam and cogs"},
+      "text": {
+        "de": "Die andere Seite: Dinge, die sich ehrlich drehen. Proben aus Create und Silent Gear.",
+        "en": "The other side: things that turn honestly. Samples from Create and Silent Gear."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 1},
+      "tasks": [
+        {"id": "alloy", "type": "give", "item": "create:andesite_alloy", "count": 8},
+        {"id": "quartz", "type": "give", "item": "create:polished_rose_quartz", "count": 2},
+        {"id": "zinc", "type": "give", "item": "create:zinc_ingot", "count": 8},
+        {"id": "paper", "type": "give", "item": "silentgear:blueprint_paper", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 10}]
+    },
+    "study_nether": {
+      "title": {"de": "Studie: Die heiße Seite", "en": "Study: the hot side"},
+      "text": {
+        "de": "Wärme, die man messen kann: Proben aus dem Nether und den dunkleren Mods, EvilCraft, Forbidden and Arcanus, Hexerei und Just Dire Things.",
+        "en": "Heat you can measure: samples from the Nether and the darker mods, EvilCraft, Forbidden and Arcanus, Hexerei and Just Dire Things."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 2},
+      "tasks": [
+        {"id": "rods", "type": "give", "item": "minecraft:blaze_rod", "count": 4},
+        {"id": "gems", "type": "give", "item": "evilcraft:dark_gem", "count": 4},
+        {"id": "crystals", "type": "give", "item": "forbidden_arcanus:arcane_crystal", "count": 2},
+        {"id": "roots", "type": "give", "item": "hexerei:mandrake_root", "count": 2},
+        {"id": "ferricore", "type": "give", "item": "justdirethings:ferricore_ingot", "count": 2}
+      ],
+      "rewards": [{"points": "research", "count": 15}]
+    },
+    "study_sky": {
+      "title": {"de": "Studie: Der Himmel darüber", "en": "Study: the sky above"},
+      "text": {
+        "de": "Über den Wolken liegt eine Welt, die keiner vermessen hat: Proben aus dem Aether.",
+        "en": "Above the clouds lies a world nobody has measured: samples from the Aether."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 2},
+      "tasks": [
+        {"id": "ambrosium", "type": "give", "item": "aether:ambrosium_shard", "count": 8},
+        {"id": "zanite", "type": "give", "item": "aether:zanite_gemstone", "count": 4},
+        {"id": "amber", "type": "give", "item": "aether:golden_amber", "count": 4},
+        {"id": "swet", "type": "give", "item": "aether:swet_ball", "count": 4},
+        {"id": "petals", "type": "give", "item": "aether:aechor_petal", "count": 2}
+      ],
+      "rewards": [{"points": "research", "count": 15}]
+    },
+    "study_machines": {
+      "title": {"de": "Studie: Messing und Mana", "en": "Study: brass and mana"},
+      "text": {
+        "de": "Wo Technik und Magie sich berühren: Create, Botania, Mekanism, PneumaticCraft und Occultism.",
+        "en": "Where technology and magic touch: Create, Botania, Mekanism, PneumaticCraft and Occultism."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 2},
+      "tasks": [
+        {"id": "mechanism", "type": "give", "item": "create:precision_mechanism", "count": 1},
+        {"id": "manasteel", "type": "give", "item": "botania:manasteel_ingot", "count": 4},
+        {"id": "alloy", "type": "give", "item": "mekanism:alloy_infused", "count": 4},
+        {"id": "iron", "type": "give", "item": "pneumaticcraft:ingot_iron_compressed", "count": 4},
+        {"id": "gem", "type": "give", "item": "occultism:spirit_attuned_gem", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 15}]
+    },
+    "study_depths": {
+      "title": {"de": "Studie: Unter der Welt", "en": "Study: beneath the world"},
+      "text": {
+        "de": "Unter der Welt liegt noch eine, und darunter noch eine: Proben aus dem Undergarden und der Otherside.",
+        "en": "Beneath the world lies another one, and beneath that another: samples from the Undergarden and the Otherside."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 3},
+      "tasks": [
+        {"id": "cloggrum", "type": "give", "item": "undergarden:cloggrum_ingot", "count": 4},
+        {"id": "utherium", "type": "give", "item": "undergarden:utherium_crystal", "count": 4},
+        {"id": "regalium", "type": "give", "item": "undergarden:regalium_crystal", "count": 2},
+        {"id": "dust", "type": "give", "item": "deeperdarker:soul_dust", "count": 4},
+        {"id": "bones", "type": "give", "item": "deeperdarker:sculk_bone", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 20}]
+    },
+    "study_order": {
+      "title": {"de": "Studie: Die Ordnung der Dinge", "en": "Study: the order of things"},
+      "text": {
+        "de": "Netze, Kristalle, Ströme: Proben aus Applied Energistics, Mekanism, Powah, Flux Networks und Ender IO.",
+        "en": "Networks, crystals, currents: samples from Applied Energistics, Mekanism, Powah, Flux Networks and Ender IO."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 3},
+      "tasks": [
+        {"id": "fluix", "type": "give", "item": "ae2:fluix_crystal", "count": 8},
+        {"id": "alloy", "type": "give", "item": "mekanism:alloy_reinforced", "count": 4},
+        {"id": "steel", "type": "give", "item": "powah:steel_energized", "count": 4},
+        {"id": "flux", "type": "give", "item": "fluxnetworks:flux_dust", "count": 8},
+        {"id": "dark_steel", "type": "give", "item": "enderio:dark_steel_ingot", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 20}]
+    },
+    "study_spirits": {
+      "title": {"de": "Studie: Geister und Seelen", "en": "Study: spirits and souls"},
+      "text": {
+        "de": "Jetzt wird es unheimlich: Proben aus Occultism, Malum, Eidolon, Theurgy und Botanias Elfenhandel.",
+        "en": "Now it gets eerie: samples from Occultism, Malum, Eidolon, Theurgy and Botania's elven trade."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 3},
+      "tasks": [
+        {"id": "afrit", "type": "give", "item": "occultism:afrit_essence", "count": 1},
+        {"id": "spirits", "type": "give", "item": "malum:arcane_spirit", "count": 4},
+        {"id": "shards", "type": "give", "item": "eidolon_repraised:soul_shard", "count": 4},
+        {"id": "mercury", "type": "give", "item": "theurgy:mercury_shard", "count": 4},
+        {"id": "elementium", "type": "give", "item": "botania:elementium_ingot", "count": 2}
+      ],
+      "rewards": [{"points": "research", "count": 20}]
+    },
+    "study_end": {
+      "title": {"de": "Studie: Das Ende der Welt", "en": "Study: the end of the world"},
+      "text": {
+        "de": "Am Rand der Welt gelten andere Regeln, und der Forscher will sie aufschreiben: Proben aus dem End und von Draconic Evolution.",
+        "en": "At the edge of the world other rules hold, and the scientist wants to write them down: samples from the End and from Draconic Evolution."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 4},
+      "tasks": [
+        {"id": "chorus", "type": "give", "item": "minecraft:chorus_fruit", "count": 16},
+        {"id": "shells", "type": "give", "item": "minecraft:shulker_shell", "count": 4},
+        {"id": "breath", "type": "give", "item": "minecraft:dragon_breath", "count": 4},
+        {"id": "draconium", "type": "give", "item": "draconicevolution:draconium_dust", "count": 8}
+      ],
+      "rewards": [{"points": "research", "count": 25}]
+    },
+    "study_stars": {
+      "title": {"de": "Studie: Sternenstaub", "en": "Study: stardust"},
+      "text": {
+        "de": "Das Seltenste, was die Welt hergibt: Botania, Mystical Agriculture, Just Dire Things und NuclearCraft.",
+        "en": "The rarest the world gives: Botania, Mystical Agriculture, Just Dire Things and NuclearCraft."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 4},
+      "tasks": [
+        {"id": "gaia", "type": "give", "item": "botania:gaia_spirit", "count": 1},
+        {"id": "imperium", "type": "give", "item": "mysticalagriculture:imperium_essence", "count": 16},
+        {"id": "eclipse", "type": "give", "item": "justdirethings:eclipsealloy_ingot", "count": 2},
+        {"id": "thorium", "type": "give", "item": "nuclearcraft:thorium_ingot", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 25}]
+    },
+    "catch_snow": {
+      "title": {"de": "Bestiarium: Winterfell", "en": "Bestiary: winter fur"},
+      "text": {
+        "de": "Der Forscher will Tiere aus der Nähe sehen. Fang sie mit dem Fangglas, das er dir gibt.",
+        "en": "The scientist wants to see animals up close. Catch them with the specimen jar he gives you."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 1, "exists": "kronwerke:specimen_jar"},
+      "tasks": [
+        {"id": "rabbit", "type": "catch", "entity": "minecraft:rabbit", "count": 1},
+        {"id": "fox", "type": "catch", "entity": "minecraft:fox", "count": 1},
+        {"id": "goat", "type": "catch", "entity": "minecraft:goat", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 10}]
+    },
+    "catch_sky": {
+      "title": {"de": "Bestiarium: Himmel und Hölle", "en": "Bestiary: heaven and hell"},
+      "text": {
+        "de": "Ein Schreiter aus dem Nether und drei Tiere aus dem Aether, eins davon ein fliegendes Schwein.",
+        "en": "A strider from the Nether and three animals from the Aether, one of them a flying pig."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 2, "exists": "kronwerke:specimen_jar"},
+      "tasks": [
+        {"id": "strider", "type": "catch", "entity": "minecraft:strider", "count": 1},
+        {"id": "moa", "type": "catch", "entity": "aether:moa", "count": 1},
+        {"id": "aerbunny", "type": "catch", "entity": "aether:aerbunny", "count": 1},
+        {"id": "phyg", "type": "catch", "entity": "aether:phyg", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 15}]
+    },
+    "catch_deep": {
+      "title": {"de": "Bestiarium: Was im Dunkeln lebt", "en": "Bestiary: what lives in the dark"},
+      "text": {"de": "Im Undergarden leben Wesen, die nie die Sonne gesehen haben.", "en": "In the Undergarden live creatures that have never seen the sun."},
+      "requires": {"done": "scientist/intrusion", "stage": 3, "exists": "kronwerke:specimen_jar"},
+      "tasks": [
+        {"id": "gloomper", "type": "catch", "entity": "undergarden:gloomper", "count": 1},
+        {"id": "mog", "type": "catch", "entity": "undergarden:mog", "count": 1},
+        {"id": "dweller", "type": "catch", "entity": "undergarden:dweller", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 20}]
+    },
+    "catch_far": {
+      "title": {"de": "Bestiarium: Ferne Arten", "en": "Bestiary: distant species"},
+      "text": {
+        "de": "Tiere vom anderen Ende der Welt, die der Forscher nur aus Büchern kennt.",
+        "en": "Animals from the far end of the world that the scientist knows only from books."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 4, "exists": "kronwerke:specimen_jar"},
+      "tasks": [
+        {"id": "panda", "type": "catch", "entity": "minecraft:panda", "count": 1},
+        {"id": "parrot", "type": "catch", "entity": "minecraft:parrot", "count": 1},
+        {"id": "axolotl", "type": "catch", "entity": "minecraft:axolotl", "count": 1},
+        {"id": "turtle", "type": "catch", "entity": "minecraft:turtle", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 25}]
+    },
+    "catch_starlight": {
+      "title": {"de": "Bestiarium: Sternenwild", "en": "Bestiary: star game"},
+      "text": {
+        "de": "Wer nach Eternal Starlight darf, kann dem Forscher Tiere mitbringen, die unter einem Himmel ohne Sonne leben.",
+        "en": "Whoever may enter Eternal Starlight can bring the scientist animals that live under a sky without a sun."
+      },
+      "requires": {"done": "scientist/catch_snow", "unlock": "starlight", "exists": "kronwerke:specimen_jar"},
+      "tasks": [
+        {"id": "deer", "type": "catch", "entity": "eternal_starlight:aurora_deer", "count": 1},
+        {"id": "snail", "type": "catch", "entity": "eternal_starlight:shadow_snail", "count": 1}
+      ],
+      "rewards": [{"points": "research", "count": 20}]
+    },
+    "series_1": {
+      "title": {"de": "Messreihe der Stufe 1", "en": "Stage 1 measurements"},
+      "text": {
+        "de": "Jede Woche eine Messreihe: dieselben Proben, damit der Forscher sieht, was sich ändert. Sie kommt jeden Montag wieder, solange diese Stufe die offene ist.",
+        "en": "A series of measurements every week: the same samples, so the scientist sees what changes. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 1, "not": {"stage": 2}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "snow", "type": "give", "item": "minecraft:snowball", "count": 32},
+        {"id": "gems", "type": "give", "item": "ars_nouveau:source_gem", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 5}]
+    },
+    "series_2": {
+      "title": {"de": "Messreihe der Stufe 2", "en": "Stage 2 measurements"},
+      "text": {
+        "de": "Jede Woche eine Messreihe: dieselben Proben, damit der Forscher sieht, was sich ändert. Sie kommt jeden Montag wieder, solange diese Stufe die offene ist.",
+        "en": "A series of measurements every week: the same samples, so the scientist sees what changes. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 2, "not": {"stage": 3}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "ambrosium", "type": "give", "item": "aether:ambrosium_shard", "count": 8},
+        {"id": "manasteel", "type": "give", "item": "botania:manasteel_ingot", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 8}]
+    },
+    "series_3": {
+      "title": {"de": "Messreihe der Stufe 3", "en": "Stage 3 measurements"},
+      "text": {
+        "de": "Jede Woche eine Messreihe: dieselben Proben, damit der Forscher sieht, was sich ändert. Sie kommt jeden Montag wieder, solange diese Stufe die offene ist.",
+        "en": "A series of measurements every week: the same samples, so the scientist sees what changes. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 3, "not": {"stage": 4}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "fluix", "type": "give", "item": "ae2:fluix_crystal", "count": 8},
+        {"id": "utherium", "type": "give", "item": "undergarden:utherium_crystal", "count": 4}
+      ],
+      "rewards": [{"points": "research", "count": 10}]
+    },
+    "series_4": {
+      "title": {"de": "Messreihe der Stufe 4", "en": "Stage 4 measurements"},
+      "text": {
+        "de": "Jede Woche eine Messreihe: dieselben Proben, damit der Forscher sieht, was sich ändert. Sie kommt jeden Montag wieder, solange diese Stufe die offene ist.",
+        "en": "A series of measurements every week: the same samples, so the scientist sees what changes. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 4, "not": {"stage": 5}},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "chorus", "type": "give", "item": "minecraft:chorus_fruit", "count": 16},
+        {"id": "draconium", "type": "give", "item": "draconicevolution:draconium_dust", "count": 8}
+      ],
+      "rewards": [{"points": "research", "count": 12}]
+    },
+    "series_5": {
+      "title": {"de": "Messreihe der Stufe 5", "en": "Stage 5 measurements"},
+      "text": {
+        "de": "Jede Woche eine Messreihe: dieselben Proben, damit der Forscher sieht, was sich ändert. Sie kommt jeden Montag wieder, solange diese Stufe die offene ist.",
+        "en": "A series of measurements every week: the same samples, so the scientist sees what changes. It comes back every Monday while this stage is the open one."
+      },
+      "requires": {"done": "scientist/intrusion", "stage": 5},
+      "repeat": "weekly",
+      "tasks": [
+        {"id": "supremium", "type": "give", "item": "mysticalagriculture:supremium_essence", "count": 4},
+        {"id": "imperium", "type": "give", "item": "mysticalagriculture:imperium_essence", "count": 8}
+      ],
+      "rewards": [{"points": "research", "count": 15}]
+    },
+    "formula": {
+      "title": {"de": "Die Weltformel", "en": "The theory of everything"},
+      "text": {
+        "de": "Ein letzter Beweis für die Formel, die Magie und Technik erklärt. Dafür braucht der Forscher alle seine Studien und das Extremste, was die Welt hergibt.",
+        "en": "One last proof for the formula that explains magic and technology. For it the scientist needs all his studies and the most extreme things the world gives."
+      },
+      "requires": {
+        "stage": 5,
+        "done": [
+          "scientist/study_magic",
+          "scientist/study_mechanics",
+          "scientist/study_nether",
+          "scientist/study_sky",
+          "scientist/study_machines",
+          "scientist/study_depths",
+          "scientist/study_order",
+          "scientist/study_spirits",
+          "scientist/study_end",
+          "scientist/study_stars"
+        ]
+      },
+      "tasks": [
+        {"id": "supremium", "type": "give", "item": "mysticalagriculture:supremium_essence", "count": 8},
+        {"id": "insanium", "type": "give", "item": "mysticalagradditions:insanium_essence", "count": 4},
+        {"id": "time", "type": "give", "item": "justdirethings:time_crystal", "count": 2}
+      ],
+      "rewards": [{"unlock": "cosmetic.rift"}, {"points": "research", "count": 30}]
+    }
+  }
+}
