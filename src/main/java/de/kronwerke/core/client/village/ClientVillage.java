@@ -26,14 +26,14 @@ import org.lwjgl.glfw.GLFW;
  * Nothing is decided here; the game shows what it is told and sends what the player did.
  */
 public final class ClientVillage {
-    /** type: give, have, craft, kill, explore, talk, visit, counter; icon: the item it wants, if it wants one. */
+    /** type: give, have, craft, kill, catch, explore, talk, visit, counter; icon: the item it wants as the data names it (Ui.icon), if it wants one. */
     public record Task(Component label, long have, long need, String type, String icon) {
         public boolean done() {
             return have >= need;
         }
     }
 
-    /** kind: item, unlock, points or buff; icon: the item's id for an item. */
+    /** kind: item, unlock, points, counter or buff; icon: the item as the data names it (Ui.icon) for an item. */
     public record Reward(Component label, String icon, String kind) {
     }
 
@@ -64,7 +64,15 @@ public final class ClientVillage {
 
     public static void register(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(JOURNAL));
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> view = View.EMPTY);
+        // an item the journal draws may carry components that name the server's registry entries
+        de.kronwerke.core.village.ItemSpecs.client = () -> {
+            var connection = Minecraft.getInstance().getConnection();
+            return connection == null ? null : connection.registryAccess();
+        };
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            view = View.EMPTY;
+            de.kronwerke.core.client.ui.Ui.forgetIcons();
+        });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
             while (JOURNAL.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new JournalScreen(""));

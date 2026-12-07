@@ -121,9 +121,8 @@
       "tasks": [{"id": "scylla", "type": "kill", "entity": "cataclysm:scylla", "count": 1}],
       "rewards": [
         {
-          "item": "cataclysm:lacrima",
+          "item": "cataclysm:lacrima[minecraft:enchantment_glint_override=true]",
           "count": 1,
-          "glint": true,
           "name": {"de": "Träne der Sturmkaiserin", "en": "Tear of the Storm Empress"},
           "lore": [
             {"de": "Erlegt von %player% am %date%.", "en": "Brought down by %player% on %date%."},

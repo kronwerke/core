@@ -59,10 +59,6 @@ public final class ClientUnlocks {
         if (o.get("unlocks") instanceof JsonArray a) for (JsonElement e : a) has.add(e.getAsString());
         Map<String, JsonElement> who = new HashMap<>();
         if (o.get("names") instanceof JsonObject n) n.entrySet().forEach(e -> who.put(e.getKey(), e.getValue()));
-        LockIndex.registries = () -> {
-            var connection = Minecraft.getInstance().getConnection();
-            return connection == null ? null : connection.registryAccess();
-        };
         index = new LockIndex(rules);
         unlocks = Set.copyOf(has);
         names = Map.copyOf(who);

@@ -236,7 +236,7 @@ public final class Ui {
 
     // ---- items ---------------------------------------------------------------------------
 
-    /** The stack to show for an item id or a #tag; a tag shows its first item. */
+    /** The stack to show for an item id, an id with components (village/ItemSpecs) or a #tag; a tag shows its first item. */
     public static ItemStack icon(String id) {
         return ICONS.computeIfAbsent(id, k -> {
             try {
@@ -248,12 +248,21 @@ public final class Ui {
                     }
                     return new ItemStack(Items.CHEST);
                 }
+                if (k.indexOf('[') >= 0) {
+                    ItemStack made = de.kronwerke.core.village.ItemSpecs.stack(k);
+                    return made == null ? new ItemStack(Items.BARRIER) : made;
+                }
                 Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(k));
                 return item == Items.AIR ? new ItemStack(Items.BARRIER) : new ItemStack(item);
             } catch (Exception e) {
                 return new ItemStack(Items.BARRIER);
             }
         });
+    }
+
+    /** Stacks made with components are the last server's: its registries are in them. */
+    public static void forgetIcons() {
+        ICONS.keySet().removeIf(k -> k.indexOf('[') >= 0);
     }
 
     /** An item in a slot frame. */

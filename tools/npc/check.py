@@ -92,13 +92,15 @@ def split_components(body):
     return [p for p in parts if p]
 
 
-def item_spec(spec):
-    """What is wrong with an item as a task or "has" names it (logic/ItemSpec), or None."""
+def item_spec(spec, given=False):
+    """What is wrong with an item as a task, "has", a reward or "give" names it (logic/ItemSpec), or None. One that is given cannot be a tag."""
     if not isinstance(spec, str):
         return "an item is a string"
     m = SPEC.match(spec.strip())
     if not m:
         return f"\"{spec}\" is no item id, #tag or id[component=value]"
+    if given and m.group(1):
+        return f"\"{spec}\": what is given is one item, not a tag"
     if m.group(3) is not None:
         if m.group(1):
             return f"\"{spec}\": a tag carries no components"
@@ -164,6 +166,11 @@ def effects(list_, where, kind, quests, anims, unlocks, problems):
             problems.append(f"{where}: the movement {value} is not among {kind}'s (anim/{value}.json)")
         if key == "unlock" and value not in unlocks:
             problems.append(f"{where}: grants the unlock {value}, which lifts no lock of village/locks.json")
+        if key == "give":
+            if not isinstance(value, dict) or "item" not in value:
+                problems.append(f"{where}: \"give\" needs an item")
+            elif item_spec(value["item"], given=True):
+                problems.append(f"{where}: {item_spec(value['item'], given=True)}")
 
 
 def research(root, kind, unlocks, points, quests, problems):
@@ -327,6 +334,10 @@ def check(root):
             elif "command" in r and "text" not in r:
                 pass                        # a command that shows nothing in the journal is fine
             if isinstance(r, dict) and "item" in r:
+                if item_spec(r["item"], given=True):
+                    problems.append(f"quest {qid}: a reward: {item_spec(r['item'], given=True)}")
+                if "glint" in r:
+                    problems.append(f"quest {qid}: the reward {r['item']} says \"glint\"; the glint is a component of the item: [minecraft:enchantment_glint_override=true]")
                 if "name" in r and not both_languages(r["name"]):
                     problems.append(f"quest {qid}: the name of the reward {r['item']} is missing in German or English")
                 for line in r.get("lore", []):

@@ -15,9 +15,9 @@ import com.google.gson.JsonObject;
 import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.Text;
 import de.kronwerke.core.link.Role;
+import de.kronwerke.core.village.logic.Clock;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.Fighters;
-import de.kronwerke.core.village.logic.ItemSpec;
 import de.kronwerke.core.village.logic.LockRule;
 import de.kronwerke.core.village.logic.PlayerState;
 import de.kronwerke.core.village.logic.QuestDef;
@@ -25,14 +25,12 @@ import de.kronwerke.core.village.logic.Seen;
 import de.kronwerke.core.village.logic.Texts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,7 +46,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.ChunkPos;
@@ -176,69 +173,18 @@ public final class Quests {
         return new Facts(p);
     }
 
-    /** Whether a stack is the item a spec names: an id, or a #tag, and the components the spec asks for (logic/ItemSpec). */
+    /** Whether a stack is the item a task or a condition names (ItemSpecs): an id or a #tag, and the components asked for. */
     static boolean matches(ItemStack stack, String spec) {
-        if (stack.isEmpty()) return false;
-        ItemSpec s;
-        try {
-            s = ItemSpec.of(spec);
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-        if (s.tag()) {
-            ResourceLocation tag = ResourceLocation.tryParse(s.id());
-            if (tag == null || !stack.is(TagKey.create(Registries.ITEM, tag))) return false;
-        } else if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(s.id())) {
-            return false;
-        }
-        for (Map.Entry<String, JsonElement> c : s.components().entrySet()) {
-            DataComponentType<?> type = component(c.getKey());
-            if (type == null || !ItemSpec.same(c.getValue(), encode(type, stack))) return false;
-        }
-        return true;
-    }
-
-    private static DataComponentType<?> component(String name) {
-        ResourceLocation rl = ResourceLocation.tryParse(name);
-        return rl == null ? null : BuiltInRegistries.DATA_COMPONENT_TYPE.get(rl);
-    }
-
-    /** A component's value on the stack as its codec writes it, or null when the stack has none. */
-    private static <T> JsonElement encode(DataComponentType<T> type, ItemStack stack) {
-        T value = stack.get(type);
-        if (value == null || type.codec() == null) return null;
-        return type.codec().encodeStart(ops(), value).result().orElse(null);
-    }
-
-    /** Sets a component the spec names on a stack made for a label; a value that does not read is left out. */
-    private static <T> void decode(DataComponentType<T> type, JsonElement value, ItemStack stack) {
-        if (type.codec() == null) return;
-        type.codec().parse(ops(), value).result().ifPresent(v -> stack.set(type, v));
-    }
-
-    /** JSON with the server's registries, so a component that names a registry entry reads and writes. */
-    private static com.mojang.serialization.DynamicOps<JsonElement> ops() {
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        return server == null ? com.mojang.serialization.JsonOps.INSTANCE : RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, server.registryAccess());
+        return ItemSpecs.matches(stack, spec);
     }
 
     /** An item's name for the journal; one with components is named as the stack with them (an iron honeycomb, not a honeycomb). */
     private static MutableComponent itemName(String spec) {
-        try {
-            ItemSpec s = ItemSpec.of(spec);
-            Item item = s.hasComponents() ? BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(s.id())).orElse(null) : null;
-            if (item != null) {
-                ItemStack stack = new ItemStack(item);
-                for (Map.Entry<String, JsonElement> c : s.components().entrySet()) {
-                    DataComponentType<?> type = component(c.getKey());
-                    if (type != null) decode(type, c.getValue(), stack);
-                }
-                return stack.getHoverName().copy();
-            }
-        } catch (RuntimeException e) {
-            // a spec that does not read is named as it is written
-        }
-        return Text.item(spec);
+        ItemStack stack = ItemSpecs.stack(spec);
+        if (stack != null) return stack.getHoverName().copy();
+        // a tag, or an item this server does not have: named by what is written before the components
+        int open = spec.indexOf('[');
+        return Text.item(open < 0 ? spec : spec.substring(0, open));
     }
 
     private static boolean matches(EntityType<?> type, String spec) {
@@ -421,15 +367,15 @@ public final class Quests {
         try {
             int count = r.has("count") ? r.get("count").getAsInt() : 1;
             if (r.has("item")) {
-                Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(r.get("item").getAsString())).orElse(null);
-                if (item == null) {
+                ItemStack made = ItemSpecs.stack(r.get("item").getAsString());
+                if (made == null) {
                     KronwerkeCore.LOGGER.warn("village: a reward names the item {}, which does not exist", r.get("item").getAsString());
                     return;
                 }
+                keepsake(made, r, p);
                 while (count > 0) {
-                    ItemStack stack = new ItemStack(item, Math.min(count, item.getDefaultMaxStackSize()));
+                    ItemStack stack = made.copyWithCount(Math.min(count, made.getMaxStackSize()));
                     count -= stack.getCount();
-                    mark(stack, r, p);
                     p.getInventory().placeItemBackInInventory(stack);
                 }
             } else if (r.has("unlock")) {
@@ -452,10 +398,11 @@ public final class Quests {
 
     /**
      * A reward item that is a keepsake: its own name and lines under it in the player's language
-     * (%player% and %date% are filled in), and the glint if asked for. Without these it stays
-     * the plain item.
+     * (%player% and %date% are filled in). These are texts for one player, which the item's
+     * components in the data cannot be; everything else about the stack (the glint, what a
+     * mod keeps on it) is said with components in "item". Without them it stays the plain item.
      */
-    private static void mark(ItemStack stack, JsonObject r, ServerPlayer p) {
+    private static void keepsake(ItemStack stack, JsonObject r, ServerPlayer p) {
         String lang = Unlocks.lang(p);
         if (r.has("name")) stack.set(DataComponents.CUSTOM_NAME, Component.literal(fill(Texts.pick(r.get("name"), lang), p, lang)).withStyle(s -> s.withItalic(false)));
         if (r.get("lore") instanceof JsonArray lines) {
@@ -463,7 +410,6 @@ public final class Quests {
             for (JsonElement line : lines) lore.add(Component.literal(fill(Texts.pick(line, lang), p, lang)).withStyle(s -> s.withItalic(true).withColor(ChatFormatting.GRAY)));
             stack.set(DataComponents.LORE, new ItemLore(lore));
         }
-        if (r.has("glint") && r.get("glint").getAsBoolean()) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
     }
 
     private static String fill(String text, ServerPlayer p, String lang) {
@@ -944,7 +890,7 @@ public final class Quests {
         if (r.has("text")) return Component.literal(Texts.pick(r.get("text"), lang));
         int count = r.has("count") ? r.get("count").getAsInt() : 1;
         if (r.has("item") && r.has("name")) return Component.literal(count + "x " + Texts.pick(r.get("name"), lang).replace("%player%", "").replace("%date%", "").trim());
-        if (r.has("item")) return Component.literal(count + "x ").append(plain(Text.item(r.get("item").getAsString())));
+        if (r.has("item")) return Component.literal(count + "x ").append(plain(itemName(r.get("item").getAsString())));
         if (r.has("unlock")) {
             LockRule lock = Village.data().lockOf(r.get("unlock").getAsString());
             String name = lock == null ? "" : Texts.pick(lock.name(), lang);

@@ -53,7 +53,6 @@ public final class Unlocks {
 
     /** The locks were read again: every game is told, and what a game worked out is forgotten there. */
     static void rebuild(MinecraftServer server) {
-        if (server != null) LockIndex.registries = server::registryAccess;
         LockIndex fresh = new LockIndex(Village.data().locks());
         index = fresh;
         // one line per lock, so a slip in the data (a mod id spelt wrong) shows in the log at once

@@ -14,12 +14,9 @@ import de.kronwerke.core.npc.NpcEntity;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.TalkDef;
 import de.kronwerke.core.village.logic.Texts;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -235,8 +232,8 @@ public final class Talks {
                     case "command" -> Quests.command(p, fx.get(key).getAsString());
                     case "give" -> {
                         JsonObject g = fx.getAsJsonObject(key);
-                        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(g.get("item").getAsString())).orElse(null);
-                        if (item != null) p.getInventory().placeItemBackInInventory(new ItemStack(item, g.has("count") ? g.get("count").getAsInt() : 1));
+                        ItemStack stack = ItemSpecs.stack(g.get("item").getAsString());
+                        if (stack != null) p.getInventory().placeItemBackInInventory(stack.copyWithCount(g.has("count") ? g.get("count").getAsInt() : 1));
                     }
                     default -> {
                     }

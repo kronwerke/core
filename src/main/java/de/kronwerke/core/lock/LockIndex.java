@@ -7,18 +7,15 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.gson.JsonElement;
-import com.mojang.serialization.DynamicOps;
-import com.mojang.serialization.JsonOps;
 
+import de.kronwerke.core.village.ItemSpecs;
 import de.kronwerke.core.village.logic.LockRule;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -38,9 +35,6 @@ public final class LockIndex {
     private static final LockRule[] NONE = new LockRule[0];
     /** Past this many written values the cache starts again: values of carrying components (containers) are many and do not repeat. */
     private static final int WRITTEN_MAX = 4096;
-
-    /** The registries a component's codec may need (an enchantment inside a socketed gem); set by the server and by the game. */
-    public static volatile java.util.function.Supplier<HolderLookup.Provider> registries = () -> null;
 
     private final List<LockRule> rules;
     private final List<LockRule> ofItems = new ArrayList<>(), ofEnchants = new ArrayList<>(), ofDimensions = new ArrayList<>(), ofComponents = new ArrayList<>();
@@ -131,22 +125,17 @@ public final class LockIndex {
     }
 
     private DataComponentType<?> type(String id) {
-        return types.computeIfAbsent(id, i -> {
-            ResourceLocation rl = ResourceLocation.tryParse(i);
-            return java.util.Optional.ofNullable(rl == null ? null : BuiltInRegistries.DATA_COMPONENT_TYPE.get(rl));
-        }).orElse(null);
+        return types.computeIfAbsent(id, i -> java.util.Optional.ofNullable(ItemSpecs.type(i))).orElse(null);
     }
 
-    /** The value as the component's codec writes it, or null for a component that is not written (or cannot be). */
-    @SuppressWarnings("unchecked")
-    private <T> JsonElement write(DataComponentType<T> type, Object value) {
-        if (value == null || type.codec() == null) return null;
+    /** The value as the component's codec writes it (village/ItemSpecs), kept; JsonNull for one that is not written. */
+    private JsonElement write(DataComponentType<?> type, Object value) {
+        if (value == null) return null;
         Written key = new Written(type, value);
         JsonElement known = written.get(key);
         if (known != null) return known;
-        HolderLookup.Provider lookup = registries.get();
-        DynamicOps<JsonElement> ops = lookup == null ? JsonOps.INSTANCE : RegistryOps.create(JsonOps.INSTANCE, lookup);
-        JsonElement out = type.codec().encodeStart(ops, (T) value).result().orElse(com.google.gson.JsonNull.INSTANCE);
+        JsonElement out = ItemSpecs.write(type, value);
+        if (out == null) out = com.google.gson.JsonNull.INSTANCE;
         if (written.size() >= WRITTEN_MAX) written.clear();
         written.put(key, out);
         return out;
