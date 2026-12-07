@@ -1,6 +1,5 @@
 {
   "note": "The scientist's questline. He stands apart from the village and pays in research points only: studies of samples from every mod by stage, catches with the specimen jar (offered once the item exists), a weekly series of measurements per stage, and the theory of everything at the end, which gives the rift.",
-  "name": {"de": "Forscher", "en": "Scientist"},
   "start": [
     {"if": {"ready": "scientist/formula"}, "go": "formula_done"},
     {"if": {"ready": "scientist/catch_starlight"}, "go": "catch_starlight_done"},

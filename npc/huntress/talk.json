@@ -1,5 +1,4 @@
 {
-  "name": {"de": "Jägerin", "en": "Huntress"},
   "start": [
     {"if": {"ready": "huntress/storm_empress"}, "go": "storm_empress_done"},
     {"if": {"ready": "huntress/void_hunt"}, "go": "void_hunt_done"},

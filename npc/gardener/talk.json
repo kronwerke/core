@@ -1,6 +1,5 @@
 {
   "note": "The gardener. Cheerful, chatty, talks to her plants and calls her bees 'meine Mädels'; Hilde is her turnip. Every quest has an offer, a wait and a done node; 'given' answers every hand-in. The gap nodes say which stage the next tier waits for.",
-  "name": {"de": "Gärtnerin", "en": "Gardener"},
   "start": [
     {"if": {"done": "gardener/insanium"}, "go": "after"},
     {"if": {"ready": "gardener/insanium"}, "go": "insanium_done"},

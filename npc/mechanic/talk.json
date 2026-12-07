@@ -1,6 +1,5 @@
 {
   "note": "The mechanic's questline: from apprentice to master. Each letter opens a tier of premium technology for the one player (npc/village/locks.json, the locks mechanic_*), from Create's stock network in stage 1 to the reactors in stage 4; the line ends with the clockwork wings.",
-  "name": {"de": "Mechaniker", "en": "Mechanic"},
   "start": [
     {"if": {"done": "mechanic/wings"}, "go": "master"},
     {"if": {"ready": "mechanic/wings"}, "go": "wings_done"},

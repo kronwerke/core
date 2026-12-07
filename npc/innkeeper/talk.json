@@ -1,6 +1,5 @@
 {
   "note": "The innkeeper of the Crown Jug. Warm, loud and bossy; calls the player 'Kochlöffel' (Wooden Spoon) until the master's test. Every quest has an offer, a wait and a done node; 'given' answers every hand-in. The gap nodes say which stage the next dish waits for.",
-  "name": {"de": "Wirtin", "en": "Innkeeper"},
   "start": [
     {"if": {"done": "innkeeper/master"}, "go": "after"},
     {"if": {"ready": "innkeeper/master"}, "go": "master_done"},

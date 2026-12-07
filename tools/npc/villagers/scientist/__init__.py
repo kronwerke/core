@@ -2,7 +2,7 @@
 from . import idles
 from .figure import FIGURE
 
-NAME = "Scientist"
+NAME = "Forscher"
 STAND = idles.STAND
 rest = idles.rest
 NAMES = {"de_de": NAME, "en_us": "Scientist"}

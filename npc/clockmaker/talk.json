@@ -1,6 +1,5 @@
 {
   "note": "The clockmaker's questline: the village clock has frozen and he keeps time with the players' help. A day's work for each weekday and a week's work for each stage repeat; milestones count them (counters clockmaker_days and clockmaker_weeks) and give titles, the hourglass and at the end the wreath of time; feast days of the 2027 season give titles of their own.",
-  "name": {"de": "Uhrmacher", "en": "Clockmaker"},
   "start": [
     {"if": {"ready": "clockmaker/early_spring"}, "go": "early_spring_done"},
     {"if": {"ready": "clockmaker/valentine"}, "go": "valentine_done"},

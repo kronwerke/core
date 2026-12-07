@@ -1,5 +1,4 @@
 {
-  "name": {"de": "Magierin", "en": "Sorceress"},
   "start": [
     {"if": {"ready": "sorceress/piece_of_sky"}, "go": "piece_of_sky_done"},
     {"if": {"ready": "sorceress/gatekeeper"}, "go": "gatekeeper_done"},

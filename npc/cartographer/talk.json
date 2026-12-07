@@ -1,6 +1,5 @@
 {
   "note": "The cartographer. Dry, exact and a little impatient; hates blank spots and scribbles; draws while the player walks. Her quests want places, not things, so there is nothing to hand over: a quest is ready the moment the last place is seen. The gap nodes say which realm has to open first.",
-  "name": {"de": "Kartografin", "en": "Cartographer"},
   "start": [
     {"if": {"done": "cartographer/whole_world"}, "go": "after"},
     {"if": {"ready": "cartographer/whole_world"}, "go": "whole_world_done"},

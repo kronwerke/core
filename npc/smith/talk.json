@@ -1,5 +1,4 @@
 {
-  "name": {"de": "Schmied", "en": "Smith"},
   "start": [
     {"if": {"ready": "smith/godforged"}, "go": "godforged_done"},
     {"if": {"ready": "smith/journeyman"}, "go": "journeyman_done"},

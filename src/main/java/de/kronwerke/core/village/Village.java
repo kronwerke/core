@@ -63,6 +63,12 @@ public final class Village {
             return lines.getOrDefault(kind + "/" + line, "");
         }
 
+        /** A recorded line's text in the language ("de" or "en"): the recording's own for German, the text the files give for English, else the German one. */
+        public String line(String kind, String line, String lang) {
+            String de = line(kind, line);
+            return lang.equals("de") ? de : lines.getOrDefault(kind + "/" + line + "#" + lang, de);
+        }
+
         /** What a kind of points is called, in the language. */
         public String pointName(String name, String lang) {
             String n = Texts.pick(pointNames.get(name), lang);
@@ -221,10 +227,20 @@ public final class Village {
             if (kind.equals(SHARED) || !kind.matches("[a-z0-9_]+")) continue;
             JsonObject spoken = object(dir.resolve("lines.json"), problems);
             if (spoken != null) {
-                if (spoken.has("name")) names.put(kind, spoken.get("name"));
+                // the villager's name has one source, its figure's files: per language of the game, else the one name of its speech box
+                if (spoken.get("names") instanceof JsonObject per && per.has("de_de")) {
+                    JsonObject name = new JsonObject();
+                    name.add("de", per.get("de_de"));
+                    if (per.has("en_us")) name.add("en", per.get("en_us"));
+                    names.put(kind, name);
+                } else if (spoken.has("name")) {
+                    names.put(kind, spoken.get("name"));
+                }
                 if (spoken.get("lines") instanceof JsonObject ls) {
                     for (Map.Entry<String, JsonElement> e : ls.entrySet()) {
-                        if (e.getValue() instanceof JsonObject l && l.has("text")) lines.put(kind + "/" + e.getKey(), l.get("text").getAsString());
+                        if (!(e.getValue() instanceof JsonObject l) || !l.has("text")) continue;
+                        lines.put(kind + "/" + e.getKey(), l.get("text").getAsString());
+                        if (l.get("texts") instanceof JsonObject tx && tx.has("en_us")) lines.put(kind + "/" + e.getKey() + "#en", tx.get("en_us").getAsString());
                     }
                 }
             }
@@ -233,7 +249,7 @@ public final class Village {
                 try {
                     TalkDef def = TalkDef.parse(kind, talk);
                     talks.put(kind, def);
-                    if (def.name() != null) names.put(kind, def.name());
+                    if (def.name() != null) problems.add(kind + "/talk.json names the villager; its name comes from lines.json (names), the talk's is not read");
                 } catch (RuntimeException e) {
                     problems.add(kind + "/talk.json is left out: " + e.getMessage());
                 }

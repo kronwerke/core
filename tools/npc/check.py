@@ -357,8 +357,8 @@ def check(root):
         if not isinstance(nodes, dict) or not nodes:
             problems.append(f"{kind}/talk.json has no nodes")
             continue
-        if "name" in talk and not both_languages(talk["name"]):
-            problems.append(f"{kind}: \"name\" is missing in German or English")
+        if "name" in talk:
+            problems.append(f"{kind}/talk.json names the villager; its name comes from the figure's lines.json (names)")
         start = talk.get("start", [])
         if isinstance(start, str):
             start = [{"go": start}]
