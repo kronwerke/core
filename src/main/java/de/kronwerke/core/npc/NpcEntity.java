@@ -1,5 +1,6 @@
 package de.kronwerke.core.npc;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -54,9 +55,12 @@ public class NpcEntity extends Entity {
     public int drawnStart, fromStart, changed;
 
     private static final int SEEN = 32, CLOSE = 12;                 // blocks: somebody is there to see her; somebody stands before her
+    private static final int APPROACH = 6;                          // blocks: somebody comes up to her
     private long busyUntil, sayingUntil, nextSmall, nextBig;        // game time; the server's
     private boolean alone = true;
-    private String lastIdle = "";
+    private String lastIdle = "", lastGesture = "", lastPhrase = "";
+    private long nextApproach;                                      // game time before which coming close says nothing
+    private boolean wasClose;
 
     public NpcEntity(EntityType<? extends NpcEntity> type, Level level) {
         super(type, level);
@@ -118,8 +122,38 @@ public class NpcEntity extends Entity {
         sayingUntil = level().getGameTime() + NpcActs.saidTicks(kind(), line);
     }
 
+    /**
+     * A moment of a conversation (approach, greet, give, done, refuse, farewell): the figure plays
+     * one of its gestures for it, unless a line with its own movement runs, and says one of its
+     * recorded phrases for it over that, unless something is being said. Each picks another than
+     * last time where there are several. Returns whether a phrase was said.
+     */
+    public boolean moment(String moment) {
+        List<String> gestures = NpcActs.gestures(kind(), moment);
+        if (!gestures.isEmpty() && !(act().startsWith("line:") && busy())) {
+            String g = other(gestures, lastGesture);
+            lastGesture = g;
+            act("anim:" + g);
+        }
+        List<String> phrases = NpcActs.phrases(kind(), moment);
+        if (phrases.isEmpty() || speaking()) return false;
+        String p = other(phrases, lastPhrase);
+        lastPhrase = p;
+        say(p);
+        return true;
+    }
+
+    private String other(List<String> from, String not) {
+        if (from.size() == 1) return from.get(0);
+        String pick;
+        do {
+            pick = from.get(random.nextInt(from.size()));
+        } while (pick.equals(not));
+        return pick;
+    }
+
     /** Whether a line is being spoken, with its movement or over another. */
-    private boolean speaking() {
+    public boolean speaking() {
         long now = level().getGameTime();
         return (act().startsWith("line:") && now < busyUntil) || now < sayingUntil;
     }
@@ -134,6 +168,14 @@ public class NpcEntity extends Entity {
             alone = true;
             return;
         }
+        // somebody comes close after nobody was near for a while: a word and a gesture for them
+        boolean close = near.distanceToSqr(this) < APPROACH * APPROACH && !near.isSpectator();
+        if (close && !wasClose && now >= nextApproach) {
+            moment("approach");
+            nextApproach = now + 1200;
+        }
+        if (close) nextApproach = Math.max(nextApproach, now + 600);
+        wasClose = close;
         if (alone) {                                                // somebody has come: not at once, and the big number not for a while
             alone = false;
             nextSmall = Math.max(nextSmall, now + 60 + random.nextInt(120));

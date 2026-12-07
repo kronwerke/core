@@ -120,7 +120,6 @@ A list of objects, run in order. Used by conversation nodes and choices (`"do"`)
 
 ```json
 {
-  "name": {"de": "Magierin", "en": "Sorceress"},
   "start": [
     {"if": {"ready": "sorceress/first_light"}, "go": "first_done"},
     {"if": {"active": "sorceress/first_light"}, "go": "first_wait"},
@@ -146,8 +145,6 @@ A list of objects, run in order. Used by conversation nodes and choices (`"do"`)
 }
 ```
 
-- `name`: what the villager is called, in the speech box, the journal and on locked items.
-  Without it the name of `lines.json` is used.
 - `start`: the first entry whose `if` holds (or that has none) says where a conversation
   begins.
 - A node shows one line.
@@ -172,15 +169,32 @@ talking player's own.
 A villager without `talk.json` plays its `greeting` line on a click, as before.
 
 The first words at a first meeting can stand in two places: in the node of `talk.json` that
-`start` leads to for somebody the villager has not met, and as the recorded line `greeting`
-of `lines.json`. What the game uses today: with a `talk.json`, only the conversation counts.
-It says the node `start` leads to, and the recording is heard only if that node names it
-(`"line": "greeting"`, as the sorceress's `hello` does; the German text is then the
-recording's, unless the node's `text` has a German one). A `greeting` that no node names is
-not said to a player who clicks; it is the line of a villager that has no `talk.json`. Of the
-nine, the sorceress has a recorded `greeting` and names it; the other eight open with a
-node's `text` and have no recording yet. When their greetings are recorded, either the
-first-meeting node names the line or the two texts will differ: that is not settled.
+`start` leads to for somebody the villager has not met, and as a recording, the phrase of the
+moment `first` in the figure's `lines.json` (its id is `greeting`; the sorceress's `greeting` is
+a line with a movement of its own). The recording wins: when a player who has never talked to
+the villager opens a conversation and the figure has such a recording, the first node is shown
+with the recording's text (its English text from `lines.json` for an English game) and its voice,
+and keeps its own choices and effects. Without a recording the node's `text` is shown as
+written. All nine villagers have a recorded greeting.
+
+The moments of a conversation are played by the figure where it has something for them:
+a gesture (acts.json, `gestures`; so far the mechanic's) and a recorded phrase of that moment
+(`lines.json`, a line with `moment`), said over the gesture on a channel of its own, with the
+mouth of the recording. The talking player's box keeps the node's text and shows the phrase in
+a line above it; everybody near hears it.
+
+| Moment | When |
+| --- | --- |
+| `approach` | a player comes within six blocks after nobody was that close for half a minute (at most once a minute) |
+| `greet` | a player the villager knows opens a conversation |
+| `give` | a choice or node takes a quest (`start`) |
+| `done` | a quest is finished (`finish`) |
+| `refuse` | a quest cannot be taken or finished, or a `hand_in` found nothing to take |
+| `farewell` | the conversation ends: a choice without `go`, the last node clicked on, Escape, or walking away |
+
+A node with a `line` or an `anim` of its own plays that instead of the moment's gesture and
+phrase. A villager's name has one source: `names` in its `lines.json` (per language of the
+game, written by `tools/npc/export.py` from `NAMES`); `talk.json` names no villager.
 
 ## Quests: `<kind>/quests.json`
 

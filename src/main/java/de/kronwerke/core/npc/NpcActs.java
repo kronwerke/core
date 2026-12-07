@@ -26,7 +26,8 @@ public final class NpcActs {
     public record Idle(String name, int ticks, boolean big, int weight) {
     }
 
-    private record Acts(List<Idle> idles, Map<String, Integer> ticks, Map<String, Integer> said, String name) {
+    private record Acts(List<Idle> idles, Map<String, Integer> ticks, Map<String, Integer> said, String name, Map<String, List<String>> gestures,
+            Map<String, List<String>> phrases) {
     }
 
     private static final Map<String, Acts> KINDS = new HashMap<>();
@@ -43,6 +44,7 @@ public final class NpcActs {
         return KINDS.computeIfAbsent(kind, k -> {
             List<Idle> idles = new ArrayList<>();
             Map<String, Integer> ticks = new HashMap<>(), said = new HashMap<>();
+            Map<String, List<String>> gestures = new HashMap<>(), phrases = new HashMap<>();
             String name = null;
             if (k.matches("[a-z0-9_]+")) {
                 try {
@@ -56,6 +58,17 @@ public final class NpcActs {
                             ticks.put("anim:" + idle.name(), idle.ticks());
                         }
                         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("lines").entrySet()) ticks.put("line:" + e.getKey(), Math.round(e.getValue().getAsFloat() * 20));
+                        // the gestures for the moments of a conversation, played like idles
+                        if (o.get("gestures") instanceof JsonObject g) {
+                            for (Map.Entry<String, JsonElement> m : g.entrySet()) {
+                                for (JsonElement e : m.getValue().getAsJsonArray()) {
+                                    JsonObject i = e.getAsJsonObject();
+                                    String n = i.get("name").getAsString();
+                                    ticks.put("anim:" + n, Math.round(i.get("seconds").getAsFloat() * 20));
+                                    gestures.computeIfAbsent(m.getKey(), x -> new ArrayList<>()).add(n);
+                                }
+                            }
+                        }
                     }
                 } catch (Exception e) {
                     KronwerkeCore.LOGGER.warn("npc: cannot read the acts of {}", k, e);
@@ -69,6 +82,7 @@ public final class NpcActs {
                             for (Map.Entry<String, JsonElement> e : lines.entrySet()) {
                                 JsonObject l = e.getValue().getAsJsonObject();
                                 if (!l.has("animation") && l.has("seconds")) said.put(e.getKey(), Math.round(l.get("seconds").getAsFloat() * 20));
+                                if (l.has("moment")) phrases.computeIfAbsent(l.get("moment").getAsString(), x -> new ArrayList<>()).add(e.getKey());
                             }
                         }
                     }
@@ -76,7 +90,7 @@ public final class NpcActs {
                     KronwerkeCore.LOGGER.warn("npc: cannot read the lines of {}", k, e);
                 }
             }
-            return new Acts(idles, ticks, said, name);
+            return new Acts(idles, ticks, said, name, gestures, phrases);
         });
     }
 
@@ -93,6 +107,16 @@ public final class NpcActs {
     /** How long a line without a movement of its own takes to say, in ticks; 0 if there is no such line. */
     public static int saidTicks(String kind, String line) {
         return of(kind).said().getOrDefault(line, 0);
+    }
+
+    /** The kind's gestures for a moment of a conversation (approach, greet, give, done, refuse, farewell); empty if it has none. */
+    public static List<String> gestures(String kind, String moment) {
+        return of(kind).gestures().getOrDefault(moment, List.of());
+    }
+
+    /** The kind's recorded phrases for a moment ("first" is the first meeting's greeting); empty if none is recorded. */
+    public static List<String> phrases(String kind, String moment) {
+        return of(kind).phrases().getOrDefault(moment, List.of());
     }
 
     /** One of the kind's small moments or big numbers by weight, not the one named; null if there is none. */

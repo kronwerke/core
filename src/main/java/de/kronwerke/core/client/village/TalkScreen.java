@@ -41,6 +41,8 @@ public final class TalkScreen extends Screen {
     private int serial, npc;
     private String kind = "", name = "", line = "";
     private int start;
+    /** The line is said over what the figure does (a phrase), not as its act. */
+    private boolean said;
     private String[] words = new String[0];
     private String text = "";
     private List<String> choices = List.of();
@@ -91,6 +93,7 @@ public final class TalkScreen extends Screen {
         words = text.isEmpty() ? new String[0] : text.split(" ");
         line = o.get("line").getAsString();
         start = o.get("start").getAsInt();
+        said = o.has("said") && o.get("said").getAsBoolean();
         List<String> list = new ArrayList<>();
         if (o.get("choices") instanceof JsonArray a) for (JsonElement e : a) list.add(e.getAsString());
         choices = list;
@@ -111,10 +114,10 @@ public final class TalkScreen extends Screen {
             Entity e = minecraft.level.getEntity(npc);
             NpcAssets.Lines lines = NpcAssets.lines(kind);
             NpcAssets.Line l = lines == null ? null : lines.lines().get(line);
-            boolean speaking = e instanceof NpcEntity n && n.actStart() == start && n.act().equals("line:" + line);
+            boolean speaking = e instanceof NpcEntity n && (said ? n.sayStart() == start && n.said().equals(line) : n.actStart() == start && n.act().equals("line:" + line));
             if (!speaking && waited < 0.6f) return 0;           // the figure's act is on its way, a tick behind this packet
             if (speaking && l != null && l.words().length > 0) {
-                float at = ((NpcEntity) e).actSeconds(partial) - l.lead();
+                float at = (said ? ((int) minecraft.level.getGameTime() - start + partial) / 20f : ((NpcEntity) e).actSeconds(partial)) - l.lead();
                 float[] last = l.words()[l.words().length - 1];
                 if (at > last[1] + 0.3f) {
                     full = true;
@@ -143,6 +146,17 @@ public final class TalkScreen extends Screen {
         }
         if (n >= words.length) full = true;
         return n;
+    }
+
+    /** The phrase the figure says over what it does while the box shows something else, in the game's language; empty if none. */
+    private String aside(float partial) {
+        if (minecraft.level == null || !(minecraft.level.getEntity(npc) instanceof NpcEntity n) || n.said().isEmpty()) return "";
+        if (said && n.said().equals(line) && n.sayStart() == start) return "";
+        NpcAssets.Lines lines = NpcAssets.lines(kind);
+        NpcAssets.Line l = lines == null ? null : lines.lines().get(n.said());
+        if (l == null || l.animation() != null) return "";
+        float at = ((int) minecraft.level.getGameTime() - n.sayStart() + partial) / 20f;
+        return at >= 0 && at <= l.end() + 1.5f ? l.text(minecraft.getLanguageManager().getSelected()) : "";
     }
 
     // ---- drawing ----
@@ -181,6 +195,13 @@ public final class TalkScreen extends Screen {
         NpcSpeech.panel(g, x0 + 7, y0 - 10, nw + 2, 16, NpcSpeech.DARK, NpcSpeech.DARK, NpcSpeech.DARK);
         NpcSpeech.panel(g, x0 + 8, y0 - 9, nw, 14, NpcSpeech.PLATE, NpcSpeech.GOLD, 0xFF3F4D92);
         g.drawString(font, name, x0 + 15, y0 - 6, NpcSpeech.NAME, true);
+
+        // what the figure says over this (a phrase for what just happened), in a line above the box
+        String aside = aside(partial);
+        if (!aside.isEmpty()) {
+            String shownAside = Ui.fit(font, "\u201E" + aside + "\u201C", w - nw - 40);
+            g.drawString(font, Component.literal(shownAside).withStyle(net.minecraft.ChatFormatting.ITALIC), x0 + nw + 22, y0 - 6, 0xFFD7DEFA, true);
+        }
 
         // the journal, on a small plate at the box's other corner
         String book = Component.translatableWithFallback("kronwerke.village.journal", "Tagebuch").getString();

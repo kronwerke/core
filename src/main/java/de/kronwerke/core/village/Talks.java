@@ -10,6 +10,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import de.kronwerke.core.KronwerkeCore;
+import de.kronwerke.core.npc.NpcActs;
 import de.kronwerke.core.npc.NpcEntity;
 import de.kronwerke.core.village.logic.Cond;
 import de.kronwerke.core.village.logic.TalkDef;
@@ -38,8 +39,8 @@ public final class Talks {
         final int serial;
         String node = "";
         List<TalkDef.Choice> offered = List.of();
-        /** The start of the figure's act this conversation set off, or -1. */
-        int spoke = -1;
+        /** The start of the figure's act this conversation set off, or -1; and of the line it said over it. */
+        int spoke = -1, said = -1;
 
         Session(int npc, String kind, int serial) {
             this.npc = npc;
@@ -69,6 +70,7 @@ public final class Talks {
         }
         Session s = new Session(npc.getId(), npc.kind(), ++serials);
         OPEN.put(p.getUUID(), s);
+        boolean met = States.of(p).known.contains(npc.kind());
         Quests.talkedTo(p, npc.kind());
         Quests.Facts f = Quests.facts(p);
         String first = null;
@@ -82,7 +84,10 @@ public final class Talks {
             end(p, s, "");
             return true;
         }
-        show(p, s, npc, def, first);
+        // the first meeting: where the figure has a recorded greeting, it is said in place of the first node's own words
+        List<String> meeting = NpcActs.phrases(npc.kind(), "first");
+        String greeting = met ? "" : !meeting.isEmpty() ? meeting.get(0) : NpcActs.ticks(npc.kind(), "line:greeting") > 0 ? "greeting" : "";
+        show(p, s, npc, def, first, met ? "greet" : null, greeting);
         return true;
     }
 
@@ -91,14 +96,20 @@ public final class Talks {
         return e instanceof NpcEntity n && !n.isRemoved() && n.kind().equals(s.kind) ? n : null;
     }
 
-    private static void show(ServerPlayer p, Session s, NpcEntity npc, TalkDef def, String nodeId) {
+    /**
+     * Shows a node. moment: what just happened (greet, give, done, refuse), for the figure's
+     * gesture and phrase where the node has no line or movement of its own; line: a recorded line
+     * said in place of the node's own words (the first meeting's greeting), or empty.
+     */
+    private static void show(ServerPlayer p, Session s, NpcEntity npc, TalkDef def, String nodeId, String moment, String line) {
         TalkDef.Node node = def.nodes().get(nodeId);
         if (node == null) {
             end(p, s, "");
             return;
         }
         s.node = nodeId;
-        effects(p, npc, node.effects());
+        moment = stronger(effects(p, npc, node.effects()), moment);
+        if (line.isEmpty()) line = node.line();
         Village.Data data = Village.data();
         String lang = Unlocks.lang(p);
         Quests.Facts f = Quests.facts(p);
@@ -106,25 +117,36 @@ public final class Talks {
         for (TalkDef.Choice c : node.choices()) if (Cond.holds(c.cond(), f)) offered.add(c);
         s.offered = offered;
 
-        // the German text of a recorded line is the recording's, unless the node says otherwise
-        String text = !node.line().isEmpty() && lang.equals("de") && !Texts.has(node.text(), "de") ? data.line(s.kind, node.line()) : Texts.pick(node.text(), lang);
-        if (text.isEmpty() && !node.line().isEmpty()) text = data.line(s.kind, node.line());
+        // the text of a recorded line is the recording's (its English one where the files give it), unless the node says otherwise;
+        // a line said in place of the node's words is the recording's whatever the node says
+        boolean replaced = !line.equals(node.line());
+        String text = !line.isEmpty() && (replaced || !Texts.has(node.text(), lang)) ? data.line(s.kind, line, lang) : Texts.pick(node.text(), lang);
+        if (text.isEmpty() && !line.isEmpty()) text = data.line(s.kind, line);
+        // a line without a movement of its own (a phrase) is said over what the figure does
+        boolean phrase = !line.isEmpty() && NpcActs.ticks(s.kind, "line:" + line) == 0 && NpcActs.saidTicks(s.kind, line) > 0;
 
         boolean ours = s.spoke >= 0 && npc.actStart() == s.spoke;
-        boolean othersLine = npc.act().startsWith("line:") && npc.busy() && !ours;
+        boolean othersLine = npc.act().startsWith("line:") && npc.busy() && !ours || npc.speaking() && !ours && !npc.said().isEmpty() && npc.sayStart() != s.said;
         int spoken = -1;
-        if (!node.line().isEmpty()) {
-            if (!othersLine) {
-                npc.act("line:" + node.line());
+        if (!line.isEmpty()) {
+            if (!othersLine && phrase) {
+                npc.say(line);
+                spoken = s.said = npc.sayStart();
+            } else if (!othersLine) {
+                npc.act("line:" + line);
                 spoken = s.spoke = npc.actStart();
             }
         } else if (!othersLine) {
             if (!node.anim().isEmpty()) {
                 npc.act("anim:" + node.anim());
                 s.spoke = npc.actStart();
-            } else if (ours && npc.act().startsWith("line:") && npc.busy()) {
-                npc.act("");                                    // the line before is cut off by going on
-                s.spoke = -1;
+            } else {
+                if (ours && npc.act().startsWith("line:") && npc.busy()) {
+                    npc.act("");                                // the line before is cut off by going on
+                    s.spoke = -1;
+                }
+                // what just happened, in the figure's own gesture and words
+                if (moment != null && npc.moment(moment)) s.said = npc.sayStart();
             }
         }
         npc.attend(200);
@@ -135,8 +157,9 @@ public final class Talks {
         o.addProperty("kind", s.kind);
         o.addProperty("name", data.name(s.kind, lang));
         o.addProperty("text", text);
-        o.addProperty("line", spoken >= 0 ? node.line() : "");
+        o.addProperty("line", spoken >= 0 ? line : "");
         o.addProperty("start", spoken);
+        o.addProperty("said", spoken >= 0 && phrase);
         JsonArray choices = new JsonArray();
         for (TalkDef.Choice c : offered) choices.add(Texts.pick(c.text(), lang));
         o.add("choices", choices);
@@ -152,20 +175,30 @@ public final class Talks {
         TalkDef def = Village.data().talks().get(s.kind);
         TalkDef.Node node = def == null ? null : def.nodes().get(s.node);
         if (npc == null || node == null || a.what() == VillageNet.Act.LEAVE) {
+            if (npc != null) npc.moment("farewell");
             end(p, s, "");
             return;
         }
         if (a.what() == VillageNet.Act.NEXT) {
             if (!s.offered.isEmpty()) return;                   // an answer is wanted, not a click
-            if (node.next().isEmpty()) end(p, s, "");
-            else show(p, s, npc, def, node.next());
+            if (node.next().isEmpty()) {
+                npc.moment("farewell");
+                end(p, s, "");
+            } else {
+                show(p, s, npc, def, node.next(), null, "");
+            }
         } else if (a.what() == VillageNet.Act.CHOOSE) {
             if (a.index() < 0 || a.index() >= s.offered.size()) return;
             TalkDef.Choice c = s.offered.get(a.index());
-            effects(p, npc, c.effects());
-            if (c.journal()) end(p, s, s.kind);
-            else if (c.go().isEmpty()) end(p, s, "");
-            else show(p, s, npc, def, c.go());
+            String moment = effects(p, npc, c.effects());
+            if (c.journal()) {
+                end(p, s, s.kind);
+            } else if (c.go().isEmpty()) {
+                npc.moment(moment != null ? moment : "farewell");
+                end(p, s, "");
+            } else {
+                show(p, s, npc, def, c.go(), moment, "");
+            }
         }
     }
 
@@ -188,7 +221,10 @@ public final class Talks {
                 continue;
             }
             NpcEntity npc = npc(p, e.getValue());
-            if (npc == null || !p.isAlive() || p.distanceToSqr(npc) > reach * reach) end(p, e.getValue(), "");
+            if (npc == null || !p.isAlive() || p.distanceToSqr(npc) > reach * reach) {
+                if (npc != null && p.isAlive()) npc.moment("farewell");     // walked away
+                end(p, e.getValue(), "");
+            }
             else if (server.getTickCount() % 40 == 0) npc.attend(200);
         }
     }
@@ -210,15 +246,24 @@ public final class Talks {
         OPEN.clear();
     }
 
-    /** Runs the effects of a node or a choice (docs/VILLAGE.md, "Effects"). */
-    private static void effects(ServerPlayer p, NpcEntity npc, List<JsonObject> effects) {
+    /**
+     * Runs the effects of a node or a choice (docs/VILLAGE.md, "Effects"). Returns the moment it
+     * makes for the figure: "done" for a quest finished, "give" for one taken, "refuse" for a
+     * quest that could not be taken or finished or a hand-in that found nothing to take; null.
+     */
+    private static String effects(ServerPlayer p, NpcEntity npc, List<JsonObject> effects) {
+        String moment = null;
+        int handIns = 0, taken = 0;
         for (JsonObject fx : effects) {
             try {
                 String key = fx.keySet().iterator().next();
                 switch (key) {
-                    case "start" -> Quests.start(p, fx.get(key).getAsString(), false);
-                    case "hand_in" -> Quests.handIn(p, fx.get(key).getAsString());
-                    case "finish" -> Quests.finish(p, fx.get(key).getAsString(), false);
+                    case "start" -> moment = stronger(Quests.start(p, fx.get(key).getAsString(), false) ? "give" : "refuse", moment);
+                    case "hand_in" -> {
+                        handIns++;
+                        taken += Quests.handIn(p, fx.get(key).getAsString());
+                    }
+                    case "finish" -> moment = stronger(Quests.finish(p, fx.get(key).getAsString(), false) ? "done" : "refuse", moment);
                     case "unlock" -> Unlocks.grant(p, fx.get(key).getAsString());
                     case "anim" -> npc.act("anim:" + fx.get(key).getAsString());
                     case "flag" -> {
@@ -242,5 +287,13 @@ public final class Talks {
                 KronwerkeCore.LOGGER.warn("village: the effect {} of {} failed: {}", fx, npc.kind(), e.toString());
             }
         }
+        if (handIns > 0 && taken == 0) moment = stronger("refuse", moment);
+        return moment;
+    }
+
+    /** Of two moments the one that tells more: a quest done over one taken over a refusal. */
+    private static String stronger(String a, String b) {
+        for (String m : new String[] {"done", "give", "greet", "refuse"}) if (m.equals(a) || m.equals(b)) return m;
+        return a != null ? a : b;
     }
 }
