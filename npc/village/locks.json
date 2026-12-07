@@ -160,7 +160,7 @@
       "unlock": "title.punctual",
       "from": "clockmaker",
       "name": {"de": "Pünktlich", "en": "Punctual"},
-      "text": {"de": "Drei Tagwerke beim Uhrmacher.", "en": "Three day's works for the clockmaker."},
+      "text": {"de": "Drei Tagwerke beim Uhrmacher.", "en": "Three days' work for the clockmaker."},
       "feature": true
     },
     {
@@ -168,7 +168,7 @@
       "unlock": "title.clockwork",
       "from": "clockmaker",
       "name": {"de": "Uhrwerk", "en": "Clockwork"},
-      "text": {"de": "Acht Tagwerke und ein Wochenwerk beim Uhrmacher.", "en": "Eight day's works and a week's work for the clockmaker."},
+      "text": {"de": "Acht Tagwerke und ein Wochenwerk beim Uhrmacher.", "en": "Eight days' work and a week's work for the clockmaker."},
       "feature": true
     },
     {
@@ -176,7 +176,7 @@
       "unlock": "title.in_time",
       "from": "clockmaker",
       "name": {"de": "Im Takt", "en": "In time"},
-      "text": {"de": "Vierzehn Tagwerke und zwei Wochenwerke beim Uhrmacher.", "en": "Fourteen day's works and two week's works for the clockmaker."},
+      "text": {"de": "Vierzehn Tagwerke und zwei Wochenwerke beim Uhrmacher.", "en": "Fourteen days' work and two weeks' work for the clockmaker."},
       "feature": true
     },
     {
@@ -184,7 +184,7 @@
       "unlock": "title.timeless",
       "from": "clockmaker",
       "name": {"de": "Zeitlos", "en": "Timeless"},
-      "text": {"de": "Zwanzig Tagwerke und vier Wochenwerke beim Uhrmacher.", "en": "Twenty day's works and four week's works for the clockmaker."},
+      "text": {"de": "Zwanzig Tagwerke und vier Wochenwerke beim Uhrmacher.", "en": "Twenty days' work and four weeks' work for the clockmaker."},
       "feature": true
     },
     {

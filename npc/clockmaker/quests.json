@@ -293,7 +293,7 @@
       "title": {"de": "Pünktlich", "en": "Punctual"},
       "text": {
         "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
-        "en": "The clockmaker keeps a ledger of your day's works and week's works. Whoever comes often enough gets a title."
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
       },
       "requires": {"done": "clockmaker/hello"},
       "tasks": [
@@ -311,7 +311,7 @@
       "title": {"de": "Uhrwerk", "en": "Clockwork"},
       "text": {
         "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
-        "en": "The clockmaker keeps a ledger of your day's works and week's works. Whoever comes often enough gets a title."
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
       },
       "requires": {"done": "clockmaker/punctual", "stage": 2},
       "tasks": [
@@ -336,7 +336,7 @@
       "title": {"de": "Im Takt", "en": "In time"},
       "text": {
         "de": "Der Uhrmacher führt Buch über deine Tagwerke und Wochenwerke. Wer oft genug kommt, bekommt einen Titel.",
-        "en": "The clockmaker keeps a ledger of your day's works and week's works. Whoever comes often enough gets a title."
+        "en": "The clockmaker keeps a ledger of your days' and weeks' work. Whoever comes often enough gets a title."
       },
       "requires": {"done": "clockmaker/clockwork", "stage": 3},
       "tasks": [

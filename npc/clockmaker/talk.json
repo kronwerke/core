@@ -1,5 +1,5 @@
 {
-  "note": "The clockmaker's questline: the village clock has frozen and he keeps time with the players' help. Day's works by weekday and week's works by stage repeat; milestones count them (counters clockmaker_days and clockmaker_weeks) and give titles, the hourglass and at the end the wreath of time; feast days of the 2027 season give titles of their own.",
+  "note": "The clockmaker's questline: the village clock has frozen and he keeps time with the players' help. A day's work for each weekday and a week's work for each stage repeat; milestones count them (counters clockmaker_days and clockmaker_weeks) and give titles, the hourglass and at the end the wreath of time; feast days of the 2027 season give titles of their own.",
   "name": {"de": "Uhrmacher", "en": "Clockmaker"},
   "start": [
     {"if": {"ready": "clockmaker/early_spring"}, "go": "early_spring_done"},
@@ -641,7 +641,7 @@
     "punctual_offer": {
       "text": {
         "de": "Ich führe Buch über alle, die mir helfen. Drei Tagwerke, und du stehst mit Namen drin.",
-        "en": "I keep a ledger of everyone who helps me. Three day's works, and you're in it by name."
+        "en": "I keep a ledger of everyone who helps me. Three days' work, and you're in it by name."
       },
       "choices": [
         {
@@ -664,7 +664,7 @@
     "clockwork_offer": {
       "text": {
         "de": "Acht Tagwerke und ein Wochenwerk. Dann hast du dir etwas verdient, das mitzählt.",
-        "en": "Eight day's works and one week's work. Then you've earned something that counts along."
+        "en": "Eight days' work and one week's work. Then you've earned something that counts along."
       },
       "choices": [
         {
@@ -687,7 +687,7 @@
     "in_time_offer": {
       "text": {
         "de": "Vierzehn Tagwerke und zwei Wochenwerke. Wer so oft kommt, gibt hier den Takt an.",
-        "en": "Fourteen day's works and two week's works. Whoever comes that often sets the beat here."
+        "en": "Fourteen days' work and two weeks' work. Whoever comes that often sets the beat here."
       },
       "choices": [
         {
@@ -710,7 +710,7 @@
     "wreath_offer": {
       "text": {
         "de": "Zwanzig Tagwerke und vier Wochenwerke. Und für das, was ich dir dann baue: vier Präzisionsgetriebe, acht Goldbarren und eine Uhr.",
-        "en": "Twenty day's works and four week's works. And for what I'll build you then: four precision mechanisms, eight gold ingots and a clock."
+        "en": "Twenty days' work and four weeks' work. And for what I'll build you then: four precision mechanisms, eight gold ingots and a clock."
       },
       "choices": [
         {
