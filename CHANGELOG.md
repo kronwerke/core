@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (performance, second part)
+
+- Four more changes from the profiles of main under test players, each with a switch in `[performance]`:
+  - `inactiveTickEvents`: NeoForge's entity tick events (every mod listening to them runs for every entity on every tick; 11 percent of the server thread with 60 test players) are left out on the ticks ServerCore's activation range lets a mob sleep (`perf/InactiveEvents`, `mixin/InactiveTickEventMixin`). ServerCore is asked for its decision before it makes it; the decision depends only on the mob and the tick, so the answer is the same. Without ServerCore's activation range nothing changes.
+  - `precipitationChunk`: snow, ice and cauldrons in the rain read the height of the column from the chunk being ticked instead of looking it up through the chunk cache (`perf/PrecipitationChunk`, `mixin/PrecipitationChunkMixin`).
+  - `recipeTriggerIndex`: a recipe a player learns is checked only against the recipe advancements waiting for that recipe, not against all the player has not done (`perf/RecipeTriggers`, `mixin/RecipeTriggerIndexMixin`, `mixin/RecipeUnlockedFastMixin`). An item that completes recipe advancements walked thousands of listeners for each recipe; Ars Nouveau's book on the first join was 66 ms per player on main.
+  - `worldEditRoles` (`main`): WorldEdit is started only on the servers with these launcher roles (`perf/WorldEditGate`, `mixin/WorldEditGateMixin`). On the others its block tables (close to 3 GB of heap with this pack) are never built and it has no commands. The jar stays, so the pack is the same everywhere.
+- Built. Not run yet.
+
 ## 1.0.0
 
 The release for Season 2. The village comes together: the nine villagers' questlines, the journal as a book, the boss gate, the Kronwerke menu as the switch cabinet and the first round of the performance work, on one branch.
