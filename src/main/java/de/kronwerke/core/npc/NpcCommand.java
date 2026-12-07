@@ -16,10 +16,11 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Puts the villagers of the spawn into the world and tells them what to play, for whoever
  * builds the spawn: {@code /kwnpc spawn <kind>} where you stand, facing the way you face,
- * {@code /kwnpc act <line:name|anim:name>} for the nearest one, {@code /kwnpc remove} takes
- * the nearest one away again. {@code reload} and {@code pull} read or fetch everything in
- * kronwerke/npc again, on every server of the network; what a player has done for the
- * villagers is looked at and set with the commands of village/VillageCommand.
+ * {@code /kwnpc act <line:name|anim:name>} for the nearest one (a line without a movement of
+ * its own is said over what the figure does), {@code /kwnpc remove} takes the nearest one away
+ * again. {@code reload} and {@code pull} read or fetch everything in kronwerke/npc again, on
+ * every server of the network; what a player has done for the villagers is looked at and set
+ * with the commands of village/VillageCommand.
  */
 public final class NpcCommand {
     private NpcCommand() {

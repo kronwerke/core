@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Neu hier, was? Ich bin die Jägerin. Da draußen im Schnee läuft einiges rum, das dich zum Frühstück frisst. Für jeden Kopf zahl ich gut. Und die ganz Großen jagen wir zusammen.", "en": "New around here, huh? I'm the huntress. Out there in the snow, plenty of things would have you for breakfast. I pay well for every head. And the really big ones, we hunt together."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Leise. Du verscheuchst mir alles.", "en": "Quiet. You'll scare everything off."},
+  {"id": "approach_2", "moment": "approach", "de": "Dich hab ich schon vor zwanzig Schritten gehört.", "en": "I heard you twenty paces back."},
+  {"id": "approach_3", "moment": "approach", "de": "Na, Frischling?", "en": "Hey, rookie."},
+  {"id": "approach_4", "moment": "approach", "de": "Waidmannsheil.", "en": "Good hunting."},
+
+  {"id": "greet_1", "moment": "greet", "de": "Na? Lust auf was Großes?", "en": "Well? Fancy something big?"},
+  {"id": "greet_2", "moment": "greet", "de": "Sag schon. Ich hab nicht ewig Zeit.", "en": "Spit it out. I haven't got all day."},
+  {"id": "greet_3", "moment": "greet", "de": "Du siehst aus, als könntest du einen Bogen halten. Mal sehen.", "en": "You look like you can hold a bow. Let's find out."},
+  {"id": "greet_4", "moment": "greet", "de": "Gut, dass du da bist. Da draußen läuft was rum, das da nicht hingehört.", "en": "Good timing. There's something out there that doesn't belong."},
+
+  {"id": "give_1", "moment": "give", "de": "Da ist dein Ziel. Komm nicht ohne zurück.", "en": "There's your target. Don't come back without it."},
+  {"id": "give_2", "moment": "give", "de": "Wird nicht leicht. Deswegen frag ich ja dich.", "en": "It won't be easy. That's why I'm asking you."},
+  {"id": "give_3", "moment": "give", "de": "Spuren lesen kannst du, oder? Na also.", "en": "You can read tracks, right? There you go."},
+
+  {"id": "done_1", "moment": "done", "de": "Nicht schlecht. Gar nicht schlecht.", "en": "Not bad. Not bad at all."},
+  {"id": "done_2", "moment": "done", "de": "Hätt ich selbst nicht besser gekonnt. Na gut, ein bisschen besser.", "en": "Couldn't have done better myself. All right, a little better."},
+  {"id": "done_3", "moment": "done", "de": "Ha! Das kommt an die Wand.", "en": "Ha! That's going on the wall."},
+  {"id": "done_4", "moment": "done", "de": "Gute Jagd. Du lernst schnell.", "en": "Good hunt. You learn fast."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Nicht so schnell. Dafür bist du noch nicht so weit.", "en": "Not so fast. You're not ready for that."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Das ist noch nicht alles. Glaub mir, ich seh das.", "en": "That's not all of it. Trust me, I can tell."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Ungeduldig, was? Das bringt dich da draußen um.", "en": "Impatient, huh? That'll get you killed out there."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Erst üben, dann jagen.", "en": "Practise first. Then hunt."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Halt die Augen offen.", "en": "Keep your eyes open."},
+  {"id": "farewell_2", "moment": "farewell", "de": "Und lass dich nicht fressen.", "en": "And don't get eaten."},
+  {"id": "farewell_3", "moment": "farewell", "de": "Lauf schon. Ich hab Fährten zu lesen.", "en": "Off you go. I've got tracks to read."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Bis zur nächsten Jagd.", "en": "Until the next hunt."}
+]}

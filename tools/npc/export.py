@@ -14,6 +14,13 @@ its name per language of the game and the spoken lines with the time of every wo
 (lines.json), the voices (voice/<line>.ogg), and for the server the list of what the villager
 may do by itself and how long everything takes (acts.json). File names: small letters, digits and _.
 
+The villager's phrases (phrases.py) join its lines once they are recorded: the recording is
+audio/<kind>/<id>.mp3 beside this file, and audio/<kind>/<id>.json says what was said in it,
+{"text": the German text recorded, "seconds": its length, "words": [[start, end], ...] one per
+word of the text}. A phrase has no movement of its own: the game speaks it over whatever the
+figure does, so its entry in lines.json has no animation but the mouth to lay over the face,
+its text per language of the game and its moment. A phrase not recorded yet is left out.
+
     python3 export.py --pictures [KIND ...]   only figure.png and face.png, from what is there
 """
 import hashlib
@@ -23,12 +30,15 @@ import subprocess
 import sys
 
 import front
+import phrases
 import villagers
+from anim import speech
 from kit import rects, texels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "npc"))
 VOICES = os.path.join(HERE, "voices.json")
+AUDIO = os.path.join(HERE, "audio")
 RATE = 20
 FACES = ("front", "back", "right", "left", "top", "bottom")
 
@@ -108,6 +118,24 @@ def pictures(kind):
     front.write(m, tex, os.path.join(base, "figure.png"), os.path.join(base, "face.png"))
 
 
+def phrase(kind, line):
+    """A recorded phrase as lines.json holds it; None while it has no recording."""
+    source = os.path.join(AUDIO, kind, line["id"] + ".mp3")
+    if not os.path.exists(source):
+        return None
+    with open(os.path.join(AUDIO, kind, line["id"] + ".json"), encoding="utf-8") as f:
+        said = json.load(f)
+    # what is heard must be what is read: a text changed after its recording waits for a new one
+    if said["text"] != line["de"]:
+        raise SystemExit("%s/%s: recorded as %r, but the text is now %r: record it again or put the text back" % (kind, line["id"], said["text"], line["de"]))
+    words = [[round(a, 3), round(e, 3)] for a, e in said["words"]]
+    if len(words) != len(line["de"].split()):
+        raise SystemExit("%s/%s: %d word times for %d words" % (kind, line["id"], len(words), len(line["de"].split())))
+    mouth = sorted(speech(words, 0.0), key=lambda e: e[0])
+    return {"voice": voice(source, kind, line["id"]), "moment": line["moment"], "seconds": round(said["seconds"], 3), "text": line["de"],
+            "texts": {"de_de": line["de"], "en_us": line["en"]}, "words": words, "mouth": [[round(t, 3), which] for t, which in mouth]}
+
+
 def export(kind):
     v = villagers.load(kind)
     base = os.path.join(OUT, kind)
@@ -119,6 +147,10 @@ def export(kind):
         write(os.path.join(base, "anim", name + ".json"), animation(line.build()))
         sound = voice(os.path.join(HERE, line.AUDIO), kind, name)
         lines[name] = {"voice": sound, "animation": name, "lead": line.LEAD, "text": line.TEXT, "words": [list(w) for w in line.WORDS], "pages": [list(p) for p in line.PAGES]}
+    for line in phrases.load(kind):
+        said = phrase(kind, line)
+        if said:
+            lines[line["id"]] = said
     for name in v.ACTS:
         write(os.path.join(base, "anim", name + ".json"), animation(villagers.act(v, name)))
     write(os.path.join(base, "acts.json"), {

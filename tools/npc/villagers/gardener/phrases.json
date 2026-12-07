@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Oh, hallo! Keine Angst, die Bienen stechen nicht. Meistens. Ich bin die Gärtnerin. Alle sagen, im Winter wächst nichts. Pah! Hilf mir, und ich zeig dir, was hier trotzdem alles wächst.", "en": "Oh, hi! Don't worry, the bees don't sting. Mostly. I'm the gardener. Everyone says nothing grows in winter. Ha! Help me out, and I'll show you what grows here anyway."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Huch! Pass auf, wo du hintrittst!", "en": "Whoa! Watch where you're stepping!"},
+  {"id": "approach_2", "moment": "approach", "de": "Oh, hallo! Die Bienen mögen dich.", "en": "Oh, hi! The bees like you."},
+  {"id": "approach_3", "moment": "approach", "de": "Psst, nicht so laut. Die Setzlinge schlafen.", "en": "Shh, not so loud. The seedlings are sleeping."},
+  {"id": "approach_4", "moment": "approach", "de": "Na, du Frostbeule!", "en": "Hey there, icicle!"},
+
+  {"id": "greet_1", "moment": "greet", "de": "Willst du mal sehen, was bei mir blüht? Mitten im Winter!", "en": "Want to see what's in bloom? In the middle of winter!"},
+  {"id": "greet_2", "moment": "greet", "de": "Ah, Verstärkung! Ich brauch Hilfe. Also, eigentlich die Bienen.", "en": "Ah, reinforcements! I need help. Well, the bees do."},
+  {"id": "greet_3", "moment": "greet", "de": "Hey, du! Hast du zufällig Samen dabei?", "en": "Hey, you! Got any seeds on you, by any chance?"},
+  {"id": "greet_4", "moment": "greet", "de": "Na, was wächst bei dir so? Bestimmt nur Eiszapfen.", "en": "So, what are you growing? Icicles, I bet."},
+
+  {"id": "give_1", "moment": "give", "de": "Hier, das wächst nicht von allein. Na ja, schon, aber langsam.", "en": "Here, this won't grow by itself. Well, it will, just slowly."},
+  {"id": "give_2", "moment": "give", "de": "Das ist für dich. Und für die Bienen. Vor allem für die Bienen.", "en": "This is for you. And the bees. Mostly the bees."},
+  {"id": "give_3", "moment": "give", "de": "Mach dir ruhig die Hände schmutzig. Das gehört dazu!", "en": "Go on, get your hands dirty. That's half the fun!"},
+
+  {"id": "done_1", "moment": "done", "de": "Ha! Schau dir das an! Das blüht ja wie verrückt!", "en": "Ha! Look at that! It's blooming like mad!"},
+  {"id": "done_2", "moment": "done", "de": "Du hast ja einen grünen Daumen. Wer hätte das gedacht?", "en": "You've got green fingers! Who'd have thought?"},
+  {"id": "done_3", "moment": "done", "de": "Die Bienen sind begeistert. Und ich auch, ein bisschen.", "en": "The bees are thrilled. And so am I, a bit."},
+  {"id": "done_4", "moment": "done", "de": "Perfekt! Dafür kriegst du den ersten Honig. Na gut, den zweiten.", "en": "Perfect! You get the first honey for that. Fine, the second."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Nee, nee. Das ist noch nicht reif.", "en": "Nope. That's not ripe yet."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Gut Ding will Weile haben. Und Dünger.", "en": "Good things take time. And fertiliser."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Abwarten. Da muss erst noch was wachsen.", "en": "Hold your horses. Something's got to grow first."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Noch nicht! Wer zu früh erntet, erntet Matsch.", "en": "Not yet! Pick too early and all you get is mush."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Tschüssi! Und gieß deine Pflanzen!", "en": "Bye-bye! And water your plants!"},
+  {"id": "farewell_2", "moment": "farewell", "de": "Bis bald! Die Bienen winken.", "en": "See you! The bees say bye."},
+  {"id": "farewell_3", "moment": "farewell", "de": "Und wenn du Samen findest: her damit!", "en": "And if you find any seeds, they're mine!"},
+  {"id": "farewell_4", "moment": "farewell", "de": "Tschau! Und bleib schön frisch!", "en": "See ya! Stay fresh!"}
+]}

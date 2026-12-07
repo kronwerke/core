@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Auf Reisen, oder verlaufen? Ich bin die Kartografin. Die halbe Welt hab ich schon gesehen. Die andere Hälfte erkundest du für mich, bis in den Nether und ins End.", "en": "Travelling, or just lost? I'm the cartographer. I've seen half the world already. The other half, you'll explore for me, all the way into the Nether and the End."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Ah. Ein bekanntes Gesicht.", "en": "Ah. A familiar face."},
+  {"id": "approach_2", "moment": "approach", "de": "Bleib kurz da stehen. Ich zeichne dich ein.", "en": "Stay right there. I'm putting you on the map."},
+  {"id": "approach_3", "moment": "approach", "de": "Na, noch alle Finger dran?", "en": "Still got all your fingers?"},
+  {"id": "approach_4", "moment": "approach", "de": "Nicht auf die Karte treten.", "en": "Mind the map."},
+
+  {"id": "greet_1", "moment": "greet", "de": "Erzähl. Was hast du gesehen?", "en": "Go on. What have you seen?"},
+  {"id": "greet_2", "moment": "greet", "de": "Du riechst nach Abenteuer. Oder nach nassem Hund. Was gibt's?", "en": "You smell of adventure. Or wet dog. What is it?"},
+  {"id": "greet_3", "moment": "greet", "de": "Na? Wo warst du diesmal?", "en": "Well? Where have you been this time?"},
+  {"id": "greet_4", "moment": "greet", "de": "Die Welt ist groß, und du stehst hier rum. Also?", "en": "The world is huge, and here you are standing around. Well?"},
+
+  {"id": "give_1", "moment": "give", "de": "Da ist ein weißer Fleck auf meiner Karte. Mach ihn bunt.", "en": "There's a blank spot on my map. Go and fill it in."},
+  {"id": "give_2", "moment": "give", "de": "Nimm warme Socken mit. Glaub mir.", "en": "Pack warm socks. Trust me."},
+  {"id": "give_3", "moment": "give", "de": "Ich war da schon mal, vor dreißig Jahren. Wird sich kaum verändert haben.", "en": "I was there once, thirty years ago. Can't have changed much."},
+
+  {"id": "done_1", "moment": "done", "de": "Ordentlich. Das trag ich gleich ein.", "en": "Tidy. I'll ink that in right away."},
+  {"id": "done_2", "moment": "done", "de": "Hm. Du bist ja doch zurückgekommen. Hätte ich nicht gewettet.", "en": "Hm. You came back after all. Wouldn't have bet on it."},
+  {"id": "done_3", "moment": "done", "de": "Gute Arbeit. Die Karte wird langsam richtig schön.", "en": "Good work. The map's really starting to look pretty."},
+  {"id": "done_4", "moment": "done", "de": "Na also. Wieder ein weißer Fleck weniger.", "en": "There we are. One less blank spot."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Noch nicht. Die Welt läuft dir nicht weg.", "en": "Not yet. The world isn't going anywhere."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Zu früh. Ich hab schon Bessere als dich zu früh aufbrechen sehen.", "en": "Too soon. I've watched better folk than you set off too soon."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Halbe Karte, halber Weg. Komm wieder, wenn's ganz ist.", "en": "Half a map, half a journey. Come back when it's whole."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Erst gehen, dann reden. So läuft das bei mir.", "en": "Walk first, talk later. That's how it works with me."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Gute Reise.", "en": "Safe travels."},
+  {"id": "farewell_2", "moment": "farewell", "de": "Verlauf dich nicht. Oder doch, und zeichne es mir auf.", "en": "Don't get lost. Or do, and draw it for me."},
+  {"id": "farewell_3", "moment": "farewell", "de": "Immer der Nase nach.", "en": "Follow your nose."},
+  {"id": "farewell_4", "moment": "farewell", "de": "Und denk dran: Norden ist oben.", "en": "And remember, north is up."}
+]}

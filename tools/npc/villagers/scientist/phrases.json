@@ -1,0 +1,32 @@
+{"lines": [
+  {"id": "greeting", "moment": "first", "de": "Oh! Ein Mensch! Ich dachte erst, ein Schneehase. Ich forsche hier draußen, wegen der Explosionen. Hol mir Proben aus aller Welt, und Tiere, lebendig bitte! Dafür bring ich dir Sachen bei, die sonst keiner kann.", "en": "Oh! A person! I thought you were a snow hare. I do my research out here, because of the explosions. Fetch me samples from all over the world, and animals, alive please! In return, I'll teach you things nobody else can do."},
+
+  {"id": "approach_1", "moment": "approach", "de": "Oh! Nicht bewegen!", "en": "Oh! Don't move!"},
+  {"id": "approach_2", "moment": "approach", "de": "Faszinierend. Ach, du bist's.", "en": "Fascinating. Oh, it's just you."},
+  {"id": "approach_3", "moment": "approach", "de": "Vorsicht, nicht auf die Käfer treten!", "en": "Careful, mind the beetles!"},
+  {"id": "approach_4", "moment": "approach", "de": "Hallo, hallo! Wo ist bloß mein Stift?", "en": "Hello, hello! Now where's my pencil?"},
+
+  {"id": "greet_1", "moment": "greet", "de": "Ah, mein Lieblingsbesuch! Na gut, mein einziger Besuch. Was gibt's?", "en": "Ah, my favourite visitor! Well, my only visitor. What is it?"},
+  {"id": "greet_2", "moment": "greet", "de": "Hast du das gerade auch gehört? Nein? Egal. Wo waren wir?", "en": "Did you hear that just now? No? Never mind. Where were we?"},
+  {"id": "greet_3", "moment": "greet", "de": "Wunderbar, du kommst genau richtig. Ich hab eine Hypothese und keine Ahnung.", "en": "Marvellous, perfect timing. I have a hypothesis and no idea."},
+  {"id": "greet_4", "moment": "greet", "de": "Ah, hallo! Keine Sorge, der Rauch ist gleich weg.", "en": "Ah, hello! Don't worry, the smoke will clear in a moment."},
+
+  {"id": "give_1", "moment": "give", "de": "Ich brauche Proben. Viele Proben! Am besten gestern.", "en": "I need samples. Lots of samples! Ideally yesterday."},
+  {"id": "give_2", "moment": "give", "de": "Hier, ich hab alles aufgeschrieben. Irgendwo. Ah, da!", "en": "Here, I wrote it all down. Somewhere. Ah, there!"},
+  {"id": "give_3", "moment": "give", "de": "Das wird ein Spaß! Für die Wissenschaft, natürlich.", "en": "This'll be fun! For science, of course."},
+
+  {"id": "done_1", "moment": "done", "de": "Ha! Fantastisch! Das muss sofort ins Notizbuch.", "en": "Ha! Fantastic! That's going straight in the notebook."},
+  {"id": "done_2", "moment": "done", "de": "Oh, sieh sich das einer an! Ganz anders als gedacht. Herrlich!", "en": "Oh, would you look at that! Nothing like I expected. Glorious!"},
+  {"id": "done_3", "moment": "done", "de": "Du bist ein Genie. Ich übrigens auch. Wir sind ein gutes Team.", "en": "You're a genius. So am I, incidentally. We make a good team."},
+  {"id": "done_4", "moment": "done", "de": "Danke, danke! Das bringt meine Forschung ein riesiges Stück weiter.", "en": "Thank you, thank you! That's a giant leap for my research."},
+
+  {"id": "refuse_1", "moment": "refuse", "de": "Hm, nein. Das passt noch nicht zu meinen Daten.", "en": "Hm, no. That doesn't fit my data yet."},
+  {"id": "refuse_2", "moment": "refuse", "de": "Zu früh, zu früh! Die Wissenschaft lässt sich nicht hetzen.", "en": "Too soon, too soon! You can't rush science."},
+  {"id": "refuse_3", "moment": "refuse", "de": "Da fehlt noch was. Ich weiß nur gerade nicht mehr, was.", "en": "Something's missing. I just can't remember what."},
+  {"id": "refuse_4", "moment": "refuse", "de": "Lieber nicht. Als ich's das letzte Mal überstürzt hab, waren meine Augenbrauen weg.", "en": "Better not. Last time I rushed it, I lost my eyebrows."},
+
+  {"id": "farewell_1", "moment": "farewell", "de": "Tschüss! Und bring mir was Schleimiges mit!", "en": "Bye! Bring me back something slimy!"},
+  {"id": "farewell_2", "moment": "farewell", "de": "Ja, ja, bis bald. Wo war ich?", "en": "Yes, yes, see you soon. Where was I?"},
+  {"id": "farewell_3", "moment": "farewell", "de": "Augen auf! Die Welt ist voller Wunder!", "en": "Look around you! The world is full of wonders!"},
+  {"id": "farewell_4", "moment": "farewell", "de": "Bis dann! Und falls es knallt: Das war geplant.", "en": "See you! And if you hear a bang, that was planned."}
+]}

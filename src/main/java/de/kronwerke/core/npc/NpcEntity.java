@@ -23,7 +23,9 @@ import net.minecraft.world.level.Level;
  * which of them plays since when, so everybody near sees and hears the same.
  *
  * What plays is "line:&lt;name&gt;" (a spoken line with its movement) or "anim:&lt;name&gt;"; empty
- * means the figure stands at rest. A click opens the villager's conversation (village/Talks).
+ * means the figure stands at rest. A line without a movement of its own (a phrase) does not
+ * take the place of what plays: it is said over it (say), on a channel of its own. A click
+ * opens the villager's conversation (village/Talks).
  *
  * Left alone it does things by itself, but only while somebody is within 32 blocks to see
  * them: a small moment every now and then, and every few minutes a big number if somebody
@@ -33,12 +35,17 @@ public class NpcEntity extends Entity {
     private static final EntityDataAccessor<String> KIND = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> ACT = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> ACT_START = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> SAY = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> SAY_START = SynchedEntityData.defineId(NpcEntity.class, EntityDataSerializers.INT);
 
     /** Set by the client: called there when a figure starts something, so its voice and its speech box can start with it. */
     public static Consumer<NpcEntity> onAct = e -> {
     };
     /** Set by the client: what a kind is called in the game's language, from the figure's files; null while they have not come. */
     public static Function<String, String> nameHere = kind -> null;
+    /** Set by the client: called there when a figure starts to say a line over what it does. */
+    public static Consumer<NpcEntity> onSay = e -> {
+    };
 
     /** Where the head has turned to on this client, in degrees; the renderer eases it towards whoever looks. */
     public float lookTurn, lookNod;
@@ -47,7 +54,7 @@ public class NpcEntity extends Entity {
     public int drawnStart, fromStart, changed;
 
     private static final int SEEN = 32, CLOSE = 12;                 // blocks: somebody is there to see her; somebody stands before her
-    private long busyUntil, nextSmall, nextBig;                     // game time; the server's
+    private long busyUntil, sayingUntil, nextSmall, nextBig;        // game time; the server's
     private boolean alone = true;
     private String lastIdle = "";
 
@@ -62,6 +69,8 @@ public class NpcEntity extends Entity {
         builder.define(KIND, "sorceress");
         builder.define(ACT, "");
         builder.define(ACT_START, 0);
+        builder.define(SAY, "");
+        builder.define(SAY_START, 0);
     }
 
     public String kind() {
@@ -81,11 +90,38 @@ public class NpcEntity extends Entity {
         return entityData.get(ACT_START);
     }
 
-    /** Starts a line or an animation for everybody who sees the figure. */
+    /** The line it says over what it does, or empty; it may have ended (see sayStart). */
+    public String said() {
+        return entityData.get(SAY);
+    }
+
+    /** Game time at which it began to say that line. */
+    public int sayStart() {
+        return entityData.get(SAY_START);
+    }
+
+    /** Starts a line or an animation for everybody who sees the figure. A line without a movement of its own is said over what plays. */
     public void act(String act) {
+        if (act.startsWith("line:") && NpcActs.ticks(kind(), act) == 0 && NpcActs.saidTicks(kind(), act.substring(5)) > 0) {
+            say(act.substring(5));
+            return;
+        }
         entityData.set(ACT, act);
         entityData.set(ACT_START, (int) level().getGameTime());
         busyUntil = level().getGameTime() + NpcActs.ticks(kind(), act);
+    }
+
+    /** Says a line over whatever the figure does, for everybody near; its movement goes on. */
+    public void say(String line) {
+        entityData.set(SAY, line);
+        entityData.set(SAY_START, (int) level().getGameTime());
+        sayingUntil = level().getGameTime() + NpcActs.saidTicks(kind(), line);
+    }
+
+    /** Whether a line is being spoken, with its movement or over another. */
+    private boolean speaking() {
+        long now = level().getGameTime();
+        return (act().startsWith("line:") && now < busyUntil) || now < sayingUntil;
     }
 
     @Override
@@ -138,6 +174,7 @@ public class NpcEntity extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (level().isClientSide && ACT_START.equals(key)) onAct.accept(this);
+        if (level().isClientSide && SAY_START.equals(key)) onSay.accept(this);
     }
 
     @Override
@@ -145,8 +182,8 @@ public class NpcEntity extends Entity {
         if (level().isClientSide || hand != InteractionHand.MAIN_HAND) return InteractionResult.sidedSuccess(level().isClientSide);
         // a villager with a conversation (village/Talks) talks with whoever clicked
         if (player instanceof net.minecraft.server.level.ServerPlayer sp && de.kronwerke.core.village.Talks.open(sp, this)) return InteractionResult.SUCCESS;
-        // one without: a click starts the greeting, also in the middle of something done by itself; a line that runs is not started again
-        if (!(act().startsWith("line:") && busy())) act("line:greeting");
+        // one without: a click starts the greeting, also in the middle of something done by itself; a line that is said is not started again
+        if (!speaking()) act("line:greeting");
         return InteractionResult.SUCCESS;
     }
 

@@ -34,7 +34,8 @@ import net.neoforged.neoforge.client.NeoForgeRenderTypes;
  * its rest, the animation that plays, what never stops swaying, and for the head a look at
  * whoever stands near. The sums and the order of the turns are those of tools/npc/anim.py, so
  * a preview drawn there and the figure here stand the same. When one animation gives way to
- * another, the figure eases from where it was into the new one instead of jumping.
+ * another, the figure eases from where it was into the new one instead of jumping. While it says
+ * a line over what it does (a phrase), the mouth is that line's, whatever the movement shows.
  *
  * Glowing boxes give light instead of taking it: they are drawn at full brightness on every
  * side. The bones the model names as lights shine brighter with an animation's value "glow"
@@ -109,7 +110,7 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         if (act.startsWith("line:")) {
             NpcAssets.Lines lines = NpcAssets.lines(kind);
             NpcAssets.Line line = lines == null ? null : lines.lines().get(act.substring(5));
-            return line == null ? null : NpcAssets.anim(kind, line.animation());
+            return line == null || line.animation() == null ? null : NpcAssets.anim(kind, line.animation());
         }
         return act.startsWith("anim:") ? NpcAssets.anim(kind, act.substring(5)) : null;
     }
@@ -226,6 +227,8 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         float restGlow = rest == null ? 0 : rest.value("glow", 0);
         float shine = glow(anim, at, restGlow);
         if (cross < 1) shine = glow(from, fromAt, restGlow) + (shine - glow(from, fromAt, restGlow)) * cross;
+        NpcAssets.Line said = saying(entity, partialTick);
+        String mouth = said == null ? null : said.mouthAt(((int) entity.level().getGameTime() - entity.sayStart() + partialTick) / 20f);
 
         pose.pushPose();
         float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
@@ -235,7 +238,9 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
         boolean[] shown = new boolean[model.cubes().size()];
         for (int k = 0; k < shown.length; k++) {
             NpcAssets.Cube cube = model.cubes().get(k);
-            shown[k] = cube.group() == null || cube.name().equals(anim != null ? anim.shown(cube.group(), at) : cube.group().equals("eyes") ? blink : null);
+            // while a phrase is said over what plays, the mouth is the phrase's
+            String which = said != null && "mouth".equals(cube.group()) ? mouth : anim != null ? anim.shown(cube.group(), at) : "eyes".equals(cube.group()) ? blink : null;
+            shown[k] = cube.group() == null || cube.name().equals(which);
         }
         // what the world lights, then what gives light, then the lights' own shine over it
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture()));
@@ -320,6 +325,16 @@ public class NpcRenderer extends EntityRenderer<NpcEntity> {
             Vector3f p = face.transform(new Vector3f(c[0] * HALO, c[1] * HALO, 0)).add(at);
             out.addVertex(last, p.x, p.y, p.z).setColor(colour).setUv(c[2], c[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(last, 0, 1, 0);
         }
+    }
+
+    /** The line the figure says over what it does, while its voice lasts; null if none. */
+    private static NpcAssets.Line saying(NpcEntity entity, float partialTick) {
+        if (entity.said().isEmpty()) return null;
+        NpcAssets.Lines lines = NpcAssets.lines(entity.kind());
+        NpcAssets.Line line = lines == null ? null : lines.lines().get(entity.said());
+        if (line == null || line.animation() != null) return null;
+        float at = ((int) entity.level().getGameTime() - entity.sayStart() + partialTick) / 20f;
+        return at >= 0 && at <= line.end() + 0.2f ? line : null;
     }
 
     /** At rest she blinks now and then: a tenth of a second every few seconds, at her own beat. */

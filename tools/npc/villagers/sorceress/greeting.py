@@ -5,7 +5,7 @@ of the line is spoken, as the voice service reported it.
 """
 import math
 
-from anim import Tracks
+from anim import Tracks, speech
 
 SECONDS = 12.0
 LEAD = 0.35
@@ -26,18 +26,6 @@ CAMERA = (   # time, where the camera is, what it looks at (metres: x to the rig
 # how she holds the staff: upper arm a little forward and out, forearm level, the staff upright in her fist
 HOLD = {"arm_r": (-22, 0, 20), "fore_r": (-48, 0, 8)}
 REST_L = {"arm_l": (5, 0, -5), "fore_l": (-10, 0, 0)}
-
-
-def speech(tr, words, lead):
-    """The mouth: one small opening on a word, a second on a long one, a wide one now and then; shut between."""
-    mouth = [(0, None)]
-    for n, (a, e) in enumerate(words):
-        long = e - a
-        first = "mouth_wide" if long > 0.5 else "mouth_o" if n % 6 == 4 else "mouth_open"
-        mouth += [(lead + a, first), (lead + a + min(long, 0.13), None)]
-        if long > 0.42:
-            mouth += [(lead + a + 0.27, "mouth_open"), (lead + a + 0.27 + 0.11, None)]
-    return mouth
 
 
 def build():
@@ -89,7 +77,7 @@ def build():
         spin += 7 + 30 * lit
         tr.key("crystal", t, 0, spin, 0)
         tr.move("crystal", t, 0, 0.4 * math.sin(t * 2.6) + 1.2 * lit, 0)
-    tr.show("mouth", speech(tr, WORDS, L) + [(L + 11.6, "mouth_grin")])
+    tr.show("mouth", speech(WORDS, L) + [(L + 11.6, "mouth_grin")])
     eyes = [(0, None)]
     for t in (L + 0.42, L + 3.95, L + 6.6, L + 11.45):
         eyes += [(t, "eyes_shut"), (t + 0.12, None)]
