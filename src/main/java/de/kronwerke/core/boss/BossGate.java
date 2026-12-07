@@ -131,8 +131,9 @@ public final class BossGate {
         Component boss = FALLBACK_NAMES.containsKey(id)
                 ? Component.translatableWithFallback("kronwerke.boss.name." + id.replace(':', '.'), FALLBACK_NAMES.get(id))
                 : type.getDescription();
+        // white, not grey: over stone or snow the grey of other hints is lost
         Component line = Component.translatableWithFallback("kronwerke.boss.asleep", "%s ist noch nicht offen. %s erwacht erst dann.",
-                what.copy().withStyle(ChatFormatting.GOLD), boss.copy().withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.GRAY);
+                what.copy().withStyle(ChatFormatting.GOLD), boss.copy().withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.WHITE);
         for (ServerPlayer p : level.players()) {
             if (p.blockPosition().distSqr(pos) <= TELL_RANGE * TELL_RANGE) p.displayClientMessage(line, true);
         }

@@ -69,7 +69,7 @@ public final class LockedDimensions {
             if (stage == null) continue;
             p.displayClientMessage(Component.translatableWithFallback("kronwerke.dimension.lit_locked",
                     "Das Portal brennt, aber %s öffnet erst mit %s.", name.copy().withStyle(ChatFormatting.GOLD),
-                    LockedItems.stageName(stage).copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY), true);
+                    LockedItems.stageName(stage).copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.WHITE), true);
         }
     }
 
