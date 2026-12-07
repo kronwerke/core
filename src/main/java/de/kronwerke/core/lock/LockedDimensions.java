@@ -69,7 +69,7 @@ public final class LockedDimensions {
             if (stage == null) continue;
             p.displayClientMessage(Component.translatableWithFallback("kronwerke.dimension.lit_locked",
                     "Das Portal brennt, aber %s öffnet erst mit %s.", name.copy().withStyle(ChatFormatting.GOLD),
-                    LockedItems.stageName(stage).copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY), true);
+                    LockedItems.stageName(stage).copy().withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.WHITE), true);
         }
     }
 
@@ -82,8 +82,8 @@ public final class LockedDimensions {
         return has.has(stage) ? null : stage;
     }
 
-    /** Whether a dimension's stage is open for the server as a whole (the community reached it). */
-    private static boolean openForAll(ResourceLocation dim) {
+    /** Whether a dimension's stage is open for the server as a whole (the community reached it). The boss gate asks it too. */
+    public static boolean openForAll(ResourceLocation dim) {
         ResourceLocation stage = table().get(dim);
         if (stage == null || !stage.getPath().startsWith("stage")) return stage == null;
         try {

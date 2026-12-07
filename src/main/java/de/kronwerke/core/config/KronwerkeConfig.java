@@ -71,6 +71,7 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.ConfigValue<String> SPAWN_CENTER;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> OWNERS;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BOSSES;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> BOSS_GATE;
     public static final ModConfigSpec.DoubleValue BOSS_HEALTH_PER_PLAYER;
     public static final ModConfigSpec.DoubleValue BOSS_DAMAGE_PER_PLAYER;
     public static final ModConfigSpec.IntValue BOSS_MAX_PLAYERS;
@@ -212,6 +213,9 @@ public final class KronwerkeConfig {
                         "cataclysm:scylla", "cataclysm:wadjet", "cataclysm:the_watcher",
                         "mowziesmobs:frostmaw", "mowziesmobs:wroughtnaut", "mowziesmobs:umvuthi", "mowziesmobs:sculptor",
                         "draconicevolution:draconic_guardian", "minecraft:ender_dragon", "minecraft:wither"), o -> o instanceof String);
+        BOSS_GATE = b.comment("Bosses that do not come into being before something opens, as boss=what. What is a dimension (the boss waits until the stage under [dimensions] opens it)",
+                        "or a stage like kronwerke:stage3. A refused wither leaves its skulls and soul sand standing, and the players nearby are told why. Commands still summon every boss.")
+                .defineListAllowEmpty("gate", java.util.List.of("minecraft:wither=minecraft:the_nether"), o -> o instanceof String str && str.contains("="));
         BOSS_HEALTH_PER_PLAYER = b.comment("Extra health per player beyond the first, as a fraction of the base (0.5 = plus 50 percent each).")
                 .defineInRange("healthPerPlayer", 0.6, 0.0, 10.0);
         BOSS_DAMAGE_PER_PLAYER = b.comment("Extra damage per player beyond the first, as a fraction of the base.")

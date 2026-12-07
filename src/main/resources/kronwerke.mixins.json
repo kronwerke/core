@@ -100,7 +100,9 @@
     "RsTransmitterMixin",
     "RsCardMixin",
     "SoulElytraCooldownMixin",
-    "StalkerQuietMixin"
+    "StalkerQuietMixin",
+    "WitherSummonGateMixin",
+    "CommandSummonMixin"
   ],
   "client": [
     "ConnectMemoMixin",
