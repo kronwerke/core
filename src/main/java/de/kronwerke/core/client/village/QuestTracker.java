@@ -27,7 +27,7 @@ final class QuestTracker {
     static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || TabOverlay.showing()) return;
-        if (!Switches.on(Switches.QUEST_TRACKER)) return;
+        if (!Switches.on(Switches.QUEST_TRACKER) || ClientHunt.active()) return;
         ClientVillage.View view = ClientVillage.view();
         if (view.followed().isEmpty()) return;
         ClientVillage.Quest q = ClientVillage.quest(view.followed());

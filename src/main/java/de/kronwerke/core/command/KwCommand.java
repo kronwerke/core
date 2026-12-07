@@ -109,6 +109,7 @@ public final class KwCommand {
         d.register(Commands.literal("kw")
                 .executes(KwCommand::hub)
                 .then(Commands.literal("help").executes(KwCommand::help))
+                .then(de.kronwerke.core.event.EventCommand.node())
                 .then(Commands.literal("team").requires(s -> s.hasPermission(2)).executes(KwCommand::team))
                 .then(Commands.literal("testworld").requires(s -> s.hasPermission(2)).executes(KwCommand::testworld)
                         .then(Commands.literal("back").executes(KwCommand::testworldBack))

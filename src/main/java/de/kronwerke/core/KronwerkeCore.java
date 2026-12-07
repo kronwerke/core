@@ -58,6 +58,7 @@ public class KronwerkeCore {
         de.kronwerke.core.npc.NpcEntities.register(modBus);
         de.kronwerke.core.npc.NpcStore.register(modBus);
         de.kronwerke.core.village.Village.register(modBus);
+        de.kronwerke.core.event.EventMode.register(modBus);
         modBus.addListener(de.kronwerke.core.net.KwNetwork::register);
         // the join queue holds new connections in their configuration phase while the network is full
         modBus.addListener(de.kronwerke.core.pack.PackGate::onTasks);       // before the queue: nobody waits in line with the wrong pack
@@ -197,6 +198,8 @@ public class KronwerkeCore {
         BypassCommand.register(event.getDispatcher());
         de.kronwerke.core.share.ShareCommand.register(event.getDispatcher());
         de.kronwerke.core.portal.MoveCommand.register(event.getDispatcher());
+        // the players' words for the hunt exist only on a server that has one
+        if (java.nio.file.Files.isRegularFile(de.kronwerke.core.event.EventMode.DIR.resolve("event.json"))) de.kronwerke.core.event.EventCommand.registerPlayers(event.getDispatcher());
     }
 
     private void onServerStarted(ServerStartedEvent event) {

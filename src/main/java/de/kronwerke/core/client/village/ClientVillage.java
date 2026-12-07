@@ -84,9 +84,11 @@ public final class ClientVillage {
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
-            while (JOURNAL.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(new JournalScreen(""));
+            // while a scavenger hunt is on, the key opens its book
+            while (JOURNAL.consumeClick()) if (mc.screen == null && mc.player != null) mc.setScreen(ClientHunt.active() ? new HuntBook() : new JournalScreen(""));
         });
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> QuestTracker.draw(e.getGuiGraphics()));
+        ClientHunt.register();
     }
 
     public static View view() {
