@@ -327,9 +327,16 @@ state as before.
 ## The journal and the tracker
 
 The journal opens with its own key (`,` by default, "Villagers' journal" in the key settings) and from a
-conversation (its button, or a choice with `"journal": true`). It lists the villagers the
-player knows with their quests, and for each quest its text, tasks with progress and rewards.
-"Follow" puts a quest on the tracker at the screen's right edge. A quest the player takes in a
+conversation (its button, or a choice with `"journal": true`). It is an open book with a
+register tab for every villager the player knows, showing the villager's face. The left page
+is the villager's: the figure, its quests, what it can open for the player (the locks that
+name it in `from`, with their `name` and `text`), and at the foot the player's points, unlocks
+and lasting effects. The right page is the chosen quest's: its text, tasks with the item they
+want (or a sign for what is no item) and a bar, its rewards. Another villager or quest turns a
+page. The face and the figure are the villager's own files `face.png` and `figure.png`
+(`tools/npc/export.py` writes them with the model), fetched like the rest of its files.
+"Follow" (the button on the quest's page, or the eye beside a quest in the list) puts a quest
+on the tracker at the screen's right edge. A quest the player takes in a
 conversation is followed at once; when the followed quest ends, the next running one is.
 A server turns the tracker off for everybody with `questtracker` in `[client] off` of
 `kronwerke-common.toml` (net/Switches), live.
@@ -339,7 +346,7 @@ A server turns the tracker off for everybody with `questtracker` in `[client] of
 | Packet | Direction | Holds |
 | --- | --- | --- |
 | `village_locks` | to the game | every lock (what it catches, who to learn it from, name and sentence in both languages) and the player's unlocks. At login, after a reload, and whenever the player's unlocks change: the game forgets what it worked out, and EMI's list is cut again. |
-| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress, rewards, points, lasting effects, the followed quest. Sent at login and whenever something in it changed, at most once a second. |
+| `village_view` | to the game | what the journal and the tracker show, in the player's language: the villagers the player knows, their running and finished quests, tasks with progress and what each is (its type and the item it wants), rewards, what each villager can open for the player and whether it has, points, lasting effects, the followed quest, the season's name. Sent at login and whenever something in it changed, at most once a second. |
 | `village_say` | to the game | a conversation's line: the villager, the text, the recorded line or movement, the choices. |
 | `village_end` | to the game | the conversation is over. |
 | `village_act` | to the server | go on, choice n, leave, open the journal's side of things (follow a quest). |

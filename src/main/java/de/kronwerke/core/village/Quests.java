@@ -614,48 +614,62 @@ public final class Quests {
             v.addProperty("name", data.name(kind, lang));
             boolean offer = false;
             JsonArray quests = new JsonArray();
-            for (int pass = 0; pass < 2; pass++) {                                   // running ones first, then the finished
-                for (QuestDef def : defs) {
-                    PlayerState.Quest q = s.quests.get(def.id());
-                    if (q == null) {
-                        if (pass == 0 && f.available(def.id())) offer = true;
-                        continue;
-                    }
-                    boolean done = PlayerState.DONE.equals(q.state);
-                    if (done != (pass == 1)) continue;
-                    JsonObject qo = new JsonObject();
-                    qo.addProperty("id", def.id());
-                    qo.addProperty("title", Texts.pick(def.title(), lang));
-                    qo.addProperty("text", Texts.pick(def.text(), lang));
-                    qo.addProperty("state", q.state);
-                    qo.addProperty("ready", !done && def.ready(q, f));
-                    qo.addProperty("auto", def.auto());
-                    JsonArray tasks = new JsonArray();
-                    for (QuestDef.Task t : def.tasks()) {
-                        JsonObject to = new JsonObject();
-                        to.addProperty("label", Component.Serializer.toJson(taskLabel(t, lang), registries));
-                        long have = done ? t.count() : QuestDef.progress(t, q, f);
-                        to.addProperty("have", have);
-                        to.addProperty("need", t.count());
-                        tasks.add(to);
-                    }
-                    qo.add("tasks", tasks);
-                    JsonArray rewards = new JsonArray();
-                    for (JsonObject r : def.rewards()) {
-                        Component label = rewardLabel(r, lang);
-                        if (label == null) continue;
-                        JsonObject ro = new JsonObject();
-                        ro.addProperty("label", Component.Serializer.toJson(label, registries));
-                        ro.addProperty("icon", r.has("item") ? r.get("item").getAsString() : "");
-                        ro.addProperty("kind", r.has("item") ? "item" : r.has("unlock") ? "unlock" : r.has("points") ? "points" : "buff");
-                        rewards.add(ro);
-                    }
-                    qo.add("rewards", rewards);
-                    quests.add(qo);
+            // in the order the data gives them, as the journal lists them: what is done stays where it was in the story
+            for (QuestDef def : defs) {
+                PlayerState.Quest q = s.quests.get(def.id());
+                if (q == null) {
+                    if (f.available(def.id())) offer = true;
+                    continue;
                 }
+                boolean done = PlayerState.DONE.equals(q.state);
+                JsonObject qo = new JsonObject();
+                qo.addProperty("id", def.id());
+                qo.addProperty("title", Texts.pick(def.title(), lang));
+                qo.addProperty("text", Texts.pick(def.text(), lang));
+                qo.addProperty("state", q.state);
+                qo.addProperty("ready", !done && def.ready(q, f));
+                qo.addProperty("auto", def.auto());
+                JsonArray tasks = new JsonArray();
+                for (QuestDef.Task t : def.tasks()) {
+                    JsonObject to = new JsonObject();
+                    to.addProperty("label", Component.Serializer.toJson(taskLabel(t, lang), registries));
+                    long have = done ? t.count() : QuestDef.progress(t, q, f);
+                    to.addProperty("have", have);
+                    to.addProperty("need", t.count());
+                    // what the journal draws beside it: the item it wants, or a sign for what it is
+                    to.addProperty("type", t.type());
+                    to.addProperty("icon", t.def().has("item") ? t.str("item") : "");
+                    tasks.add(to);
+                }
+                qo.add("tasks", tasks);
+                JsonArray rewards = new JsonArray();
+                for (JsonObject r : def.rewards()) {
+                    Component label = rewardLabel(r, lang);
+                    if (label == null) continue;
+                    JsonObject ro = new JsonObject();
+                    ro.addProperty("label", Component.Serializer.toJson(label, registries));
+                    ro.addProperty("icon", r.has("item") ? r.get("item").getAsString() : "");
+                    ro.addProperty("kind", r.has("item") ? "item" : r.has("unlock") ? "unlock" : r.has("points") ? "points" : "buff");
+                    rewards.add(ro);
+                }
+                qo.add("rewards", rewards);
+                quests.add(qo);
             }
             v.add("quests", quests);
             v.addProperty("offer", offer);
+            // what this villager can open for the player (the locks that name it), and whether it has
+            JsonArray opens = new JsonArray();
+            Set<String> seen = new HashSet<>();
+            for (LockRule r : data.locks()) {
+                if (!r.from().equals(kind) || !seen.add(r.unlock())) continue;
+                JsonObject lo = new JsonObject();
+                String name = Texts.pick(r.name(), lang);
+                lo.addProperty("name", name.isEmpty() ? r.unlock() : name);
+                lo.addProperty("text", Texts.pick(r.text(), lang));
+                lo.addProperty("open", s.unlocks.contains(r.unlock()));
+                opens.add(lo);
+            }
+            v.add("opens", opens);
             villagers.add(v);
         }
         o.add("villagers", villagers);
@@ -689,6 +703,8 @@ public final class Quests {
         }
         o.add("buffs", buffs);
         o.addProperty("followed", s.active(s.followed) && data.quests().containsKey(s.followed) ? s.followed : "");
+        // the empty journal's title page names the season
+        o.addProperty("season", de.kronwerke.core.config.KronwerkeConfig.SEASON_NAME.get());
         return o;
     }
 

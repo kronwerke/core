@@ -87,6 +87,7 @@ public final class NpcAssets {
     private static final Map<String, Optional<Model>> MODELS = new HashMap<>();
     private static final Map<String, Optional<Anim>> ANIMS = new HashMap<>();
     private static final Map<String, Optional<Lines>> LINES = new HashMap<>();
+    private static final Map<String, Optional<Picture>> PICTURES = new HashMap<>();
     private static final List<ResourceLocation> TEXTURES = new ArrayList<>();
 
     private NpcAssets() {
@@ -96,6 +97,7 @@ public final class NpcAssets {
         MODELS.clear();
         ANIMS.clear();
         LINES.clear();
+        PICTURES.clear();
         for (ResourceLocation t : TEXTURES) Minecraft.getInstance().getTextureManager().release(t);
         TEXTURES.clear();
     }
@@ -126,18 +128,38 @@ public final class NpcAssets {
         }
     }
 
-    /** The figure's texture out of its file, known to the game under a name of its own; null while the file has not come. */
+    /** A picture of a villager and its size in pixels. */
+    public record Picture(ResourceLocation texture, int width, int height) {
+    }
+
+    /**
+     * One of a villager's pictures for the journal (face.png, figure.png; tools/npc/export.py writes them), known to
+     * the game under a name of its own; null while the file has not come or if the server has none.
+     */
+    public static Picture picture(String kind, String file) {
+        return PICTURES.computeIfAbsent(kind + "/" + file, k -> Optional.ofNullable(load(kind, file))).orElse(null);
+    }
+
+    /** The figure's texture out of its file; null while the file has not come. */
     private static ResourceLocation texture(String kind) {
-        Path file = NpcFiles.file(kind, "texture.png");
-        String hash = NpcFiles.hash(kind, "texture.png");
-        if (file == null || hash == null) return null;
-        try (InputStream in = Files.newInputStream(file)) {
-            ResourceLocation name = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "npc_sent/" + kind + "_" + hash.substring(0, 12));
-            Minecraft.getInstance().getTextureManager().register(name, new DynamicTexture(NativeImage.read(in)));
+        Picture p = load(kind, "texture.png");
+        return p == null ? null : p.texture();
+    }
+
+    private static Picture load(String kind, String file) {
+        Path path = NpcFiles.file(kind, file);
+        String hash = NpcFiles.hash(kind, file);
+        if (path == null || hash == null) return null;
+        try (InputStream in = Files.newInputStream(path)) {
+            String base = file.substring(0, file.lastIndexOf('.'));
+            ResourceLocation name = ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "npc_sent/" + kind + "_" + base + "_" + hash.substring(0, 12));
+            NativeImage image = NativeImage.read(in);
+            int w = image.getWidth(), h = image.getHeight();
+            Minecraft.getInstance().getTextureManager().register(name, new DynamicTexture(image));
             TEXTURES.add(name);
-            return name;
+            return new Picture(name, w, h);
         } catch (Exception e) {
-            KronwerkeCore.LOGGER.warn("npc: cannot read the texture of {}", kind, e);
+            KronwerkeCore.LOGGER.warn("npc: cannot read {} of {}", file, kind, e);
             return null;
         }
     }
