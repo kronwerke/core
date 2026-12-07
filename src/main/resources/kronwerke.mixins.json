@@ -59,6 +59,7 @@
     "IeVeinIndexMixin",
     "WaterSourceRuleMixin",
     "LavaSourceRuleMixin",
+    "TickListSpareMixin",
     "MahouLivingMixin",
     "MalumWellLoadedMixin",
     "MekanismInputLocksMixin",
