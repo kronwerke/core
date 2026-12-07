@@ -66,6 +66,10 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.IntValue TRACKER_REFRESH_TICKS;
     public static final ModConfigSpec.BooleanValue SKIP_BLENDING_SCAN;
     public static final ModConfigSpec.BooleanValue VEIN_INDEX;
+    public static final ModConfigSpec.BooleanValue INACTIVE_TICK_EVENTS;
+    public static final ModConfigSpec.BooleanValue PRECIPITATION_CHUNK;
+    public static final ModConfigSpec.BooleanValue RECIPE_TRIGGER_INDEX;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> WORLDEDIT_ROLES;
     public static final ModConfigSpec.IntValue SPAWN_RADIUS;
     public static final ModConfigSpec.IntValue ARRIVAL_GRACE;
     public static final ModConfigSpec.IntValue SLEEP_PERCENT;
@@ -323,6 +327,14 @@ public final class KronwerkeConfig {
                 .define("skipBlendingScan", true);
         VEIN_INDEX = b.comment("Immersive Engineering checks every new mineral vein against all veins of the dimension, hundreds of thousands in a pregenerated world, on the single world generation queue. With this it looks only at the veins close enough to overlap. The veins are the same.")
                 .define("veinIndex", true);
+        INACTIVE_TICK_EVENTS = b.comment("NeoForge's entity tick events (which every mod listening to them runs) only on the ticks a mob really ticks. ServerCore's activation range lets mobs far from every player skip most ticks, but the events fired anyway. Needs ServerCore's activation range; without it nothing changes.")
+                .define("inactiveTickEvents", true);
+        PRECIPITATION_CHUNK = b.comment("Snow, ice and cauldrons in the rain read the height of the column from the chunk being ticked instead of looking the chunk up again. Same result.")
+                .define("precipitationChunk", true);
+        RECIPE_TRIGGER_INDEX = b.comment("A recipe a player learns is checked only against the recipe advancements waiting for that recipe, instead of every recipe advancement the player has not done. Same result; a join or an item that unlocks recipes cost tens of milliseconds per player before.")
+                .define("recipeTriggerIndex", true);
+        WORLDEDIT_ROLES = b.comment("Launcher roles of the servers WorldEdit starts on. On every other server it is not started (no block tables, close to 3 GB of heap with this pack, no commands). Empty starts it everywhere; a server without the launcher counts as main.")
+                .defineListAllowEmpty("worldEditRoles", java.util.List.of("main"), o -> o instanceof String);
         b.pop();
 
         b.push("testing");
