@@ -10,7 +10,7 @@ import com.mojang.authlib.GameProfile;
 import de.kronwerke.core.queue.JoinQueue;
 import net.minecraft.server.players.PlayerList;
 
-/** While the join queue is on, vanilla's max-players turns nobody away; the queue is the limit. */
+/** While the join queue is on, the per server limit (players.limit) turns nobody away on main; the queue is the limit. */
 @Mixin(PlayerList.class)
 public abstract class PlayerListQueueMixin {
 

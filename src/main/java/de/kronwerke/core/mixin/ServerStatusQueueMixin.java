@@ -7,19 +7,20 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import de.kronwerke.core.players.PlayerLimits;
 import de.kronwerke.core.queue.JoinQueue;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * The server list shows the network: everybody on main and the side worlds out of the queue's
- * limit, not main's players out of vanilla's max-players.
+ * The server list shows the shown maximum (players.shown), on every server, and on main with the
+ * queue on everybody on the network rather than main's players alone.
  */
 @Mixin(MinecraftServer.class)
 public abstract class ServerStatusQueueMixin {
 
     @WrapOperation(method = "buildPlayerStatus", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getMaxPlayers()I"))
     private int kronwerke$limit(MinecraftServer self, Operation<Integer> original) {
-        return JoinQueue.on() ? JoinQueue.limit() : original.call(self);
+        return PlayerLimits.shown(original.call(self));
     }
 
     @ModifyArg(method = "buildPlayerStatus", require = 0,
