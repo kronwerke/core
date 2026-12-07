@@ -62,9 +62,10 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
     /** The timings of the evening, in seconds unless named otherwise. */
     public record Rules(JsonElement title, int minutes, int finaleAt, int waitForPartner, int trioAfter, int trioWindow, int arriveTimeout, int openWait,
             int travelTimeout, int hintAfter, int solutionAfter, int soloRadius, int soloMax, int repeatAfter, int revisitAfter, int afkAfter,
-            double walkSpeed, double stationRadius, int arrowAfter, String pieceItem, String soloReward, List<String> onStart, Pos lobby) {
+            double walkSpeed, double stationRadius, int arrowAfter, String pieceItem, String soloReward, List<String> onStart, Pos lobby, List<String> exclude,
+            boolean bench) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 20, 60, 90, 20, 360, 240, 480, 40, 180, 180, 90, 120,
-                4.0, 6, 0, "minecraft:amethyst_shard", "minecraft:cookie", List.of(), null);
+                4.0, 6, 0, "minecraft:amethyst_shard", "minecraft:cookie", List.of(), null, List.of(), true);
 
         static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -78,7 +79,8 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
                     num(o, "afk_after", d.afkAfter, 20, 3600), o.has("walk_speed") ? Math.max(1, o.get("walk_speed").getAsDouble()) : d.walkSpeed,
                     o.has("station_radius") ? Math.max(2, o.get("station_radius").getAsDouble()) : d.stationRadius, num(o, "arrow_after", d.arrowAfter, 0, 3600),
                     o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, o.has("solo_reward") ? o.get("solo_reward").getAsString() : d.soloReward,
-                    List.copyOf(onStart), o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null);
+                    List.copyOf(onStart), o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
+                    !o.has("bench") || o.get("bench").getAsBoolean());
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {

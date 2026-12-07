@@ -224,6 +224,11 @@ public final class Hunt {
             return arrived.containsKey(id);
         }
 
+        /** When the player was sent here. */
+        public long joinedAt(String id) {
+            return joined.getOrDefault(id, created);
+        }
+
         public Riddle riddle() {
             return place.def.riddles().get(riddle);
         }
@@ -739,7 +744,7 @@ public final class Hunt {
             if (helped) r.helped++;
             else r.solved++;
             r.meeting = null;
-            note(helped ? Kind.SOLUTION : Kind.SOLVED, r, "");
+            note(helped ? Kind.SOLUTION : Kind.SOLVED, r, p.def.id() + "#" + m.riddle);
             if (phase == Phase.FINALE) toFinale(r, now);
             else free(r, now);
         }
@@ -927,10 +932,11 @@ public final class Hunt {
     private void soloTick(Runner r, long now) {
         boolean found = r.pos != null && r.pos.within(r.solo.pos(), 3);
         if (!found && now - r.soloSince <= rules.soloMax() * 1000L) return;
-        r.soloDone.add(r.solo.id());
+        String id = r.solo.id();
+        r.soloDone.add(id);
         r.solo = null;
         r.waitSince = now;
-        note(found ? Kind.SOLO_DONE : Kind.SOLO_OVER, r, "");
+        note(found ? Kind.SOLO_DONE : Kind.SOLO_OVER, r, id);
     }
 
     /**
