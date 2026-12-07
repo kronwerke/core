@@ -16,7 +16,6 @@ may do by itself and how long everything takes (acts.json). A villager's gesture
 (see villagers/__init__.py) are written like the idles and listed in acts.json by their moment.
 File names: small letters, digits and _.
 
-
 The villager's phrases (phrases.py) join its lines once they are recorded: the recording is
 audio/<kind>/<id>.mp3 beside this file, and audio/<kind>/<id>.json says what was said in it,
 {"text": the German text recorded, "seconds": its length, "words": [[start, end], ...] one per
