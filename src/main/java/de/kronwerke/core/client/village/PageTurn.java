@@ -135,10 +135,9 @@ final class PageTurn {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         draw(shade);
 
-        // the page, a column at a time
+        // the page, a column at a time; the Tesselator has one buffer, so each batch is built and drawn before the next begins
+        int[] tops = new int[width], heights = new int[width], levels = new int[width];
         BufferBuilder page = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        BufferBuilder dark = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        int[] tops = new int[width], heights = new int[width];
         for (int i = 0; i < width; i++) {
             double u = (i + 0.5) / width;                            // 0 at the fold, 1 at the free edge
             int col = Math.min(tw - 1, (int) (u * tw));
@@ -162,15 +161,18 @@ final class PageTurn {
             }
             // it darkens as it stands up, most near the fold: n of every 16 pixels, in the dither
             double d = (1 - Math.abs(c)) * 0.32 + (1 - u) * 0.12;
-            int level = Math.max(0, Math.min(16, (int) Math.ceil(d * 2.2 * 16 - 0.5)));
-            if (level > 0) {
-                float du = (level * 4 + Math.floorMod(xx, 4)) / 68f;
-                texQuad(dark, m, xx, top, xx + 1, top + hh, du, top / 4f, du + 1 / 68f, (top + hh) / 4f);
-            }
+            levels[i] = Math.max(0, Math.min(16, (int) Math.ceil(d * 2.2 * 16 - 0.5)));
         }
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, pic.getColorTextureId());
         draw(page);
+        BufferBuilder dark = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (int i = 0; i < width; i++) {
+            if (levels[i] == 0) continue;
+            int xx = side > 0 ? spine + i : spine - 1 - i;
+            float du = (levels[i] * 4 + Math.floorMod(xx, 4)) / 68f;
+            texQuad(dark, m, xx, tops[i], xx + 1, tops[i] + heights[i], du, tops[i] / 4f, du + 1 / 68f, (tops[i] + heights[i]) / 4f);
+        }
         RenderSystem.setShaderTexture(0, DITHER);
         draw(dark);
 
