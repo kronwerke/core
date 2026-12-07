@@ -177,6 +177,12 @@ With the Kronwerke launcher (bus, roles) Core joins its servers into one network
 
 Nothing moves twice: whatever one server gives has already left its world and waits in a saved outbox until the other server answers; gives are numbered per start and taken exactly once, in order; a world that was reset sends back what it never took. `sync.players` must be on for both servers. `/kw share` (operators) shows the state, `/kw move <players>` sends players through the portal without the portal.
 
+## Player numbers and the join queue
+
+Every server has two numbers. `players.shown` (60) is the maximum the players see: the server list, the answer to `list` (the launcher hands it to the bot, whose status the website shows) and the queue screen. `players.limit` (100) is how many players the server lets in; it takes the place of `max-players` in server.properties, which only counts again with `players.limit = 0` (and `players.shown = 0` shows the admitted number). A crowd beyond the shown number still gets in while there is room. Each server can set its own in `kronwerke/overrides.properties` (`players.limit=120`), and both are read on every login and ping, so a config reload is enough.
+
+On main the join queue (`join.queue`, on) holds the whole network (main and the side worlds together) to `join.queueLimit`, which is 0 by default and then follows main's `players.limit`. A joining player beyond it waits on the queue screen, still connected, until a place is free; operators, owners, streamers and players coming back from a side world never wait. `/kw admin queue` shows the queue with both numbers, `/kw admin queue limit <n>` sets the network's limit in game (kept in `kronwerke/queue-limit.txt`, it wins over the config), `/kw admin queue limit 0` gives it back to the config.
+
 ## Planned
 
 - A screen for the obelisk showing both pillars and the top contributors (needs the mod on clients).

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The maximum the players see and the number a server lets in are two settings (asked by Samuel on 07.12.2026: everywhere shows 60, the servers let up to 100 in). `players.shown` (60) is what the server list, `list` and with it the bot's status on the website, and the queue screen name, on every server. `players.limit` (100) is what each server admits (`PlayerListLimitMixin` on the login check and on `getMaxPlayers`); it takes the place of `max-players` in server.properties, which counts again only with `players.limit = 0`. The server list used to show the queue's limit on main and `max-players` elsewhere, and `list` always `max-players`, so the website, the server list and the console each said another number.
+- The join queue's limit (`join.queueLimit`) is 0 by default and then follows main's `players.limit`, so the network queues at the number a server admits (it was 50 on its own). `/kw admin queue limit 0` forgets a limit set in game. `/kw admin queue` names the shown maximum next to the limit. The queue screen names the shown maximum and, once more players are on the network than that, only their number.
+
 ## 0.43.0
 
 - Nothing of a villager is part of the mod any more (asked by Samuel on 04.12.2026: the villagers will be worked on for a long time, and nobody is to update a game for it; a figure in the jar meant a mod update with a start of the game for every change). The mod is the machine: figure, movement, speech box, voice. What a villager is made of lies in the server's folder under `kronwerke/npc/<kind>/` (`model.json`, `texture.png`, `anim/<name>.json`, `lines.json`, `acts.json`, `voice/<line>.ogg`), and the games fetch it from the server they play on (`npc/NpcStore`, `client/npc/NpcFiles`): a joining game is told every file's path, hash and size, keeps what it once got in `kronwerke/cache/npc` under the hash, asks for what it lacks and gets it in pieces of 32 KiB, at most 256 KiB a tick. A figure shows when its model and texture have come; a line whose voice has not come yet is read and not heard.
