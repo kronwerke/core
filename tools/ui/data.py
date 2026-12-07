@@ -40,7 +40,7 @@ QUESTS = {
              text=T('Sieh dich in der Welt um und bring der Magierin zwei Enderperlen. Dann öffnet sie den Weg nach Eternal Starlight.',
                     'Look around the world and bring the sorceress two ender pearls. Then she opens the way to Eternal Starlight.'),
              tasks=[(T('Abgeben: Enderperle', 'Hand over: Ender Pearl'), 1, 2, 'minecraft:ender_pearl'),
-                    (T('Erkunden: Oberwelt (Chunks)', 'Explore: Overworld (chunks)'), 98, 150, 'compass')],
+                    (T('Erkunden: Oberwelt', 'Explore: Overworld'), 98, 150, 'compass')],
              rewards=[('unlock', T('Freischaltung: Eternal Starlight', 'Unlock: Eternal Starlight'), 'key')]),
     ],
     'smith': [

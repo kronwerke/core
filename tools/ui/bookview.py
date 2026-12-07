@@ -167,10 +167,11 @@ def task_row(sc, f, ui, x, y, right, label, have, need, icon, lang):
     count = '%s / %s' % (fmt(have), fmt(need)) if need > 1 else (('erledigt' if lang == 'de' else 'done') if done else ('offen' if lang == 'de' else 'open'))
     cw = f.width(count)
     lx = x + 24
-    ui.text(f, f.fit(label, right - lx - cw - 6), lx, y, INK2 if done else INK)
+    # a line that does not fit beside its count is broken, not cut, and the bar moves down with it
+    ly = wrap(ui, f, label, lx, y, max(40, right - lx - cw - 6), INK2 if done else INK)
     ui.text(f, count, right - cw, y, INK_GREEN if done else (INK if need > 1 else INK_FADE))
-    ink_bar(ui, lx, y + 10, right, have / need, WASH_GREEN if done else WASH_BRASS)
-    return y + 22
+    ink_bar(ui, lx, max(ly, y + 10), right, have / need, WASH_GREEN if done else WASH_BRASS)
+    return max(ly, y + 10) + 12
 
 
 # ---- the journal ------------------------------------------------------------------------------
