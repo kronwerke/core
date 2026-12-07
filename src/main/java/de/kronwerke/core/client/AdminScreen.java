@@ -78,6 +78,11 @@ public final class AdminScreen extends KwScreen {
         return top + h - 8;
     }
 
+    /** The room a tab's heading takes: two lines and a rule, or one line on a window too low for the full panel. */
+    private int headH() {
+        return h < panelHeight() ? 22 : 36;
+    }
+
     private void send(String op, String arg) {
         PacketDistributor.sendToServer(new KwNetwork.ActionPayload("adm", arg.isEmpty() ? op : op + "|" + arg));
     }
@@ -95,7 +100,7 @@ public final class AdminScreen extends KwScreen {
         super.init();
         cx = lx() + SIDE + 12;
         cw = lx() + iw() - 12 - cx;
-        listTop = top + HEAD + 34;
+        listTop = top + HEAD + headH() - 2;
         listBottom = bot() - FOOT - 6;
         if (target != null) targetText = target.getValue();
         target = null;
@@ -117,7 +122,7 @@ public final class AdminScreen extends KwScreen {
     // ---- tabs --------------------------------------------------------------------------
 
     private int y0() {
-        return top + HEAD + 36;
+        return top + HEAD + headH();
     }
 
     /**
@@ -365,6 +370,13 @@ public final class AdminScreen extends KwScreen {
     }
 
     private void heading(GuiGraphics g, String title, String sub) {
+        if (headH() < 36) {
+            // a low window: the heading in one line, its second line beside it where there is room
+            int tw = g.drawString(font, Ui.fit(font, Component.literal(title).withStyle(ChatFormatting.BOLD), cw), cx, top + HEAD + 6, Works.ON_WOOD_HEAD, true);
+            if (cx + cw - tw - 8 > 60) g.drawString(font, Ui.fit(font, sub, cx + cw - tw - 8), tw + 8, top + HEAD + 6, Works.ON_WOOD_SOFT, true);
+            Ui.ornament(g, cx, top + HEAD + 17, cx + cw);
+            return;
+        }
         g.drawString(font, Ui.fit(font, Component.literal(title).withStyle(ChatFormatting.BOLD), cw), cx, top + HEAD + 8, Works.ON_WOOD_HEAD, true);
         g.drawString(font, Ui.fit(font, sub, cw), cx, top + HEAD + 19, Works.ON_WOOD_SOFT, true);
         Ui.ornament(g, cx, top + HEAD + 31, cx + cw);

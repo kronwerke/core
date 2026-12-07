@@ -89,20 +89,35 @@ public final class LanguageScreen extends KwScreen {
         return (boardRight() - boardLeft() - 24) / 2;
     }
 
+    /** The greeting in one line where the board is wide enough for it, else in two. */
+    private boolean oneLine() {
+        return font.width(Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD)) <= boardRight() - boardLeft() - 12;
+    }
+
     private int cardY() {
-        return top + HEAD + 46;
+        return top + HEAD + (oneLine() ? 46 : 54);
     }
 
     @Override
     protected void drawContent(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 10, Works.ON_WOOD_HEAD);
-        g.drawCenteredString(font, "Welche Sprache soll das Spiel haben?", left + w / 2, top + HEAD + 22, Works.ON_WOOD);
-        g.drawCenteredString(font, "Which language should the game use?", left + w / 2, top + HEAD + 32, Works.ON_WOOD_SOFT);
+        int qy = top + HEAD + 22;
+        if (oneLine()) {
+            g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke / Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 10, Works.ON_WOOD_HEAD);
+        } else {
+            g.drawCenteredString(font, Component.literal("Willkommen auf Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 7, Works.ON_WOOD_HEAD);
+            g.drawCenteredString(font, Component.literal("Welcome to Kronwerke").withStyle(ChatFormatting.BOLD), left + w / 2, top + HEAD + 17, Works.ON_WOOD_HEAD);
+            qy = top + HEAD + 30;
+        }
+        g.drawCenteredString(font, "Welche Sprache soll das Spiel haben?", left + w / 2, qy, Works.ON_WOOD);
+        g.drawCenteredString(font, "Which language should the game use?", left + w / 2, qy + 10, Works.ON_WOOD_SOFT);
         String[][] cards = {{"Deutsch", "Quests, Menüs und Hinweise auf Deutsch", "Jederzeit in den Optionen änderbar"},
                 {"English", "Menus, hints and items in English. The quest book is German for now, an English one follows.", "Can be changed in the options any time"}};
         hoverCard = -1;
         for (int i = 0; i < 2; i++) {
             int x = cardX(i), y = cardY(), cw = cardW(), ch = boardBottom() - 8 - y;
+            // a low sheet reaches further down and sets its writing closer
+            boolean tight = ch < 120;
+            if (tight) ch += 3;
             boolean hover = in(mouseX, mouseY, x, y, x + cw, y + ch);
             if (hover) hoverCard = i;
             Works.sheet(g, x, y, x + cw, y + ch);
@@ -112,14 +127,14 @@ public final class LanguageScreen extends KwScreen {
                 g.fill(x + 1, y + 1, x + cw - 3, y + ch - 3, Ui.withAlpha(Works.GLOW[2], (int) (40 + 30 * p)));
             }
             int cx = x + (cw - 2) / 2;
-            centred(g, Component.literal(cards[i][0]).withStyle(ChatFormatting.BOLD), cx, y + 14, hover ? Works.INK_RED : Works.INK);
-            Works.flourish(g, x + 16, y + 26, x + cw - 18);
-            int ty = y + 38;
+            centred(g, Component.literal(cards[i][0]).withStyle(ChatFormatting.BOLD), cx, y + (tight ? 7 : 14), hover ? Works.INK_RED : Works.INK);
+            Works.flourish(g, x + 16, y + (tight ? 18 : 26), x + cw - 18);
+            int ty = y + (tight ? 24 : 38);
             for (var line : font.split(Component.literal(cards[i][1]), cw - 18)) {
                 g.drawString(font, line, cx - font.width(line) / 2, ty, Works.INK2, false);
                 ty += 10;
             }
-            ty += 4;
+            ty += tight ? 2 : 4;
             for (var line : font.split(Component.literal(cards[i][2]), cw - 18)) {
                 g.drawString(font, line, cx - font.width(line) / 2, ty, Works.INK_FADE, false);
                 ty += 10;
