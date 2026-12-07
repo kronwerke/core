@@ -31,6 +31,7 @@ def ramp(*colours):
 
 
 CLEAR = (0, 0, 0, 0)
+SHINE = (150, 225, 255)                        # the light a glowing bone sheds unless its figure names another
 
 # ------------------------------------------------------------------------------------------
 # painting: every painter gets a face's name and its size in texture pixels and returns the
@@ -290,8 +291,11 @@ class Figure:
              name is a bone of the figure's own (a tool, a prop) and comes after the shared ones.
     sway     what never stops, per bone and axis: (offset, swing, speed, phase), angle = offset + swing * sin(t * speed + phase).
              The body's breath is added to it. The game lays the same on top of whatever animation plays.
-    upright  bones that keep their place in the world whatever their parents do, and how they lean there
-    light    the bone whose boxes shine with an animation's value "glow", if there is one
+    upright  bones that stand level in the world whatever their parents do, and how they lean there; they face the
+             way the body faces (anim.place)
+    light    the bones whose glowing boxes shine brighter with an animation's value "glow" and shed light round
+             themselves: a bone, several, or {bone: colour of its light}; without a colour the light is the ice
+             blue of the sorceress's crystal
     atlas    the side of the square texture
 
     Of the shared bones a figure has the ones every figure has and those it wears something on. The boxes
@@ -299,7 +303,12 @@ class Figure:
     """
 
     def __init__(self, kind, body, parts, bones=(), sway=None, upright=None, light=None, atlas=256):
-        self.kind, self.body, self.LIGHT, self.ATLAS = kind, body, light, atlas
+        self.kind, self.body, self.ATLAS = kind, body, atlas
+        if isinstance(light, str):
+            light = [light]
+        if not isinstance(light, dict):
+            light = {bone: SHINE for bone in light or ()}
+        self.LIGHT = {bone: tuple(rgb(c)[:3] if isinstance(c, str) else c) for bone, c in light.items()}
         parts = list(flat(parts))
         placed = {b[0]: b for b in bones}
         shared = dict(body.SHARED)
@@ -335,6 +344,8 @@ class Figure:
             if bone in order:
                 self.SWAY.setdefault(bone, axes)
         self.UPRIGHT = dict(upright or {})
+        for bone in list(self.UPRIGHT) + list(self.LIGHT):
+            assert bone in order, "the figure has no bone " + bone
 
     def layout(self):
         """Gives every box its corner on the atlas: boxes side by side on shelves, tallest first."""

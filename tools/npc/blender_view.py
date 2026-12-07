@@ -12,6 +12,7 @@ import bpy
 import addon_utils
 from mathutils import Euler, Matrix, Vector
 
+import anim
 import villagers
 from kit import rects, rgb, texels
 
@@ -233,13 +234,14 @@ def studio(angle):
     return scene
 
 def at_rest(bones):
-    """How the figure stands when nothing happens; what stays upright in the world (a staff in a fist) does so here."""
+    """How the figure stands when nothing happens; what stays upright in the world (a staff in a fist) does so here, facing the way her body faces (anim.place)."""
     pose = VILLAGER.rest().at(0)
     for name, (x, y, z) in pose["rot"].items():
         if name in bones:
             r = REST[name]
             bones[name].rotation_euler = turn(r[0] + x, r[1] + y, r[2] + z)
     parent = {b[0]: b[1] for b in BONES}
+    world = anim.place(FIGURE, pose)
     for name, lean in FIGURE.UPRIGHT.items():
         chain, up = [], parent[name]
         while parent[up] is not None:                  # every turn between the root and the bone
@@ -248,7 +250,11 @@ def at_rest(bones):
         held = Matrix.Identity(3)
         for m in chain:
             held = held @ m
-        bones[name].rotation_euler = (held.inverted() @ turn(*lean).to_matrix()).to_euler('XYZ')
+        trunk = parent[name]
+        while trunk != "body" and parent[trunk] is not None:
+            trunk = parent[trunk]
+        facing = turn(0, anim.heading(world[trunk][0]), 0).to_matrix()
+        bones[name].rotation_euler = (held.inverted() @ facing @ turn(*lean).to_matrix()).to_euler('XYZ')
 
 
 def main():

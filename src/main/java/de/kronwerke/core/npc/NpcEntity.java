@@ -1,6 +1,7 @@
 package de.kronwerke.core.npc;
 
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,8 @@ public class NpcEntity extends Entity {
     /** Set by the client: called there when a figure starts something, so its voice and its speech box can start with it. */
     public static Consumer<NpcEntity> onAct = e -> {
     };
+    /** Set by the client: what a kind is called in the game's language, from the figure's files; null while they have not come. */
+    public static Function<String, String> nameHere = kind -> null;
 
     /** Where the head has turned to on this client, in degrees; the renderer eases it towards whoever looks. */
     public float lookTurn, lookNod;
@@ -147,10 +150,21 @@ public class NpcEntity extends Entity {
         return InteractionResult.SUCCESS;
     }
 
-    /** What the figure is called where the game names an entity: by its kind, not by the one type they all share. */
+    /**
+     * What the figure is called where the game names an entity: by its kind, not by the one type they all share. The name
+     * comes with the figure's files (lines.json), so a new figure or a new name needs no update of any game. A game names
+     * it in its own language from there; the language files hold the names of the first figures for a game that has not
+     * fetched the files yet, or files written before they named it. What the server says itself goes to games in any
+     * language: the key, with the name from the server's files for a game that does not know the key.
+     */
     @Override
     protected Component getTypeName() {
-        return Component.translatable("kronwerke.npc." + kind());
+        String key = "kronwerke.npc." + kind();
+        String name = level().isClientSide ? nameHere.apply(kind()) : null;
+        if (name != null) return Component.literal(name);
+        if (level().isClientSide) return Component.translatable(key);
+        name = NpcActs.name(kind());
+        return name == null ? Component.translatable(key) : Component.translatableWithFallback(key, name);
     }
 
     @Override

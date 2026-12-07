@@ -5,6 +5,7 @@ body.py) and its movements, and names in its `__init__.py` what the tools ask fo
 
     FIGURE    the figure (kit.Figure)
     NAME      what it is called in the speech box
+    NAMES     what the game calls it, per language of the game ("de_de", "en_us"): the name comes with its files
     rest()    how it stands when nothing happens (anim.Tracks)
     LINES     what it says: name -> a module with SECONDS, LEAD, TEXT, WORDS, PAGES, AUDIO and build()
     ACTS      what it does by itself: name -> (builder, "small" or "big", weight)

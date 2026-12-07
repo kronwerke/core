@@ -4,6 +4,7 @@ from anim import Tracks
 from .figure import FIGURE
 
 NAME = "Kartografin"
+NAMES = {"de_de": NAME, "en_us": "Cartographer"}
 # how she stands: in mid stride, turned to go, the spyglass pointing ahead, her head turned back to whoever is there
 STAND = {
     "body": (0, 14, 0),

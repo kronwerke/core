@@ -4,6 +4,7 @@ from .figure import FIGURE
 from .moves import STAND, rest  # noqa: F401  (STAND: how he stands, for whoever builds on him)
 
 NAME = "Mechaniker"
+NAMES = {"de_de": NAME, "en_us": "Mechanic"}
 LINES = {}
 # what he does by itself: name -> (builder, "small" or "big", weight)
 ACTS = {

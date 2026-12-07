@@ -5,5 +5,6 @@ from .figure import FIGURE
 NAME = "Scientist"
 STAND = idles.STAND
 rest = idles.rest
+NAMES = {"de_de": NAME, "en_us": "Scientist"}
 LINES = {}
 ACTS = idles.ACTS

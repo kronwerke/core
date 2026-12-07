@@ -4,6 +4,7 @@ from anim import Tracks
 from .figure import FIGURE
 
 NAME = "Wirtin"
+NAMES = {"de_de": NAME, "en_us": "Innkeeper"}
 # how she stands: square on her feet, the tray up on her left hand, the ladle in her right
 STAND = {
     "head": (-3, 6, -3),

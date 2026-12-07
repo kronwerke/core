@@ -17,14 +17,15 @@ import net.minecraft.util.RandomSource;
  * What the server knows of a villager's movements: which it may do by itself, and how long
  * each of them and each of its lines takes. The movements themselves are drawn by the games;
  * this list (acts.json among the villager's files on the server, written by tools/npc/export.py
- * with them, see NpcStore) is all the server reads of them.
+ * with them, see NpcStore) is all the server reads of them, besides the villager's name in
+ * lines.json for what the server says about it.
  */
 public final class NpcActs {
     /** Something a villager does by itself: a small moment or a big number, chosen by weight. */
     public record Idle(String name, int ticks, boolean big, int weight) {
     }
 
-    private record Acts(List<Idle> idles, Map<String, Integer> ticks) {
+    private record Acts(List<Idle> idles, Map<String, Integer> ticks, String name) {
     }
 
     private static final Map<String, Acts> KINDS = new HashMap<>();
@@ -41,6 +42,7 @@ public final class NpcActs {
         return KINDS.computeIfAbsent(kind, k -> {
             List<Idle> idles = new ArrayList<>();
             Map<String, Integer> ticks = new HashMap<>();
+            String name = null;
             if (k.matches("[a-z0-9_]+")) {
                 try {
                     byte[] file = NpcStore.read(k, "acts.json");
@@ -57,9 +59,20 @@ public final class NpcActs {
                 } catch (Exception e) {
                     KronwerkeCore.LOGGER.warn("npc: cannot read the acts of {}", k, e);
                 }
+                try {
+                    byte[] file = NpcStore.read(k, "lines.json");
+                    if (file != null) name = JsonParser.parseString(new String(file, StandardCharsets.UTF_8)).getAsJsonObject().get("name").getAsString();
+                } catch (Exception e) {
+                    KronwerkeCore.LOGGER.warn("npc: cannot read the name of {}", k, e);
+                }
             }
-            return new Acts(idles, ticks);
+            return new Acts(idles, ticks, name);
         });
+    }
+
+    /** The villager's name as its files on the server have it (the one its speech box shows); null if there is none. */
+    public static String name(String kind) {
+        return of(kind).name();
     }
 
     /** How long an act ("line:x" or "anim:x") takes, in ticks; 0 if the list does not know it. */
