@@ -53,6 +53,17 @@ public class FlatButton extends AbstractButton {
         return new FlatButton(x, y, w, 18, Component.literal(label), style, Component.literal(confirm), action);
     }
 
+    /**
+     * The width a button needs to show the widest of these words whole (its label and, for one
+     * that asks twice, its confirm text), with the room an item's picture takes or without.
+     */
+    public static int widthFor(boolean icon, String... words) {
+        var font = Minecraft.getInstance().font;
+        int widest = 0;
+        for (String s : words) widest = Math.max(widest, font.width(s));
+        return widest + 8 + (icon ? 20 : 0);
+    }
+
     public FlatButton icon(ItemStack stack) {
         this.icon = stack;
         return this;
@@ -120,7 +131,9 @@ public class FlatButton extends AbstractButton {
         g.blitSprite(sprite, x0, y0, width, height);
         var font = Minecraft.getInstance().font;
         Component label = armed() ? confirm : getMessage();
-        if (!icon.isEmpty()) {
+        // on a button too narrow for its picture and its word, the word stays whole and the picture gives way
+        int lw = font.width(label);
+        if (!icon.isEmpty() && (lw == 0 || lw <= width - 8 - 20 || lw > width - 8)) {
             int iconW = 20;
             String text = Ui.fit(font, label.getString(), width - 8 - iconW);
             int tx = x0 + (width - iconW - font.width(text)) / 2 + iconW;

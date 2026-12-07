@@ -158,20 +158,35 @@ public final class AdminScreen extends KwScreen {
                     .icon(new ItemStack(Items.NETHER_STAR)).tip("Setzt jedes Ziel, jede Rangliste und jedes Kit zurück", "Zweiter Klick startet"));
         }
         y = y0() + s(80 + 26);
-        int bw = (cw - 12) / 3;
-        addRenderableWidget(FlatButton.of(cx, y, bw, "Testwelt", () -> send("tw_go", "")).icon(new ItemStack(Items.GRASS_BLOCK)).tip("Teleportiert dich in die Testwelt"));
-        addRenderableWidget(FlatButton.confirm(cx + bw + 6, y, bw, "Neu bauen", "Alles neu bauen?", FlatButton.Style.NORMAL, () -> send("tw_rebuild", "")).icon(new ItemStack(Items.STRUCTURE_BLOCK)).tip("Baut jede Szene neu, eine Reihe pro Tick"));
-        addRenderableWidget(FlatButton.of(cx + 2 * (bw + 6), y, bw, "Zum Spawn", () -> send("tw_back", "")).icon(new ItemStack(Items.RED_BED)).tip("Zurück in die Oberwelt"));
+        int[] bw = three(FlatButton.widthFor(false, "Testwelt"), FlatButton.widthFor(false, "Neu bauen", "Alles neu bauen?"), FlatButton.widthFor(false, "Zum Spawn"));
+        addRenderableWidget(FlatButton.of(cx, y, bw[0], "Testwelt", () -> send("tw_go", "")).icon(new ItemStack(Items.GRASS_BLOCK)).tip("Teleportiert dich in die Testwelt"));
+        addRenderableWidget(FlatButton.confirm(cx + bw[0] + 6, y, bw[1], "Neu bauen", "Alles neu bauen?", FlatButton.Style.NORMAL, () -> send("tw_rebuild", "")).icon(new ItemStack(Items.STRUCTURE_BLOCK)).tip("Baut jede Szene neu, eine Reihe pro Tick"));
+        addRenderableWidget(FlatButton.of(cx + bw[0] + bw[1] + 12, y, bw[2], "Zum Spawn", () -> send("tw_back", "")).icon(new ItemStack(Items.RED_BED)).tip("Zurück in die Oberwelt"));
         y = y0() + s(140 + 14);
         KwNetwork.PlayerRow self = data.players().stream().filter(p -> p.name().equals(me())).findFirst().orElse(null);
-        addRenderableWidget(FlatButton.of(cx, y, bw, self != null && self.bypass() ? "Bypass aus" : "Bypass an", () -> send("bypass", me())).icon(new ItemStack(Items.TRIPWIRE_HOOK)).tip("Mit Bypass ignorieren dich die Stufen-Sperren"));
-        addRenderableWidget(FlatButton.of(cx + bw + 6, y, bw, self != null && self.creative() ? "Überleben" : "Kreativ", () -> send("mode", me())).icon(new ItemStack(Items.COMMAND_BLOCK)).tip("Wechselt deinen Spielmodus"));
-        addRenderableWidget(FlatButton.of(cx + 2 * (bw + 6), y, bw, "Ziele neu laden", () -> send("goals_reload", "")).icon(new ItemStack(Items.WRITABLE_BOOK)).tip("Liest config/kronwerke/goals.json neu ein"));
+        bw = three(FlatButton.widthFor(false, "Bypass aus", "Bypass an"), FlatButton.widthFor(false, "Überleben", "Kreativ"), FlatButton.widthFor(false, "Ziele neu laden"));
+        addRenderableWidget(FlatButton.of(cx, y, bw[0], self != null && self.bypass() ? "Bypass aus" : "Bypass an", () -> send("bypass", me())).icon(new ItemStack(Items.TRIPWIRE_HOOK)).tip("Mit Bypass ignorieren dich die Stufen-Sperren"));
+        addRenderableWidget(FlatButton.of(cx + bw[0] + 6, y, bw[1], self != null && self.creative() ? "Überleben" : "Kreativ", () -> send("mode", me())).icon(new ItemStack(Items.COMMAND_BLOCK)).tip("Wechselt deinen Spielmodus"));
+        addRenderableWidget(FlatButton.of(cx + bw[0] + bw[1] + 12, y, bw[2], "Ziele neu laden", () -> send("goals_reload", "")).icon(new ItemStack(Items.WRITABLE_BOOK)).tip("Liest config/kronwerke/goals.json neu ein"));
+    }
+
+    /**
+     * The widths of three buttons that fill the board's width with six pixels between them:
+     * a third each where every word then has room beside its picture, and on a narrow window
+     * each as wide as its word needs (given without the picture) with what is left shared out,
+     * so no word is cut; the pictures give way first (FlatButton).
+     */
+    private int[] three(int... need) {
+        int third = (cw - 12) / 3;
+        if (need[0] + 20 <= third && need[1] + 20 <= third && need[2] + 20 <= third) return new int[] {third, third, cw - 12 - 2 * third};
+        int spare = Math.max(0, cw - 12 - need[0] - need[1] - need[2]);
+        int a = need[0] + spare / 3, b = need[1] + spare / 3;
+        return new int[] {a, b, Math.max(need[2], cw - 12 - a - b)};
     }
 
     private void initGoals() {
         int y = listTop - scroll;
-        int bw = 54;
+        int bw = goalButton();
         for (KwNetwork.GoalRow gr : data.goals()) {
             if (visible(y)) {
                 int bx = cx + cw - 4 * (bw + 4) + 4 - 6;
@@ -185,6 +200,11 @@ public final class AdminScreen extends KwScreen {
             y += ROW + 6;
         }
         contentH = data.goals().size() * (ROW + 6);
+    }
+
+    /** A goal row's four buttons are one width: that of their longest word, the questions they ask on the first click among them. */
+    private static int goalButton() {
+        return FlatButton.widthFor(false, "Öffnen", "Fertig", "Reset", "Skalieren", "Sicher?", "Anwenden?");
     }
 
     /** The team list as the field filters it: a name typed there narrows the list. */
@@ -253,8 +273,7 @@ public final class AdminScreen extends KwScreen {
 
     private void initPlayers() {
         int y = listTop - scroll;
-        // TP, bypass, mode, spawn, kick: each as wide as its longest word
-        int[] bw = {32, 66, 62, 46, 44};
+        int[] bw = playerButtons();
         int all = 0;
         for (int b : bw) all += b + 4;
         for (KwNetwork.PlayerRow pr : data.players()) {
@@ -276,6 +295,12 @@ public final class AdminScreen extends KwScreen {
             y += ROW;
         }
         contentH = data.players().size() * ROW;
+    }
+
+    /** TP, bypass, mode, spawn, kick: each as wide as its longest word, the kick's question among them. */
+    private static int[] playerButtons() {
+        return new int[] {Math.max(32, FlatButton.widthFor(false, "TP")), FlatButton.widthFor(false, "Bypass aus", "Bypass"), FlatButton.widthFor(false, "Überleben", "Kreativ"),
+                FlatButton.widthFor(false, "Spawn"), FlatButton.widthFor(false, "Kick", "Sicher?")};
     }
 
     private boolean visible(int y) {
@@ -413,7 +438,7 @@ public final class AdminScreen extends KwScreen {
         heading(g, "Ziele", "Öffnen, abschließen, zurücksetzen, neu skalieren");
         g.enableScissor(cx, listTop, cx + cw, listBottom);
         int y = listTop - scroll;
-        int textW = cw - 4 * 58 - 10;
+        int textW = cw - 4 * (goalButton() + 4) - 10;
         int n = 1;
         for (KwNetwork.GoalRow gr : data.goals()) {
             boolean locked = gr.state().equals("gesperrt");
@@ -503,8 +528,13 @@ public final class AdminScreen extends KwScreen {
         addRenderableWidget(limit);
         addRenderableWidget(FlatButton.of(cx + cw - 84, y - 3, 84, "Limit setzen", () -> send("queue_limit", limit.getValue().trim())).tip("Spieler im Netzwerk, ab dann wird gewartet"));
         y = y0() + s(108);
-        addRenderableWidget(FlatButton.confirm(cx + cw - 84, y - 3, 84, s.locksOn() ? "Sperren aus" : "Sperren an", "Rezepte neu laden?", FlatButton.Style.NORMAL,
+        int lw = locksButton();
+        addRenderableWidget(FlatButton.confirm(cx + cw - lw, y - 3, lw, s.locksOn() ? "Sperren aus" : "Sperren an", "Rezepte neu laden?", FlatButton.Style.NORMAL,
                 () -> send(s.locksOn() ? "locks_off" : "locks_on", "")).tip("Maschinen stellen spätere Stufen nicht her", "Umschalten lädt alle Rezepte neu"));
+    }
+
+    private static int locksButton() {
+        return Math.max(84, FlatButton.widthFor(false, "Sperren aus", "Sperren an", "Rezepte neu laden?"));
     }
 
     private void drawServer(GuiGraphics g) {
@@ -522,7 +552,7 @@ public final class AdminScreen extends KwScreen {
         Works.recess(g, cx + cw - 124, y + 9, cx + cw - 90, y + 27);
         y = y0() + s(96);
         section(g, "Maschinensperren", y);
-        g.drawString(font, Ui.fit(font, s.locks(), cw - 100), cx, y + 14, Works.ON_WOOD_SOFT, true);
+        g.drawString(font, Ui.fit(font, s.locks(), cw - locksButton() - 16), cx, y + 14, Works.ON_WOOD_SOFT, true);
         y = y0() + s(134);
         section(g, "Skalierung und Netzwerk", y);
         g.drawString(font, Ui.fit(font, s.scaling(), cw), cx, y + 12, Works.ON_WOOD_SOFT, true);
@@ -533,7 +563,8 @@ public final class AdminScreen extends KwScreen {
         heading(g, "Spieler", data.players().size() + " online");
         g.enableScissor(cx, listTop, cx + cw, listBottom);
         int y = listTop - scroll;
-        int textW = cw - (32 + 66 + 62 + 46 + 44 + 5 * 4) - 6;
+        int textW = cw - 6;
+        for (int b : playerButtons()) textW -= b + 4;
         for (KwNetwork.PlayerRow pr : data.players()) {
             Works.recess(g, cx, y + 1, cx + cw, y + ROW - 1);
             face(g, pr.name(), cx + 4, y + 4, 16);
