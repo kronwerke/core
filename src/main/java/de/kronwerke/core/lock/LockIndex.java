@@ -162,12 +162,6 @@ public final class LockIndex {
         return false;
     }
 
-    /** The first lock on the cosmetic that is not lifted, or null: the mirror offers what this answers null for. */
-    public LockRule lockingCosmetic(String cosmetic, Set<String> unlocks) {
-        for (LockRule r : rules) if (r.catchesCosmetic(cosmetic) && !r.lifted(unlocks)) return r;
-        return null;
-    }
-
     /** The first lock on the dimension that is not lifted, or null. */
     public LockRule lockingDimension(ResourceLocation dimension, Set<String> unlocks) {
         if (ofDimensions.isEmpty()) return null;

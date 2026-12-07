@@ -325,14 +325,14 @@ class VillageLogicTest {
     }
 
     @Test
-    void aCosmeticIsLockedUntilItsUnlock() {
+    void aFeatureCatchesNothingAndNamesItsUnlock() {
         LockRule pup = LockRule.parse(json("{'id': 'huntress_ghost_pup', 'unlock': 'cosmetic.ghost_pup', 'from': 'huntress', 'name': {'de': 'Geisterwelpe', 'en': 'Ghost pup'},"
-                + "'look': {'de': 'Ein Welpe.', 'en': 'A pup.'}, 'cosmetics': ['ghost_pup']}"), 0);
-        assertTrue(pup.catchesCosmetic("ghost_pup"));
-        assertFalse(pup.catchesCosmetic("star_cloak"));
+                + "'text': {'de': 'Ein Welpe.', 'en': 'A pup.'}, 'feature': true}"), 0);
+        assertTrue(pup.feature());
         assertFalse(pup.hasItems() || pup.hasEnchant() || pup.hasComponent());
         assertFalse(pup.lifted(NONE));
         assertTrue(pup.lifted(Set.of("cosmetic.ghost_pup")));
+        assertThrows(IllegalArgumentException.class, () -> LockRule.parse(json("{'unlock': 'x', 'feature': true, 'component': {'id': 'a:b', 'values': ['c']}}"), 0));
     }
 
     @Test
@@ -350,8 +350,10 @@ class VillageLogicTest {
         LockRule r = LockRule.parse(json("{'id': 'e', 'unlock': 'u', 'from': 'sorceress', 'name': {'de': 'N'}, 'text': 'T', 'items': ['#a:b'], 'except': ['a:c'], 'enchant': {'above': 2, 'of': ['a:b']}, 'show': 'hide'}"), 0);
         LockRule back = LockRule.parse(r.toJson(), 9);
         assertEquals(r, back);
-        LockRule c = LockRule.parse(json("{'id': 'c', 'unlock': 'v', 'component': {'id': 'a:rarity', 'values': ['a:epic'], 'inside': ['a:gems']}, 'cosmetics': ['wings'], 'look': {'de': 'L', 'en': 'L'}}"), 0);
+        LockRule c = LockRule.parse(json("{'id': 'c', 'unlock': 'v', 'component': {'id': 'a:rarity', 'values': ['a:epic'], 'inside': ['a:gems']}}"), 0);
         assertEquals(c, LockRule.parse(c.toJson(), 3));
+        LockRule f = LockRule.parse(json("{'id': 'f', 'unlock': 'cosmetic.wings', 'name': 'W', 'text': 'T', 'feature': true}"), 0);
+        assertEquals(f, LockRule.parse(f.toJson(), 3));
     }
 
     // ---- who fought a boss ----

@@ -13,11 +13,14 @@ import com.google.gson.JsonObject;
 /**
  * One lock of village/locks.json: what it catches (items by id, by mod or by tag, but for
  * its exceptions; dimensions; enchantments above a level; items by the value of a data
- * component; cosmetics) and the unlock that lifts it. The matching is plain text against
- * text, so the server, the game and the tests use the same.
+ * component) and the unlock that lifts it. The matching is plain text against text, so the
+ * server, the game and the tests use the same.
+ *
+ * A feature catches nothing here: its unlock is read by name elsewhere (a cosmetic, an
+ * ability), and the entry gives that unlock its name and its sentence.
  */
 public record LockRule(String id, String unlock, String from, JsonElement name, JsonElement text, List<String> items, List<String> except, List<String> dimensions,
-        int enchantAbove, List<String> enchantOf, Held component, List<String> cosmetics, JsonElement look, boolean hide) {
+        int enchantAbove, List<String> enchantOf, Held component, boolean hide, boolean feature) {
 
     /**
      * Items caught by what a data component of theirs holds: the component's id, the values
@@ -49,7 +52,7 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
     public static LockRule parse(JsonObject o, int place) {
         String id = o.has("id") ? o.get("id").getAsString() : "lock" + place;
         if (!o.has("unlock") || o.get("unlock").getAsString().isBlank()) throw new IllegalArgumentException("lock " + id + " names no unlock");
-        List<String> items = strings(o.get("items")), except = strings(o.get("except")), dims = strings(o.get("dimensions")), cosmetics = strings(o.get("cosmetics"));
+        List<String> items = strings(o.get("items")), except = strings(o.get("except")), dims = strings(o.get("dimensions"));
         List<String> named = new ArrayList<>(items);
         named.addAll(except);
         for (String i : named) {
@@ -71,11 +74,14 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
             if (values.isEmpty()) throw new IllegalArgumentException("lock " + id + ": component needs \"values\"");
             held = new Held(cid, values, strings(c.get("inside")));
         }
-        if (items.isEmpty() && dims.isEmpty() && above < 0 && held == null && cosmetics.isEmpty()) throw new IllegalArgumentException("lock " + id + " catches nothing");
+        boolean feature = o.has("feature") && o.get("feature").getAsBoolean();
+        boolean catches = !items.isEmpty() || !dims.isEmpty() || above >= 0 || held != null;
+        if (!catches && !feature) throw new IllegalArgumentException("lock " + id + " catches nothing");
+        if (catches && feature) throw new IllegalArgumentException("lock " + id + " is a feature and catches nothing, but names what it would catch");
         String show = o.has("show") ? o.get("show").getAsString() : "mark";
         if (!show.equals("mark") && !show.equals("hide")) throw new IllegalArgumentException("lock " + id + ": show is \"mark\" or \"hide\"");
         return new LockRule(id, o.get("unlock").getAsString(), o.has("from") ? o.get("from").getAsString() : "", o.get("name"), o.get("text"), items, except, dims, above, of,
-                held, cosmetics, o.get("look"), show.equals("hide"));
+                held, show.equals("hide"), feature);
     }
 
     /** Whether the lock is lifted for somebody with these unlocks. */
@@ -115,11 +121,6 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
             if (e.startsWith("#") ? inTag.test(e.substring(1)) : e.equals(enchantment)) return true;
         }
         return false;
-    }
-
-    /** Whether the lock holds the cosmetic of that name (the mirror asks). */
-    public boolean catchesCosmetic(String cosmetic) {
-        return cosmetics.contains(cosmetic);
     }
 
     public boolean hasItems() {
@@ -170,9 +171,8 @@ public record LockRule(String id, String unlock, String from, JsonElement name, 
             c.add("inside", array(component.inside()));
             o.add("component", c);
         }
-        if (!cosmetics.isEmpty()) o.add("cosmetics", array(cosmetics));
-        if (look != null) o.add("look", look);
         o.addProperty("show", hide ? "hide" : "mark");
+        if (feature) o.addProperty("feature", true);
         return o;
     }
 }

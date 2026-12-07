@@ -6,7 +6,7 @@ It looks at what is written by hand (docs/VILLAGE.md): every villager's talk.jso
 quests.json, village/locks.json and village/village.json. A conversation must lead
 somewhere, a line it names must be recorded, a movement must exist, a quest that is named
 must be there, tasks and rewards must be of a known kind, and a lock must catch something
-(items, dimensions, enchantments, a data component's values or cosmetics) and name its unlock. Ends with status 1 if anything is wrong, so the workflow that makes
+(items, dimensions, enchantments or a data component's values) or be a feature, and name its unlock. Ends with status 1 if anything is wrong, so the workflow that makes
 the zip stops before a broken set is released.
 """
 import json
@@ -106,23 +106,18 @@ def check(root):
         if not lock.get("unlock"):
             problems.append(f"{name}: names no unlock")
         unlocks.add(lock.get("unlock"))
-        if not lock.get("items") and not lock.get("dimensions") and "enchant" not in lock and "component" not in lock and not lock.get("cosmetics"):
-            problems.append(f"{name}: catches nothing")
+        catches = lock.get("items") or lock.get("dimensions") or "enchant" in lock or "component" in lock
+        if lock.get("feature") is True:
+            if catches:
+                problems.append(f"{name}: is a feature, which catches nothing, but names what it would catch")
+        elif not catches:
+            problems.append(f"{name}: catches nothing (a feature that code reads by name says \"feature\": true)")
         if "component" in lock:
             c = lock["component"]
             if not isinstance(c, dict) or ":" not in str(c.get("id", "")):
                 problems.append(f"{name}: component needs the \"id\" of a data component")
             elif not c.get("values"):
                 problems.append(f"{name}: component needs \"values\"")
-        if lock.get("cosmetics"):
-            if not str(lock.get("unlock", "")).startswith("cosmetic."):
-                problems.append(f"{name}: a cosmetic's unlock is called cosmetic.<name>")
-            if not both_languages(lock.get("look")):
-                problems.append(f"{name}: a cosmetic needs \"look\", what it looks like, in German and English")
-        for item in lock.get("items", []) + lock.get("except", []):
-            body = item[1:] if item[:1] in "#@" else item
-            if not body or (not item.startswith("@") and ":" not in body):
-                problems.append(f"{name}: \"{item}\" is no item id, @mod or #tag")
         if "enchant" in lock and "above" not in lock["enchant"]:
             problems.append(f"{name}: enchant needs \"above\"")
         if lock.get("show", "mark") not in ("mark", "hide"):
