@@ -29,7 +29,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class HuntBook extends Screen {
     private JournalBook book;
     private EditBox answer;
-    private int[] send, hint;
+    private int[] send, hint, leftArea, rightArea;
+    private int leftScroll, rightScroll, leftMax, rightMax;
 
     public HuntBook() {
         super(Component.translatableWithFallback("kronwerke.event.book", "Jagdbuch"));
@@ -91,6 +92,30 @@ public final class HuntBook extends Screen {
         return y + 12;
     }
 
+    /**
+     * The writing of one page below its heading: drawn from y0 down, shifted by how far the page
+     * is scrolled and cut at its foot, so a long riddle or a long list never runs over the edge
+     * of the page at any size of the window. Returns how high the writing is.
+     */
+    private interface Writing {
+        int draw(int y);
+    }
+
+    private int column(GuiGraphics g, int x0, int y0, int x1, int y1, int scroll, Writing w) {
+        g.enableScissor(x0, y0, x1, y1);
+        int end = w.draw(y0 - scroll);
+        g.disableScissor();
+        int height = end + scroll - y0;
+        if (height > y1 - y0) {
+            // a pencilled mark at the page's edge: there is more, the wheel shows it
+            int track = y1 - y0, thumb = Math.max(8, track * track / height);
+            int top = y0 + (track - thumb) * Math.min(scroll, height - track) / Math.max(1, height - track);
+            for (int y = y0; y < y1; y += 2) g.fill(x1 + 2, y, x1 + 3, y + 1, JournalBook.PAPER[4]);
+            g.fill(x1 + 1, top, x1 + 4, top + thumb, JournalPages.INK2);
+        }
+        return height;
+    }
+
     private void left(GuiGraphics g) {
         int[] r = book.left();
         int x = r[0] + 10, right = r[2] - 12, y = r[1] + 10;
@@ -98,125 +123,144 @@ public final class HuntBook extends Screen {
         y = heading(g, ClientHunt.str("title"), x, y, right, JournalPages.INK_RED);
         JournalPages.flourish(g, x, y, right);
         y += 10;
-        boolean finale = state.equals("finale") || state.equals("delivered");
-        String clue = ClientHunt.str("clue");
-        if (ClientHunt.bool("open")) {
-            g.drawString(font, tr("event.book.open", "Der Schatz ist offen!"), x, y, JournalPages.INK_GREEN, false);
-            y = wrap(g, ClientHunt.str("sentence"), x, y + 12, right - x, JournalPages.INK) + 4;
-            y = wrap(g, ClientHunt.str("opened"), x, y, right - x, JournalPages.INK2) + 6;
-        } else if (!clue.isEmpty()) {
-            g.drawString(font, finale ? tr("event.book.to_treasure", "Der Weg zum Schatz") : tr("event.book.trail", "Deine Spur"), x, y, JournalPages.INK_FADE, false);
-            y = wrap(g, clue, x, y + 12, right - x, JournalPages.INK) + 6;
-        } else {
-            String s = switch (ClientHunt.str("phase").equals("arrive") ? "arrive" : state) {
-                case "solo" -> tr("event.book.solo", "Gerade ist niemand frei. Ganz in der Nähe liegt etwas versteckt: oben rechts siehst du, ob es warm oder kalt ist.");
-                case "free" -> tr("event.book.free", "Ich suche dir gerade einen Partner. Gleich bekommst du deine Spur.");
-                default -> tr("event.book.arrive", "Gleich geht es los. Du bekommst eine Spur und einen Partner, den du noch nicht kennst.");
-            };
-            y = wrap(g, s, x, y, right - x, JournalPages.INK2) + 6;
-        }
-        List<String> partners = ClientHunt.list("partners");
-        if (!partners.isEmpty() && !finale) {
-            g.drawString(font, partners.size() > 1 ? tr("event.book.partners", "Deine Partner") : tr("event.book.partner", "Dein Partner"), x, y, JournalPages.INK_FADE, false);
-            y += 12;
-            List<String> there = ClientHunt.list("there");
-            for (String p : partners) {
-                Heads.face(g, p, x, y, 10, JournalBook.PAPER[3]);
-                g.drawString(font, p, x + 14, y + 1, JournalPages.INK_BLUE, false);
-                if (there.contains(p)) {
-                    String w = tr("event.book.there", "ist da");
-                    g.drawString(font, w, right - font.width(w), y + 1, JournalPages.INK_GREEN, false);
+        leftArea = new int[] {x, y, right, r[3] - 6};
+        int w = right - x;
+        int h = column(g, x, y, right, r[3] - 6, leftScroll, yy -> {
+            boolean finale = state.equals("finale") || state.equals("delivered");
+            String clue = ClientHunt.str("clue");
+            if (ClientHunt.bool("open")) {
+                yy = wrap(g, tr("event.book.open", "Der Schatz ist offen!"), x, yy, w, JournalPages.INK_GREEN) + 2;
+                yy = wrap(g, ClientHunt.str("sentence"), x, yy, w, JournalPages.INK) + 4;
+                yy = wrap(g, ClientHunt.str("opened"), x, yy, w, JournalPages.INK2) + 6;
+            } else if (!clue.isEmpty()) {
+                yy = wrap(g, finale ? tr("event.book.to_treasure", "Der Weg zum Schatz") : tr("event.book.trail", "Deine Spur"), x, yy, w, JournalPages.INK_FADE) + 2;
+                yy = wrap(g, clue, x, yy, w, JournalPages.INK) + 6;
+            } else {
+                String t = switch (ClientHunt.str("phase").equals("arrive") ? "arrive" : state) {
+                    case "solo" -> tr("event.book.solo", "Gerade ist niemand frei. Ganz in der Nähe liegt etwas versteckt: oben rechts siehst du, ob es warm oder kalt ist.");
+                    case "free" -> tr("event.book.free", "Ich suche dir gerade einen Partner. Gleich bekommst du deine Spur.");
+                    default -> tr("event.book.arrive", "Gleich geht es los. Du bekommst eine Spur und einen Partner, den du noch nicht kennst.");
+                };
+                yy = wrap(g, t, x, yy, w, JournalPages.INK2) + 6;
+            }
+            List<String> partners = ClientHunt.list("partners");
+            if (!partners.isEmpty() && !finale) {
+                yy = wrap(g, partners.size() > 1 ? tr("event.book.partners", "Deine Partner") : tr("event.book.partner", "Dein Partner"), x, yy, w, JournalPages.INK_FADE) + 2;
+                List<String> there = ClientHunt.list("there");
+                for (String p : partners) {
+                    Heads.face(g, p, x, yy, 10, JournalBook.PAPER[3]);
+                    String mark = there.contains(p) ? tr("event.book.there", "ist da") : "";
+                    int mw = mark.isEmpty() ? 0 : font.width(mark) + 4;
+                    g.drawString(font, Ui.fit(font, p, w - 14 - mw), x + 14, yy + 1, JournalPages.INK_BLUE, false);
+                    if (!mark.isEmpty()) g.drawString(font, mark, right - font.width(mark), yy + 1, JournalPages.INK_GREEN, false);
+                    yy += 13;
                 }
-                y += 13;
+                if (!ClientHunt.str("station").isEmpty()) yy = wrap(g, tr("event.book.station", "Station: %s", ClientHunt.str("station")), x, yy + 2, w, JournalPages.INK2);
+                yy += 4;
             }
-            if (!ClientHunt.str("station").isEmpty()) {
-                y += 2;
-                y = wrap(g, tr("event.book.station", "Station: %s", ClientHunt.str("station")), x, y, right - x, JournalPages.INK2);
-            }
-            y += 4;
-        }
-        // the people met, at the foot of the page
-        List<String> met = ClientHunt.list("met");
-        int foot = r[3] - 14 - Math.min(4, Math.max(1, (met.size() + 2) / 3)) * 10;
-        if (foot < y + 8) return;
-        JournalPages.flourish(g, x, foot - 8, right);
-        g.drawString(font, tr("event.book.contacts", "Kontakte: %s", met.size()), x, foot, JournalPages.INK_RED, false);
-        String names = String.join(", ", met);
-        if (!met.isEmpty()) wrap(g, names, x, foot + 11, right - x, JournalPages.INK2);
+            List<String> met = ClientHunt.list("met");
+            JournalPages.flourish(g, x, yy + 2, right);
+            yy = wrap(g, tr("event.book.contacts", "Kontakte: %s", met.size()), x, yy + 10, w, JournalPages.INK_RED);
+            if (!met.isEmpty()) yy = wrap(g, String.join(", ", met), x, yy + 1, w, JournalPages.INK2);
+            return yy;
+        });
+        leftMax = Math.max(0, h - (r[3] - 6 - y));
+        leftScroll = Math.min(leftScroll, leftMax);
     }
 
     private void right(GuiGraphics g, int mx, int my, float partial) {
         int[] r = book.right();
         int x = r[0] + 14, right = r[2] - 9, y = r[1] + 10;
+        int w = right - x;
         String state = ClientHunt.str("state");
         send = null;
         hint = null;
         answer.visible = false;
-        if (state.equals("finale") || state.equals("delivered") || ClientHunt.bool("open")) {
-            y = heading(g, tr("event.book.last_piece", "Dein letztes Stück"), x, y, right, JournalPages.INK_RED);
-            JournalPages.flourish(g, x, y, right);
-            y += 10;
-            String word = ClientHunt.str("word");
-            if (!word.isEmpty()) y = wrap(g, word, x, y, right - x, JournalPages.INK_BLUE) + 6;
-            if (!ClientHunt.bool("open")) {
-                String s = state.equals("delivered") ? tr("event.book.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", ClientHunt.num("missing"))
-                        : tr("event.book.bring", "Bring es zum Schatz. Er öffnet sich erst, wenn alle ihr Stück gebracht haben. Es fehlen noch %s.", ClientHunt.num("missing"));
-                wrap(g, s, x, y, right - x, JournalPages.INK2);
-            }
-            return;
-        }
-        y = heading(g, tr("event.book.your_piece", "Dein Teil des Rätsels"), x, y, right, JournalPages.INK_RED);
+        boolean finale = state.equals("finale") || state.equals("delivered") || ClientHunt.bool("open");
+        String piece = ClientHunt.str("piece");
+        boolean station = !finale && state.equals("together") && !piece.isEmpty();
+        y = heading(g, finale ? tr("event.book.last_piece", "Dein letztes Stück") : tr("event.book.your_piece", "Dein Teil des Rätsels"), x, y, right, JournalPages.INK_RED);
         JournalPages.flourish(g, x, y, right);
         y += 10;
-        String piece = ClientHunt.str("piece");
-        if (state.equals("together") && !piece.isEmpty()) {
-            String item = ClientHunt.str("piece_item");
-            if (!item.isEmpty()) {
-                g.blitSprite(JournalBook.sprite("slot"), x, y, 18, 18);
-                g.renderItem(Ui.icon(item), x + 1, y + 1);
-                y = wrap(g, tr("event.book.item", "Das hast du dafür bekommen."), x + 22, y + 5, right - x - 22, JournalPages.INK_FADE) + 6;
+        // the foot of the page stays where it is: the answer, and when the solution comes
+        int foot = r[3] - 6;
+        if (station) {
+            long sol = ClientHunt.left("solution_in");
+            if (sol > 0) {
+                String t = Ui.fit(font, tr("event.book.solution_in", "Die Lösung kommt in %s.", ClientHunt.clock(sol)), w);
+                g.drawString(font, t, x, foot - 9, JournalPages.INK_FADE, false);
+                foot -= 12;
             }
-            y = wrap(g, piece, x, y, right - x, JournalPages.INK) + 4;
-            y = wrap(g, tr("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt."), x, y, right - x, JournalPages.INK_FADE) + 4;
-            if (ClientHunt.has("hint")) {
-                y = wrap(g, tr("event.book.hint", "Tipp: %s", ClientHunt.str("hint")), x, y, right - x, JournalPages.INK_GREEN) + 4;
-            } else if (ClientHunt.bool("hint_ready")) {
-                String label = tr("event.book.hint_button", "Tipp zeigen");
-                hint = plate(g, label, x, y, mx, my, false);
-                y += 22;
-            } else if (ClientHunt.num("hint_in") > 0) {
-                g.drawString(font, tr("event.book.hint_in", "Ein Tipp kommt in %s.", ClientHunt.clock(ClientHunt.num("hint_in"))), x, y, JournalPages.INK_FADE, false);
-                y += 12;
-            }
-            String wrong = ClientHunt.str("wrong");
-            if (!wrong.isEmpty()) wrap(g, tr("event.book.wrong", "Zuletzt geraten: %s. Leider nicht.", wrong), x, Math.min(y, r[3] - 56), right - x, JournalPages.INK_RED);
+            String label = tr("event.book.send", "Antworten");
+            int bw = font.width(label) + 16;
+            answer.setX(x);
+            answer.setY(foot - 15);
+            answer.setWidth(Math.max(30, w - bw - 6));
             answer.visible = true;
             g.fill(answer.getX() - 2, answer.getY() + answer.getHeight(), answer.getX() + answer.getWidth(), answer.getY() + answer.getHeight() + 1, JournalPages.INK2);
             answer.setTextColor(0xFF33231a);
             answer.setBordered(false);
             answer.render(g, mx, my, partial);
-            send = plate(g, tr("event.book.send", "Antworten"), answer.getX() + answer.getWidth() + 6, answer.getY() - 4, mx, my, true);
-            long sol = ClientHunt.num("solution_in");
-            if (sol > 0) g.drawString(font, tr("event.book.solution_in", "Die Lösung kommt in %s.", ClientHunt.clock(sol)), x, r[3] - 14, JournalPages.INK_FADE, false);
-            return;
+            send = plate(g, label, right - bw, answer.getY() - 4, mx, my, true);
+            foot = answer.getY() - 8;
         }
-        String s = switch (state) {
-            case "travel" -> tr("event.book.on_way", "Wenn ihr beide an der Station seid, steht hier dein Teil des Rätsels. Dein Partner hat den anderen.");
-            case "wait" -> tr("event.book.waiting", "Du bist da! Sobald dein Partner ankommt, steht hier dein Teil des Rätsels.");
-            case "solo" -> tr("event.book.solo_right", "Eine kleine Aufgabe, bis jemand frei ist: such, was hier versteckt liegt. Du wirst gleich gepaart, auch wenn du es nicht findest.");
-            default -> ClientHunt.str("phase").equals("arrive") ? tr("event.book.rules", "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.") : "";
-        };
-        if (!s.isEmpty()) y = wrap(g, s, x, y, right - x, JournalPages.INK2) + 8;
-        String found = ClientHunt.str("found");
-        if (!found.isEmpty() && !state.equals("solo")) y = wrap(g, tr("event.book.found", "Gefunden: %s", found), x, y, right - x, JournalPages.INK_GREEN) + 8;
-        String last = ClientHunt.str("last");
-        if (!last.isEmpty()) {
-            JournalPages.flourish(g, x, y, right);
-            y += 10;
-            String kind = ClientHunt.str("last_kind");
-            wrap(g, kind.equals("solution") ? tr("event.book.last_solution", "Die letzte Lösung war: %s", last) : tr("event.book.last_solved", "Zuletzt gelöst: %s", last), x, y,
-                    right - x, JournalPages.INK2);
-        }
+        int top = y, bottom = foot;
+        rightArea = new int[] {x, top, right, bottom};
+        int h = column(g, x, top, right, bottom, rightScroll, yy -> {
+            if (finale) {
+                String word = ClientHunt.str("word");
+                if (!word.isEmpty()) yy = wrap(g, word, x, yy, w, JournalPages.INK_BLUE) + 6;
+                if (!ClientHunt.bool("open")) {
+                    String t = state.equals("delivered") ? tr("event.book.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", ClientHunt.num("missing"))
+                            : tr("event.book.bring", "Bring es zum Schatz. Er öffnet sich erst, wenn alle ihr Stück gebracht haben. Es fehlen noch %s.", ClientHunt.num("missing"));
+                    yy = wrap(g, t, x, yy, w, JournalPages.INK2);
+                }
+                return yy;
+            }
+            if (station) {
+                String item = ClientHunt.str("piece_item");
+                if (!item.isEmpty()) {
+                    g.blitSprite(JournalBook.sprite("slot"), x, yy, 18, 18);
+                    g.renderItem(Ui.icon(item), x + 1, yy + 1);
+                    yy = Math.max(yy + 20, wrap(g, tr("event.book.item", "Das hast du dafür bekommen."), x + 22, yy + 5, w - 22, JournalPages.INK_FADE) + 4);
+                }
+                yy = wrap(g, piece, x, yy, w, JournalPages.INK) + 4;
+                yy = wrap(g, tr("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt."), x, yy, w, JournalPages.INK_FADE) + 4;
+                if (ClientHunt.has("hint")) {
+                    yy = wrap(g, tr("event.book.hint", "Tipp: %s", ClientHunt.str("hint")), x, yy, w, JournalPages.INK_GREEN) + 4;
+                } else if (ClientHunt.bool("hint_ready")) {
+                    int[] at = plate(g, Ui.fit(font, tr("event.book.hint_button", "Tipp zeigen"), w - 16), x, yy, mx, my, false);
+                    // clickable only where it can be seen
+                    if (at[1] >= top && at[3] <= bottom) hint = at;
+                    yy += 22;
+                } else if (ClientHunt.left("hint_in") > 0) {
+                    yy = wrap(g, tr("event.book.hint_in", "Ein Tipp kommt in %s.", ClientHunt.clock(ClientHunt.left("hint_in"))), x, yy, w, JournalPages.INK_FADE) + 4;
+                }
+                String wrong = ClientHunt.str("wrong");
+                if (!wrong.isEmpty()) yy = wrap(g, tr("event.book.wrong", "Zuletzt geraten: %s. Leider nicht.", wrong), x, yy, w, JournalPages.INK_RED);
+                return yy;
+            }
+            String t = switch (state) {
+                case "travel" -> tr("event.book.on_way", "Wenn ihr beide an der Station seid, steht hier dein Teil des Rätsels. Dein Partner hat den anderen.");
+                case "wait" -> tr("event.book.waiting", "Du bist da! Sobald dein Partner ankommt, steht hier dein Teil des Rätsels.");
+                case "solo" -> tr("event.book.solo_right", "Eine kleine Aufgabe, bis jemand frei ist: such, was hier versteckt liegt. Du wirst gleich gepaart, auch wenn du es nicht findest.");
+                default -> ClientHunt.str("phase").equals("arrive") ? tr("event.book.rules", "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.") : "";
+            };
+            if (!t.isEmpty()) yy = wrap(g, t, x, yy, w, JournalPages.INK2) + 8;
+            String found = ClientHunt.str("found");
+            if (!found.isEmpty() && !state.equals("solo")) yy = wrap(g, tr("event.book.found", "Gefunden: %s", found), x, yy, w, JournalPages.INK_GREEN) + 8;
+            String last = ClientHunt.str("last");
+            if (!last.isEmpty()) {
+                JournalPages.flourish(g, x, yy, right);
+                yy += 10;
+                String kind = ClientHunt.str("last_kind");
+                yy = wrap(g, kind.equals("solution") ? tr("event.book.last_solution", "Die letzte Lösung war: %s", last) : tr("event.book.last_solved", "Zuletzt gelöst: %s", last), x, yy,
+                        w, JournalPages.INK2);
+            }
+            return yy;
+        });
+        rightMax = Math.max(0, h - (bottom - top));
+        rightScroll = Math.min(rightScroll, rightMax);
     }
 
     /** A brass plate with a word on it; returns where it lies, to be clicked. */
@@ -258,6 +302,13 @@ public final class HuntBook extends Screen {
             return true;
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (in(leftArea, mx, my)) leftScroll = Math.max(0, Math.min(leftMax, leftScroll - (int) Math.round(dy * 12)));
+        else if (in(rightArea, mx, my)) rightScroll = Math.max(0, Math.min(rightMax, rightScroll - (int) Math.round(dy * 12)));
+        return true;
     }
 
     @Override

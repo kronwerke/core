@@ -157,7 +157,8 @@
     "ClientReadTimeoutMixin",
     "CreativeTabsAccessor",
     "JourneyMapListenerMixin",
-    "OreVeinsOverlayMixin"
+    "OreVeinsOverlayMixin",
+    "GuiTitleAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

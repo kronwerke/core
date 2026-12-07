@@ -38,6 +38,8 @@ final class HuntHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || TabOverlay.showing()) return;
         if (!ClientHunt.active()) return;
+        // a title in the middle of the screen is read first; the corner comes back when it is gone
+        if (((de.kronwerke.core.mixin.GuiTitleAccessor) mc.gui).kronwerke$titleTime() > 0) return;
         Font font = mc.font;
         String state = ClientHunt.str("state"), phase = ClientHunt.str("phase");
         EventNet.Marks marks = ClientHunt.marks();
@@ -50,9 +52,11 @@ final class HuntHud {
             case "pause" -> status = tr("event.hud.pause", "Kurze Pause");
             case "done" -> status = tr("event.hud.open", "Der Schatz ist offen!");
             case "travel" -> {
-                status = tr("event.hud.travel", "Auf zu deiner Station");
-                arrow = ClientHunt.bool("arrow");
-                if (!arrow && ClientHunt.num("arrow_in") > 0) lines.add(Component.literal(tr("event.hud.arrow_in", "Pfeil in %s, lies erst dein Rätsel", ClientHunt.clock(ClientHunt.num("arrow_in")))));
+                // the arrow comes a while after the clue, so the place riddle is read; until then no arrow and no distance
+                long wait = ClientHunt.left("arrow_in");
+                arrow = ClientHunt.bool("arrow") || wait == 0;
+                status = arrow ? tr("event.hud.travel", "Auf zu deiner Station") : tr("event.hud.read", "Lies deinen Hinweis");
+                if (!arrow) lines.add(Component.translatableWithFallback("kronwerke.event.hud.read_key", "Im Buch: Taste %s", Component.keybind("key.kronwerke.journal")));
             }
             case "wait" -> {
                 status = tr("event.hud.wait", "Du bist da, warte kurz");
@@ -61,7 +65,7 @@ final class HuntHud {
             case "together" -> {
                 status = tr("event.hud.together", "Löst das Rätsel zusammen");
                 lines.add(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch (Taste %s)", Component.keybind("key.kronwerke.journal")));
-                long hint = ClientHunt.num("hint_in");
+                long hint = ClientHunt.left("hint_in");
                 if (ClientHunt.has("hint")) lines.add(Component.literal(tr("event.hud.hint_taken", "Der Tipp steht im Buch")));
                 else if (ClientHunt.bool("hint_ready")) lines.add(Component.literal(tr("event.hud.hint_ready", "Ein Tipp liegt bereit")));
                 else if (hint > 0) lines.add(Component.literal(tr("event.hud.hint_in", "Tipp in %s", ClientHunt.clock(hint))));

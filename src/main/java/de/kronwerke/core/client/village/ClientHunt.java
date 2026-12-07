@@ -21,6 +21,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ClientHunt {
     private static JsonObject view = new JsonObject();
     private static EventNet.Marks marks;
+    /** When the view came: the countdowns in it run on from there between two views. */
+    private static long received;
 
     private ClientHunt() {
     }
@@ -39,6 +41,7 @@ public final class ClientHunt {
 
     public static void view(JsonObject o) {
         view = o;
+        received = System.currentTimeMillis();
         if (!active()) marks = null;
         Minecraft mc = Minecraft.getInstance();
         if (o.has("open_book") && active() && mc.player != null && !(mc.screen instanceof HuntBook)) mc.setScreen(new HuntBook());
@@ -58,6 +61,13 @@ public final class ClientHunt {
 
     static long num(String key) {
         return view.has(key) && view.get(key).isJsonPrimitive() && view.getAsJsonPrimitive(key).isNumber() ? view.get(key).getAsLong() : -1;
+    }
+
+    /** Seconds still to go of a countdown the view gave ("hint_in"), counted on since it came; -1 when there is none. */
+    static long left(String key) {
+        long n = num(key);
+        if (n < 0 || str("phase").equals("pause")) return n;
+        return Math.max(0, n - (System.currentTimeMillis() - received) / 1000);
     }
 
     static boolean bool(String key) {

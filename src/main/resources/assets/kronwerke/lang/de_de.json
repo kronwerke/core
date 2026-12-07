@@ -450,7 +450,7 @@
   "kronwerke.event.title.finale.sub": "Alle Spuren führen zum Schatz",
   "kronwerke.event.finale": "Alle Spuren führen jetzt zum Schatz. Dein letztes Stück: %s",
   "kronwerke.event.delivered": "Dein Stück liegt beim Schatz. Es fehlen noch %s.",
-  "kronwerke.event.title.open": "Der Schatz ist offen!",
+  "kronwerke.event.title.open": "Geschafft!",
   "kronwerke.event.open.contacts": "Du hast heute %s Leute getroffen. Danke fürs Mitspielen!",
   "kronwerke.event.piece.name": "Letztes Stück",
   "kronwerke.event.bar.pause": "kurze Pause",
@@ -495,7 +495,6 @@
   "kronwerke.event.hud.pause": "Kurze Pause",
   "kronwerke.event.hud.open": "Der Schatz ist offen!",
   "kronwerke.event.hud.travel": "Auf zu deiner Station",
-  "kronwerke.event.hud.arrow_in": "Pfeil in %s, lies erst dein Rätsel",
   "kronwerke.event.hud.wait": "Du bist da, warte kurz",
   "kronwerke.event.hud.together": "Löst das Rätsel zusammen",
   "kronwerke.event.hud.hint_taken": "Der Tipp steht im Buch",
@@ -526,6 +525,9 @@
   "kronwerke.event.and": " und ",
   "kronwerke.event.comma": ", ",
   "kronwerke.event.delivered.last": "Du bringst das letzte Stück!",
-  "kronwerke.event.title.open.sub": "Alle Stücke sind da",
-  "kronwerke.event.book.rules": "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz."
+  "kronwerke.event.title.open.sub": "Der Schatz ist offen",
+  "kronwerke.event.book.rules": "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.",
+  "kronwerke.event.hud.read": "Lies deinen Hinweis",
+  "kronwerke.event.hud.read_key": "Im Buch: Taste %s",
+  "kronwerke.event.title.trio": "Ihr seid zu dritt"
 }
