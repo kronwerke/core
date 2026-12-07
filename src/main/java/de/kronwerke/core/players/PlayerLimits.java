@@ -34,7 +34,7 @@ public final class PlayerLimits {
         return configured > 0 ? configured : admitted;
     }
 
-    /** The join queue's network limit: set in game, else the config's queueLimit, else what main admits. */
+    /** The join queue's network limit: set in game, else join.networkLimit, else what main admits. */
     public static int queueLimit(int setInGame, int configured, int admitted) {
         if (setInGame > 0) return setInGame;
         return configured > 0 ? configured : admitted;

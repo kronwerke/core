@@ -265,7 +265,7 @@ public final class KwCommand {
                                         .executes(c -> {
                                             int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "players");
                                             de.kronwerke.core.queue.JoinQueue.setLimit(n);
-                                            // 0 hands the limit back to the config (join.queueLimit, else players.limit)
+                                            // 0 hands the limit back to the config (join.networkLimit, else players.limit)
                                             String head = n > 0 ? "Spielerlimit ist jetzt " + n + ". " : "Spielerlimit kommt wieder aus der Config. ";
                                             c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(head + de.kronwerke.core.queue.JoinQueue.status()), true);
                                             return 1;

@@ -171,13 +171,13 @@ public final class KronwerkeConfig {
         QUEUE = b.comment("The join queue on main: when the network is full, a joining player waits in a queue screen (still connected) until a place is free, instead of being turned away. The per server limit (players.limit) no longer turns anyone away on main while it is on.")
                 .define("queue", true);
         QUEUE_LIMIT = b.comment("How many players the whole network holds (main and the side worlds together) before new players queue. 0 is what main admits (players.limit). Operators, owners, streamers and players coming back from a side world never queue. Changed in game with /kw admin queue limit <n>, which is kept in kronwerke/queue-limit.txt and wins over this value (pack updates bring this file back); /kw admin queue limit 0 goes back to this value.")
-                .defineInRange("queueLimit", 0, 0, 999);
+                .defineInRange("networkLimit", 0, 0, 999);
         b.pop();
 
         b.push("players");
         PLAYERS_SHOWN = b.comment("The maximum the players see: the server list, the list command (which the bot reads for the website) and the queue screen. 0 shows what the server admits.")
                 .defineInRange("shown", 60, 0, 999);
-        PLAYERS_LIMIT = b.comment("How many players this server lets in; the join queue holds the network to the same number unless join.queueLimit says otherwise. It takes the place of max-players in server.properties; 0 leaves max-players in charge.")
+        PLAYERS_LIMIT = b.comment("How many players this server lets in; the join queue holds the network to the same number unless join.networkLimit says otherwise. It takes the place of max-players in server.properties; 0 leaves max-players in charge.")
                 .defineInRange("limit", 100, 0, 999);
         b.pop();
 
