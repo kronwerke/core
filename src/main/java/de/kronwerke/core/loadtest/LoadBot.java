@@ -36,10 +36,15 @@ public final class LoadBot extends ServerPlayer {
     public static final double GROUND_SPEED = 1.0;
     private int chunkBatches; // batches sent and not yet confirmed
     BotConnection botConnection;
+    // what a client with default settings asks for: render distance 12, which the server cuts to
+    // its view distance. ClientInformation.createDefault() asks for 2, so a bot was sent, tracked
+    // and kept loaded only a fraction of a player's surroundings
+    private static final ClientInformation CLIENT = new ClientInformation("en_us", 12, net.minecraft.world.entity.player.ChatVisiblity.FULL,
+            true, 0x7F, net.minecraft.world.entity.player.Player.DEFAULT_MAIN_HAND, false, true);
 
     LoadBot(MinecraftServer server, ServerLevel level, GameProfile profile, boolean traveller,
             double centerX, double centerZ, double radius, double speed, double flyY, double targetX, double targetZ) {
-        super(server, level, profile, ClientInformation.createDefault());
+        super(server, level, profile, CLIENT);
         this.traveller = traveller;
         this.centerX = centerX;
         this.centerZ = centerZ;
