@@ -196,13 +196,6 @@ public final class TalkScreen extends Screen {
         NpcSpeech.panel(g, x0 + 8, y0 - 9, nw, 14, NpcSpeech.PLATE, NpcSpeech.GOLD, 0xFF3F4D92);
         g.drawString(font, name, x0 + 15, y0 - 6, NpcSpeech.NAME, true);
 
-        // what the figure says over this (a phrase for what just happened), in a line above the box
-        String aside = aside(partial);
-        if (!aside.isEmpty()) {
-            String shownAside = Ui.fit(font, "\u201E" + aside + "\u201C", w - nw - 40);
-            g.drawString(font, Component.literal(shownAside).withStyle(net.minecraft.ChatFormatting.ITALIC), x0 + nw + 22, y0 - 6, 0xFFD7DEFA, true);
-        }
-
         // the journal, on a small plate at the box's other corner
         String book = Component.translatableWithFallback("kronwerke.village.journal", "Tagebuch").getString();
         int bw = font.width(book) + 22;
@@ -230,10 +223,22 @@ public final class TalkScreen extends Screen {
 
         // what the player can answer, above the box, once the line is out
         hover = -1;
+        int cw = 0;
+        for (int i = 0; i < choices.size(); i++) cw = Math.max(cw, font.width(choices.get(i)));
+        cw = Math.min(w - 16, cw + 30);
+        // what the figure says over this (a phrase for what just happened), whole, in a small box of its own above the name,
+        // beside the choices where they stand
+        String aside = aside(partial);
+        if (!aside.isEmpty()) {
+            int aw = all && !choices.isEmpty() ? Math.max(80, w - cw - 12) : w;
+            List<net.minecraft.util.FormattedCharSequence> rowsAside = font.split(Component.literal("\u201E" + aside + "\u201C").withStyle(net.minecraft.ChatFormatting.ITALIC), aw - 16);
+            int ah = rowsAside.size() * 10 + 8, ay = y0 - 14 - ah, awide = 0;
+            for (var r : rowsAside) awide = Math.max(awide, font.width(r));
+            NpcSpeech.panel(g, x0 - 1, ay - 1, awide + 18, ah + 2, NpcSpeech.DARK, NpcSpeech.DARK, NpcSpeech.DARK);
+            NpcSpeech.panel(g, x0, ay, awide + 16, ah, NpcSpeech.FILL, 0xFF2C6E9E, NpcSpeech.LIGHT);
+            for (int i = 0; i < rowsAside.size(); i++) g.drawString(font, rowsAside.get(i), x0 + 8, ay + 5 + i * 10, 0xFFD7DEFA, true);
+        }
         if (all && !choices.isEmpty()) {
-            int cw = 0;
-            for (int i = 0; i < choices.size(); i++) cw = Math.max(cw, font.width(choices.get(i)));
-            cw = Math.min(w - 16, cw + 30);
             int cx = x0 + w - cw, cy = y0 - 16 - choices.size() * ROW;
             for (int i = 0; i < choices.size(); i++) {
                 int ry = cy + i * ROW;

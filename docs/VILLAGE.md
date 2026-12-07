@@ -192,8 +192,9 @@ a line above it; everybody near hears it.
 | `refuse` | a quest cannot be taken or finished, or a `hand_in` found nothing to take |
 | `farewell` | the conversation ends: a choice without `go`, the last node clicked on, Escape, or walking away |
 
-A node with a `line` or an `anim` of its own plays that instead of the moment's gesture and
-phrase. A villager's name has one source: `names` in its `lines.json` (per language of the
+A node with a `line` of its own says that instead of the moment's phrase and gesture. A node's
+`anim` gives way to the moment's gesture where the figure has one for that moment; the phrase
+is said over either. A villager's name has one source: `names` in its `lines.json` (per language of the
 game, written by `tools/npc/export.py` from `NAMES`); `talk.json` names no villager.
 
 ## Quests: `<kind>/quests.json`

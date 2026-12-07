@@ -137,17 +137,16 @@ public final class Talks {
                 spoken = s.spoke = npc.actStart();
             }
         } else if (!othersLine) {
-            if (!node.anim().isEmpty()) {
+            // what just happened, in the figure's own words, and in its gesture for it where it has one; else the node's movement
+            boolean gesture = moment != null && !NpcActs.gestures(s.kind, moment).isEmpty();
+            if (!node.anim().isEmpty() && !gesture) {
                 npc.act("anim:" + node.anim());
                 s.spoke = npc.actStart();
-            } else {
-                if (ours && npc.act().startsWith("line:") && npc.busy()) {
-                    npc.act("");                                // the line before is cut off by going on
-                    s.spoke = -1;
-                }
-                // what just happened, in the figure's own gesture and words
-                if (moment != null && npc.moment(moment)) s.said = npc.sayStart();
+            } else if (ours && npc.act().startsWith("line:") && npc.busy()) {
+                npc.act("");                                    // the line before is cut off by going on
+                s.spoke = -1;
             }
+            if (moment != null && npc.moment(moment)) s.said = npc.sayStart();
         }
         npc.attend(200);
 
