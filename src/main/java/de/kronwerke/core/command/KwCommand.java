@@ -597,8 +597,8 @@ public final class KwCommand {
 
     private static int loadtestInfo(CommandContext<CommandSourceStack> c) {
         int n = de.kronwerke.core.loadtest.LoadTest.count();
-        ok(c, n == 0 ? "Kein Lasttest. /kw admin loadtest start <stehend> <fliegend> [radius] [blöcke pro tick]"
-                : n + " Testspieler, davon " + de.kronwerke.core.loadtest.LoadTest.travellers() + " fliegend. Zusammen "
+        ok(c, n == 0 ? "Kein Lasttest. /kw admin loadtest start <stehend> <unterwegs> [radius] [blöcke pro tick, unter 1 am Boden]"
+                : n + " Testspieler, davon " + de.kronwerke.core.loadtest.LoadTest.travellers() + " unterwegs. Zusammen "
                         + de.kronwerke.core.loadtest.LoadTest.waited() + " Ticks auf Chunks gewartet. /kw admin loadtest stop entfernt sie.");
         return 1;
     }
@@ -609,7 +609,7 @@ public final class KwCommand {
         int n = de.kronwerke.core.loadtest.LoadTest.start(c.getSource().getServer(), settlers, travellers, radius, speed,
                 de.kronwerke.core.loadtest.LoadTest.flyHeight(c.getSource().getServer()));
         if (n == 0 && de.kronwerke.core.loadtest.LoadTest.waiting()) ok(c, "Die Chunks um den Spawn laden noch, die Testspieler kommen gleich.");
-        else ok(c, n + " Testspieler dazu (" + travellers + " fliegend, " + speed + " Blöcke pro Tick, Radius " + radius + "). Jetzt "
+        else ok(c, n + " Testspieler dazu (" + travellers + (speed < de.kronwerke.core.loadtest.LoadBot.GROUND_SPEED ? " am Boden, " : " fliegend, ") + speed + " Blöcke pro Tick, Radius " + radius + "). Jetzt "
                 + de.kronwerke.core.loadtest.LoadTest.count() + ".");
         return 1;
     }

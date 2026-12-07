@@ -62,6 +62,10 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.BooleanValue MACHINE_LOCKS;
     public static final ModConfigSpec.BooleanValue CHEAP_TNT_EXPOSURE;
     public static final ModConfigSpec.IntValue GOAL_PAUSE_TICKS;
+    public static final ModConfigSpec.BooleanValue STRUCTURE_STARTS_LOADED_ONLY;
+    public static final ModConfigSpec.IntValue TRACKER_REFRESH_TICKS;
+    public static final ModConfigSpec.BooleanValue SKIP_BLENDING_SCAN;
+    public static final ModConfigSpec.BooleanValue VEIN_INDEX;
     public static final ModConfigSpec.IntValue SPAWN_RADIUS;
     public static final ModConfigSpec.IntValue ARRIVAL_GRACE;
     public static final ModConfigSpec.IntValue SLEEP_PERCENT;
@@ -311,6 +315,14 @@ public final class KronwerkeConfig {
                 .define("tagIndex", true);
         GOAL_PAUSE_TICKS = b.comment("After a mob decided not to flee (rabbits, cats, foxes, villagers) or a baby not to follow its parent, how many ticks until it asks again. Both search every entity around, which made crowded pens expensive. 0 asks every time like vanilla.")
                 .defineInRange("goalPauseTicks", 5, 0, 40);
+        STRUCTURE_STARTS_LOADED_ONLY = b.comment("Structure checks outside world generation (advancements asking whether a player is in a structure, structure mobs in natural spawning, mods) read structure starts only from chunks that are loaded. Vanilla reads a start chunk that is not loaded from disk on the server thread, which with players flying through the world held the server for seconds. A start chunk that is not loaded counts as no structure there until it is; world generation is not touched.")
+                .define("structureStartsLoadedOnly", true);
+        TRACKER_REFRESH_TICKS = b.comment("A moving player checks which entities it can see every this many ticks, and at once when it moves into another chunk section. Vanilla checks every entity of the dimension for every moving player on every tick, which with 60 players and thousands of entities was a tenth of the tick. 0 or 1 checks every time like vanilla.")
+                .defineInRange("trackerRefreshTicks", 10, 0, 40);
+        SKIP_BLENDING_SCAN = b.comment("World generation does not read every chunk of each region file to look for chunks of older game versions to blend with. Kronwerke's worlds are generated new with this version, so there are none, and the scan made the world generation queue wait for the disk after every start. Turn this off for a world that was upgraded from an older version.")
+                .define("skipBlendingScan", true);
+        VEIN_INDEX = b.comment("Immersive Engineering checks every new mineral vein against all veins of the dimension, hundreds of thousands in a pregenerated world, on the single world generation queue. With this it looks only at the veins close enough to overlap. The veins are the same.")
+                .define("veinIndex", true);
         b.pop();
 
         b.push("testing");

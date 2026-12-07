@@ -14,9 +14,10 @@ import net.neoforged.neoforge.network.registration.ChannelAttributes;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 
-/** The connection of a load test bot: never sends, never receives, never closes by itself. */
+/** The connection of a load test bot: never sends, never receives, closes only when the test ends. */
 public final class BotConnection extends Connection {
     private static final SocketAddress ADDRESS = new InetSocketAddress("127.0.0.1", 0);
+    private boolean closed;
 
     public BotConnection() {
         super(PacketFlow.SERVERBOUND);
@@ -46,7 +47,12 @@ public final class BotConnection extends Connection {
 
     @Override
     public boolean isConnected() {
-        return true;
+        return !closed;
+    }
+
+    /** From now on the connection counts as gone, like a client's that left. */
+    void close() {
+        closed = true;
     }
 
     @Override
