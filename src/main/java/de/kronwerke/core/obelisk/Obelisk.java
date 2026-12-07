@@ -128,7 +128,7 @@ public final class Obelisk {
         // the whole list once in a while; a quick second click just says no
         Long shownAt = listShown.get(player.getUUID());
         if (shownAt != null && System.currentTimeMillis() - shownAt < 30_000) {
-            player.displayClientMessage(Text.t("obelisk.not_this", "Das braucht der Obelisk gerade nicht.").withStyle(ChatFormatting.GRAY), true);
+            player.displayClientMessage(Text.t("obelisk.not_this", "Das braucht der Obelisk gerade nicht.").withStyle(ChatFormatting.WHITE), true);
             return;
         }
         listShown.put(player.getUUID(), System.currentTimeMillis());
@@ -522,8 +522,8 @@ public final class Obelisk {
                 ObeliskRite.title(player, Text.t("obelisk.accepts", "Der Obelisk nimmt an").withStyle(ChatFormatting.GOLD),
                         Component.literal(pillar.title() + "  " + pillarPercent(gm, g, pillar) + "%").withStyle(ChatFormatting.GRAY));
             }
-            Component word = Text.t("obelisk.offering", "%s gibt %s %s", Component.literal(name).withStyle(ChatFormatting.WHITE),
-                    Component.literal(Text.number(amount)).withStyle(ChatFormatting.WHITE), Text.item(item.item())).withStyle(ChatFormatting.GRAY);
+            Component word = Text.t("obelisk.offering", "%s gibt %s %s", Component.literal(name).withStyle(ChatFormatting.GOLD),
+                    Component.literal(Text.number(amount)), Text.item(item.item())).withStyle(ChatFormatting.WHITE);
             for (ServerPlayer p : level.players()) {
                 if (p.blockPosition().distSqr(core) < 64 * 64) p.displayClientMessage(word, true);
             }

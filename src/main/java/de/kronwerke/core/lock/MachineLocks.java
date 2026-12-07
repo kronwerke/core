@@ -460,8 +460,8 @@ public final class MachineLocks {
             toldAt.put(at.asLong(), now);
             if (toldAt.size() > 4096) toldAt.clear();
             // named, and only for who stands at it: a hall of machines must not talk to everyone
-            Component machine = sl.getBlockState(at).getBlock().getName().copy().withStyle(ChatFormatting.WHITE);
-            Component named = Component.translatableWithFallback("kronwerke.machinelock.named", "%s: %s", machine, msg).withStyle(ChatFormatting.GRAY);
+            Component machine = sl.getBlockState(at).getBlock().getName().copy().withStyle(ChatFormatting.GOLD);
+            Component named = Component.translatableWithFallback("kronwerke.machinelock.named", "%s: %s", machine, msg).withStyle(ChatFormatting.WHITE);
             de.kronwerke.core.net.LockHintPayload hint = new de.kronwerke.core.net.LockHintPayload(at, false, msg);
             for (ServerPlayer p : sl.players()) {
                 if (p.blockPosition().distSqr(at) > 8 * 8) continue;
@@ -528,17 +528,18 @@ public final class MachineLocks {
         return hasStage(p, appliedStage + 1);
     }
 
+    /** The line for a recipe that waits for its stage: white with the names in colour, because over the hotbar grey is lost over stone and snow. */
     private static Component message(int need, boolean grid, Component what) {
         Component stage = LockedItems.stageName(ResourceLocation.fromNamespaceAndPath("kronwerke", "stage" + need))
                 .copy().withStyle(ChatFormatting.YELLOW);
         if (what != null) {
             return grid
-                    ? Component.translatableWithFallback("kronwerke.machinelock.grid_item", "%s kannst du erst ab %s herstellen.", what, stage).withStyle(ChatFormatting.GRAY)
-                    : Component.translatableWithFallback("kronwerke.machinelock.machine_item", "%s gibt es hier erst ab %s.", what, stage).withStyle(ChatFormatting.GRAY);
+                    ? Component.translatableWithFallback("kronwerke.machinelock.grid_item", "%s kannst du erst ab %s herstellen.", what, stage).withStyle(ChatFormatting.WHITE)
+                    : Component.translatableWithFallback("kronwerke.machinelock.machine_item", "%s gibt es hier erst ab %s.", what, stage).withStyle(ChatFormatting.WHITE);
         }
         return grid
-                ? Component.translatableWithFallback("kronwerke.machinelock.grid", "Das kannst du erst ab %s herstellen.", stage).withStyle(ChatFormatting.GRAY)
-                : Component.translatableWithFallback("kronwerke.machinelock.machine", "Diese Maschine stellt das erst ab %s her.", stage).withStyle(ChatFormatting.GRAY);
+                ? Component.translatableWithFallback("kronwerke.machinelock.grid", "Das kannst du erst ab %s herstellen.", stage).withStyle(ChatFormatting.WHITE)
+                : Component.translatableWithFallback("kronwerke.machinelock.machine", "Diese Maschine stellt das erst ab %s her.", stage).withStyle(ChatFormatting.WHITE);
     }
 
     /** The name of what the held back recipe makes, or null when it makes no item (fluids, chemicals). */
@@ -546,7 +547,7 @@ public final class MachineLocks {
     private static Component resultName(Held hit, ServerLevel level) {
         try {
             net.minecraft.world.item.ItemStack out = ((Recipe) hit.holder().value()).getResultItem(level.registryAccess());
-            return out.isEmpty() ? null : out.getHoverName().copy().withStyle(ChatFormatting.WHITE);
+            return out.isEmpty() ? null : out.getHoverName().copy().withStyle(ChatFormatting.GOLD);
         } catch (RuntimeException e) {
             return null;
         }

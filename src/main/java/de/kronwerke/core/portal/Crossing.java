@@ -83,7 +83,7 @@ public final class Crossing {
             for (Entity rider : e.getPassengers()) {
                 if (rider instanceof ServerPlayer rp && rideHint.getOrDefault(rp.getUUID(), 0L) < level.getGameTime()) {
                     rideHint.put(rp.getUUID(), level.getGameTime() + 100);
-                    rp.displayClientMessage(Text.t("portal.ride", "Steig erst ab: das Portal nimmt nur dich mit, kein Reittier und kein Boot.").withStyle(ChatFormatting.GRAY), true);
+                    rp.displayClientMessage(Text.t("portal.ride", "Steig erst ab: das Portal nimmt nur dich mit, kein Reittier und kein Boot.").withStyle(ChatFormatting.WHITE), true);
                 }
             }
             return true; // animals, items and carts stay on this side
@@ -571,8 +571,8 @@ public final class Crossing {
         Long q = quiet.get(p.getUUID());
         if (q != null && q > now) return;
         quiet.put(p.getUUID(), now + 5_000);
-        p.displayClientMessage(Text.t("crossing.closed", "Das Portal flackert: %s ist gerade nicht erreichbar.", label(host, dim))
-                .withStyle(ChatFormatting.GRAY), true);
+        p.displayClientMessage(Text.t("crossing.closed", "Das Portal flackert: %s ist gerade nicht erreichbar.",
+                label(host, dim).copy().withStyle(ChatFormatting.GOLD)).withStyle(ChatFormatting.WHITE), true);
     }
 
     private static Component label(NetworkSync.Peer host, ResourceKey<Level> dim) {

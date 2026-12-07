@@ -200,7 +200,8 @@ public final class LockedItems {
                 case "full" -> Component.translatableWithFallback("kronwerke.unlock.full", "%s Mach Platz im Inventar, dann kannst du es aufheben.", why);
                 default -> why;
             };
-            player.displayClientMessage(line.copy().withStyle(ChatFormatting.GRAY), true);
+            // white with the names in colour, as every hint over the hotbar: grey is lost over stone and snow
+            player.displayClientMessage(line.copy().withStyle(ChatFormatting.WHITE), true);
             return;
         }
         // the item keeps its name secret until its stage opens, like in the tooltip
@@ -212,7 +213,7 @@ public final class LockedItems {
             default -> "Das gehört zu %2$s. Du kannst es einstecken, aber noch nicht benutzen.";
         };
         player.displayClientMessage(Component.translatableWithFallback("kronwerke.locked." + what, fallback, item, stage)
-                .withStyle(ChatFormatting.GRAY), true);
+                .withStyle(ChatFormatting.WHITE), true);
     }
 
     /** Whether an item belongs to a Kronwerke stage the server has not opened yet. */

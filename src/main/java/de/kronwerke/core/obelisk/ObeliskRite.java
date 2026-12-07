@@ -218,7 +218,7 @@ public final class ObeliskRite {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) p.displayClientMessage(line, true);
             level.playSound(null, core.above(10), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.5f, 1.2f);
             if (next != null && !next.description().isEmpty()) {
-                Component desc = next.text().withStyle(ChatFormatting.GRAY);
+                Component desc = next.text().withStyle(ChatFormatting.WHITE);
                 s.at(60, () -> {
                     for (ServerPlayer p : server.getPlayerList().getPlayers()) p.displayClientMessage(desc, true);
                 });

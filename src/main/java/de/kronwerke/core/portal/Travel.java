@@ -342,7 +342,7 @@ public final class Travel {
         if (p.isSpectator() || !p.isAlive() || leaving.containsKey(id)) return;
         if (p.isPassenger()) {
             if (!inPortal.containsKey(id)) {
-                p.displayClientMessage(Text.t("portal.ride", "Steig erst ab: das Portal nimmt nur dich mit, kein Reittier und kein Boot.").withStyle(ChatFormatting.GRAY), true);
+                p.displayClientMessage(Text.t("portal.ride", "Steig erst ab: das Portal nimmt nur dich mit, kein Reittier und kein Boot.").withStyle(ChatFormatting.WHITE), true);
                 inPortal.put(id, new long[] {tick + 100, tick + 100, pos.asLong()}); // quiet for five seconds
             }
             return;
@@ -353,7 +353,7 @@ public final class Travel {
             NetworkSync.Peer target = portalFor(p);
             if (target == null || !target.bus() || !target.running() || target.host().isEmpty()) {
                 p.displayClientMessage(Text.t("portal.closed", "Das Portal flackert: die andere Welt ist gerade nicht erreichbar.")
-                        .withStyle(ChatFormatting.GRAY), true);
+                        .withStyle(ChatFormatting.WHITE), true);
                 inPortal.put(id, new long[] {tick + 100, tick + 100, pos.asLong()}); // quiet for five seconds
                 return;
             }

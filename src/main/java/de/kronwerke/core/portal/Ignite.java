@@ -84,7 +84,7 @@ public final class Ignite {
         if (shape == null && burning) return; // nothing to light, and no gem lost on it
         if (shape == null) {
             e.getEntity().displayClientMessage(Text.t("portal.frame", "Der Rahmen ist nicht geschlossen: innen 2 bis 21 breit, 3 bis 21 hoch, rundherum Grubenrahmen.")
-                    .withStyle(ChatFormatting.GRAY), true);
+                    .withStyle(ChatFormatting.WHITE), true);
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.FAIL);
             return;
