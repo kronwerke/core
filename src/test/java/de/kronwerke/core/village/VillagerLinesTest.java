@@ -231,7 +231,7 @@ class VillagerLinesTest {
             if (pick != null && pick.effects().stream().anyMatch(fx -> fx.has("hand_in"))) picked.add("hand_in>" + pick.go());
             for (TalkDef.Choice c : offered) {
                 // to a quest's end or its offer, once per conversation, so asking for "today" twice does not go round
-                if (pick == null && !c.journal() && (c.go().endsWith("_done") || c.go().endsWith("_offer") || c.go().equals("more")) && !picked.contains(node + ">" + c.go())) pick = c;
+                if (pick == null && !c.journal() && (c.go().endsWith("_done") || c.go().endsWith("_offer") || c.go().equals("more") || c.go().startsWith("studies_") || c.go().equals("bestiary")) && !picked.contains(node + ">" + c.go())) pick = c;
             }
             if (pick == null) return shown;
             picked.add(node + ">" + pick.go());

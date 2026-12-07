@@ -251,71 +251,37 @@
         },
         {"text": {"de": "Die Weltformel?", "en": "The theory of everything?"}, "if": {"available": "scientist/formula"}, "go": "formula_offer"},
         {
-          "text": {"de": "Ich darf nach Eternal Starlight.", "en": "I may enter Eternal Starlight."},
-          "if": {"available": "scientist/catch_starlight"},
-          "go": "catch_starlight_offer"
+          "text": {"de": "Was ist mit Tieren?", "en": "What about animals?"},
+          "if": {
+            "any": [
+              {"available": "scientist/catch_snow"},
+              {"available": "scientist/catch_sky"},
+              {"available": "scientist/catch_deep"},
+              {"available": "scientist/catch_far"},
+              {"available": "scientist/catch_starlight"}
+            ]
+          },
+          "go": "bestiary"
         },
         {
-          "text": {"de": "Bestiarium: Ferne Arten?", "en": "Bestiary: distant species?"},
-          "if": {"available": "scientist/catch_far"},
-          "go": "catch_far_offer"
+          "text": {"de": "Studien aus dem Sternwerk?", "en": "Studies from the Star Works?"},
+          "if": {"any": [{"available": "scientist/study_end"}, {"available": "scientist/study_stars"}]},
+          "go": "studies_4"
         },
         {
-          "text": {"de": "Bestiarium: Was im Dunkeln lebt?", "en": "Bestiary: what lives in the dark?"},
-          "if": {"available": "scientist/catch_deep"},
-          "go": "catch_deep_offer"
+          "text": {"de": "Studien aus dem Stahlwerk?", "en": "Studies from the Steel Works?"},
+          "if": {"any": [{"available": "scientist/study_depths"}, {"available": "scientist/study_order"}, {"available": "scientist/study_spirits"}]},
+          "go": "studies_3"
         },
         {
-          "text": {"de": "Bestiarium: Himmel und Hölle?", "en": "Bestiary: heaven and hell?"},
-          "if": {"available": "scientist/catch_sky"},
-          "go": "catch_sky_offer"
-        },
-        {"text": {"de": "Was ist das für ein Glas?", "en": "What's that jar?"}, "if": {"available": "scientist/catch_snow"}, "go": "catch_snow_offer"},
-        {"text": {"de": "Studie: Sternenstaub?", "en": "Study: stardust?"}, "if": {"available": "scientist/study_stars"}, "go": "study_stars_offer"},
-        {
-          "text": {"de": "Studie: Das Ende der Welt?", "en": "Study: the end of the world?"},
-          "if": {"available": "scientist/study_end"},
-          "go": "study_end_offer"
+          "text": {"de": "Studien aus dem Messingwerk?", "en": "Studies from the Brass Works?"},
+          "if": {"any": [{"available": "scientist/study_nether"}, {"available": "scientist/study_sky"}, {"available": "scientist/study_machines"}]},
+          "go": "studies_2"
         },
         {
-          "text": {"de": "Studie: Geister und Seelen?", "en": "Study: spirits and souls?"},
-          "if": {"available": "scientist/study_spirits"},
-          "go": "study_spirits_offer"
-        },
-        {
-          "text": {"de": "Studie: Die Ordnung der Dinge?", "en": "Study: the order of things?"},
-          "if": {"available": "scientist/study_order"},
-          "go": "study_order_offer"
-        },
-        {
-          "text": {"de": "Studie: Unter der Welt?", "en": "Study: beneath the world?"},
-          "if": {"available": "scientist/study_depths"},
-          "go": "study_depths_offer"
-        },
-        {
-          "text": {"de": "Studie: Messing und Mana?", "en": "Study: brass and mana?"},
-          "if": {"available": "scientist/study_machines"},
-          "go": "study_machines_offer"
-        },
-        {
-          "text": {"de": "Studie: Der Himmel darüber?", "en": "Study: the sky above?"},
-          "if": {"available": "scientist/study_sky"},
-          "go": "study_sky_offer"
-        },
-        {
-          "text": {"de": "Studie: Die heiße Seite?", "en": "Study: the hot side?"},
-          "if": {"available": "scientist/study_nether"},
-          "go": "study_nether_offer"
-        },
-        {
-          "text": {"de": "Studie: Dampf und Zahnrad?", "en": "Study: steam and cogs?"},
-          "if": {"available": "scientist/study_mechanics"},
-          "go": "study_mechanics_offer"
-        },
-        {
-          "text": {"de": "Studie: Magie im Schnee?", "en": "Study: magic in the snow?"},
-          "if": {"available": "scientist/study_magic"},
-          "go": "study_magic_offer"
+          "text": {"de": "Studien aus dem Steinwerk?", "en": "Studies from the Stone Works?"},
+          "if": {"any": [{"available": "scientist/study_magic"}, {"available": "scientist/study_mechanics"}]},
+          "go": "studies_1"
         },
         {
           "text": {"de": "Gibt es eine Messreihe?", "en": "Is there a series of measurements?"},
@@ -331,7 +297,6 @@
           "go": "series_offer"
         },
         {"text": {"de": "Was kann ich mit den Punkten machen?", "en": "What can I do with the points?"}, "go": "points"},
-        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
         {"text": {"de": "Bis dann.", "en": "See you."}}
       ]
     },
@@ -485,71 +450,37 @@
         },
         {"text": {"de": "Die Weltformel?", "en": "The theory of everything?"}, "if": {"available": "scientist/formula"}, "go": "formula_offer"},
         {
-          "text": {"de": "Ich darf nach Eternal Starlight.", "en": "I may enter Eternal Starlight."},
-          "if": {"available": "scientist/catch_starlight"},
-          "go": "catch_starlight_offer"
+          "text": {"de": "Was ist mit Tieren?", "en": "What about animals?"},
+          "if": {
+            "any": [
+              {"available": "scientist/catch_snow"},
+              {"available": "scientist/catch_sky"},
+              {"available": "scientist/catch_deep"},
+              {"available": "scientist/catch_far"},
+              {"available": "scientist/catch_starlight"}
+            ]
+          },
+          "go": "bestiary"
         },
         {
-          "text": {"de": "Bestiarium: Ferne Arten?", "en": "Bestiary: distant species?"},
-          "if": {"available": "scientist/catch_far"},
-          "go": "catch_far_offer"
+          "text": {"de": "Studien aus dem Sternwerk?", "en": "Studies from the Star Works?"},
+          "if": {"any": [{"available": "scientist/study_end"}, {"available": "scientist/study_stars"}]},
+          "go": "studies_4"
         },
         {
-          "text": {"de": "Bestiarium: Was im Dunkeln lebt?", "en": "Bestiary: what lives in the dark?"},
-          "if": {"available": "scientist/catch_deep"},
-          "go": "catch_deep_offer"
+          "text": {"de": "Studien aus dem Stahlwerk?", "en": "Studies from the Steel Works?"},
+          "if": {"any": [{"available": "scientist/study_depths"}, {"available": "scientist/study_order"}, {"available": "scientist/study_spirits"}]},
+          "go": "studies_3"
         },
         {
-          "text": {"de": "Bestiarium: Himmel und Hölle?", "en": "Bestiary: heaven and hell?"},
-          "if": {"available": "scientist/catch_sky"},
-          "go": "catch_sky_offer"
-        },
-        {"text": {"de": "Was ist das für ein Glas?", "en": "What's that jar?"}, "if": {"available": "scientist/catch_snow"}, "go": "catch_snow_offer"},
-        {"text": {"de": "Studie: Sternenstaub?", "en": "Study: stardust?"}, "if": {"available": "scientist/study_stars"}, "go": "study_stars_offer"},
-        {
-          "text": {"de": "Studie: Das Ende der Welt?", "en": "Study: the end of the world?"},
-          "if": {"available": "scientist/study_end"},
-          "go": "study_end_offer"
+          "text": {"de": "Studien aus dem Messingwerk?", "en": "Studies from the Brass Works?"},
+          "if": {"any": [{"available": "scientist/study_nether"}, {"available": "scientist/study_sky"}, {"available": "scientist/study_machines"}]},
+          "go": "studies_2"
         },
         {
-          "text": {"de": "Studie: Geister und Seelen?", "en": "Study: spirits and souls?"},
-          "if": {"available": "scientist/study_spirits"},
-          "go": "study_spirits_offer"
-        },
-        {
-          "text": {"de": "Studie: Die Ordnung der Dinge?", "en": "Study: the order of things?"},
-          "if": {"available": "scientist/study_order"},
-          "go": "study_order_offer"
-        },
-        {
-          "text": {"de": "Studie: Unter der Welt?", "en": "Study: beneath the world?"},
-          "if": {"available": "scientist/study_depths"},
-          "go": "study_depths_offer"
-        },
-        {
-          "text": {"de": "Studie: Messing und Mana?", "en": "Study: brass and mana?"},
-          "if": {"available": "scientist/study_machines"},
-          "go": "study_machines_offer"
-        },
-        {
-          "text": {"de": "Studie: Der Himmel darüber?", "en": "Study: the sky above?"},
-          "if": {"available": "scientist/study_sky"},
-          "go": "study_sky_offer"
-        },
-        {
-          "text": {"de": "Studie: Die heiße Seite?", "en": "Study: the hot side?"},
-          "if": {"available": "scientist/study_nether"},
-          "go": "study_nether_offer"
-        },
-        {
-          "text": {"de": "Studie: Dampf und Zahnrad?", "en": "Study: steam and cogs?"},
-          "if": {"available": "scientist/study_mechanics"},
-          "go": "study_mechanics_offer"
-        },
-        {
-          "text": {"de": "Studie: Magie im Schnee?", "en": "Study: magic in the snow?"},
-          "if": {"available": "scientist/study_magic"},
-          "go": "study_magic_offer"
+          "text": {"de": "Studien aus dem Steinwerk?", "en": "Studies from the Stone Works?"},
+          "if": {"any": [{"available": "scientist/study_magic"}, {"available": "scientist/study_mechanics"}]},
+          "go": "studies_1"
         },
         {
           "text": {"de": "Gibt es eine Messreihe?", "en": "Is there a series of measurements?"},
@@ -565,7 +496,6 @@
           "go": "series_offer"
         },
         {"text": {"de": "Was kann ich mit den Punkten machen?", "en": "What can I do with the points?"}, "go": "points"},
-        {"text": {"de": "Zeig mir meine Aufgaben.", "en": "Show me my tasks."}, "journal": true},
         {"text": {"de": "Bis dann.", "en": "See you."}}
       ]
     },
@@ -733,6 +663,108 @@
       "anim": "hum",
       "do": [{"flag": "scientist_formula_told"}],
       "next": "lab"
+    },
+    "bestiary": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {"text": {"de": "Was ist das für ein Glas?", "en": "What's that jar?"}, "if": {"available": "scientist/catch_snow"}, "go": "catch_snow_offer"},
+        {
+          "text": {"de": "Bestiarium: Himmel und Hölle?", "en": "Bestiary: heaven and hell?"},
+          "if": {"available": "scientist/catch_sky"},
+          "go": "catch_sky_offer"
+        },
+        {
+          "text": {"de": "Bestiarium: Was im Dunkeln lebt?", "en": "Bestiary: what lives in the dark?"},
+          "if": {"available": "scientist/catch_deep"},
+          "go": "catch_deep_offer"
+        },
+        {
+          "text": {"de": "Bestiarium: Ferne Arten?", "en": "Bestiary: distant species?"},
+          "if": {"available": "scientist/catch_far"},
+          "go": "catch_far_offer"
+        },
+        {
+          "text": {"de": "Ich darf nach Eternal Starlight.", "en": "I may enter Eternal Starlight."},
+          "if": {"available": "scientist/catch_starlight"},
+          "go": "catch_starlight_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_4": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Das Ende der Welt?", "en": "Study: the end of the world?"},
+          "if": {"available": "scientist/study_end"},
+          "go": "study_end_offer"
+        },
+        {"text": {"de": "Studie: Sternenstaub?", "en": "Study: stardust?"}, "if": {"available": "scientist/study_stars"}, "go": "study_stars_offer"},
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_3": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Unter der Welt?", "en": "Study: beneath the world?"},
+          "if": {"available": "scientist/study_depths"},
+          "go": "study_depths_offer"
+        },
+        {
+          "text": {"de": "Studie: Die Ordnung der Dinge?", "en": "Study: the order of things?"},
+          "if": {"available": "scientist/study_order"},
+          "go": "study_order_offer"
+        },
+        {
+          "text": {"de": "Studie: Geister und Seelen?", "en": "Study: spirits and souls?"},
+          "if": {"available": "scientist/study_spirits"},
+          "go": "study_spirits_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_2": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Die heiße Seite?", "en": "Study: the hot side?"},
+          "if": {"available": "scientist/study_nether"},
+          "go": "study_nether_offer"
+        },
+        {
+          "text": {"de": "Studie: Der Himmel darüber?", "en": "Study: the sky above?"},
+          "if": {"available": "scientist/study_sky"},
+          "go": "study_sky_offer"
+        },
+        {
+          "text": {"de": "Studie: Messing und Mana?", "en": "Study: brass and mana?"},
+          "if": {"available": "scientist/study_machines"},
+          "go": "study_machines_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
+    },
+    "studies_1": {
+      "text": {"de": "Such dir eins aus. Ich nehme alles, solange es beschriftet ist.", "en": "Pick one. I take everything, as long as it's labelled."},
+      "anim": "ponder",
+      "choices": [
+        {
+          "text": {"de": "Studie: Magie im Schnee?", "en": "Study: magic in the snow?"},
+          "if": {"available": "scientist/study_magic"},
+          "go": "study_magic_offer"
+        },
+        {
+          "text": {"de": "Studie: Dampf und Zahnrad?", "en": "Study: steam and cogs?"},
+          "if": {"available": "scientist/study_mechanics"},
+          "go": "study_mechanics_offer"
+        },
+        {"text": {"de": "Etwas anderes.", "en": "Something else."}, "go": "more"}
+      ]
     },
     "intrusion_offer": {
       "text": {
