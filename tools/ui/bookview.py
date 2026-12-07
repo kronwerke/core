@@ -496,7 +496,7 @@ def draw_emblem(ui, cx, cy):
     ui.rect(tx0 + 1, top + 1, tx1, cy + 22, PAPER[1])
     for yy in range(top + 4, cy + 22, 4):
         ui.hline(tx0 + 1, tx1, yy, PAPER[3])
-        off = 3 if (yy // 4) % 2 else 0
+        off = 3 if ((yy - top) // 4) % 2 else 0
         for xx in range(tx0 + 1 + off, tx1, 6):
             ui.vline(xx, yy - 3, yy, PAPER[3])
     ui.ring(cx, top + 9, 2.6, 3.6, INK2)
