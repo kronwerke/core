@@ -101,7 +101,10 @@ public final class QueueScreen extends KwScreen {
         g.drawCenteredString(font, place, 0, 0, Ui.GOLD);
         g.pose().popPose();
         g.drawCenteredString(font, Text.t("queue.place", "Platz %s von %s in der Warteschlange", state.position(), state.waiting()), cx, y + 50, Ui.TEXT);
-        g.drawCenteredString(font, Text.t("queue.online", "%s von %s Spielern im Netzwerk", state.online(), state.limit()), cx, y + 63, Ui.MUTED);
+        // the limit is the shown maximum; the network admits more, so "105 of 60" would read as a fault
+        Component online = state.online() > state.limit() ? Text.t("queue.online_count", "%s Spieler im Netzwerk", state.online())
+                : Text.t("queue.online", "%s von %s Spielern im Netzwerk", state.online(), state.limit());
+        g.drawCenteredString(font, online, cx, y + 63, Ui.MUTED);
         long s = (System.currentTimeMillis() - since) / 1000;
         int eta = state.etaSeconds();
         Component waitLine = eta <= 0 ? Text.t("queue.waited", "Du wartest seit %s:%s.", s / 60, String.format("%02d", s % 60))
