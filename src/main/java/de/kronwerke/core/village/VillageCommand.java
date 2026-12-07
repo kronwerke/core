@@ -78,7 +78,8 @@ public final class VillageCommand {
             for (Map.Entry<String, PlayerState.Quest> e : s.quests.entrySet()) {
                 QuestDef def = Village.data().quests().get(e.getKey());
                 b.append("\n quest ").append(e.getKey()).append(": ").append(e.getValue().state);
-                if (e.getValue().runs > 1 || (e.getValue().runs == 1 && PlayerState.ACTIVE.equals(e.getValue().state))) b.append(", done ").append(e.getValue().runs).append(" times");
+                int runs = e.getValue().runs;
+                if (runs > 1 || (runs == 1 && !PlayerState.DONE.equals(e.getValue().state))) b.append(", finished ").append(runs).append(runs == 1 ? " time" : " times");
                 if (def == null) {
                     b.append(" (not in the data) ").append(e.getValue().tasks);
                     continue;
