@@ -233,16 +233,14 @@ final class JournalPages {
         int tx = x + 30;
         bold(g, v.name(), tx, y0 + 11, right - tx, INK_RED);
         long running = v.quests().stream().filter(q -> !q.done()).count();
-        text(g, Ui.fit(font, tr("village.journal.count_short", "%s laufend, %s fertig", running, v.quests().size() - running), right - tx), tx, y0 + 23, INK2);
-        int ly = y0 + 42;
+        // in the smallest window the count takes two lines, and the list moves down for it
+        int countEnd = wrap(g, tr("village.journal.count_short", "%s laufend, %s fertig", running, v.quests().size() - running), tx, y0 + 23, right - tx, INK2);
+        int ly = y0 + 42 + Math.max(0, countEnd - (y0 + 33));
         text(g, tr("village.journal.quests", "Aufträge"), x, ly, INK_FADE);
         ly += 12;
         int footTop = footTop(x, y1, right);
-        int rows = rows(v);
-        // the list as long as it is; what the villager opens below it if there is room, else the list scrolls alone
-        int opensH = v.opens().isEmpty() ? 0 : opensHeight(v, x, right) + 6;
-        int listEnd = Math.min(ly + rows * ROW, footTop - 8 - opensH);
-        if (listEnd < ly + ROW) listEnd = Math.min(ly + rows * ROW, footTop - 8);
+        // the list as long as it is, up to the foot; what the villager opens below it where it fits whole
+        int listEnd = Math.min(ly + rows(v) * ROW, footTop - 8);
         list(g, v, s, x, ly, right, listEnd, r[2] - 4);
         if (!v.opens().isEmpty() && listEnd + 6 + opensHeight(v, x, right) <= footTop - 8) opens(g, v, x, listEnd + 6, right, footTop - 8);
         foot(g, x, y1, right);
@@ -288,7 +286,7 @@ final class JournalPages {
         }
         if (v.offer()) {
             sign(g, "star_red", tx, ly);
-            text(g, Ui.fit(font, tr("village.journal.offer_short", "Hat eine Aufgabe für dich"), right - tx - 13), tx + 13, ly + 1, INK_RED);
+            text(g, Ui.fit(font, tr("village.journal.offer_short", "Neue Aufgabe"), right - tx - 13), tx + 13, ly + 1, INK_RED);
         } else if (v.quests().isEmpty()) {
             text(g, tr("village.journal.none_yet", "Noch keine."), tx + 2, ly + 1, INK_FADE);
         }
@@ -363,7 +361,9 @@ final class JournalPages {
         if (!view.points().isEmpty()) {
             ClientVillage.Points p = view.points().get(0);
             sign(g, "star", x, fy + 1);
-            text(g, Ui.fit(font, p.name() + ": " + Ui.number(p.value()), right - x - 12), x + 12, fy + 1, INK2);
+            // where the line is cut, the name gives way and the number stays
+            String value = ": " + Ui.number(p.value());
+            text(g, Ui.fit(font, p.name(), right - x - 12 - font.width(value)) + value, x + 12, fy + 1, INK2);
             if (view.points().size() > 1 && over(x, fy, right, fy + 11)) {
                 for (ClientVillage.Points q : view.points()) tip.add(Component.literal(q.name() + ": " + Ui.number(q.value())));
             }
@@ -539,11 +539,13 @@ final class JournalPages {
         }
         boolean follows = q.id().equals(view.followed());
         String label = follows ? tr("village.journal.unfollow", "Nicht mehr verfolgen") : tr("village.journal.follow", "Verfolgen");
+        // on the narrowest page the long label gives way to a short one
+        if (follows && font.width(label) + 6 > right - x) label = tr("village.journal.unfollow_short", "Nicht verfolgen");
         int bw = Math.min(right - x, font.width(label) + 20);
         int bx = right - bw, by = fy + 4;
         boolean hover = over(bx, by, bx + bw, by + 18);
         g.blitSprite(JournalBook.sprite((follows ? "plate" : "plate_main") + (hover ? "_hover" : "")), bx, by, bw, 18);
-        String shown = Ui.fit(font, label, bw - 8);
+        String shown = Ui.fit(font, label, bw - 6);
         int tw = font.width(shown);
         g.drawString(font, shown, bx + (bw - tw) / 2 + (bw % 2), by + 5, hover ? BRASS_LIGHT : CREAM, true);
         spot(bx, by, bx + bw, by + 18, "follow", v.kind(), q.id());
@@ -560,7 +562,7 @@ final class JournalPages {
         int x = r[0] + 12, right = r[2] - 9, y = r[1] + 26;
         String s = v.offer() ? tr("village.journal.offer", "Hat eine Aufgabe für dich.") : tr("village.journal.nothing", "Hat gerade nichts für dich.");
         y = wrap(g, s, x, y, right - x, v.offer() ? INK_RED : INK2) + 4;
-        if (v.offer()) wrap(g, tr("village.journal.offer_hint", "Sprich mit ihr oder ihm: ein Rechtsklick genügt."), x, y, right - x, INK2);
+        if (v.offer()) wrap(g, tr("village.journal.none_hint", "Sprich die Leute an: ein Rechtsklick genügt."), x, y, right - x, INK2);
     }
 
     /** Nobody met yet: how to start, and a pencilled frame for every face still to be met. */
