@@ -198,9 +198,44 @@ public final class LoadTest {
         }
     }
 
+    /**
+     * One bot that walks where the guide says, from the given place, at the given speed
+     * (blocks per tick): a stand-in player for a test of the scavenger hunt. Named prefix01 and
+     * up; removed like every bot by stop, or one by one with remove.
+     */
+    public static LoadBot guided(MinecraftServer server, ServerLevel level, String prefix, double x, double y, double z, double speed, LoadBot.Guide guide) {
+        String name = nextName(server, prefix);
+        GameProfile profile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
+        forget(server, profile.getId());
+        LoadBot bot = new LoadBot(server, level, profile, false, x, z, 0, speed, y, x, z);
+        bot.guide = guide;
+        bot.moveTo(x, y, z, 0, 0);
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) arriveIn(server, bot);
+        bot.botConnection = new BotConnection();
+        server.getPlayerList().placeNewPlayer(bot.botConnection, bot, CommonListenerCookie.createInitial(profile, false));
+        if (bot.serverLevel() != level) bot.teleportTo(level, x, y, z, 0, 0);
+        bot.setGameMode(GameType.CREATIVE);
+        bot.getAbilities().flying = true;
+        bot.setInvulnerable(true);
+        bot.absMoveTo(x, y, z);
+        BOTS.add(bot);
+        return bot;
+    }
+
+    /** Takes one bot out, as if its client left, and deletes its player files. */
+    public static void remove(MinecraftServer server, LoadBot bot) {
+        BOTS.remove(bot);
+        if (!bot.isRemoved()) bot.leave();
+        forget(server, bot.getUUID());
+    }
+
     private static String nextName(MinecraftServer server) {
+        return nextName(server, PREFIX);
+    }
+
+    private static String nextName(MinecraftServer server, String prefix) {
         for (int n = 1; ; n++) {
-            String name = String.format("%s%02d", PREFIX, n);
+            String name = String.format("%s%02d", prefix, n);
             if (server.getPlayerList().getPlayerByName(name) == null) return name;
         }
     }

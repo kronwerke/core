@@ -36,6 +36,13 @@ public final class LoadBot extends ServerPlayer {
     public static final double GROUND_SPEED = 1.0;
     private int chunkBatches; // batches sent and not yet confirmed
     BotConnection botConnection;
+    /** Where a guided bot walks (a test of the scavenger hunt); null for a bot of the load test. */
+    public volatile Guide guide;
+
+    /** Tells a guided bot where to go: a point to walk to on the ground, or null to stand. */
+    public interface Guide {
+        net.minecraft.world.phys.Vec3 target(LoadBot bot);
+    }
 
     LoadBot(MinecraftServer server, ServerLevel level, GameProfile profile, boolean traveller,
             double centerX, double centerZ, double radius, double speed, double flyY, double targetX, double targetZ) {
@@ -68,7 +75,8 @@ public final class LoadBot extends ServerPlayer {
     @Override
     public void tick() {
         for (; chunkBatches > 0; chunkBatches--) connection.chunkSender.onChunkBatchReceivedByClient(CHUNKS_PER_TICK);
-        if (traveller) wander();
+        if (guide != null) guided();
+        else if (traveller) wander();
         else if (!arrived) approach();
         else if (tickCount % 20 == 0) serverLevel().getChunkSource().move(this);
         super.tick();
@@ -94,6 +102,27 @@ public final class LoadBot extends ServerPlayer {
         }
         heading = Math.atan2(dz, dx);
         step(getX() + dx / dist * speed, flyY, getZ() + dz / dist * speed);
+    }
+
+    /** Walks on the ground towards where the guide says, at the bot's speed. */
+    private void guided() {
+        net.minecraft.world.phys.Vec3 t = guide.target(this);
+        double dx = t == null ? 0 : t.x - getX(), dz = t == null ? 0 : t.z - getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 0.3) {
+            if (tickCount % 20 == 0) serverLevel().getChunkSource().move(this);
+            return;
+        }
+        double s = Math.min(speed, dist);
+        heading = Math.atan2(dz, dx);
+        double x = getX() + dx / dist * s, z = getZ() + dz / dist * s;
+        LevelChunk chunk = ready(x, z) ? chunkAt(x, z) : null;
+        if (chunk == null) {
+            waited++;
+            serverLevel().getChunkSource().move(this);
+            return;
+        }
+        step(x, chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x) & 15, Mth.floor(z) & 15) + 1, z);
     }
 
     /** The highest floor under the ceiling with room for a player, or the middle when there is none. */
