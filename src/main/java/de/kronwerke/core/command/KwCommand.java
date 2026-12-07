@@ -261,11 +261,13 @@ public final class KwCommand {
                                     c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(de.kronwerke.core.queue.JoinQueue.status()), false);
                                     return 1;
                                 })
-                                .then(Commands.literal("limit").then(Commands.argument("players", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 999))
+                                .then(Commands.literal("limit").then(Commands.argument("players", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 999))
                                         .executes(c -> {
                                             int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "players");
                                             de.kronwerke.core.queue.JoinQueue.setLimit(n);
-                                            c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("Spielerlimit ist jetzt " + n + ". " + de.kronwerke.core.queue.JoinQueue.status()), true);
+                                            // 0 hands the limit back to the config (join.networkLimit, else players.limit)
+                                            String head = n > 0 ? "Spielerlimit ist jetzt " + n + ". " : "Spielerlimit kommt wieder aus der Config. ";
+                                            c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(head + de.kronwerke.core.queue.JoinQueue.status()), true);
                                             return 1;
                                         }))))
                         .then(Commands.literal("tabs").executes(c -> {

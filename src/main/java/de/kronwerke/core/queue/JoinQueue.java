@@ -14,6 +14,7 @@ import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.config.KronwerkeConfig;
 import de.kronwerke.core.link.NetworkSync;
 import de.kronwerke.core.link.Role;
+import de.kronwerke.core.players.PlayerLimits;
 import de.kronwerke.core.slot.SlotData;
 import de.kronwerke.core.slot.SlotManager;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -32,10 +33,11 @@ import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
  * the queue screen) until a place is free, then the join simply goes on. Nobody reconnects.
  * <p>
  * Full means the players on every server of the network, plus those let in a moment ago who
- * are still loading, reach queueLimit. Operators, owners, streamers and players coming back
- * from a side world never wait. Waiting players get their place every two seconds; a client
- * that leaves the queue is dropped from it at once. Vanilla's own player limit is bypassed
- * while the queue is on (see PlayerListQueueMixin), so it is the only limit.
+ * are still loading, reach the limit (see {@link #limit()}). Operators, owners, streamers and
+ * players coming back from a side world never wait. Waiting players get their place every two
+ * seconds; a client that leaves the queue is dropped from it at once. The per server limit is
+ * bypassed on main while the queue is on (see PlayerListQueueMixin), so it is the only limit
+ * there. The queue screen names the shown maximum (players.shown), not this limit.
  */
 public final class JoinQueue {
 
@@ -76,7 +78,8 @@ public final class JoinQueue {
 
     /**
      * The limit set in game, kept in kronwerke/queue-limit.txt next to the server: the config
-     * file comes with the pack and every pack update would put it back. Without one, the config's.
+     * file comes with the pack and every pack update would put it back. Without one, the config's,
+     * and without that what main admits (players.limit).
      */
     private static final java.nio.file.Path LIMIT_FILE = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("kronwerke").resolve("queue-limit.txt");
     private static Integer setLimit;
@@ -90,7 +93,13 @@ public final class JoinQueue {
                 KronwerkeCore.LOGGER.warn("{} could not be read: {}", LIMIT_FILE, e.toString());
             }
         }
-        return setLimit > 0 ? setLimit : KronwerkeConfig.QUEUE_LIMIT.get();
+        int admitted = server != null ? server.getMaxPlayers() : PlayerLimits.admitted(0);
+        return PlayerLimits.queueLimit(setLimit, KronwerkeConfig.QUEUE_LIMIT.get(), admitted);
+    }
+
+    /** The maximum the queue screen names: the shown one, so the screen and the server list agree. */
+    private static int shownLimit() {
+        return PlayerLimits.shown(limit());
     }
 
     /** Everybody on the network, plus those let in who are still on their way. */
@@ -130,7 +139,7 @@ public final class JoinQueue {
             waiting.removeIf(w -> w.profile().getId().equals(p.getId())); // a reconnect takes the old place's end
             waiting.addLast(new Waiting(listener, p, System.currentTimeMillis()));
             KronwerkeCore.LOGGER.info("{} waits in the join queue at {} ({} of {} on the network)", p.getName(), waiting.size(), online(), limit());
-            sender.accept(new QueuePayload(waiting.size(), waiting.size(), online(), limit(), eta(waiting.size())));
+            sender.accept(new QueuePayload(waiting.size(), waiting.size(), online(), shownLimit(), eta(waiting.size())));
         }
 
         @Override
@@ -189,10 +198,10 @@ public final class JoinQueue {
     }
 
     private static void send(Waiting w, int position) {
-        w.listener().send(new ClientboundCustomPayloadPacket(new QueuePayload(position, waiting.size(), online(), limit(), eta(position))));
+        w.listener().send(new ClientboundCustomPayloadPacket(new QueuePayload(position, waiting.size(), online(), shownLimit(), eta(position))));
     }
 
-    /** /kw admin queue limit: the new limit, kept next to the server (see {@link #limit()}). */
+    /** /kw admin queue limit: the new limit, kept next to the server (see {@link #limit()}); 0 forgets it. */
     public static void setLimit(int n) {
         setLimit = n;
         try {
@@ -205,7 +214,7 @@ public final class JoinQueue {
 
     public static String status() {
         StringBuilder b = new StringBuilder();
-        b.append(on() ? "Warteschlange an" : "Warteschlange aus").append(", ").append(online()).append(" von ").append(limit()).append(" im Netzwerk, ")
+        b.append(on() ? "Warteschlange an" : "Warteschlange aus").append(", ").append(online()).append(" von ").append(limit()).append(" im Netzwerk (angezeigt: ").append(shownLimit()).append("), ")
                 .append(waiting.size()).append(" warten");
         int i = 1;
         for (Waiting w : waiting) {

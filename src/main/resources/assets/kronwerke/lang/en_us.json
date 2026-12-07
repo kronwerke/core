@@ -201,6 +201,7 @@
   "kronwerke.queue.leave": "Leave the queue",
   "kronwerke.queue.left": "You left the queue.",
   "kronwerke.queue.online": "%s of %s players on the network",
+  "kronwerke.queue.online_count": "%s players on the network",
   "kronwerke.queue.place": "Place %s of %s in the queue",
   "kronwerke.queue.title": "Queue",
   "kronwerke.queue.turn": "It is your turn, joining now.",

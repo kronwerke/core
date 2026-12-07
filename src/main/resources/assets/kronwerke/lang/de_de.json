@@ -189,6 +189,7 @@
   "kronwerke.queue.leave": "Warteschlange verlassen",
   "kronwerke.queue.left": "Du hast die Warteschlange verlassen.",
   "kronwerke.queue.online": "%s von %s Spielern im Netzwerk",
+  "kronwerke.queue.online_count": "%s Spieler im Netzwerk",
   "kronwerke.queue.place": "Platz %s von %s in der Warteschlange",
   "kronwerke.queue.title": "Warteschlange",
   "kronwerke.queue.turn": "Du bist dran, gleich geht es los.",
