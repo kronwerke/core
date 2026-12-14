@@ -242,9 +242,13 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         }
     }
 
-    /** The place where every trail ends. pieces are the words the players carry, one each, in order. */
-    public record Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward) {
-        public static final Treasure NONE = new Treasure(null, 8, List.of(), null, List.of(), "");
+    /** The place where every trail ends (in the lobby). pieces are the words the players carry, one each, in order; chest is where the engine puts the treasure chest when the finale begins. */
+    public record Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward, Pos chest) {
+        public static final Treasure NONE = new Treasure(null, 8, List.of(), null, List.of(), "", null);
+
+        public Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward) {
+            this(pos, radius, pieces, opened, onOpen, reward, null);
+        }
     }
 
     /** An answer as it is compared: small letters, umlauts written out, nothing but letters and digits. */
@@ -311,7 +315,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (t != null) {
             try {
                 treasure = new Treasure(Pos.parse(t.get("pos"), dim), t.has("radius") ? t.get("radius").getAsDouble() : 8, texts(t.get("pieces")), t.get("opened"),
-                        strings(t.get("on_open")), t.has("reward") ? t.get("reward").getAsString() : "");
+                        strings(t.get("on_open")), t.has("reward") ? t.get("reward").getAsString() : "", t.has("chest") ? Pos.parse(t.get("chest"), dim) : null);
             } catch (RuntimeException e) {
                 problems.add("treasure.json is left out: " + e.getMessage());
             }

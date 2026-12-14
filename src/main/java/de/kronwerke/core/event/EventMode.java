@@ -294,7 +294,19 @@ public final class EventMode {
         if (seen == hunt.phase()) return;
         seen = hunt.phase();
         EventBench.phase(phaseName());
+        if (seen == Hunt.Phase.FINALE) chest();
         if (seen == Hunt.Phase.DONE) opened();
+    }
+
+    /** The treasure chest appears on its plinth when the finale begins. */
+    private static void chest() {
+        Pos c = hunt.data().treasure().chest();
+        if (c == null) return;
+        var level = EventTrains.level(server, c.dim());
+        var pos = net.minecraft.core.BlockPos.containing(c.x(), c.y(), c.z());
+        if (level == null || !level.isLoaded(pos) || !level.getBlockState(pos).isAir()) return;
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
+        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 1f, 0.8f);
     }
 
     public static void stop() {

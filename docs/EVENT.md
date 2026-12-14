@@ -1,189 +1,221 @@
-# The scavenger hunt (event mode)
+# The scavenger hunt by train (event mode)
 
-An evening of about 90 minutes for 20 to 30 players. Everybody follows a trail of their own.
-At every station exactly two players meet (three when one would be left over) and solve a
-riddle that needs both: each sees a different piece of it. After solving, each gets a new
-clue to a different station, where somebody new waits. All trails end at the treasure, which
-opens only when everybody has brought their last piece.
+An evening of about 90 minutes for 20 to 30 players in a void world. The stations are boxes
+(32 x 32 excerpts of real terrain) far apart, each with a puzzle and a train car. Everybody
+meets somebody new at every station, two at a time (three when one would be left over), and
+solves a puzzle each holds a piece of. Solving opens the car's door; the pair steps in, the car
+"drives into a tunnel" (the view goes dark for a moment) and the players are in a travel car
+somewhere else, built the same, with landscape sliding past the windows. While they ride, each
+gets a new partner they have not met. The train arrives when everybody in it has one: each
+steps out at their own next station, at the moment their new partner does. The finale brings
+every train back to the lobby, where the treasure opens when everybody has brought their last
+piece.
 
-Nobody waits on a schedule. Whoever becomes free (at the start, or after a station) is paired
-at once with somebody free they have not met, the one free longest first, and both are sent to
-a free station about as far for one as for the other. Stations are taken in turn, so the
-players stay spread over the world. The rules in detail are in `event/logic/Hunt.java`; the
-tests in `src/test/java/de/kronwerke/core/event` play whole evenings through.
+The rules in detail are in `event/logic/Hunt.java` (pure, without the game); the tests in
+`src/test/java/de/kronwerke/core/event` play whole evenings through.
 
-## How many stations
+## The flow
 
-The evening is planned with 16 stations for 20 to 30 players: one pair per station at a time,
-so at least half as many stations as players, and enough that nobody runs out of new ones. The
-tests play the evening through (`HuntSimulationTest`): 30 players for 90 minutes with 16
-stations meet on average 15.7 different people each (9 to 19), see 12.4 stations, nobody meets
-the same person twice, a station is seen twice 5 times in the whole evening, and nobody stands
-with nothing to do for more than the 20 seconds before a little task. With 12 stations a third
-of the meetings become threes and players run out of new stations after about seventy minutes.
+1. **Lobby.** Everybody spawns at the lobby (`lobby` in event.json). `/kw event start` pairs
+   everybody and gives each pair a train at the lobby's platform: the entry doors of the lobby
+   cars open, a pair's train leaves (tunnel, then the travel car) once both stand in a lobby car,
+   or after `lobby_board_timeout` with whoever is not in taken along.
+2. **Ride.** At least `min_ride` seconds. A rider gets out once they have a partner and
+   everybody in their train has one too (or their partner already waits at the station, or
+   `ride_max` is over). A ready rider waits in the train until their partner's train is ready
+   as well (at most `hold_max`), so both step out at the same moment. Who has no partner yet
+   rides on until somebody is free. The partner logic is the live pairing of before: the one
+   free longest first, nobody met twice while somebody new can come (a repeat only after both
+   waited `repeat_after`, and not while somebody new to them is at a puzzle and free soon).
+3. **Arrival.** Each player is moved into the station's car at the same place in it, looking
+   the same way, moving the same way. When the whole group is there, each member's own exit
+   opens (the first member's on one side, the second's on the other, a third's is the entry)
+   with their name over it, and closes again once they are out.
+4. **Puzzle.** Every member sees their own piece in the book. Solving opens the entry door;
+   the group steps in and rides on (step 2). Who does not step in within `board_timeout` is
+   taken along. A partner who leaves the game: the other rides on and gets somebody else.
+5. **Finale** (`finale_at`, or `/kw event finale`): pairs at a puzzle finish it, everybody
+   else rides to the lobby (one of its cars) with their last piece. The treasure chest appears
+   (`chest` in treasure.json); it opens when everybody stood within `radius` of the treasure.
 
-Snippet spots for the little tasks: three or four around every station, placed with
-`/kw event snippet add` where they are hidden.
+Voice chat (Simple Voice Chat, optional): everybody in a station's box or a train hears only
+their own group (a hidden, isolated group of the voice chat). In the lobby everybody talks as
+usual. `"voice": false` in event.json turns this off.
+
+## The shapes the owner builds
+
+- **The car** (`car.nbt`): 13 long, 5 high, 7 wide; floor at y=0; inside air x 1..11, y 1..3,
+  z 1..5; three iron doors in the wall z=0 (the station's side), lower halves at x=2 (exit
+  west), x=6 (entry), x=10 (exit east), y=1; a window band at y=2 on both long sides. Every car
+  of the evening (lobby, stations, travel) is this file, turned any way. Another car: set
+  `"car": {"half_width", "half_length", "height", "door_across", "entry", "exits"}` in
+  event.json (blocks from the middle floor block; the defaults are the car above).
+- **The lobby** (`lobby.nbt`, 63 x 19 x 32): spawn, the finale circle round the treasure's
+  plinth, the platform with four car slots (car origins x=4, 18, 32, 46, y=2, z=23).
+- **A station box**: 32 x 32 of terrain, the car at one edge with its door wall facing into the
+  box (the ground of the box at the car's floor height, so the doors open onto it). Boxes,
+  travel cars and the lobby at least 300 blocks apart (players must not see or hear each
+  other; the voice chat groups are there as well).
+- **Travel cars**: as many as trains can run at once, about half the players (10 for 20; the
+  simulation used at most 9 of 10). Anywhere in the void, 300 blocks apart.
+
+## Registering in game
+
+All from where the admin stands or looks; each command writes the files and reads them again.
+
+| Command | Does |
+| --- | --- |
+| `/kw event lobby here` | the lobby spawn: where everybody starts and comes back |
+| `/kw event lobby car` (`clear`) | looking at a door of a lobby car (best the middle one): one more car at the platform |
+| `/kw event car add` / `list` / `remove <n>` | looking at a door of a travel car: one more travel car; refused within 300 blocks of another |
+| `/kw event station add <id>` | a new station (or its exit point moved here); writes a puzzle to fill in |
+| `/kw event station car <id>` | looking at a door of the station's car |
+| `/kw event station origin <id>` | standing on the block that is `~ ~ ~` of the station's commands and conditions |
+| `/kw event station anchor <id> <name>` | looking at a block: a named spot of a puzzle (button, plate, chest, target) |
+| `/kw event station door <id>` (`clear`) | looking at a block: an extra door block (a gate) that opens with the entry |
+| `/kw event station check <id>` | what is registered, whether the car is built like the first one, the puzzles |
+| `/kw event scenery capture <id> [length width height depth]` | standing on the track line of a piece of real terrain, looking along it: the landscape for the windows (default 96 x 48 x 32, 8 deep) |
+| `/kw event scenery list` | the landscapes there are |
+| `/kw event treasure here` | the treasure's place (the middle of the finale circle) |
+| `/kw event tp lobby`, `tp car2`, `tp <station>` | into the middle of that car |
+
+A car is found from the door looked at and the car's shape; every car is compared with the
+first one registered, so a car built differently shows ("12 of 455 blocks differ").
+
+Example, a station `brunnen` whose box is built and whose car stands at its south edge:
+
+```
+/kw event station add brunnen          (standing in the box where a player should land without a car)
+/kw event station car brunnen          (looking at the middle door of the car)
+/kw event station origin brunnen       (standing on the box's north-west ground corner)
+/kw event station anchor brunnen fass  (looking at the barrel)
+/kw event station check brunnen
+```
+
+Then write the puzzle into `kronwerke/event/stations/brunnen.json` and `/kw event reload`.
 
 ## Where the data lies
-
-Everything is in `kronwerke/event/` in the server's folder. Its example is `event/` in this
-repository (two stations written out). `/kw event reload` reads the folder again while the
-evening runs; a file that does not read is named and left out, the rest goes on.
 
 ```
 kronwerke/event/
   event.json            the rules of the evening (timings, title, items)
-  stations/<id>.json    one file per station: where, the clues that lead there, its riddles
-  snippets.json         spots of the little tasks for players nobody is free for
-  treasure.json         where every trail ends, the words of the last pieces, what opening does
+  stations/<id>.json    one file per station: exit point, origin, car, anchors, its puzzles
+  trains.json           the lobby's cars and the travel cars (written by the commands)
+  treasure.json         where every trail ends, the words of the last pieces, the chest
+  scenery/<id>.nbt      the landscapes outside the windows (written by scenery capture)
   state.json            written by the server: who met whom so far (survives a restart)
   bench/                written by the server: the measurement of the evening
 ```
 
-Without `event.json` the server has no hunt: no boss bar, no `/jagd`, nothing runs.
-
-Texts are a string or `{"de": "...", "en": "..."}`, picked by the language of the player's game
-like the village's texts.
+The example is `event/` in this repository. Texts are a string or `{"de": ..., "en": ...}`.
 
 ## event.json
 
-All keys are optional; these are the defaults (times in seconds unless named otherwise).
+All keys are optional; these are the defaults (seconds unless named otherwise).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `title` | Winterjagd | name in the boss bar, the book and the lines |
-| `minutes` | 90 | length of the evening |
-| `finale_at` | 75 | minute of the evening at which the finale begins by itself (0: only by command) |
-| `wait_for_partner` | 20 | how long somebody free waits for a partner before a little task |
-| `trio_after` | 20 | how long before the odd one joins a pair on its way as the third |
-| `trio_window` | 60 | a pair counts as "on its way" this long after it was sent, and while nobody arrived |
-| `arrive_timeout` | 90 | a partner not there this long after the other (and after a fair walk) is let go |
-| `open_wait` | 20 | the one left waits this long at the station for somebody new, then is back in the pool |
-| `travel_timeout` | 360 | nobody of a pair arrived in this time: both get new clues |
-| `hint_after` | 240 | the hint is offered after this long together at the station |
-| `solution_after` | 480 | then the solution is shown and the station counts as solved with help |
-| `solo_radius` | 40 | a snippet spot for a little task is at most this far away |
-| `solo_max` | 180 | a little task not found in this time ends quietly |
-| `repeat_after` | 180 | two who met before are sent together again only after both waited this long |
+| `minutes` / `finale_at` | 90 / 75 | length of the evening / minute of the finale (0: only by command) |
+| `min_ride` | 30 | the shortest ride |
+| `ride_max` | 120 | after this long a rider with a partner gets out even if somebody in the train has none |
+| `hold_max` | 90 | a ready rider waits this long in the train for the partner's train, then waits in the car |
+| `board_timeout` / `lobby_board_timeout` | 60 / 120 | after this long a waiting train leaves, taking along who did not step in |
+| `trio_after` / `trio_window` | 20 / 60 | the odd one joins a pair (not there yet, made within the window) as the third |
+| `arrive_timeout` | 90 | a partner not there this long after the other is let go; the other rides on |
+| `travel_timeout` | 360 | nobody of a pair arrived in this time: both get somebody else |
+| `hint_after` / `solution_after` | 240 / 480 | the hint is offered; then the station counts as solved with help |
+| `repeat_after` | 180 | two who met before are paired again only after both waited this long |
 | `revisit_after` | 90 | a station somebody saw before only after this long, with another riddle |
 | `afk_after` | 120 | a player who did not move or look around this long is not paired |
-| `walk_speed` | 4 | blocks per second the hunt reckons a walk with (for the arrive timeout) |
-| `station_radius` | 6 | how close to a station counts as there (a station can have its own `radius`) |
-| `stations_planned` | 16 | how many stations the evening is planned with; status and reload say how many are there |
-| `arrow_after` | 120 | seconds after a new clue before the arrow and the distance show; until then the corner says "Lies deinen Hinweis", so the place riddle matters. The partner's marker shows from the start |
+| `voice` / `scenery` | true / true | the voice chat groups; the landscape outside the windows |
+| `scenery_speed` | 12 | blocks per second the landscape passes |
 | `piece_item` | minecraft:amethyst_shard | the last piece every player carries in the finale |
-| `solo_reward` | minecraft:cookie | what finding a snippet gives |
-| `lobby` | none | where the evening begins; its `dim` is the default dimension of every position |
-| `exclude` | [] | names that do not play (the people running the evening, cameras) |
-| `bench` | true | the measurement (below) |
-| `on_start` | [] | console commands run at the start |
+| `lobby` | none | the lobby spawn; its `dim` is the default dimension of every position |
+| `exclude`, `bench`, `on_start`, `stations_planned` | | as before |
 
-Positions are `{"dim": "minecraft:overworld", "x": 1.5, "y": 70, "z": -3.5}` or `[x, y, z]`.
+For a test with four to six players, `"repeat_after": 60` keeps the rides short (with five or
+six everybody has met everybody after half an hour).
 
-## A station: stations/<id>.json
+## A station: stations/&lt;id&gt;.json
 
 ```json
 {
-  "name": {"de": "Der gefrorene Brunnen", "en": "The Frozen Well"},
-  "pos": {"dim": "minecraft:overworld", "x": 40.5, "y": 70, "z": -20.5},
-  "radius": 6,
-  "clues": [ {"de": "Im Sommer plätschert es hier, jetzt schweigt es unter Eis. ..."}, "..." ],
-  "riddles": [
-    {
-      "pieces": [ {"de": "Was der erste sieht"}, {"text": {"de": "Was der zweite sieht"}, "give": "minecraft:spyglass"} ],
-      "answers": ["Frost"],
-      "hint": {"de": "..."},
-      "solution": {"de": "FROST"}
-    }
-  ]
+  "name": {"de": "Das Lampenhaus", "en": "The Lamp House"},
+  "pos": [3000.5, 101, 10.5],
+  "origin": [2984, 100, -16],
+  "box": 18,
+  "car": {"x": 3000, "y": 100, "z": 19, "facing": "east"},
+  "anchors": {"fass": {"pos": [2986, 101, -14], "name": {"de": "das Fass", "en": "the barrel"}}},
+  "riddles": [ ... ]
 }
 ```
 
-- `clues`: place riddles that lead here. Each player of a pair gets a different one where there
-  are several.
-- `riddles`: two or three variants, so a stream that showed one does not give away the next
-  pair's. They go round; a player who comes a second time gets one they have not seen.
-- `pieces`: one per player, in order; a third player gets the third piece, or the first one's
-  where there are only two. A piece with `give` hands that item over while the pair is at the
-  station (an item as in docs/VILLAGE.md, with `count`); it is taken back when the station is
-  done.
-- `answers`: compared without case, spaces and punctuation, umlauts written out ("Schlüssel"
-  is "schluessel"). Wrong answers cost nothing.
+`pos` is the exit point (also where a player stands when the station has no car), `origin`
+the block the commands and conditions count from, `box` the half size of the box (for the
+status and to catch who falls off), `car` the middle floor block of its car and which way it
+runs (written by `/kw event station car`).
 
-`/kw event station add <id>` writes a station where the admin stands: a new one with words that
-say what goes where, or an existing one moved there.
+### Puzzles
 
-## snippets.json and treasure.json
+`riddles` are two or three variants that go round, so a stream that showed one does not give
+away the next group's. Each has `pieces` (one per member: A, B, and C for a third, who gets
+the first piece where there are only two), `hint`, `solution` and a `type`:
 
-```json
-{"spots": [ {"id": "brunnen_laterne", "pos": {...}, "text": {"de": "Ein Zettel unter der Laterne: ..."}} ]}
-```
+| type | Solved when | Keys |
+| --- | --- | --- |
+| `answer` | the answer is typed in the book (or `/jagd antwort`) | `answers` |
+| `buttons` | every member's own button (or lever) is used within `window` seconds of the others | `buttons`: anchors; each member is given one at random per visit |
+| `item` | the item hidden in the box (at a random `hide` anchor, into it where it holds items) is brought to `target` (put into it, or used on it) | `item`, `hide`, `target` |
+| `plates` | `count` plates drawn per visit are down at the same time | `plates`, `count` |
+| `all` | all `conditions` hold at once, for `hold` ticks | `conditions`, `hold` |
 
-A little task sends the player to the nearest spot within `solo_radius` they have not had; it is
-found within three blocks, shown by a little whirl of snow only that player sees once near.
-Players become free at the stations, so three or four spots around every station are what is
-needed. Where none is near, a spot is made up 15 to 35 blocks away. `/kw event snippet add <id>`
-puts one where the admin stands.
+Conditions of `all` (positions from `origin`): `{"block": [x,y,z], "is": "minecraft:lever",
+"state": {"powered": "true"}}`, `{"signal": [x,y,z], "min": 8}`, `{"container": [x,y,z], "item":
+"minecraft:apple", "count": 2, "component": "..."}`, `{"player": "A", "area": [[x,y,z],[x,y,z]]}`
+(A, B, C or any), `{"entity_item": "minecraft:apple", "area": [...], "count": 1}`.
 
-```json
-{"pos": {...}, "radius": 8, "clues": [...], "pieces": [{"de": "Wer", "en": "Who"}, ...],
- "opened": {"de": "Die Truhe springt auf. ..."}, "reward": "minecraft:cake", "on_open": ["..."]}
-```
+Drawn anew for every visit and usable in pieces, hints, answers and conditions: `"code": 4`
+gives `{code}` and its digits `{c1}` to `{c9}`; `{mine}` and `{partner}` are the anchors given
+to the member and to the others (buttons, plates), `{hidden}` and `{target}` the item's places.
+`variants` (each `{"vars": {...}, "setup": [...], "reset": [...]}`): one is drawn per visit,
+its words (`{color1}`, any name) go into the texts and conditions, its `setup` commands run
+from `origin` when the group is together (place blocks, fill chests, write signs) and its
+`reset` commands when the visit ends. `setup`/`reset` on the riddle run for every visit.
 
-`pieces` are the words the players carry, one each in the order they reach the finale (words
-repeat when there are more players than words); opening shows the whole sentence. `/kw event
-treasure here` moves the treasure where the admin stands.
+## Scenery
 
-## Commands
+`/kw event scenery capture <id>` takes a strip of the generated world around the admin as a
+structure file. Every game fetches the files from the server (like the villagers' files) and
+draws the strip itself, sliding past the car's windows and wrapping round; the car's own lane
+(above its floor, as wide as the car) is left out. The server holds no entity and no block for
+it; trains take the landscapes in turn.
+
+## Commands for the evening
 
 | Command | Does |
 | --- | --- |
-| `/kw event` or `status` | phase, minute, how many do what, the stations, the measurement |
-| `/kw event start` | the evening begins: everybody present is paired |
-| `/kw event pause`, `resume` | the clock stands, nobody is paired, nothing runs out |
-| `/kw event finale` | everybody heads for the treasure; pairs that are together finish first. A second time opens the treasure at once, also when somebody is missing |
-| `/kw event stop` | ends the evening, takes back the hunt's items, writes the measurement's summary |
-| `/kw event reset` | back to before the start: nobody met anybody |
-| `/kw event reload` | reads the files again |
-| `/kw event players` | every player: state, station, partner, contacts |
-| `/kw event pair` | one round of pairing now, repeats and seen stations allowed |
-| `/kw event pair <a> <b>` | these two, now |
-| `/kw event never <a> <b> [off]` | never send these two to each other (kept in state.json) |
-| `/kw event station add <id>`, `snippet add <id>`, `treasure here` | place where the admin stands |
-| `/kw event test bots <n>`, `test clear` | stand-in players that walk and answer (only with `testing.testCommands`) |
+| `/kw event` or `status` | phase, minute, how many are in the lobby, in a box, in a train, at a door; every busy station (who, since when) and every train (who, how long, where to) |
+| `/kw event start`, `pause`, `resume`, `finale`, `stop`, `reset`, `reload` | as before |
+| `/kw event players` | every player: state, where, partner, contacts, rides |
+| `/kw event pair`, `pair <a> <b>`, `never <a> <b> [off]` | as before |
+| `/kw event test bots <n>`, `test clear` | stand-in players who solve after a minute (only with `testing.testCommands`) |
 
-The players have `/jagd` (`/hunt`): `/jagd` opens the book, `/jagd antwort <text>` answers,
-`/jagd tipp` shows the hint once it is there. The journal's key opens the book while the hunt
-is on, and the book has a field for the answer.
+The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tipp`.
 
 ## What a player sees
 
-- Lines in the chat with the clue when a new trail begins, titles when the partner is found and
-  the station is solved, sounds.
-- The book: the clue, the partner, the people met; at the station the piece of the riddle only
-  this player sees, the hint when it is there, the answer field.
-- In the corner of the screen (where the followed quest is otherwise): what to do now, an arrow
-  to the station with its distance, the partner with an arrow of their own, the contacts; during
-  a little task how warm the search is instead of an arrow.
-- A boss bar with the phase and the minutes to the finale; in the finale how many pieces are at
-  the treasure.
+- Titles in the event's font (Young Serif, SIL Open Font License, in Core's assets): "Steig
+  ein!", "Neuer Partner" with the name, "Gefunden!", "Gelöst!"; lines in the chat.
+- The book: where they are (train, station), the partner, the people met; at the station the
+  piece only they see, the hint, the answer field for an answer puzzle.
+- The corner of the screen: what to do now, the next stop, the partner and whether they are
+  there, the contacts. No arrow.
+- In a train: the landscape, the rolling of the wheels and the rail joints, a slight sway.
 
 ## The measurement
 
-While the hunt is on (from the server's start until `/kw event stop`) the server writes every
-ten seconds, without anybody noticing:
-
-- `bench/<date>.csv`: time, phase (arrive, spread, pause, finale, done), players, players in the
-  hunt, ticks per second, milliseconds per tick (mean, 95th percentile, longest), heap used and
-  maximum, loaded chunks and entities per dimension, the number of separate groups (players in
-  the same dimension within view distance of each other, and everybody connected that way) and
-  the biggest group.
-- `bench/<date>-players.csv`: per player and line where they are and what they do in the hunt.
-- `bench/<date>/NN-<phase>.sparkprofile`: one spark profile per phase when spark is installed
-  (run through spark's commands, saved to file, nothing uploaded). Open at spark.lucko.me.
-- `bench/<date>-summary.txt` at `/kw event stop`: the figures per phase.
-
-`/kw event stop` and a server stop both end the running profile (saved to file, waited for when
-the server stops) and write the summary. A restart on the same day goes on in the same files;
-the summary covers the time since the last start, the profiles are numbered on.
+As before (every ten seconds into `bench/<date>.csv`, players into `-players.csv`, spark
+profiles per phase, the summary at the stop), with the counts in the lobby, in the boxes, in
+trains and at doors in every line. While the hunt runs a line is named `boxes` or `trains` by
+where most players are, so the summary shows arrive, boxes, trains and finale apart.

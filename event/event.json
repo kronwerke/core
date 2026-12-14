@@ -1,28 +1,36 @@
 {
-  "title": {"de": "Winterjagd", "en": "Winter Hunt"},
+  "title": {
+    "de": "Winterjagd",
+    "en": "Winter Hunt"
+  },
   "minutes": 90,
   "stations_planned": 16,
   "finale_at": 75,
-  "lobby": {"dim": "minecraft:overworld", "x": 0.5, "y": 80, "z": 0.5},
-  "wait_for_partner": 20,
+  "lobby": {
+    "dim": "minecraft:overworld",
+    "x": 0.5,
+    "y": 80,
+    "z": 0.5
+  },
   "trio_after": 20,
   "trio_window": 60,
   "arrive_timeout": 90,
-  "open_wait": 20,
   "travel_timeout": 360,
   "hint_after": 240,
   "solution_after": 480,
-  "solo_radius": 40,
-  "solo_max": 180,
   "repeat_after": 180,
   "revisit_after": 90,
   "afk_after": 120,
-  "walk_speed": 4.0,
-  "station_radius": 6,
-  "arrow_after": 120,
   "piece_item": "minecraft:amethyst_shard",
-  "solo_reward": "minecraft:cookie",
   "exclude": [],
   "bench": true,
-  "on_start": []
+  "on_start": [],
+  "min_ride": 30,
+  "ride_max": 120,
+  "hold_max": 90,
+  "board_timeout": 60,
+  "lobby_board_timeout": 120,
+  "voice": true,
+  "scenery": true,
+  "scenery_speed": 12
 }

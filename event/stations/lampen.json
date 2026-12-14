@@ -1,0 +1,170 @@
+{
+  "name": {
+    "de": "Das Lampenhaus",
+    "en": "The Lamp House"
+  },
+  "pos": {
+    "dim": "minecraft:overworld",
+    "x": 3000.5,
+    "y": 101,
+    "z": 10.5
+  },
+  "origin": [
+    2984,
+    100,
+    -16
+  ],
+  "box": 18,
+  "car": {
+    "dim": "minecraft:overworld",
+    "x": 3000,
+    "y": 100,
+    "z": 19,
+    "facing": "east"
+  },
+  "anchors": {
+    "fass": {
+      "pos": [
+        2986,
+        101,
+        -14
+      ],
+      "name": {
+        "de": "das Fass in der Ecke",
+        "en": "the barrel in the corner"
+      }
+    },
+    "hebel": {
+      "pos": [
+        2987,
+        101,
+        -12
+      ],
+      "name": {
+        "de": "der Hebel",
+        "en": "the lever"
+      }
+    }
+  },
+  "riddles": [
+    {
+      "type": "all",
+      "hold": 20,
+      "pieces": [
+        {
+          "de": "Leg einen {item_de} in {hidden}.",
+          "en": "Put a {item_en} into the barrel in the corner."
+        },
+        {
+          "de": "Leg den Hebel um, wenn die Wolle neben dem Fass {color_de} ist.",
+          "en": "Pull the lever once the wool next to the barrel is {color_en}."
+        }
+      ],
+      "variants": [
+        {
+          "vars": {
+            "item_de": "Apfel",
+            "item_en": "apple",
+            "item": "minecraft:apple",
+            "color_de": "rot",
+            "color_en": "red"
+          },
+          "setup": [
+            "setblock ~2 ~1 ~1 minecraft:red_wool",
+            "give @a[distance=..30] minecraft:apple"
+          ],
+          "reset": [
+            "setblock ~2 ~1 ~1 minecraft:air",
+            "data merge block ~2 ~1 ~2 {Items:[]}",
+            "setblock ~3 ~1 ~4 minecraft:lever[face=floor]"
+          ]
+        },
+        {
+          "vars": {
+            "item_de": "Brot",
+            "item_en": "bread",
+            "item": "minecraft:bread",
+            "color_de": "blau",
+            "color_en": "blue"
+          },
+          "setup": [
+            "setblock ~2 ~1 ~1 minecraft:blue_wool",
+            "give @a[distance=..30] minecraft:bread"
+          ],
+          "reset": [
+            "setblock ~2 ~1 ~1 minecraft:air",
+            "data merge block ~2 ~1 ~2 {Items:[]}",
+            "setblock ~3 ~1 ~4 minecraft:lever[face=floor]"
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "container": [
+            2,
+            1,
+            2
+          ],
+          "item": "{item}",
+          "count": 1
+        },
+        {
+          "block": [
+            3,
+            1,
+            4
+          ],
+          "is": "minecraft:lever",
+          "state": {
+            "powered": "true"
+          }
+        },
+        {
+          "player": "B",
+          "area": [
+            [
+              1,
+              1,
+              1
+            ],
+            [
+              5,
+              3,
+              5
+            ]
+          ]
+        }
+      ],
+      "hint": {
+        "de": "Einer legt, der andere schaut auf die Wolle.",
+        "en": "One puts it in, the other watches the wool."
+      },
+      "solution": {
+        "de": "Fass füllen, Hebel umlegen.",
+        "en": "Fill the barrel, pull the lever."
+      }
+    },
+    {
+      "type": "buttons",
+      "buttons": [
+        "fass",
+        "hebel"
+      ],
+      "window": 5,
+      "pieces": [
+        {
+          "de": "Dein Partner benutzt {partner}. Gleichzeitig!",
+          "en": "Your partner uses {partner}. At the same time!"
+        },
+        {
+          "de": "Dein Partner benutzt {partner}. Gleichzeitig!",
+          "en": "Your partner uses {partner}. At the same time!"
+        }
+      ],
+      "solution": {
+        "de": "Beide gleichzeitig.",
+        "en": "Both at once."
+      }
+    }
+  ]
+}

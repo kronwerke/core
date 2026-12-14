@@ -1,0 +1,12 @@
+{
+  "lobby_cars": [
+    {"dim": "minecraft:overworld", "x": -21, "y": 79, "z": 23, "facing": "east"},
+    {"dim": "minecraft:overworld", "x": -7, "y": 79, "z": 23, "facing": "east"},
+    {"dim": "minecraft:overworld", "x": 7, "y": 79, "z": 23, "facing": "east"},
+    {"dim": "minecraft:overworld", "x": 21, "y": 79, "z": 23, "facing": "east"}
+  ],
+  "cars": [
+    {"dim": "minecraft:overworld", "x": 6, "y": 100, "z": 4003, "facing": "east"},
+    {"dim": "minecraft:overworld", "x": 6, "y": 100, "z": 4403, "facing": "east"}
+  ]
+}
