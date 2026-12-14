@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14
+
+- The commentator is anonymous: in the commentator mode they are off the other players' tab list, also for players who join later; back in creative or survival they are listed again. Setting `event.casterHidden` (on).
+- Leaving the commentator mode while the camera sat in a car or a room no longer leaves the commentator inside its wall: they are moved up into the open, or to the lobby's spawn with `event.casterOutToLobby` (off).
+
 ## 1.0.9
 
 - The quiet dimension titles of 1.0.8 also switch Traveler's Titles' own title renderer (it keeps a copy of the setting), so no "???" or "Overworld" appears on a ride or an arrival.

@@ -351,6 +351,11 @@ doors (a spectator in a door does not keep it from closing), the treasure and th
 count only its players, and a name in `exclude` stays out of it in every game mode. An operator
 who is not in `exclude` plays again once out of spectator mode, as before.
 
+A commentator is anonymous: while in the mode they are off the other players' tab list (also for
+whoever joins later). Back in creative or survival they are listed and seen like anyone, and are
+moved up out of the blocks the camera stood in (the wall of a car, a room), so they stand in the
+open; with `event.casterOutToLobby` they go to the lobby's spawn instead.
+
 - **The overview** (upper left, Up arrow): the title, the minute, how long until the finale
   (or the pieces at the treasure), and every group of the hunt with its names, each with
   contacts and solved stations, and where it is: Lobby, steigt ein, im Zug nach X, wartet an X,
@@ -379,8 +384,8 @@ who is not in `exclude` plays again once out of spectator mode, as before.
 | | Up arrow | the overview on or off |
 | `/kw cast` | | whom the camera follows, whether listening, the commands |
 
-Settings: `event.casterMode` (on) and `event.casterAutoListen` (off: listening starts only by
-command or key) in `kronwerke-common.toml` of the server; in `kronwerke-client.toml` of the
+Settings: `event.casterMode` (on), `event.casterAutoListen` (off: listening starts only by
+command or key), `event.casterHidden` (on: off the tab list) and `event.casterOutToLobby` (off) in `kronwerke-common.toml` of the server; in `kronwerke-client.toml` of the
 commentator's game, section `commentator`: `overview` (shown from the start, on), `thirdPerson`
 (following starts behind the player instead of through their eyes, off), `followLine` (on).
 F1 hides the overview and the line with the rest of the interface.

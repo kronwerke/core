@@ -70,6 +70,8 @@ public final class EventCast {
         final List<Long> resend = new ArrayList<>();
         Vec3 lastPos;
         String lastView = "", lastOverview = "";
+        /** Taken off the others' tab list when the mode began. */
+        boolean hidden;
     }
 
     private static final Map<UUID, Cast> casts = new HashMap<>();
@@ -82,6 +84,58 @@ public final class EventCast {
             Cast c = casts.remove(e.getEntity().getUUID());
             if (c != null && c.listen) listeners();
         });
+        // whoever comes in gets the whole tab list from the game: the anonymous commentators come off it again
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer joined) || casts.isEmpty()) return;
+            for (var en : casts.entrySet()) {
+                if (!en.getValue().on || !en.getValue().hidden || en.getKey().equals(joined.getUUID())) continue;
+                joined.connection.send(listed(joined.server, en.getKey(), false));
+            }
+        });
+    }
+
+    // ---- anonymous: off the others' tab list ----
+
+    /** The game's own entry change "listed" for one player, which its packet only builds for true. */
+    private static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket listed(MinecraftServer s, UUID id, boolean listed) {
+        net.minecraft.network.RegistryFriendlyByteBuf buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), s.registryAccess());
+        try {
+            buf.writeEnumSet(java.util.EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED),
+                    net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.class);
+            buf.writeVarInt(1);
+            buf.writeUUID(id);
+            buf.writeBoolean(listed);
+            return net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.decode(buf);
+        } finally {
+            buf.release();
+        }
+    }
+
+    /** The commentator off (or back on) every other player's tab list. */
+    private static void show(ServerPlayer p, boolean listed) {
+        var packet = listed(p.server, p.getUUID(), listed);
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) if (o != p) o.connection.send(packet);
+    }
+
+    /** Back in the world after the commentator mode: not inside a wall (a car, a station), or at the lobby when so set. */
+    private static void outOfTheWay(ServerPlayer p) {
+        if (KronwerkeConfig.CASTER_OUT_TO_LOBBY.get()) {
+            Pos lobby = EventMode.hunt() == null ? null : EventMode.hunt().rules().lobby();
+            if (lobby != null) {
+                EventTrains.jump(p, lobby.dim(), new Vec3(lobby.x(), lobby.y(), lobby.z()), p.getYRot(), p.getXRot(), false);
+                return;
+            }
+        }
+        ServerLevel level = p.serverLevel();
+        net.minecraft.core.BlockPos at = p.blockPosition();
+        for (int up = 0; up <= 24; up++) {
+            net.minecraft.core.BlockPos feet = at.above(up);
+            if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                if (up > 0) p.teleportTo(level, p.getX(), feet.getY(), p.getZ(), p.getYRot(), p.getXRot());
+                return;
+            }
+        }
     }
 
     // ---- who ----
@@ -136,6 +190,8 @@ public final class EventCast {
     /** Into the commentator mode (spectator mode came): the camera goes back to whom it followed last, if they are here. */
     private static void enter(ServerPlayer p, Cast c) {
         c.on = true;
+        c.hidden = KronwerkeConfig.CASTER_HIDDEN.get();
+        if (c.hidden) show(p, false);
         c.lastView = "";
         c.lastOverview = "";
         c.followed = null;
@@ -149,6 +205,10 @@ public final class EventCast {
     /** Out of it (another game mode came, or the hunt stopped): the own camera, nothing on the screen, out of every group's ear. */
     private static void leave(ServerPlayer p, Cast c) {
         c.on = false;
+        if (c.hidden) {
+            c.hidden = false;
+            show(p, true);
+        }
         c.followed = null;
         c.attached = null;
         c.attachAt = -1;
@@ -158,6 +218,8 @@ public final class EventCast {
             c.listen = false;
             listeners();
         }
+        // a game mode that plays: not stuck in the wall of the car or the room the camera was in
+        if (!p.isSpectator() && p.connection != null) outOfTheWay(p);
         if (p.connection != null && p.connection.hasChannel(EventNet.View.TYPE)) {
             JsonObject off = new JsonObject();
             off.addProperty("on", false);

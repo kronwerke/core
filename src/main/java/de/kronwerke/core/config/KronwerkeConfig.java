@@ -29,6 +29,8 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.BooleanValue TEST_COMMANDS;
     public static final ModConfigSpec.BooleanValue CASTER;
     public static final ModConfigSpec.BooleanValue CASTER_LISTEN;
+    public static final ModConfigSpec.BooleanValue CASTER_HIDDEN;
+    public static final ModConfigSpec.BooleanValue CASTER_OUT_TO_LOBBY;
     public static final ModConfigSpec.BooleanValue DIRECT_JOIN;
     public static final ModConfigSpec.ConfigValue<String> PORTAL_TARGET;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> KEEP_ON_MAIN;
@@ -341,6 +343,10 @@ public final class KronwerkeConfig {
                 .define("casterMode", true);
         CASTER_LISTEN = b.comment("A commentator listens to the group of whoever they follow as soon as they follow somebody, without /kw cast listen on.")
                 .define("casterAutoListen", false);
+        CASTER_HIDDEN = b.comment("A commentator is anonymous: while in the commentator mode they are not in the other players' tab list. Back in creative or survival they are listed and seen again.")
+                .define("casterHidden", true);
+        CASTER_OUT_TO_LOBBY = b.comment("Leaving the commentator mode puts the commentator at the lobby's spawn. Off: they stay where the camera was and are only moved up out of blocks (out of a car's wall, say).")
+                .define("casterOutToLobby", false);
         b.pop();
 
         b.push("testing");
