@@ -70,27 +70,15 @@ public final class EventTrains {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim)));
     }
 
-    private static double fx(Car c) {
-        return Direction.from2DDataValue(c.facing()).getStepX();
-    }
-
-    private static double fz(Car c) {
-        return Direction.from2DDataValue(c.facing()).getStepZ();
-    }
-
     /** A place inside a car (across to the right, up from the floor block, along to the front) in the world. */
     static Vec3 world(Car c, double across, double up, double along) {
-        double rx = -fz(c), rz = fx(c);
-        Pos a = c.anchor();
-        return new Vec3(Math.floor(a.x()) + 0.5 + across * rx + along * fx(c), Math.floor(a.y()) + up, Math.floor(a.z()) + 0.5 + across * rz + along * fz(c));
+        double[] w = de.kronwerke.core.event.logic.CarMath.world(c, across, up, along);
+        return new Vec3(w[0], w[1], w[2]);
     }
 
     /** A place in the world as across, up, along in the car. */
     static double[] local(Car c, Vec3 p) {
-        double rx = -fz(c), rz = fx(c);
-        Pos a = c.anchor();
-        double dx = p.x - (Math.floor(a.x()) + 0.5), dz = p.z - (Math.floor(a.z()) + 0.5);
-        return new double[] {dx * rx + dz * rz, p.y - Math.floor(a.y()), dx * fx(c) + dz * fz(c)};
+        return de.kronwerke.core.event.logic.CarMath.local(c, p.x, p.y, p.z);
     }
 
     /** Whether a player stands inside the car (on its floor, between its walls). */
@@ -260,7 +248,8 @@ public final class EventTrains {
 
     /** The lower block of a door of the car, along so many blocks from its middle. */
     static BlockPos doorBlock(Car c, CarShape shape, int along) {
-        return BlockPos.containing(world(c, shape.doorAcross(), 1.5, along));
+        int[] b = de.kronwerke.core.event.logic.CarMath.door(c, shape, along);
+        return new BlockPos(b[0], b[1], b[2]);
     }
 
     static Door door(Car c, CarShape shape, int along) {
