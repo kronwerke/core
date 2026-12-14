@@ -30,7 +30,8 @@ public abstract class BotSendMixin {
 
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
     private void kronwerke$dropForBots(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
-        if (connection instanceof BotConnection) {
+        if (connection instanceof BotConnection bc) {
+            bc.seen(packet);
             // the bot confirms the batch like a client would, see LoadBot
             if (packet instanceof ClientboundChunkBatchFinishedPacket && (Object) this instanceof ServerGamePacketListenerImpl game
                     && game.player instanceof LoadBot bot) bot.chunkBatchSent();

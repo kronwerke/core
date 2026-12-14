@@ -44,6 +44,18 @@ public final class LoadBot extends ServerPlayer {
         net.minecraft.world.phys.Vec3 target(LoadBot bot);
     }
 
+    /**
+     * Steers a bot that plays like a person (the hunt's text players): called every tick before
+     * the bot's own tick, it sets where the bot looks and which keys it holds, and the game's
+     * own movement (gravity, collisions, doors) does the rest.
+     */
+    public interface Pilot {
+        void tick(LoadBot bot);
+    }
+
+    /** Who steers this bot like a person; null for a bot of the load test. */
+    public volatile Pilot pilot;
+
     LoadBot(MinecraftServer server, ServerLevel level, GameProfile profile, boolean traveller,
             double centerX, double centerZ, double radius, double speed, double flyY, double targetX, double targetZ) {
         super(server, level, profile, ClientInformation.createDefault());
@@ -75,7 +87,8 @@ public final class LoadBot extends ServerPlayer {
     @Override
     public void tick() {
         for (; chunkBatches > 0; chunkBatches--) connection.chunkSender.onChunkBatchReceivedByClient(CHUNKS_PER_TICK);
-        if (guide != null) guided();
+        if (pilot != null) pilot.tick(this);
+        else if (guide != null) guided();
         else if (traveller) wander();
         else if (!arrived) approach();
         else if (tickCount % 20 == 0) serverLevel().getChunkSource().move(this);

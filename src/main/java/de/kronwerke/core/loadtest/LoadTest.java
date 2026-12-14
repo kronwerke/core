@@ -222,6 +222,37 @@ public final class LoadTest {
         return bot;
     }
 
+    /**
+     * One bot under the exact name given that plays like a person: on foot in survival (a game
+     * mode the server may change, as for anybody), in German, steered by the pilot, and what the
+     * server sends its client goes to the watcher, from its login on. It cannot be hurt: a bot
+     * has no client to press "respawn", and a respawn would make another player object of it.
+     */
+    public static LoadBot player(MinecraftServer server, ServerLevel level, String name, double x, double y, double z, float yaw, LoadBot.Pilot pilot,
+            java.util.function.Consumer<net.minecraft.network.protocol.Packet<?>> watcher) {
+        GameProfile profile = new GameProfile(UUIDUtil.createOfflinePlayerUUID(name), name);
+        forget(server, profile.getId());
+        LoadBot bot = new LoadBot(server, level, profile, false, x, z, 0, 0, y, x, z);
+        bot.pilot = pilot;
+        var info = net.minecraft.server.level.ClientInformation.createDefault();
+        bot.updateOptions(new net.minecraft.server.level.ClientInformation("de_de", info.viewDistance(), info.chatVisibility(), info.chatColors(), info.modelCustomisation(),
+                info.mainHand(), info.textFilteringEnabled(), info.allowsListing()));
+        bot.moveTo(x, y, z, yaw, 0);
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) arriveIn(server, bot);
+        bot.botConnection = new BotConnection();
+        bot.botConnection.watcher = watcher;
+        server.getPlayerList().placeNewPlayer(bot.botConnection, bot, CommonListenerCookie.createInitial(profile, false));
+        if (bot.serverLevel() != level) bot.teleportTo(level, x, y, z, yaw, 0);
+        GameType mode = bot.gameMode.getGameModeForPlayer();
+        if (mode != GameType.SURVIVAL && mode != GameType.ADVENTURE) bot.setGameMode(GameType.SURVIVAL);
+        bot.getAbilities().flying = false;
+        bot.getAbilities().mayfly = false;
+        bot.onUpdateAbilities();
+        bot.setInvulnerable(true);
+        BOTS.add(bot);
+        return bot;
+    }
+
     /** Takes one bot out, as if its client left, and deletes its player files. */
     public static void remove(MinecraftServer server, LoadBot bot) {
         BOTS.remove(bot);

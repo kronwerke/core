@@ -18,6 +18,8 @@ import java.net.SocketAddress;
 public final class BotConnection extends Connection {
     private static final SocketAddress ADDRESS = new InetSocketAddress("127.0.0.1", 0);
     private boolean closed;
+    /** Reads what the server sends a bot that plays like a person (its lines, titles, teleports); null for the load test's bots. */
+    public volatile java.util.function.Consumer<Packet<?>> watcher;
 
     public BotConnection() {
         super(PacketFlow.SERVERBOUND);
@@ -27,6 +29,12 @@ public final class BotConnection extends Connection {
 
     @Override
     public void send(Packet<?> packet, PacketSendListener listener, boolean flush) {
+    }
+
+    /** A packet the server meant for the bot's client. */
+    public void seen(Packet<?> packet) {
+        var w = watcher;
+        if (w != null) w.accept(packet);
     }
 
     @Override

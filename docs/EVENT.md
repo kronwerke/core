@@ -291,6 +291,35 @@ game runs from the sources). A button in the way pushes it up.
 
 The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tipp`.
 
+## Players played through text (/kw play)
+
+For a test of the whole evening without games: each `/kw play` player is a server side player
+(the load test's bot, `event/EventPlay`) that somebody steers through the console, one command
+at a time, and reads the answer. It is a participant like anybody (adventure mode, the trains,
+the doors, the timeouts, the finale); unlike `test bots` it solves nothing by itself. It knows
+only what a player knows: the answers give the corner of the screen, the boss bar, the book,
+every line, title and bar over the hotbar it was sent, the map from above and the things in
+sight (line of sight from the eye; glass lets it through, walls do not; a chest shows its
+contents only once opened). Only with `testing.testCommands` (or a standalone server), op level 2.
+
+| Command | Does |
+| --- | --- |
+| `/kw play join <name>` / `leave <name>` / `list` | a player of that exact name in the lobby; out again; who plays |
+| `/kw play <name> look` | short: where, which way, what to do now, the bar, what is new since the last call, the things within 6 blocks and those that changed, the inventory (about 1200 letters) |
+| `look map` / `look all` | the map from above (25 x 25, north up, with its legend) / everything in sight up to 16 blocks |
+| `book` | both pages of the book |
+| `walk <x> <z>`, `walk <x> <y> <z>` | walks there on foot (a way within 48 blocks; jumps one block up, no closed doors); answers at once, the walk takes its seconds |
+| `turn <yaw> [pitch]`, `face <x> <y> <z>` | looks that way |
+| `use <x> <y> <z>` | right click on the block (4.5 blocks, in sight): buttons, levers, doors, chests, lecterns |
+| `take <slot> [count]`, `put <slot> [count]`, `close` | with a container open: take out of its slot, put in from the inventory's slot (1 to 9 the hotbar), close it |
+| `frame <x> <y> <z>`, `frame-take <x> <y> <z>` | right click on the item frame there (put the held item in, or turn it), punch the item out |
+| `hold <1-9>`, `drop [count]`, `pickup`, `stand`, `jump` | the hotbar slot in hand; drop from it; walk over what lies within 2 blocks; stop; jump |
+| `answer <text>`, `hint` | `/jagd antwort <text>`, `/jagd tipp` |
+| `say <text>` | speech as the voice chat carries it: in a box or a train to the own group, in the lobby to everybody within 24 blocks; lands in the listeners' next answer |
+
+Every action answers with what happened, where the player is now and what is new since the last
+call.
+
 ## What a player sees
 
 - Titles in the event's font (Young Serif, SIL Open Font License, in Core's assets): "Steig

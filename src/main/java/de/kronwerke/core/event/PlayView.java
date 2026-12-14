@@ -1,0 +1,721 @@
+package de.kronwerke.core.event;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import de.kronwerke.core.event.logic.EventData;
+import de.kronwerke.core.event.logic.EventData.Car;
+import de.kronwerke.core.event.logic.Hunt;
+import de.kronwerke.core.event.logic.Hunt.Runner;
+import de.kronwerke.core.event.logic.PlayMap;
+import de.kronwerke.core.event.logic.Sight;
+import de.kronwerke.core.event.logic.Walk;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.KeybindContents;
+import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AbstractBannerBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.TargetBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * What a text player of the hunt's test (event/EventPlay) perceives, as plain German text:
+ * the corner of the screen and the book as the game draws them from the server's view of the
+ * player (EventMode.view, the same the client gets), the boss bar, where they stand, the map
+ * from above and the things in sight. Only what a player could see on the screen: the eye
+ * sees through glass and air, not through walls, and a container shows its contents only once
+ * it is opened.
+ */
+final class PlayView {
+    private PlayView() {
+    }
+
+    // ---- German text from components ----
+
+    private static final Map<String, String> DE = german();
+    private static final Pattern FORMAT = Pattern.compile("%(?:(\\d+)\\$)?([A-Za-z%])");
+
+    private static Map<String, String> german() {
+        Map<String, String> out = new HashMap<>();
+        try (InputStream in = PlayView.class.getResourceAsStream("/assets/kronwerke/lang/de_de.json")) {
+            if (in == null) return out;
+            JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var e : o.entrySet()) if (e.getValue().isJsonPrimitive()) out.put(e.getKey(), e.getValue().getAsString());
+        } catch (Exception e) {
+            de.kronwerke.core.KronwerkeCore.LOGGER.warn("event: the German texts do not read: {}", e.toString());
+        }
+        return out;
+    }
+
+    /**
+     * A text as a German game shows it: Core's own words from its German file (the server's
+     * language is English), everything else in the server's language. A clickable command is
+     * followed by the action of /kw play that does the same.
+     */
+    static String de(Component c) {
+        StringBuilder b = new StringBuilder();
+        append(c, b);
+        return b.toString();
+    }
+
+    private static void append(Component c, StringBuilder b) {
+        ComponentContents k = c.getContents();
+        if (k instanceof TranslatableContents t) b.append(translate(t));
+        else if (k instanceof KeybindContents kb) b.append(kb.getName().equals("key.kronwerke.journal") ? "[book]" : "[" + kb.getName() + "]");
+        else if (k instanceof PlainTextContents p) b.append(p.text());
+        else b.append(Component.empty().append(c.plainCopy()).getString());
+        for (Component s : c.getSiblings()) append(s, b);
+        ClickEvent ce = c.getStyle().getClickEvent();
+        if (ce != null && (ce.getAction() == ClickEvent.Action.RUN_COMMAND || ce.getAction() == ClickEvent.Action.SUGGEST_COMMAND)) {
+            String cmd = ce.getValue().toLowerCase(Locale.ROOT);
+            if (cmd.startsWith("/jagd tipp") || cmd.startsWith("/hunt hint")) b.append(" (Aktion: hint)");
+            else if (cmd.startsWith("/jagd antwort") || cmd.startsWith("/hunt answer")) b.append(" (Aktion: answer <text>)");
+            else if (cmd.startsWith("/jagd") || cmd.startsWith("/hunt")) b.append(" (Aktion: book)");
+        }
+    }
+
+    private static String translate(TranslatableContents t) {
+        String key = t.getKey();
+        String fmt = DE.get(key);
+        if (fmt == null) fmt = key.startsWith("kronwerke.") && t.getFallback() != null ? t.getFallback() : Language.getInstance().getOrDefault(key, t.getFallback() == null ? key : t.getFallback());
+        Object[] args = t.getArgs();
+        StringBuilder b = new StringBuilder();
+        Matcher m = FORMAT.matcher(fmt);
+        int at = 0, next = 0;
+        while (m.find()) {
+            b.append(fmt, at, m.start());
+            at = m.end();
+            if (m.group(2).equals("%")) {
+                b.append('%');
+                continue;
+            }
+            int i = m.group(1) != null ? Integer.parseInt(m.group(1)) - 1 : next++;
+            if (i >= 0 && i < args.length) b.append(args[i] instanceof Component ac ? de(ac) : String.valueOf(args[i]));
+        }
+        b.append(fmt.substring(at));
+        return b.toString();
+    }
+
+    private static String t(String key, String fallback, Object... args) {
+        return de(de.kronwerke.core.Text.t(key, fallback, args));
+    }
+
+    // ---- the corner of the screen and the book, from the view the client gets ----
+
+    private static String str(JsonObject v, String k) {
+        return v.has(k) && v.get(k).isJsonPrimitive() ? v.get(k).getAsString() : "";
+    }
+
+    private static long num(JsonObject v, String k) {
+        return v.has(k) && v.get(k).isJsonPrimitive() && v.getAsJsonPrimitive(k).isNumber() ? v.get(k).getAsLong() : -1;
+    }
+
+    private static boolean bool(JsonObject v, String k) {
+        return v.has(k) && v.get(k).isJsonPrimitive() && v.get(k).getAsBoolean();
+    }
+
+    private static List<String> list(JsonObject v, String k) {
+        List<String> out = new ArrayList<>();
+        if (v.get(k) instanceof JsonArray a) for (JsonElement e : a) out.add(e.getAsString());
+        return out;
+    }
+
+    private static String clock(long s) {
+        return (s / 60) + ":" + String.format(Locale.ROOT, "%02d", s % 60);
+    }
+
+    /** The corner of the screen (HuntHud) as lines: the status first. */
+    static List<String> hud(JsonObject v) {
+        List<String> lines = new ArrayList<>();
+        if (!bool(v, "on")) return lines;
+        String state = str(v, "state"), phase = str(v, "phase"), station = str(v, "station");
+        List<String> partners = list(v, "partners");
+        String status;
+        boolean showPartners = false;
+        List<String> extra = new ArrayList<>();
+        switch (phase.equals("pause") || phase.equals("done") || phase.equals("arrive") ? phase : state) {
+            case "pause" -> status = t("event.hud.pause", "Kurze Pause");
+            case "done" -> status = t("event.hud.open", "Der Schatz ist offen!");
+            case "board" -> {
+                status = t("event.hud.board", "Steig in den Zug");
+                long in = num(v, "board_in");
+                if (in > 0) extra.add(t("event.hud.board_in", "Abfahrt spätestens in %s", clock(in)));
+                if (!station.isEmpty()) extra.add(t("event.hud.next", "Nächster Halt: %s", station));
+                showPartners = true;
+            }
+            case "ride" -> {
+                status = partners.isEmpty() ? t("event.hud.ride_looking", "Im Zug. Ich suche dir einen Partner") : t("event.hud.ride", "Im Zug");
+                if (!station.isEmpty()) extra.add(t("event.hud.next", "Nächster Halt: %s", station));
+                showPartners = true;
+            }
+            case "wait" -> {
+                status = t("event.hud.wait", "Angekommen, dein Partner kommt gleich");
+                showPartners = true;
+            }
+            case "together" -> {
+                status = t("event.hud.together", "Löst das Rätsel zusammen");
+                extra.add(de(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch (Taste %s)", Component.keybind("key.kronwerke.journal"))));
+                long hint = num(v, "hint_in");
+                if (v.has("hint")) extra.add(t("event.hud.hint_taken", "Der Tipp steht im Buch"));
+                else if (bool(v, "hint_ready")) extra.add(t("event.hud.hint_ready", "Ein Tipp liegt bereit") + " (hint)");
+                else if (hint > 0) extra.add(t("event.hud.hint_in", "Tipp in %s", clock(hint)));
+                showPartners = true;
+            }
+            case "free" -> status = t("event.hud.free", "Ich suche dir einen Partner");
+            case "finale" -> {
+                status = t("event.hud.finale", "Bring dein Stück zum Schatz");
+                if (!str(v, "word").isEmpty()) extra.add(t("event.hud.word", "Dein Stück: %s", str(v, "word")));
+                extra.add(t("event.hud.missing", "Es fehlen noch %s", num(v, "missing")));
+            }
+            case "delivered" -> {
+                status = t("event.hud.delivered", "Dein Stück ist beim Schatz");
+                extra.add(t("event.hud.missing", "Es fehlen noch %s", num(v, "missing")));
+            }
+            case "arrive" -> status = t("event.hud.arrive", "Gleich geht es los");
+            default -> status = "";
+        }
+        lines.add(status);
+        lines.addAll(extra);
+        if (showPartners && !partners.isEmpty()) {
+            List<String> there = list(v, "there");
+            StringBuilder b = new StringBuilder("Partner: ");
+            for (int i = 0; i < partners.size(); i++) b.append(i > 0 ? ", " : "").append(partners.get(i)).append(there.contains(partners.get(i)) ? " (" + t("event.hud.there", "ist da") + ")" : "");
+            lines.add(b.toString());
+        }
+        lines.add(t("event.hud.contacts", "Kontakte %s", Math.max(0, num(v, "contacts"))));
+        return lines;
+    }
+
+    /** Both pages of the book (HuntBook) as text. */
+    static String book(JsonObject v) {
+        if (!bool(v, "on")) return "Gerade läuft keine Jagd, das Buch ist leer.";
+        StringBuilder b = new StringBuilder();
+        String state = str(v, "state"), phase = str(v, "phase");
+        b.append("Buch, linke Seite: ").append(str(v, "title")).append('\n');
+        boolean finaleLeft = state.equals("finale") || state.equals("delivered");
+        if (bool(v, "open")) {
+            b.append(t("event.book.open", "Der Schatz ist offen!")).append(' ').append(str(v, "sentence")).append(' ').append(str(v, "opened")).append('\n');
+        } else {
+            String s = switch (phase.equals("arrive") ? "arrive" : state) {
+                case "board" -> t("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
+                case "ride" -> list(v, "partners").isEmpty() ? t("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, den du noch nicht kennst, bekommst du ihn als Partner.")
+                        : t("event.book.ride", "Du sitzt im Zug. Er hält, sobald alle im Wagen einen neuen Partner haben, dann steigst du an deiner Station aus.");
+                case "wait" -> t("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
+                case "together" -> t("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
+                case "finale", "delivered" -> t("event.book.finale", "Alle Züge fahren zur Lobby. Bring dein Stück zum Schatz.");
+                default -> t("event.book.arrive", "Gleich geht es los. Du bekommst einen Partner, den du noch nicht kennst, und ihr fahrt mit dem Zug zu eurer Station.");
+            };
+            b.append(s).append('\n');
+        }
+        List<String> partners = list(v, "partners");
+        if (!partners.isEmpty() && !finaleLeft) {
+            List<String> there = list(v, "there");
+            b.append(partners.size() > 1 ? t("event.book.partners", "Deine Partner") : t("event.book.partner", "Dein Partner")).append(": ");
+            for (int i = 0; i < partners.size(); i++) b.append(i > 0 ? ", " : "").append(partners.get(i)).append(there.contains(partners.get(i)) ? " (" + t("event.book.there", "ist da") + ")" : "");
+            b.append('\n');
+            if (!str(v, "station").isEmpty()) b.append(t("event.book.station", "Station: %s", str(v, "station"))).append('\n');
+        }
+        List<String> met = list(v, "met");
+        b.append(t("event.book.contacts", "Kontakte: %s", met.size()));
+        if (!met.isEmpty()) b.append(" (").append(String.join(", ", met)).append(')');
+        b.append('\n');
+        // the right page
+        boolean finale = finaleLeft || bool(v, "open");
+        String piece = str(v, "piece");
+        boolean together = !finale && state.equals("together") && !piece.isEmpty();
+        boolean answerField = together && str(v, "puzzle").equals("answer");
+        b.append("Buch, rechte Seite: ").append(finale ? t("event.book.last_piece", "Dein letztes Stück") : t("event.book.your_piece", "Dein Teil des Rätsels")).append('\n');
+        if (finale) {
+            if (!str(v, "word").isEmpty()) b.append(str(v, "word")).append('\n');
+            if (!bool(v, "open")) {
+                b.append(state.equals("delivered") ? t("event.book.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", num(v, "missing"))
+                        : t("event.book.bring", "Bring es zum Schatz. Er öffnet sich erst, wenn alle ihr Stück gebracht haben. Es fehlen noch %s.", num(v, "missing"))).append('\n');
+            }
+        } else if (together) {
+            String item = str(v, "piece_item");
+            if (!item.isEmpty()) b.append(t("event.book.item", "Das hast du dafür bekommen.")).append(' ').append(de(de.kronwerke.core.Text.item(item))).append('\n');
+            b.append(piece).append('\n');
+            b.append(t("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt.")).append('\n');
+            if (!answerField) b.append(t("event.book.in_box", "Dieses Rätsel löst ihr in der Station. Gelöst, geht die Tür zum Zug auf.")).append('\n');
+            for (String tip : list(v, "hints")) b.append(t("event.book.hint", "Tipp: %s", tip)).append('\n');
+            if (bool(v, "hint_ready")) b.append("[").append(t("event.book.hint_button", "Tipp zeigen")).append("] (Aktion: hint)\n");
+            else if (num(v, "hint_in") > 0) b.append(t("event.book.hint_in", "Ein Tipp kommt in %s.", clock(num(v, "hint_in")))).append('\n');
+            if (!str(v, "wrong").isEmpty()) b.append(t("event.book.wrong", "Zuletzt geraten: %s. Leider nicht.", str(v, "wrong"))).append('\n');
+            if (answerField) {
+                b.append("Antwortfeld: ja (Aktion: answer <text>)\n");
+                if (num(v, "solution_in") > 0) b.append(t("event.book.solution_in", "Die Lösung kommt in %s.", clock(num(v, "solution_in")))).append('\n');
+            }
+        } else {
+            String s = switch (state) {
+                case "board", "ride" -> t("event.book.on_way", "Wenn ihr beide an der Station seid, steht hier dein Teil des Rätsels. Dein Partner hat den anderen.");
+                case "wait" -> t("event.book.waiting", "Du bist da! Sobald dein Partner ankommt, steht hier dein Teil des Rätsels.");
+                default -> phase.equals("arrive") ? t("event.book.rules", "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, geht die Tür zum Zug auf, und jeder fährt zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.") : "";
+            };
+            if (!s.isEmpty()) b.append(s).append('\n');
+            String last = str(v, "last");
+            if (!last.isEmpty()) b.append(str(v, "last_kind").equals("solution") ? t("event.book.last_solution", "Die letzte Lösung war: %s", last) : t("event.book.last_solved", "Zuletzt gelöst: %s", last)).append('\n');
+        }
+        return b.toString().strip();
+    }
+
+    // ---- where the player stands ----
+
+    private static final String[] COMPASS = {"Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten", "Osten", "Südosten"};
+
+    static String facing(float yaw) {
+        return COMPASS[Math.floorMod(Math.round(yaw / 45f), 8)];
+    }
+
+    /** "3 rechts, 2 vorne, 1 hoch" from where the player stands and looks. */
+    static String rel(ServerPlayer p, double x, double y, double z) {
+        double dx = x - p.getX(), dz = z - p.getZ();
+        double yaw = Math.toRadians(p.getYRot());
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        long fwd = Math.round(dx * fx + dz * fz), right = Math.round(dx * -fz + dz * fx);
+        long up = Math.round(y - Math.floor(p.getY() + 0.01));
+        List<String> parts = new ArrayList<>();
+        if (right != 0) parts.add(Math.abs(right) + (right > 0 ? " rechts" : " links"));
+        if (fwd != 0) parts.add(Math.abs(fwd) + (fwd > 0 ? " vorne" : " hinten"));
+        if (up != 0) parts.add(Math.abs(up) + (up > 0 ? " hoch" : " tief"));
+        return parts.isEmpty() ? "hier" : String.join(", ", parts);
+    }
+
+    static String at(int x, int y, int z) {
+        return x + " " + y + " " + z;
+    }
+
+    /** Where the player is in plain words: Lobby, Zug, Station; with the station's name once the player knows it. */
+    static String place(ServerPlayer p, JsonObject v) {
+        Hunt hunt = EventMode.hunt();
+        Runner r = hunt == null ? null : hunt.runner(p.getUUID().toString());
+        if (r == null || !r.online()) return "Welt " + p.level().dimension().location().getPath();
+        Hunt.State st = hunt.state(r);
+        if (st == Hunt.State.RIDE) return "Zug (fährt)";
+        if (r.at() != null) {
+            String name = str(v, "station");
+            return name.isEmpty() || (st != Hunt.State.WAIT && st != Hunt.State.TOGETHER) ? "Station" : "Station " + name;
+        }
+        return "Lobby";
+    }
+
+    /** The car the player stands in and how many of its doors are open, or "" outside a car. */
+    static String car(ServerPlayer p) {
+        Hunt hunt = EventMode.hunt();
+        if (hunt == null) return "";
+        EventData.CarShape shape = hunt.rules().car();
+        List<Car> cars = new ArrayList<>(hunt.data().trains().lobbyCars());
+        cars.addAll(hunt.data().trains().cars());
+        for (EventData.Station s : hunt.data().stations()) if (s.car() != null) cars.add(s.car());
+        for (Car c : cars) {
+            if (!EventTrains.inside(c, shape, p)) continue;
+            int open = 0, all = 0;
+            List<Integer> doors = new ArrayList<>(shape.exits());
+            doors.add(shape.entry());
+            ServerLevel level = EventTrains.level(p.server, c.anchor().dim());
+            for (int a : doors) {
+                BlockPos d = EventTrains.doorBlock(c, shape, a);
+                if (level == null || !level.isLoaded(d)) continue;
+                all++;
+                BlockState s = level.getBlockState(d);
+                if (s.isAir() || (s.hasProperty(BlockStateProperties.OPEN) && s.getValue(BlockStateProperties.OPEN))) open++;
+            }
+            return open == 0 ? "im Wagen, alle Türen zu" : "im Wagen, " + open + " von " + all + " Türen offen";
+        }
+        return "";
+    }
+
+    // ---- what blocks are ----
+
+    static String name(BlockState s) {
+        return de(s.getBlock().getName());
+    }
+
+    static String name(ItemStack s) {
+        String n = de(s.getHoverName());
+        return s.getCount() > 1 ? n + " x" + s.getCount() : n;
+    }
+
+    /** A body fits into the block: air, a carpet, a plate, an open door; lava never. */
+    static boolean free(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState s = level.getBlockState(pos);
+        if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) return s.getValue(BlockStateProperties.OPEN);
+        if (s.getBlock() instanceof TrapDoorBlock) return s.getValue(BlockStateProperties.OPEN) || s.getValue(BlockStateProperties.HALF) == Half.BOTTOM;
+        if (s.getFluidState().is(FluidTags.LAVA)) return false;
+        VoxelShape c = s.getCollisionShape(level, pos, CollisionContext.empty());
+        return c.isEmpty() || c.max(Direction.Axis.Y) <= 0.5;
+    }
+
+    static boolean floor(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        BlockState s = level.getBlockState(pos);
+        if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) return false;
+        VoxelShape c = s.getCollisionShape(level, pos, CollisionContext.empty());
+        return !c.isEmpty() && c.max(Direction.Axis.Y) >= 0.5;
+    }
+
+    static Walk.Ground ground(ServerLevel level) {
+        return new Walk.Ground() {
+            final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+
+            @Override
+            public boolean free(int x, int y, int z) {
+                return PlayView.free(level, m.set(x, y, z));
+            }
+
+            @Override
+            public boolean floor(int x, int y, int z) {
+                return PlayView.floor(level, m.set(x, y, z));
+            }
+        };
+    }
+
+    /** What stops the eye: the visible shape of a block (glass, barriers, buttons and signs have none). */
+    static Sight.Blocks sight(ServerLevel level) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        return (x, y, z, fx, fy, fz, tx, ty, tz) -> {
+            m.set(x, y, z);
+            if (!level.isLoaded(m)) return true;
+            BlockState s = level.getBlockState(m);
+            if (s.isAir() || s.getRenderShape() == RenderShape.INVISIBLE) return false;
+            VoxelShape v = s.getVisualShape(level, m, CollisionContext.empty());
+            if (v.isEmpty()) return false;
+            BlockPos at = m.immutable();
+            return v.clip(new Vec3(fx, fy, fz), new Vec3(tx, ty, tz), at) != null;
+        };
+    }
+
+    /** Whether the player's eye sees the point, aimed at in block x y z. */
+    static boolean sees(ServerPlayer p, Sight.Blocks sight, double tx, double ty, double tz, int x, int y, int z) {
+        Vec3 eye = p.getEyePosition();
+        return Sight.sees(eye.x, eye.y, eye.z, tx, ty, tz, x, y, z, sight);
+    }
+
+    private static boolean notable(BlockState s) {
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        return id.endsWith("_wool") || id.endsWith("_concrete") || id.endsWith("_concrete_powder") || id.endsWith("terracotta") || id.endsWith("_carpet") || id.contains("glass")
+                || id.equals("gold_block") || id.equals("iron_block") || id.equals("diamond_block") || id.equals("emerald_block") || id.equals("lapis_block")
+                || id.equals("redstone_block") || id.equals("coal_block") || id.equals("amethyst_block") || id.equals("sea_lantern") || id.equals("glowstone")
+                || id.equals("hay_block") || id.equals("bookshelf") || id.equals("pumpkin") || id.equals("jack_o_lantern") || id.equals("melon");
+    }
+
+    private static boolean door(BlockState s) {
+        return s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock;
+    }
+
+    // ---- the map ----
+
+    /** The map from above around the player, north up, with its legend. */
+    static String map(ServerPlayer p, int radius) {
+        ServerLevel level = p.serverLevel();
+        Sight.Blocks sight = sight(level);
+        int px = p.getBlockX(), pz = p.getBlockZ(), y0 = (int) Math.floor(p.getY() + 0.01);
+        PlayMap map = new PlayMap();
+        Hunt hunt = EventMode.hunt();
+        Runner me = hunt == null ? null : hunt.runner(p.getUUID().toString());
+        java.util.Set<String> partners = new java.util.HashSet<>();
+        if (me != null) for (Runner r : hunt.partners(me)) partners.add(r.name);
+        Map<Long, Character> people = new HashMap<>();
+        for (ServerPlayer o : level.players()) {
+            if (o == p || o.isSpectator() || Math.abs(o.getBlockX() - px) > radius || Math.abs(o.getBlockZ() - pz) > radius || Math.abs(o.getY() - p.getY()) > 3) continue;
+            Vec3 e = o.getEyePosition();
+            if (!sees(p, sight, e.x, e.y, e.z, o.getBlockX(), (int) Math.floor(e.y), o.getBlockZ())) continue;
+            char c = partners.contains(o.getGameProfile().getName()) ? PlayMap.PARTNER : PlayMap.PLAYER;
+            people.merge(BlockPos.asLong(o.getBlockX() - px, 0, o.getBlockZ() - pz), c, (a, b) -> a == PlayMap.PARTNER ? a : b);
+        }
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        String grid = map.render(radius, (dx, dz) -> {
+            Character who = people.get(BlockPos.asLong(dx, 0, dz));
+            int x = px + dx, z = pz + dz;
+            if (!level.isLoaded(m.set(x, y0, z))) return PlayMap.UNSEEN;
+            BlockState feet = shown(level, m.set(x, y0, z)), head = shown(level, m.set(x, y0 + 1, z));
+            char ch;
+            int ty;
+            if (door(feet) || door(head)) {
+                BlockState d = door(feet) ? feet : head;
+                ch = d.getValue(BlockStateProperties.OPEN) ? PlayMap.DOOR_OPEN : PlayMap.DOOR_SHUT;
+                ty = door(feet) ? y0 : y0 + 1;
+            } else if (!free(level, m.set(x, y0 + 1, z)) && !head.isAir()) {
+                ch = notable(head) ? map.letter(name(head), true) : PlayMap.WALL;
+                ty = y0 + 1;
+            } else if (!free(level, m.set(x, y0, z)) && !feet.isAir()) {
+                ch = notable(feet) ? map.letter(name(feet), true) : PlayMap.STEP;
+                ty = y0;
+            } else {
+                ty = -1;
+                BlockState below = shown(level, m.set(x, y0 - 1, z));
+                if (feet.getFluidState().is(FluidTags.WATER)) ch = PlayMap.WATER;
+                else if (feet.getBlock() instanceof BasePressurePlateBlock) ch = PlayMap.PLATE;
+                else if (feet.getBlock() instanceof CarpetBlock) ch = map.letter(name(feet), false);
+                else if (!below.isAir() && floor(level, m.set(x, y0 - 1, z))) ch = notable(below) ? map.letter(name(below), false) : PlayMap.FLOOR;
+                else if (below.getFluidState().is(FluidTags.WATER)) ch = PlayMap.WATER;
+                else if (!shown(level, m.set(x, y0 - 2, z)).isAir() && floor(level, m.set(x, y0 - 2, z))) ch = PlayMap.LOWER;
+                else ch = PlayMap.DROP;
+            }
+            boolean seen = ty < 0 ? sees(p, sight, x + 0.5, y0 + 0.05, z + 0.5, x, y0, z) : sees(p, sight, x + 0.5, ty + 0.5, z + 0.5, x, ty, z);
+            if (!seen) return PlayMap.UNSEEN;
+            return who != null ? who : ch;
+        });
+        return "Karte (Norden oben, ein Zeichen ein Block, @ bei " + px + " " + pz + "; links x=" + (px - radius) + ", oben z=" + (pz - radius) + "):\n" + grid;
+    }
+
+    /** A block as the eye sees it: an invisible one (a barrier) is air to the eye. */
+    private static BlockState shown(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return s.getRenderShape() == RenderShape.INVISIBLE && s.getFluidState().isEmpty() ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : s;
+    }
+
+    // ---- the things in sight ----
+
+    /** A thing the player sees: what it is (and its state), where, how far. */
+    record Thing(String key, String what, String where, double dist) {
+        String line() {
+            return what + " (" + where + ")";
+        }
+    }
+
+    /** Everything notable in sight within the radius, the nearest first. */
+    static List<Thing> things(ServerPlayer p, int radius, BlockPos openAt) {
+        ServerLevel level = p.serverLevel();
+        Sight.Blocks sight = sight(level);
+        Vec3 eye = p.getEyePosition();
+        int y0 = (int) Math.floor(p.getY() + 0.01);
+        List<Thing> out = new ArrayList<>();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                for (int y = y0 - 3; y <= y0 + 5; y++) {
+                    m.set(p.getBlockX() + dx, y, p.getBlockZ() + dz);
+                    if (!level.isLoaded(m)) continue;
+                    BlockState s = level.getBlockState(m);
+                    if (s.isAir()) continue;
+                    String what = describe(level, m, s, p, openAt);
+                    if (what == null) continue;
+                    BlockPos at = m.immutable();
+                    VoxelShape shape = s.getShape(level, at);
+                    Vec3 aim = shape.isEmpty() ? Vec3.atCenterOf(at) : shape.bounds().getCenter().add(at.getX(), at.getY(), at.getZ());
+                    if (!sees(p, sight, aim.x, aim.y, aim.z, at.getX(), at.getY(), at.getZ())) continue;
+                    out.add(new Thing("b" + at.asLong(), what, rel(p, at.getX() + 0.5, at.getY(), at.getZ() + 0.5) + "; " + at(at.getX(), at.getY(), at.getZ()), eye.distanceTo(aim)));
+                }
+            }
+        }
+        Hunt hunt = EventMode.hunt();
+        Runner me = hunt == null ? null : hunt.runner(p.getUUID().toString());
+        java.util.Set<String> partners = new java.util.HashSet<>();
+        if (me != null) for (Runner r : hunt.partners(me)) partners.add(r.name);
+        for (Entity e : level.getEntities(p, new AABB(p.blockPosition()).inflate(radius, 6, radius))) {
+            String what = describe(e, partners);
+            if (what == null) continue;
+            Vec3 c = e.getBoundingBox().getCenter();
+            if (e instanceof Player) c = e.getEyePosition();
+            if (eye.distanceTo(c) > radius + 1) continue;
+            if (!sees(p, sight, c.x, c.y, c.z, (int) Math.floor(c.x), (int) Math.floor(c.y), (int) Math.floor(c.z))) continue;
+            BlockPos at = e instanceof ItemFrame f ? f.getPos() : e.blockPosition();
+            out.add(new Thing("e" + e.getUUID(), what, rel(p, c.x, e instanceof ItemFrame ? at.getY() : e.getY(), c.z) + "; " + at(at.getX(), at.getY(), at.getZ()), eye.distanceTo(c)));
+        }
+        out.sort(Comparator.comparingDouble(Thing::dist));
+        return out;
+    }
+
+    private static String onOff(BlockState s, net.minecraft.world.level.block.state.properties.BooleanProperty prop, String on, String off) {
+        return s.hasProperty(prop) ? (s.getValue(prop) ? on : off) : "";
+    }
+
+    /** A notable block in a few words with its state, or null for one that is not notable. */
+    private static String describe(ServerLevel level, BlockPos pos, BlockState s, ServerPlayer p, BlockPos openAt) {
+        var b = s.getBlock();
+        String n = name(s);
+        if (b instanceof ButtonBlock) return n + (s.getValue(BlockStateProperties.POWERED) ? ", gedrückt" : "");
+        if (b instanceof LeverBlock) return n + (s.getValue(BlockStateProperties.POWERED) ? ", an" : ", aus");
+        if (b instanceof BasePressurePlateBlock) {
+            boolean down = s.hasProperty(BlockStateProperties.POWERED) ? s.getValue(BlockStateProperties.POWERED)
+                    : s.hasProperty(BlockStateProperties.POWER) && s.getValue(BlockStateProperties.POWER) > 0;
+            return n + (down ? ", unten" : ", oben");
+        }
+        if (b instanceof DoorBlock) {
+            if (s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER) return null;
+            return n + onOff(s, BlockStateProperties.OPEN, ", offen", ", zu");
+        }
+        if (b instanceof TrapDoorBlock || b instanceof FenceGateBlock) return n + onOff(s, BlockStateProperties.OPEN, ", offen", ", zu");
+        if (b instanceof SignBlock) {
+            if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return n;
+            var text = sign.getText(sign.isFacingFrontText(p));
+            List<String> lines = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                String l = de(text.getMessage(i, false)).strip();
+                if (!l.isEmpty()) lines.add(l);
+            }
+            return lines.isEmpty() ? n + ", leer" : n + ": \"" + String.join(" / ", lines) + "\"";
+        }
+        if (b instanceof LecternBlock) {
+            if (!(level.getBlockEntity(pos) instanceof LecternBlockEntity l) || !l.hasBook()) return n + ", leer";
+            return n + " mit Buch \"" + name(l.getBook()) + "\"";
+        }
+        if (b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof ShulkerBoxBlock || b instanceof HopperBlock || b instanceof DispenserBlock) {
+            return n + (pos.equals(openAt) ? ", offen (von dir)" : ", zu");
+        }
+        if (b instanceof RedstoneLampBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", leuchtet" : ", aus");
+        if (b instanceof AbstractBannerBlock || b instanceof NoteBlock || b instanceof TargetBlock || b instanceof BellBlock) return n;
+        if (b instanceof FlowerPotBlock pot && pot.getPotted() != net.minecraft.world.level.block.Blocks.AIR) return n;
+        return null;
+    }
+
+    /** A notable entity in a few words, or null. */
+    private static String describe(Entity e, java.util.Set<String> partners) {
+        if (e instanceof ItemFrame f) {
+            ItemStack it = f.getItem();
+            String kind = e instanceof net.minecraft.world.entity.decoration.GlowItemFrame ? "Leuchtrahmen" : "Rahmen";
+            if (it.isEmpty()) return kind + ", leer";
+            String what = it.has(DataComponents.MAP_ID) ? "Karte" : name(it);
+            return kind + " mit " + what + ", Drehung " + f.getRotation() + " von 8";
+        }
+        if (e instanceof ItemEntity i) return "am Boden: " + name(i.getItem());
+        if (e instanceof ArmorStand a) {
+            List<String> on = new ArrayList<>();
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                ItemStack it = a.getItemBySlot(slot);
+                if (!it.isEmpty()) on.add(name(it));
+            }
+            return "Rüstungsständer" + (on.isEmpty() ? "" : " mit " + String.join(", ", on));
+        }
+        if (e instanceof Player o) {
+            if (o.isSpectator()) return null;
+            String n = o.getGameProfile().getName();
+            return "Spieler " + n + (partners.contains(n) ? " (dein Partner)" : "");
+        }
+        if (e instanceof Display.TextDisplay d) {
+            try {
+                var tag = new net.minecraft.nbt.CompoundTag();
+                d.saveWithoutId(tag);
+                Component c = Component.Serializer.fromJson(tag.getString("text"), e.registryAccess());
+                String s = c == null ? "" : de(c).strip();
+                return s.isEmpty() ? null : "Schrift: \"" + s + "\"";
+            } catch (RuntimeException ex) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    // ---- inventory and open containers ----
+
+    static String inventory(ServerPlayer p) {
+        Inventory inv = p.getInventory();
+        StringBuilder b = new StringBuilder("Hand: Slot ").append(inv.selected + 1).append(", ");
+        ItemStack hand = inv.getSelected();
+        b.append(hand.isEmpty() ? "leer" : name(hand)).append(". Inventar:");
+        boolean any = false;
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty()) continue;
+            b.append(any ? "; " : " ").append(i + 1).append(' ').append(name(s));
+            any = true;
+        }
+        if (!any) b.append(" leer");
+        return b.toString();
+    }
+
+    /** The slots of an open container (not the player's own), numbered from 1. */
+    static List<Slot> containerSlots(ServerPlayer p) {
+        List<Slot> out = new ArrayList<>();
+        AbstractContainerMenu menu = p.containerMenu;
+        if (menu == p.inventoryMenu) return out;
+        for (Slot s : menu.slots) if (!(s.container instanceof Inventory)) out.add(s);
+        return out;
+    }
+
+    static String container(ServerPlayer p) {
+        List<Slot> slots = containerSlots(p);
+        if (slots.isEmpty()) return "";
+        StringBuilder b = new StringBuilder("Offen (" + slots.size() + " Plätze):");
+        boolean any = false;
+        for (int i = 0; i < slots.size(); i++) {
+            ItemStack s = slots.get(i).getItem();
+            if (s.isEmpty()) continue;
+            b.append(any ? "; " : " ").append(i + 1).append(' ').append(name(s));
+            any = true;
+        }
+        if (!any) b.append(" leer");
+        return b.toString();
+    }
+
+    /** The pages of a book on a lectern as a player reads them, page by page. */
+    static String pages(ItemStack book) {
+        List<String> out = new ArrayList<>();
+        var written = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        if (written != null) {
+            for (var page : written.pages()) out.add(de(page.get(false)));
+        }
+        var writable = book.get(DataComponents.WRITABLE_BOOK_CONTENT);
+        if (writable != null) {
+            for (var page : writable.pages()) out.add(page.get(false));
+        }
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < out.size(); i++) b.append("Seite ").append(i + 1).append(": ").append(out.get(i).replace('\n', ' ').strip()).append('\n');
+        return b.toString().strip();
+    }
+}
