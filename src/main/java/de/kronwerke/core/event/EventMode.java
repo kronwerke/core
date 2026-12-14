@@ -229,11 +229,31 @@ public final class EventMode {
 
     // ---- the evening ----
 
+    /**
+     * The evening's world rules, set again at every start (the server's own settings would
+     * bring back its difficulty): no hunger and no monsters (peaceful), no fall damage (the
+     * springs and the crevasse), no mobs spawning, always the same light and weather.
+     */
+    private static void calm(MinecraftServer s) {
+        s.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+        var rules = s.getGameRules();
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_FALL_DAMAGE).set(false, s);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, s);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, s);
+        rules.getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE).set(false, s);
+        for (net.minecraft.server.level.ServerLevel l : s.getAllLevels()) {
+            l.setDayTime(6000);
+            l.setWeatherParameters(6000, 0, false, false);
+        }
+        KronwerkeCore.LOGGER.info("event: peaceful, no fall damage, no mob spawning, noon and clear weather");
+    }
+
     private static void start(MinecraftServer s) {
         server = s;
         if (!Files.isRegularFile(DIR.resolve("event.json"))) return;
         EventData data = EventData.read(DIR, pack(s));
         for (String p : data.problems()) KronwerkeCore.LOGGER.warn("event: {}", p);
+        calm(s);
         hunt = new Hunt(data, System.nanoTime());
         seen = null;
         lastReal = System.currentTimeMillis();

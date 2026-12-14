@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Where the event runs, every start sets the world rules of the evening: peaceful (no hunger, no monsters), no fall damage (spring launcher and crevasse), no mobs spawning, noon and clear weather that stay. The server's own settings would otherwise bring the difficulty back at a restart.
+
 ## 1.0.5
 
 - The event server stands on its own: players join it directly (a server with the role `event` turned everyone but operators away as if it were a side world of main), and nothing of theirs goes to main when they leave (no home reports, no checkpoints, no hub at its spawn).
