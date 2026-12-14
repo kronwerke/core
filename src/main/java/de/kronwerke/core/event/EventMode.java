@@ -104,6 +104,7 @@ public final class EventMode {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (ServerStoppingEvent e) -> stopping());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            EventPlay.serverTick(e.getServer());
             if (hunt == null) return;
             EventTrains.tick(e.getServer());
             int t = e.getServer().getTickCount();
@@ -165,6 +166,15 @@ public final class EventMode {
             case FINALE -> "finale";
             case DONE -> "done";
         };
+    }
+
+    /**
+     * A player played through text gave a command: somebody sits at it, as a player who moves
+     * the mouse, so they are not taken for away (afk_after) while they read or think.
+     */
+    static void active(ServerPlayer p) {
+        if (hunt == null) return;
+        tracks.computeIfAbsent(p.getUUID(), k -> new Track()).moved = System.currentTimeMillis();
     }
 
     /** What a player does in the hunt, for the bench: the state's name, or empty for somebody not in it. */

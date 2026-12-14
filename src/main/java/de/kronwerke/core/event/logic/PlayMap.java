@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public final class PlayMap {
     public static final char SELF = '@', PARTNER = 'P', PLAYER = 'p', WALL = '#', FLOOR = '.', LOWER = ',', DROP = '_', STEP = '^', WATER = '~',
-            DOOR_OPEN = 'D', DOOR_SHUT = 'd', PLATE = 'o', UNSEEN = ' ';
+            DOOR_OPEN = 'D', DOOR_SHUT = 'd', PLATE = 'o', FENCE = '|', LADDER = 'H', WATER_DEEP = '%', UNSEEN = ' ';
 
     private static final Map<Character, String> FIXED = new LinkedHashMap<>();
 
@@ -23,16 +23,19 @@ public final class PlayMap {
         FIXED.put(WALL, "Wand / fester Block in Augenhöhe");
         FIXED.put(FLOOR, "Boden auf deiner Höhe");
         FIXED.put(STEP, "ein Block höher (draufspringen)");
+        FIXED.put(FENCE, "Zaun, Mauer (zu hoch zum Draufspringen, man sieht darüber)");
         FIXED.put(LOWER, "Boden einen Block tiefer");
-        FIXED.put(DROP, "Abgrund (mehr als einen Block tief)");
+        FIXED.put(DROP, "Abgrund (tiefer als 9 Blöcke)");
         FIXED.put(WATER, "Wasser");
+        FIXED.put(WATER_DEEP, "Wasser weiter unten");
+        FIXED.put(LADDER, "Leiter (hoch und runter)");
         FIXED.put(DOOR_OPEN, "Tür/Tor offen");
         FIXED.put(DOOR_SHUT, "Tür/Tor zu");
         FIXED.put(PLATE, "Druckplatte");
     }
 
-    // letters free for materials: not the fixed ones (d, o, p) nor ones easily read as them
-    private static final String POOL = "abcefghijkmnqrstuvwxyz";
+    // letters free for materials: not the fixed ones (d, h, o, p) nor ones easily read as them
+    private static final String POOL = "abcefgijkmnqrstuvwxyz";
 
     /** The letters given to materials in one map, in the order they came. */
     private final Map<String, Character> letters = new LinkedHashMap<>();
@@ -53,9 +56,16 @@ public final class PlayMap {
         return block ? Character.toUpperCase(c) : c;
     }
 
-    /** The map's rows, north first, each cut after its last symbol, and the legend of what it shows. */
+    /** The row (dz from the player) the last map drawn starts with: rows nobody sees at the top and the bottom are left out. */
+    private int top;
+
+    public int top() {
+        return top;
+    }
+
+    /** The map's rows, north first, each cut after its last symbol, without empty rows at the top and the bottom, and the legend of what it shows. */
     public String render(int radius, Cells cells) {
-        StringBuilder b = new StringBuilder();
+        java.util.List<String> rows = new java.util.ArrayList<>();
         java.util.Set<Character> used = new java.util.LinkedHashSet<>();
         for (int dz = -radius; dz <= radius; dz++) {
             StringBuilder row = new StringBuilder();
@@ -66,8 +76,14 @@ public final class PlayMap {
             }
             int end = row.length();
             while (end > 0 && row.charAt(end - 1) == UNSEEN) end--;
-            b.append(row, 0, end).append('\n');
+            rows.add(row.substring(0, end));
         }
+        int first = 0, last = rows.size() - 1;
+        while (first < radius && rows.get(first).isEmpty()) first++;
+        while (last > radius && rows.get(last).isEmpty()) last--;
+        top = first - radius;
+        StringBuilder b = new StringBuilder();
+        for (int i = first; i <= last; i++) b.append(rows.get(i)).append('\n');
         b.append(legend(used));
         return b.toString();
     }
@@ -76,6 +92,7 @@ public final class PlayMap {
     public String legend(java.util.Set<Character> used) {
         StringBuilder b = new StringBuilder("Legende:");
         for (var e : FIXED.entrySet()) if (used.contains(e.getKey())) b.append(' ').append(e.getKey()).append('=').append(e.getValue()).append(';');
+        if (used.stream().anyMatch(Character::isDigit)) b.append(" 2 bis 9=Boden so viele Blöcke tiefer;");
         for (var e : letters.entrySet()) {
             char small = e.getValue(), big = Character.toUpperCase(small);
             boolean s = used.contains(small), l = used.contains(big);

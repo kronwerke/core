@@ -21,7 +21,17 @@ import de.kronwerke.core.event.logic.Walk;
 class PlayLogicTest {
     /** A flat floor at y=63 with solid blocks where set, and glass that lets the eye through. */
     static final class World implements Walk.Ground, Sight.Blocks {
-        final Set<String> solid = new HashSet<>(), glass = new HashSet<>();
+        final Set<String> solid = new HashSet<>(), glass = new HashSet<>(), ladder = new HashSet<>();
+
+        World ladder(int x, int y, int z) {
+            ladder.add(x + "," + y + "," + z);
+            return this;
+        }
+
+        @Override
+        public boolean climb(int x, int y, int z) {
+            return ladder.contains(x + "," + y + "," + z);
+        }
 
         World wall(int x, int y, int z) {
             solid.add(x + "," + y + "," + z);
@@ -96,6 +106,23 @@ class PlayLogicTest {
     }
 
     @Test
+    void aTowerIsClimbedByItsLadder() {
+        World w = new World();
+        for (int y = 64; y <= 68; y++) w.wall(1, y, 0);
+        assertNull(Walk.path(w, 0, 64, 0, 1, 69, 0, true, 8, 2000));
+        for (int y = 64; y <= 68; y++) w.ladder(0, y, 0);
+        List<int[]> up = Walk.path(w, 0, 64, 0, 1, 69, 0, true, 8, 2000);
+        assertNotNull(up);
+        assertArrayEquals(new int[] {0, 65, 0}, up.get(0));
+        assertArrayEquals(new int[] {1, 69, 0}, up.get(up.size() - 1));
+        // and down again from the top, through the hole over the ladder
+        List<int[]> down = Walk.path(w, 1, 69, 0, 0, 64, 0, true, 8, 2000);
+        assertNotNull(down);
+        assertArrayEquals(new int[] {0, 68, 0}, down.get(0));
+        assertArrayEquals(new int[] {0, 64, 0}, down.get(down.size() - 1));
+    }
+
+    @Test
     void aClosedRoomHasNoWayOut() {
         World w = new World();
         for (int i = -2; i <= 2; i++) {
@@ -130,8 +157,9 @@ class PlayLogicTest {
         assertEquals("#####", rows[0]);
         assertEquals("..@a.", rows[2]);
         assertEquals(".B...", rows[3]);
-        assertEquals("", rows[4]);
-        String legend = rows[5];
+        // the empty row at the bottom is left out, the top row is the first
+        assertEquals(-2, map.top());
+        String legend = rows[4];
         assertTrue(legend.contains("@=du"));
         assertTrue(legend.contains("#=Wand"));
         assertTrue(legend.contains("a=Red Wool"));

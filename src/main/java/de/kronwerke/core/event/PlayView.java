@@ -249,6 +249,17 @@ final class PlayView {
         return lines;
     }
 
+    /** The lines of the corner in one line, a full stop between them where none ends them. */
+    static String join(List<String> lines) {
+        StringBuilder b = new StringBuilder();
+        for (String l : lines) {
+            if (l.isEmpty()) continue;
+            if (b.length() > 0) b.append(".!?:".indexOf(b.charAt(b.length() - 1)) >= 0 ? " " : ". ");
+            b.append(l);
+        }
+        return b.toString();
+    }
+
     /** Both pages of the book (HuntBook) as text. */
     static String book(JsonObject v) {
         if (!bool(v, "on")) return "Gerade läuft keine Jagd, das Buch ist leer.";
@@ -405,16 +416,38 @@ final class PlayView {
         if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) return s.getValue(BlockStateProperties.OPEN);
         if (s.getBlock() instanceof TrapDoorBlock) return s.getValue(BlockStateProperties.OPEN) || s.getValue(BlockStateProperties.HALF) == Half.BOTTOM;
         if (s.getFluidState().is(FluidTags.LAVA)) return false;
+        if (s.is(net.minecraft.tags.BlockTags.CLIMBABLE)) return true;
         VoxelShape c = s.getCollisionShape(level, pos, CollisionContext.empty());
         return c.isEmpty() || c.max(Direction.Axis.Y) <= 0.5;
     }
 
+    static boolean climb(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).is(net.minecraft.tags.BlockTags.CLIMBABLE);
+    }
+
+    static boolean water(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && level.getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    /**
+     * One can stand on the block: its top between half and full height; not a fence or a wall,
+     * which no jump reaches. A block nobody sees (a barrier) is no floor to plan a way on, as
+     * a player would not: only stepping on it shows it holds (go).
+     */
     static boolean floor(ServerLevel level, BlockPos pos) {
         if (!level.isLoaded(pos)) return false;
         BlockState s = level.getBlockState(pos);
-        if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) return false;
+        if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock || s.getRenderShape() == RenderShape.INVISIBLE || s.is(net.minecraft.tags.BlockTags.CLIMBABLE)) return false;
         VoxelShape c = s.getCollisionShape(level, pos, CollisionContext.empty());
-        return !c.isEmpty() && c.max(Direction.Axis.Y) >= 0.5;
+        return !c.isEmpty() && c.max(Direction.Axis.Y) >= 0.5 && c.max(Direction.Axis.Y) <= 1.0;
+    }
+
+    /** Higher than a jump: a fence, a wall, a closed gate. */
+    static boolean tall(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (s.getBlock() instanceof FenceGateBlock) return !s.getValue(BlockStateProperties.OPEN);
+        VoxelShape c = s.getCollisionShape(level, pos, CollisionContext.empty());
+        return !c.isEmpty() && c.max(Direction.Axis.Y) > 1.0;
     }
 
     static Walk.Ground ground(ServerLevel level) {
@@ -429,6 +462,16 @@ final class PlayView {
             @Override
             public boolean floor(int x, int y, int z) {
                 return PlayView.floor(level, m.set(x, y, z));
+            }
+
+            @Override
+            public boolean climb(int x, int y, int z) {
+                return PlayView.climb(level, m.set(x, y, z));
+            }
+
+            @Override
+            public boolean water(int x, int y, int z) {
+                return PlayView.water(level, m.set(x, y, z));
             }
         };
     }
@@ -452,6 +495,25 @@ final class PlayView {
     static boolean sees(ServerPlayer p, Sight.Blocks sight, double tx, double ty, double tz, int x, int y, int z) {
         Vec3 eye = p.getEyePosition();
         return Sight.sees(eye.x, eye.y, eye.z, tx, ty, tz, x, y, z, sight);
+    }
+
+    /**
+     * The point of the block the eye sees, or null: the middle of its shape first, then points
+     * near its corners, as an eye sees the edge of an open door past a pane or a button half
+     * hidden behind a post.
+     */
+    static Vec3 seenPoint(ServerPlayer p, Sight.Blocks sight, ServerLevel level, BlockPos pos) {
+        VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
+        AABB box = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
+        Vec3 c = box.getCenter();
+        if (sees(p, sight, pos.getX() + c.x, pos.getY() + c.y, pos.getZ() + c.z, pos.getX(), pos.getY(), pos.getZ())) return c.add(pos.getX(), pos.getY(), pos.getZ());
+        for (int k = 0; k < 8; k++) {
+            double x = (k & 1) == 0 ? box.minX * 0.8 + c.x * 0.2 : box.maxX * 0.8 + c.x * 0.2;
+            double y = (k & 2) == 0 ? box.minY * 0.8 + c.y * 0.2 : box.maxY * 0.8 + c.y * 0.2;
+            double z = (k & 4) == 0 ? box.minZ * 0.8 + c.z * 0.2 : box.maxZ * 0.8 + c.z * 0.2;
+            if (sees(p, sight, pos.getX() + x, pos.getY() + y, pos.getZ() + z, pos.getX(), pos.getY(), pos.getZ())) return new Vec3(pos.getX() + x, pos.getY() + y, pos.getZ() + z);
+        }
+        return null;
     }
 
     private static boolean notable(BlockState s) {
@@ -480,7 +542,7 @@ final class PlayView {
         if (me != null) for (Runner r : hunt.partners(me)) partners.add(r.name);
         Map<Long, Character> people = new HashMap<>();
         for (ServerPlayer o : level.players()) {
-            if (o == p || o.isSpectator() || Math.abs(o.getBlockX() - px) > radius || Math.abs(o.getBlockZ() - pz) > radius || Math.abs(o.getY() - p.getY()) > 3) continue;
+            if (o == p || o.isSpectator() || o.isInvisible() || Math.abs(o.getBlockX() - px) > radius || Math.abs(o.getBlockZ() - pz) > radius || Math.abs(o.getY() - p.getY()) > 3) continue;
             Vec3 e = o.getEyePosition();
             if (!sees(p, sight, e.x, e.y, e.z, o.getBlockX(), (int) Math.floor(e.y), o.getBlockZ())) continue;
             char c = partners.contains(o.getGameProfile().getName()) ? PlayMap.PARTNER : PlayMap.PLAYER;
@@ -502,24 +564,98 @@ final class PlayView {
                 ch = notable(head) ? map.letter(name(head), true) : PlayMap.WALL;
                 ty = y0 + 1;
             } else if (!free(level, m.set(x, y0, z)) && !feet.isAir()) {
-                ch = notable(feet) ? map.letter(name(feet), true) : PlayMap.STEP;
+                ch = notable(feet) ? map.letter(name(feet), true) : tall(level, m.set(x, y0, z)) ? PlayMap.FENCE : PlayMap.STEP;
                 ty = y0;
             } else {
                 ty = -1;
                 BlockState below = shown(level, m.set(x, y0 - 1, z));
                 if (feet.getFluidState().is(FluidTags.WATER)) ch = PlayMap.WATER;
+                else if (feet.is(net.minecraft.tags.BlockTags.CLIMBABLE) || head.is(net.minecraft.tags.BlockTags.CLIMBABLE) || below.is(net.minecraft.tags.BlockTags.CLIMBABLE)) ch = PlayMap.LADDER;
                 else if (feet.getBlock() instanceof BasePressurePlateBlock) ch = PlayMap.PLATE;
                 else if (feet.getBlock() instanceof CarpetBlock) ch = map.letter(name(feet), false);
                 else if (!below.isAir() && floor(level, m.set(x, y0 - 1, z))) ch = notable(below) ? map.letter(name(below), false) : PlayMap.FLOOR;
                 else if (below.getFluidState().is(FluidTags.WATER)) ch = PlayMap.WATER;
                 else if (!shown(level, m.set(x, y0 - 2, z)).isAir() && floor(level, m.set(x, y0 - 2, z))) ch = PlayMap.LOWER;
-                else ch = PlayMap.DROP;
+                else ch = depth(level, m, x, y0, z);
             }
-            boolean seen = ty < 0 ? sees(p, sight, x + 0.5, y0 + 0.05, z + 0.5, x, y0, z) : sees(p, sight, x + 0.5, ty + 0.5, z + 0.5, x, ty, z);
+            boolean seen = ty < 0 ? sees(p, sight, x + 0.5, y0 + 0.05, z + 0.5, x, y0, z) : seenPoint(p, sight, level, new BlockPos(x, ty, z)) != null;
             if (!seen) return PlayMap.UNSEEN;
             return who != null ? who : ch;
         });
-        return "Karte (Norden oben, ein Zeichen ein Block, @ bei " + px + " " + pz + "; links x=" + (px - radius) + ", oben z=" + (pz - radius) + "):\n" + grid;
+        return "Karte (Norden oben, ein Zeichen ein Block, @ bei " + px + " " + pz + "; links x=" + (px - radius) + ", oben z=" + (pz + map.top()) + "):\n" + grid;
+    }
+
+    /**
+     * What the eye sees straight ahead, as a picture: the player looks along the nearest of the
+     * four directions, each column a step to the side, each row a height, each letter the first
+     * block seen that way (up to far blocks; glass and panes are looked through). For walls
+     * with something on them: lamps, wires of wool, targets with labels, levers.
+     */
+    static String front(ServerPlayer p, int half, int far) {
+        ServerLevel level = p.serverLevel();
+        Sight.Blocks sight = sight(level);
+        int face = Math.floorMod(Math.round(p.getYRot() / 90f), 4);
+        int[][] steps = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+        int fx = steps[face][0], fz = steps[face][1], rx = -fz, rz = fx;
+        int px = p.getBlockX(), pz = p.getBlockZ(), y0 = (int) Math.floor(p.getY() + 0.01);
+        PlayMap map = new PlayMap();
+        java.util.Set<Character> used = new java.util.LinkedHashSet<>();
+        StringBuilder b = new StringBuilder();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        List<String> rows = new ArrayList<>();
+        int top = y0 + 9, bottom = y0 - 3;
+        for (int y = top; y >= bottom; y--) {
+            StringBuilder row = new StringBuilder();
+            for (int r = -half; r <= half; r++) {
+                char ch = PlayMap.UNSEEN;
+                for (int d = 1; d <= far; d++) {
+                    int x = px + fx * d + rx * r, z = pz + fz * d + rz * r;
+                    m.set(x, y, z);
+                    if (!level.isLoaded(m)) break;
+                    BlockState s = shown(level, m);
+                    if (s.isAir()) continue;
+                    String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+                    if (id.contains("glass") && s.getFluidState().isEmpty()) continue;
+                    if (seenPoint(p, sight, level, m.immutable()) == null) break;
+                    if (s.getFluidState().is(FluidTags.WATER)) ch = PlayMap.WATER;
+                    else if (door(s)) ch = s.getValue(BlockStateProperties.OPEN) ? PlayMap.DOOR_OPEN : PlayMap.DOOR_SHUT;
+                    else {
+                        String what = s.getBlock() instanceof SignBlock ? name(s) : describe(level, m, s, p, null);
+                        ch = what != null ? map.letter(what, true) : notable(s) ? map.letter(name(s), true) : PlayMap.WALL;
+                    }
+                    break;
+                }
+                row.append(ch);
+                if (ch != PlayMap.UNSEEN) used.add(ch);
+            }
+            int end = row.length();
+            while (end > 0 && row.charAt(end - 1) == PlayMap.UNSEEN) end--;
+            rows.add(row.substring(0, end));
+        }
+        int first = 0, last = rows.size() - 1;
+        while (first < last && rows.get(first).isEmpty()) first++;
+        while (last > first && rows.get(last).isEmpty()) last--;
+        b.append("Blick nach ").append(COMPASS[face * 2]).append(" (Spalten von links ").append(at2(px + rx * -half, pz + rz * -half)).append(" bis rechts ")
+                .append(at2(px + rx * half, pz + rz * half)).append(", du in der Mitte; oberste Zeile y=").append(top - first).append(", unterste y=").append(top - last)
+                .append(", deine Füße y=").append(y0).append("; jedes Zeichen der erste Block, den du dort siehst, bis ").append(far).append(" weit):\n");
+        for (int i = first; i <= last; i++) b.append(rows.get(i)).append('\n');
+        b.append(map.legend(used).replace("Wand / fester Block in Augenhöhe", "fester Block"));
+        return b.toString();
+    }
+
+    private static String at2(int x, int z) {
+        return "x=" + x + " z=" + z;
+    }
+
+    /** Looking down where there is no floor near: how deep the first thing seen is (2 to 9 blocks), water below, or nothing within 9 (the void). */
+    private static char depth(ServerLevel level, BlockPos.MutableBlockPos m, int x, int y0, int z) {
+        for (int d = 2; d <= 9; d++) {
+            BlockState s = shown(level, m.set(x, y0 - d, z));
+            if (s.isAir()) continue;
+            if (s.getFluidState().is(FluidTags.WATER)) return PlayMap.WATER_DEEP;
+            return (char) ('0' + d);
+        }
+        return PlayMap.DROP;
     }
 
     /** A block as the eye sees it: an invisible one (a barrier) is air to the eye. */
@@ -548,7 +684,7 @@ final class PlayView {
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx * dx + dz * dz > radius * radius) continue;
-                for (int y = y0 - 3; y <= y0 + 5; y++) {
+                for (int y = y0 - 4; y <= y0 + 8; y++) {
                     m.set(p.getBlockX() + dx, y, p.getBlockZ() + dz);
                     if (!level.isLoaded(m)) continue;
                     BlockState s = level.getBlockState(m);
@@ -556,9 +692,9 @@ final class PlayView {
                     String what = describe(level, m, s, p, openAt);
                     if (what == null) continue;
                     BlockPos at = m.immutable();
-                    VoxelShape shape = s.getShape(level, at);
-                    Vec3 aim = shape.isEmpty() ? Vec3.atCenterOf(at) : shape.bounds().getCenter().add(at.getX(), at.getY(), at.getZ());
-                    if (!sees(p, sight, aim.x, aim.y, aim.z, at.getX(), at.getY(), at.getZ())) continue;
+                    what += marked(level, at, s);
+                    Vec3 aim = seenPoint(p, sight, level, at);
+                    if (aim == null) continue;
                     out.add(new Thing("b" + at.asLong(), what, rel(p, at.getX() + 0.5, at.getY(), at.getZ() + 0.5) + "; " + at(at.getX(), at.getY(), at.getZ()), eye.distanceTo(aim)));
                 }
             }
@@ -583,6 +719,39 @@ final class PlayView {
 
     private static String onOff(BlockState s, net.minecraft.world.level.block.state.properties.BooleanProperty prop, String on, String off) {
         return s.hasProperty(prop) ? (s.getValue(prop) ? on : off) : "";
+    }
+
+    /**
+     * The coloured block a button, lever or target is set on or over, as the eye reads it with
+     * it ("the button on the red wool"): what the block hangs on, else the block below.
+     */
+    private static String marked(ServerLevel level, BlockPos pos, BlockState s) {
+        var b = s.getBlock();
+        if (!(b instanceof ButtonBlock || b instanceof LeverBlock || b instanceof TargetBlock || b instanceof BasePressurePlateBlock || b instanceof RedstoneLampBlock
+                || b instanceof net.minecraft.world.level.block.CopperBulbBlock || b instanceof SignBlock)) return "";
+        BlockPos on = pos.below();
+        String how = ", über ";
+        if (b instanceof net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock) {
+            how = ", an ";
+            var face = s.getValue(BlockStateProperties.ATTACH_FACE);
+            Direction d = switch (face) {
+                case FLOOR -> Direction.DOWN;
+                case CEILING -> Direction.UP;
+                default -> s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
+            };
+            on = pos.relative(d);
+        } else if (b instanceof net.minecraft.world.level.block.WallSignBlock) {
+            how = ", an ";
+            on = pos.relative(s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite());
+        }
+        BlockState o = level.getBlockState(on);
+        if (notable(o)) return how + name(o);
+        if (b instanceof TargetBlock || b instanceof ButtonBlock) {
+            // a label under a target on a wall
+            BlockState below = level.getBlockState(pos.below());
+            if (notable(below)) return ", darunter " + name(below);
+        }
+        return "";
     }
 
     /** A notable block in a few words with its state, or null for one that is not notable. */
@@ -615,12 +784,25 @@ final class PlayView {
             if (!(level.getBlockEntity(pos) instanceof LecternBlockEntity l) || !l.hasBook()) return n + ", leer";
             return n + " mit Buch \"" + name(l.getBook()) + "\"";
         }
-        if (b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof ShulkerBoxBlock || b instanceof HopperBlock || b instanceof DispenserBlock) {
+        var be = level.getBlockEntity(pos);
+        if (b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof ShulkerBoxBlock || b instanceof HopperBlock || b instanceof DispenserBlock
+                || be instanceof net.minecraft.world.Container) {
+            // any box with slots (also a mod's: a present, a crate) shows its contents only once opened
             return n + (pos.equals(openAt) ? ", offen (von dir)" : ", zu");
         }
-        if (b instanceof RedstoneLampBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", leuchtet" : ", aus");
+        if (b instanceof RedstoneLampBlock || b instanceof net.minecraft.world.level.block.CopperBulbBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", leuchtet" : ", aus");
         if (b instanceof AbstractBannerBlock || b instanceof NoteBlock || b instanceof TargetBlock || b instanceof BellBlock) return n;
         if (b instanceof FlowerPotBlock pot && pot.getPotted() != net.minecraft.world.level.block.Blocks.AIR) return n;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.LadderBlock) {
+            // a ladder once, at its foot, with how high it goes
+            if (level.getBlockState(pos.below()).getBlock() instanceof net.minecraft.world.level.block.LadderBlock) return null;
+            int top = pos.getY();
+            while (top < pos.getY() + 64 && level.getBlockState(new BlockPos(pos.getX(), top + 1, pos.getZ())).getBlock() instanceof net.minecraft.world.level.block.LadderBlock) top++;
+            return n + ", " + (top - pos.getY() + 1) + " hoch bis y=" + top;
+        }
+        if (s.hasProperty(BlockStateProperties.LIT) && s.getValue(BlockStateProperties.LIT) && !(b instanceof net.minecraft.world.level.block.AbstractFurnaceBlock)) return n + ", leuchtet";
+        // a mod's block with something inside it (a clock, a board, a display): named, for the player to try
+        if (be != null && !BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) return n;
         return null;
     }
 
@@ -629,7 +811,9 @@ final class PlayView {
         if (e instanceof ItemFrame f) {
             ItemStack it = f.getItem();
             String kind = e instanceof net.minecraft.world.entity.decoration.GlowItemFrame ? "Leuchtrahmen" : "Rahmen";
-            if (it.isEmpty()) return kind + ", leer";
+            // an invisible frame is only its item
+            if (f.isInvisible()) kind = "unsichtbarer " + kind;
+            if (it.isEmpty()) return f.isInvisible() ? null : kind + ", leer";
             String what = it.has(DataComponents.MAP_ID) ? "Karte" : name(it);
             return kind + " mit " + what + ", Drehung " + f.getRotation() + " von 8";
         }
@@ -640,10 +824,12 @@ final class PlayView {
                 ItemStack it = a.getItemBySlot(slot);
                 if (!it.isEmpty()) on.add(name(it));
             }
+            // an invisible stand (a marker) shows only what it wears
+            if (a.isInvisible() || a.isMarker()) return on.isEmpty() ? null : String.join(", ", on) + " (schwebt)";
             return "Rüstungsständer" + (on.isEmpty() ? "" : " mit " + String.join(", ", on));
         }
         if (e instanceof Player o) {
-            if (o.isSpectator()) return null;
+            if (o.isSpectator() || o.isInvisible()) return null;
             String n = o.getGameProfile().getName();
             return "Spieler " + n + (partners.contains(n) ? " (dein Partner)" : "");
         }

@@ -10,7 +10,8 @@ import java.util.PriorityQueue;
 /**
  * The way on foot for the text players of the hunt's test (event/EventPlay): A* over the
  * blocks a player can stand in, the way a player walks: level, one block up (a jump), down
- * as far as three blocks, diagonally only where both sides are free. Closed doors are walls,
+ * as far as three blocks, diagonally only where both sides are free, up and down ladders,
+ * across water at its surface. Closed doors are walls,
  * open ones are passages; what is a wall the caller decides. The way found is a list of
  * blocks to walk through; the walking itself is the game's (gravity, collisions).
  */
@@ -25,11 +26,22 @@ public final class Walk {
 
         /** One can stand on top of this block. */
         boolean floor(int x, int y, int z);
+
+        /** A ladder or a vine: one holds on in it and climbs. */
+        default boolean climb(int x, int y, int z) {
+            return false;
+        }
+
+        /** Water: one swims in it. */
+        default boolean water(int x, int y, int z) {
+            return false;
+        }
     }
 
-    /** Whether a player can stand with their feet in x y z. */
+    /** Whether a player can stand with their feet in x y z: on a floor, holding on to a ladder, or swimming with the head out of the water. */
     public static boolean stand(Ground g, int x, int y, int z) {
-        return g.free(x, y, z) && g.free(x, y + 1, z) && g.floor(x, y - 1, z);
+        if (!g.free(x, y, z) || !g.free(x, y + 1, z)) return false;
+        return g.floor(x, y - 1, z) || g.climb(x, y, z) || (g.water(x, y, z) && !g.water(x, y + 1, z));
     }
 
     private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
@@ -63,6 +75,9 @@ public final class Walk {
             if (o.f > c + h(n, tx, ty, tz, hasY) + 1e-9) continue;
             looked++;
             if (goal(n, tx, ty, tz, hasY, exact)) return back(from, n, start);
+            // up and down a ladder
+            if ((g.climb(n.x, n.y, n.z) || g.climb(n.x, n.y + 1, n.z)) && stand(g, n.x, n.y + 1, n.z)) step(open, cost, from, n, new Node(n.x, n.y + 1, n.z), c + 1.5, tx, ty, tz, hasY);
+            if (g.climb(n.x, n.y - 1, n.z) && stand(g, n.x, n.y - 1, n.z)) step(open, cost, from, n, new Node(n.x, n.y - 1, n.z), c + 1, tx, ty, tz, hasY);
             for (int[] d : DIRS) {
                 int nx = n.x + d[0], nz = n.z + d[1];
                 if (Math.abs(nx - sx) > range || Math.abs(nz - sz) > range) continue;
@@ -86,7 +101,7 @@ public final class Walk {
                 if (!g.free(nx, n.y, nz) || !g.free(nx, n.y + 1, nz)) continue;
                 for (int k = 1; k <= 3; k++) {
                     if (!g.free(nx, n.y - k, nz)) break;
-                    if (g.floor(nx, n.y - k - 1, nz)) {
+                    if (g.floor(nx, n.y - k - 1, nz) || g.climb(nx, n.y - k, nz)) {
                         step(open, cost, from, n, new Node(nx, n.y - k, nz), c + 1 + k * 0.5, tx, ty, tz, hasY);
                         break;
                     }
