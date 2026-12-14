@@ -18,8 +18,10 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class QuietTitles {
     private static Object dimensions;
     private static Field enabled;
+    private static Field manager;
     private static boolean quiet;
     private static boolean before;
+    private static boolean beforeRenderer;
 
     private QuietTitles() {
     }
@@ -31,6 +33,7 @@ public final class QuietTitles {
             Object config = common.getField("CONFIG").get(null);
             dimensions = config.getClass().getField("dimensions").get(config);
             enabled = dimensions.getClass().getField("enabled");
+            manager = common.getField("titleManager");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             KronwerkeCore.LOGGER.info("Traveler's Titles not reachable, its dimension titles stay as they are: {}", e.toString());
             return;
@@ -39,14 +42,28 @@ public final class QuietTitles {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> set(false));
     }
 
+    private static Object renderer() throws ReflectiveOperationException {
+        Object m = manager.get(null);
+        return m == null ? null : m.getClass().getField("dimensionTitleRenderer").get(m);
+    }
+
     private static void set(boolean hunt) {
         if (hunt == quiet) return;
         try {
+            // the title manager keeps its own copy of the setting (its dimension renderer), which decides
+            Object renderer = renderer();
             if (hunt) {
                 before = enabled.getBoolean(dimensions);
                 enabled.setBoolean(dimensions, false);
+                if (renderer != null) {
+                    Field on = renderer.getClass().getField("enabled");
+                    beforeRenderer = on.getBoolean(renderer);
+                    on.setBoolean(renderer, false);
+                    renderer.getClass().getMethod("clearTimer").invoke(renderer);
+                }
             } else {
                 enabled.setBoolean(dimensions, before);
+                if (renderer != null) renderer.getClass().getField("enabled").setBoolean(renderer, beforeRenderer);
             }
             quiet = hunt;
         } catch (ReflectiveOperationException | RuntimeException e) {

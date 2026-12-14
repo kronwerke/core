@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.9
+
+- The quiet dimension titles of 1.0.8 also switch Traveler's Titles' own title renderer (it keeps a copy of the setting), so no "???" or "Overworld" appears on a ride or an arrival.
+
 ## 1.0.8
 
 - No dimension titles of Traveler's Titles while a hunt runs ("Overworld" over every arrival at a station); the setting is switched in memory only and comes back afterwards.
