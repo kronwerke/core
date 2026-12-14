@@ -182,8 +182,12 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * A variant a visit draws: words for the pieces ({name} in the texts and conditions), and
      * commands that set the box up for it when the group arrives and put it back when it leaves.
      */
-    public record Variant(Map<String, String> vars, List<String> setup, List<String> reset) {
+    public record Variant(Map<String, String> vars, List<String> setup, List<String> reset, Map<String, JsonElement> texts) {
         public static final Variant NONE = new Variant(Map.of(), List.of(), List.of());
+
+        public Variant(Map<String, String> vars, List<String> setup, List<String> reset) {
+            this(vars, setup, reset, Map.of());
+        }
     }
 
     /**
@@ -261,8 +265,12 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * solution where they differ from event.json (-1: as there).
      */
     public record Meta(String family, int difficulty, int minutes, Map<String, Spawn> spawns, List<String> takeBack, int hint1After, int hint2After,
-            int solutionAfter) {
-        public static final Meta NONE = new Meta("", 2, 5, Map.of(), List.of(), -1, -1, -1);
+            int solutionAfter, String build) {
+        public static final Meta NONE = new Meta("", 2, 5, Map.of(), List.of(), -1, -1, -1, "");
+
+        public Meta(String family, int difficulty, int minutes, Map<String, Spawn> spawns, List<String> takeBack, int hint1After, int hint2After, int solutionAfter) {
+            this(family, difficulty, minutes, spawns, takeBack, hint1After, hint2After, solutionAfter, "");
+        }
     }
 
     /** The place where every trail ends (in the lobby). pieces are the words the players carry, one each, in order; chest is where the engine puts the treasure chest when the finale begins. */
@@ -327,6 +335,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         for (String n : names) {
             JsonObject o = object(root, "stations/" + n, pack, problems);
             if (o == null) continue;
+            // a spare: written down, not played
+            if (o.has("enabled") && !o.get("enabled").getAsBoolean()) continue;
             String id = n.substring(0, n.length() - 5);
             try {
                 if (draft(o)) o = draft(id, o, dim, rules.car());
@@ -424,7 +434,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         }
         Meta meta = new Meta(o.has("family") ? o.get("family").getAsString().toLowerCase(Locale.ROOT) : "", o.has("difficulty") ? o.get("difficulty").getAsInt() : 2,
                 o.has("minutes") ? o.get("minutes").getAsInt() : 5, Map.copyOf(spawns), strings(o.get("take_back")), o.has("hint1_after") ? o.get("hint1_after").getAsInt() : -1,
-                o.has("hint2_after") ? o.get("hint2_after").getAsInt() : -1, o.has("solution_after") ? o.get("solution_after").getAsInt() : -1);
+                o.has("hint2_after") ? o.get("hint2_after").getAsInt() : -1, o.has("solution_after") ? o.get("solution_after").getAsInt() : -1,
+                o.has("build") ? o.get("build").getAsString() : "");
         return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles), meta);
     }
 
@@ -450,7 +461,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         double sx = size != null ? size.get(0).getAsDouble() : 32, sz = size != null ? size.get(2).getAsDouble() : 32;
         JsonObject out = new JsonObject();
         out.add("name", d.has("title") ? d.get("title") : new JsonPrimitive(id));
-        for (String k : new String[] {"family", "difficulty", "minutes", "hint1_after", "hint2_after", "solution_after"}) if (d.has(k)) out.add(k, d.get(k));
+        for (String k : new String[] {"family", "difficulty", "minutes", "hint1_after", "hint2_after", "solution_after", "build", "enabled"}) if (d.has(k)) out.add(k, d.get(k));
         out.add("origin", new Pos(sdim, ox, oy, oz).json());
         out.add("pos", new Pos(sdim, ox + sx / 2, oy + 1, oz + sz / 2).json());
         out.addProperty("box", Math.max(sx, sz) / 2);
@@ -551,6 +562,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                 for (var e : args.entrySet()) vars.addProperty(e.getKey(), e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : e.getValue().toString());
                 JsonObject nv = new JsonObject();
                 nv.add("vars", vars);
+                if (v.get("text") instanceof JsonObject tx) nv.add("texts", tx);
                 if (!setup.isEmpty()) nv.addProperty("setup", "function " + setup + " " + snbt(args));
                 variants.add(nv);
             }
@@ -616,7 +628,10 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                 JsonObject v = ve.getAsJsonObject();
                 Map<String, String> vars = new LinkedHashMap<>();
                 if (v.get("vars") instanceof JsonObject vo) vo.entrySet().forEach(e -> vars.put(e.getKey(), e.getValue().getAsString()));
-                variants.add(new Variant(Map.copyOf(vars), strings(v.get("setup")), strings(v.get("reset"))));
+                // texts: words in the player's language ({"de": ..., "en": ...}) for the pieces, hints and solution
+                Map<String, JsonElement> texts = new LinkedHashMap<>();
+                if (v.get("texts") instanceof JsonObject to) to.entrySet().forEach(e -> texts.put(e.getKey(), e.getValue()));
+                variants.add(new Variant(Map.copyOf(vars), strings(v.get("setup")), strings(v.get("reset")), Map.copyOf(texts)));
             }
         }
         List<JsonObject> conditions = new ArrayList<>();

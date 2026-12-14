@@ -301,7 +301,30 @@ public final class EventTrains {
      * Holds the chunks of every car loaded (not ticking), so the one a player arrives in is
      * there at once. A chunk that was never generated is left alone: loading it would make it.
      */
+    /** Chunks of cars the last hold found ungenerated. */
+    private static int missing, retries;
+    private static long missingSince;
+
+    /** Once a second: a hold that missed chunks is tried again after a minute (the chunks of a car just built are saved by then). */
+    static void retry(MinecraftServer server, EventData data, long now) {
+        if (missing == 0) {
+            missingSince = now;
+            return;
+        }
+        if (now - missingSince < 60_000 || retries >= 3) return;
+        missingSince = now;
+        retries++;
+        server.saveEverything(true, false, false);
+        hold(server, data, false);
+    }
+
     static void hold(MinecraftServer server, EventData data) {
+        hold(server, data, true);
+    }
+
+    private static void hold(MinecraftServer server, EventData data, boolean fresh) {
+        if (fresh) retries = 0;
+        missing = 0;
         release(server);
         List<Car> cars = new ArrayList<>(data.trains().cars());
         cars.addAll(data.trains().lobbyCars());
@@ -322,8 +345,13 @@ public final class EventTrains {
                 }
                 level.getChunkSource().chunkMap.read(cp).thenAccept(tag -> server.execute(() -> {
                     boolean full = tag.isPresent() && ChunkSerializer.getChunkTypeFromTag(tag.get()) == net.minecraft.world.level.chunk.status.ChunkType.LEVELCHUNK;
-                    if (full) ticket(level, cp);
-                    else KronwerkeCore.LOGGER.warn("event: the chunk {} of a train car was never generated; it is not held loaded", cp);
+                    if (full) {
+                        ticket(level, cp);
+                    } else {
+                        // just built and not yet written is read as never made: looked at again a minute later
+                        missing++;
+                        KronwerkeCore.LOGGER.warn("event: the chunk {} of a train car is not generated (or not saved yet); it is not held loaded", cp);
+                    }
                 }));
             }
         }

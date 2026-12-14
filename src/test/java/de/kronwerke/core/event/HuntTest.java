@@ -460,7 +460,7 @@ class HuntTest {
                  "spawns": {"A": [12, 1, 29], "B": [20, 1, 29]},
                  "car": {"origin": [10, 0, 32], "rotation": "none"},
                  "setup": "kwevent:setup/01", "reset": "kwevent:reset/01", "on_solve": ["function kwevent:solve/01"],
-                 "variants": [{"id": "V1", "args": {"w": "minecraft:red_wool", "s1": 3, "on": "true", "word": "Schnee"}}],
+                 "variants": [{"id": "V1", "args": {"w": "minecraft:red_wool", "s1": 3, "on": "true", "word": "Schnee"}, "text": {"r1": {"de": "die Mütze {s1}", "en": "the cap {s1}"}}}],
                  "solve": {"conditions": [{"type": "block_state", "pos": [2, 6, 9], "block": "minecraft:lever", "properties": {"powered": "{on}"}},
                                           {"type": "players_in", "roles": ["B", "C"], "area": [[1, 1, 1], [14, 3, 4]]},
                                           {"type": "container", "pos": [16, 1, 16], "item": "{w}", "count": 1, "handler": false},
@@ -497,6 +497,7 @@ class HuntTest {
         assertEquals(List.of("function kwevent:reset/01"), r.reset());
         Puzzle p = new Puzzle(st, r, 2, new Random(1));
         assertEquals("true", p.conditions().get(0).getAsJsonObject("state").get("powered").getAsString());
+        assertEquals("Wish: the cap 3", p.text("Wish: {r1}", 0, e -> e.isJsonObject() ? e.getAsJsonObject().get("en").getAsString() : e.getAsString()));
         assertEquals("3", p.conditions().get(3).getAsJsonArray("area").get(0).getAsJsonArray().get(0).getAsString());
         EventData.Station s3 = d.station("03");
         assertEquals(EventData.Type.ANSWER, s3.riddles().get(0).type());

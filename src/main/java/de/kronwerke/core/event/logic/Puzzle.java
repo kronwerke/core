@@ -153,7 +153,10 @@ public final class Puzzle {
 
     /** The piece's words with this visit's values filled in; pick turns a text of the data into the player's language. */
     public String text(String template, int role, Function<JsonElement, String> pick) {
-        String s = fill(template);
+        String s = template;
+        // the variant's texts first (they may hold words of the variant themselves), then its words
+        for (var e : variant.texts().entrySet()) if (s.contains("{" + e.getKey() + "}")) s = s.replace("{" + e.getKey() + "}", pick.apply(e.getValue()));
+        s = fill(s);
         if (s.contains("{mine}")) s = s.replace("{mine}", names(mine(role), pick));
         if (s.contains("{partner}")) {
             List<String> others = new ArrayList<>();

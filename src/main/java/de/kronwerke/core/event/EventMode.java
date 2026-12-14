@@ -290,6 +290,8 @@ public final class EventMode {
         sceneries = EventScenery.ids();
         EventTrains.hold(server, data);
         dirtyAll();
+        KronwerkeCore.LOGGER.info("event: read again, {} stations, {} travel cars, {} sceneries, {} problems", data.stations().size(), data.trains().cars().size(),
+                sceneries.size(), data.problems().size());
         return data.problems();
     }
 
@@ -507,6 +509,7 @@ public final class EventMode {
         long real = System.currentTimeMillis();
         if (!paused && hunt.phase() != Hunt.Phase.ARRIVE && hunt.phase() != Hunt.Phase.DONE) clock += Math.min(5000, real - lastReal);
         lastReal = real;
+        EventTrains.retry(server, hunt.data(), real);
         long afk = hunt.rules().afkAfter() * 1000L;
         EventData.CarShape shape = hunt.rules().car();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -776,7 +779,7 @@ public final class EventMode {
             case FINALE -> {
                 givePiece(p, r, lang);
                 title(p, Text.t("event.title.finale", "Finale"), Text.t("event.title.finale.sub", "Alle Züge fahren zum Schatz"));
-                p.sendSystemMessage(line(Text.t("event.finale", "Alle Züge fahren jetzt zurück zur Lobby. Dein letztes Stück: %s. Bring es zum Schatz!", gold(word(r, lang)))));
+                p.sendSystemMessage(line(Text.t("event.finale", "Alle Züge fahren jetzt zurück zur Lobby. Dein letztes Stück: %s. Bring es zum Schatz!", gold(word(r, lang).replaceAll("[.,;:!?]+$", "")))));
                 sound(p, SoundEvents.BEACON_ACTIVATE, 1.0f);
             }
             case DELIVERED -> {

@@ -175,38 +175,80 @@ final class EventSetup {
      * for one station or all: what the puzzle drafts leave to the engine.
      */
     static int stationPlace(CommandContext<CommandSourceStack> c) {
+        return stations(c, false);
+    }
+
+    /**
+     * Builds one station or all: loads the box's chunks, runs its build function (build in the
+     * station's file) from the box's origin, then puts its car there.
+     */
+    static int stationBuild(CommandContext<CommandSourceStack> c) {
+        return stations(c, true);
+    }
+
+    private static int stations(CommandContext<CommandSourceStack> c, boolean build) {
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
-        String id = id(c);
+        String id;
+        try {
+            id = id(c);
+        } catch (IllegalStateException e) {
+            return fail(c, e.getMessage());
+        }
         EventData d = EventMode.hunt().data();
-        var rl = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
-        EventData.CarShape shape = d.rules().car();
-        int placed = 0;
+        var server = c.getSource().getServer();
+        int done = 0;
         for (EventData.Station s : d.stations()) {
             if (!id.equals("all") && !s.id().equals(id)) continue;
-            Car car = s.car();
-            if (car == null) {
-                line(c, "Station " + s.id() + " hat keinen Wagen.");
-                continue;
+            if (build) {
+                String fn = s.meta().build();
+                ServerLevel level = EventTrains.level(server, s.origin().dim());
+                if (level == null) return fail(c, "Die Dimension " + s.origin().dim() + " gibt es nicht.");
+                if (fn.isEmpty()) {
+                    line(c, "Station " + s.id() + " hat keine build-Funktion.");
+                } else {
+                    var rl = net.minecraft.resources.ResourceLocation.tryParse(fn);
+                    if (rl == null || server.getFunctions().get(rl).isEmpty()) {
+                        line(c, "Station " + s.id() + ": die Funktion " + fn + " gibt es nicht (nicht geladen?).");
+                    } else {
+                        BlockPos o = BlockPos.containing(s.origin().x(), s.origin().y(), s.origin().z());
+                        int r = (int) Math.ceil(s.box() * 2) + 8;
+                        for (int x = o.getX() - 8; x <= o.getX() + r; x += 16) for (int z = o.getZ() - 8; z <= o.getZ() + r; z += 16) level.getChunk(x >> 4, z >> 4);
+                        var src = server.createCommandSourceStack().withLevel(level).withPosition(new Vec3(o.getX(), o.getY(), o.getZ())).withSuppressedOutput()
+                                .withPermission(4);
+                        server.getCommands().performPrefixedCommand(src, "function " + fn);
+                    }
+                }
             }
-            ServerLevel level = EventTrains.level(c.getSource().getServer(), car.anchor().dim());
-            var t = level == null || rl == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(rl);
-            if (t.isEmpty()) return fail(c, "Die Struktur " + d.rules().carTemplate() + " oder die Dimension " + car.anchor().dim() + " gibt es nicht.");
-            // the structure lies along x with its front east; each quarter turn clockwise turns the front one step further
-            int turns = Math.floorMod(car.facing() - 3, 4);
-            int ax = shape.halfLength() + 1, az = shape.halfWidth() + 1;
-            for (int i = 0; i < turns; i++) {
-                int k = ax;
-                ax = -az;
-                az = k;
-            }
-            BlockPos origin = BlockPos.containing(car.anchor().x() - ax, car.anchor().y(), car.anchor().z() - az);
-            var rot = net.minecraft.world.level.block.Rotation.values()[turns];
-            for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) level.getChunk(origin.offset(dx, 0, dz));
-            t.get().placeInWorld(level, origin, origin, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(rot), level.random, 2);
-            placed++;
+            String err = placeCar(server, d, s);
+            if (err != null) line(c, "Station " + s.id() + ": " + err);
+            else done++;
         }
-        if (placed == 0 && !id.equals("all")) return fail(c, "Station " + id + " gibt es nicht oder sie hat keinen Wagen.");
-        return ok(c, placed + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
+        if (done == 0 && !id.equals("all")) return fail(c, "Station " + id + " gibt es nicht oder ihr Wagen fehlt.");
+        return ok(c, (build ? "Gebaut, " : "") + done + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
+    }
+
+    /** The car structure at a station's car; null when it stands, else what is missing. */
+    static String placeCar(net.minecraft.server.MinecraftServer server, EventData d, EventData.Station s) {
+        Car car = s.car();
+        if (car == null) return "kein Wagen eingetragen";
+        ServerLevel level = EventTrains.level(server, car.anchor().dim());
+        var rl = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
+        var t = level == null || rl == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(rl);
+        if (t.isEmpty()) return "die Struktur " + d.rules().carTemplate() + " oder die Dimension " + car.anchor().dim() + " gibt es nicht";
+        CarShape shape = d.rules().car();
+        // the structure lies along x with its front east; each quarter turn clockwise turns the front one step further
+        int turns = Math.floorMod(car.facing() - 3, 4);
+        int ax = shape.halfLength() + 1, az = shape.halfWidth() + 1;
+        for (int i = 0; i < turns; i++) {
+            int k = ax;
+            ax = -az;
+            az = k;
+        }
+        BlockPos origin = BlockPos.containing(car.anchor().x() - ax, car.anchor().y(), car.anchor().z() - az);
+        var rot = net.minecraft.world.level.block.Rotation.values()[turns];
+        for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) level.getChunk(origin.offset(dx, 0, dz));
+        t.get().placeInWorld(level, origin, origin, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(rot), level.random, 2);
+        return null;
     }
 
     static int stationDoor(CommandContext<CommandSourceStack> c, boolean clear) {
@@ -256,10 +298,22 @@ final class EventSetup {
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
         EventMode.reload();
         EventData d = EventMode.hunt().data();
+        if (id.equals("all")) {
+            int good = 0;
+            for (String pr : d.problems()) line(c, "  " + pr);
+            for (EventData.Station s : d.stations()) good += check(c, d, s);
+            return ok(c, good + " von " + d.stations().size() + " Stationen ohne Befund.");
+        }
         EventData.Station s = d.station(id);
         for (String pr : d.problems()) if (pr.contains(id)) line(c, "  " + pr);
         if (s == null) return fail(c, "Station " + id + " ist nicht gelesen (siehe oben).");
-        line(c, "Station " + id + ": Ausstieg " + s.pos().x() + " " + s.pos().y() + " " + s.pos().z() + ", Ursprung " + (int) s.origin().x() + " " + (int) s.origin().y() + " "
+        return check(c, d, s);
+    }
+
+    /** One station's check: 1 when nothing is missing. */
+    private static int check(CommandContext<CommandSourceStack> c, EventData d, EventData.Station s) {
+        String id = s.id();
+        line(c, "Station " + id + " (" + de.kronwerke.core.village.logic.Texts.pick(s.name(), "de") + "): Ausstieg " + s.pos().x() + " " + s.pos().y() + " " + s.pos().z() + ", Ursprung " + (int) s.origin().x() + " " + (int) s.origin().y() + " "
                 + (int) s.origin().z() + ", Box ±" + (int) s.box());
         ServerLevel level = c.getSource().getServer().overworld();
         if (s.car() != null) {
@@ -276,7 +330,58 @@ final class EventSetup {
                     r.variants().size(), r.conditions().size(), r.type() == EventData.Type.CONDITIONS ? ", halten " + r.hold() + " Ticks" : ""));
         }
         if (Math.abs(s.pos().x() - (d.trains().cars().isEmpty() ? s.pos().x() + 1000 : d.trains().cars().get(0).anchor().x())) < 300) line(c, "  Achtung: weniger als 300 Blöcke vom ersten Reisewagen.");
-        return 1;
+        // the functions it calls are loaded (a function with one bad line is not loaded at all)
+        java.util.Set<String> fns = new java.util.TreeSet<>();
+        if (!s.meta().build().isEmpty()) fns.add(s.meta().build());
+        for (EventData.Riddle r : s.riddles()) {
+            List<String> cmds = new java.util.ArrayList<>(r.setup());
+            cmds.addAll(r.reset());
+            cmds.addAll(r.onSolve());
+            r.variants().forEach(v -> {
+                cmds.addAll(v.setup());
+                cmds.addAll(v.reset());
+            });
+            for (String cmd : cmds) {
+                var m = java.util.regex.Pattern.compile("(?:^|run )function ([a-z0-9_.-]+:[a-z0-9_./-]+)").matcher(cmd);
+                while (m.find()) fns.add(m.group(1));
+            }
+        }
+        List<String> missing = new java.util.ArrayList<>();
+        for (String f : fns) {
+            var rl = net.minecraft.resources.ResourceLocation.tryParse(f);
+            if (rl == null || c.getSource().getServer().getFunctions().get(rl).isEmpty()) missing.add(f);
+        }
+        line(c, "  Funktionen: " + fns.size() + (missing.isEmpty() ? ", alle geladen." : ", es fehlen " + String.join(", ", missing)));
+        // the blocks the conditions look at are of the kind they name (the first variant's words)
+        int blocks = 0, right = 0;
+        ServerLevel sl = EventTrains.level(c.getSource().getServer(), s.origin().dim());
+        for (EventData.Riddle r : s.riddles()) {
+            if (sl == null) break;
+            var pz = new de.kronwerke.core.event.logic.Puzzle(s, r, 2, new java.util.Random(0));
+            for (JsonObject cond : pz.conditions()) {
+                if (!cond.has("block") || !cond.has("is")) continue;
+                blocks++;
+                JsonArray a = cond.getAsJsonArray("block");
+                BlockPos bp = BlockPos.containing(s.origin().x() + a.get(0).getAsDouble(), s.origin().y() + a.get(1).getAsDouble(), s.origin().z() + a.get(2).getAsDouble());
+                var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(sl.getBlockState(bp).getBlock());
+                if (key.toString().equals(cond.get("is").getAsString())) right++;
+                else if (blocks - right <= 3) line(c, "  An " + bp.toShortString() + " steht " + key + ", erwartet " + cond.get("is").getAsString() + ".");
+            }
+        }
+        if (blocks > 0) line(c, "  Blöcke der Bedingungen: " + right + " von " + blocks + " stehen.");
+        // which conditions hold right now (the visit's own variant while one is there, else the first)
+        if (sl != null && !s.riddles().isEmpty() && s.riddles().get(0).type() == EventData.Type.CONDITIONS) {
+            var place = EventMode.hunt().place(s.id());
+            var m = place == null ? null : place.meeting();
+            var pz = m != null ? m.puzzle() : new de.kronwerke.core.event.logic.Puzzle(s, s.riddles().get(0), 2, new java.util.Random(0));
+            int now = 0, all = 0;
+            for (JsonObject cond : pz.conditions()) {
+                all++;
+                if (m != null ? EventPuzzles.holds(sl, s, m, cond) : !cond.has("player") && EventPuzzles.holds(sl, s, null, cond)) now++;
+            }
+            line(c, "  Jetzt erfüllt: " + now + " von " + all + " Bedingungen" + (m != null ? " (Besuch " + m.number + ")." : " (erste Variante)."));
+        }
+        return missing.isEmpty() && right == blocks ? 1 : 0;
     }
 
     /** Barrier walls round the box (32 x 32 from its origin, 8 below to 40 above), only where there is air. */

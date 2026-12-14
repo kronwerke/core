@@ -9,6 +9,7 @@ import java.util.Random;
 import java.util.UUID;
 
 
+import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.event.logic.Hunt;
 import de.kronwerke.core.event.logic.Hunt.Runner;
 import de.kronwerke.core.loadtest.LoadBot;
@@ -31,7 +32,7 @@ public final class EventBots {
 
     private static final class Bot {
         final LoadBot entity;
-        int meeting = -1;
+        int meeting = -1, fulfilled = -1;
         long answerAt;
         boolean wrongFirst;
 
@@ -107,7 +108,20 @@ public final class EventBots {
                 }
                 case PLATES -> hunt.plates(station, new HashSet<>(m.puzzle().chosen()), clock);
                 case ITEM -> hunt.delivered(station, clock);
-                case CONDITIONS -> hunt.held(station, clock);
+                case CONDITIONS -> {
+                    // first as players would: the conditions made true in the box, and the box's own check decides
+                    if (b.fulfilled != m.number) {
+                        b.fulfilled = m.number;
+                        ServerLevel level = EventTrains.level(b.entity.getServer(), m.place().def.origin().dim());
+                        int left = level == null ? 1 : EventPuzzles.fulfil(level, m.place().def, m, m.puzzle().conditions(), bots::containsKey);
+                        KronwerkeCore.LOGGER.info("event: bot {} made the conditions of {} true ({} could not be)", b.entity.getGameProfile().getName(), station, left);
+                        b.answerAt = clock + 60_000;
+                        if (left == 0) continue;
+                    } else {
+                        KronwerkeCore.LOGGER.warn("event: the conditions of {} did not hold within a minute after the bot made them true", station);
+                    }
+                    hunt.held(station, clock);
+                }
             }
             EventMode.notesNow();
         }

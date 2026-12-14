@@ -86,7 +86,9 @@ All from where the admin stands or looks; each command writes the files and read
 | `/kw event station origin <id>` | standing on the block that is `~ ~ ~` of the station's commands and conditions |
 | `/kw event station anchor <id> <name>` | looking at a block: a named spot of a puzzle (button, plate, chest, target) |
 | `/kw event station door <id>` (`clear`) | looking at a block: an extra door block (a gate) that opens with the entry |
-| `/kw event station check <id>` | what is registered, whether the car is built like the first one, the puzzles |
+| `/kw event station check <id>` (or `all`) | what is registered, whether the car is built like the first one, the puzzles, whether every function it calls is loaded, whether the blocks its conditions look at stand, and which conditions hold right now |
+| `/kw event station build <id>` (or `all`) | loads the box, runs its `build` function from its origin, then puts `car_template` where its car stands |
+| `/kw event station place <id>` (or `all`) | only the car: `car_template` where the station's car stands, turned to its front |
 | `/kw event scenery refresh` | reads every strip of scenery.json from the world again |
 | `/kw event scenery capture <id> [length width height depth]` | standing on the track line of a piece of real terrain, looking along it: a landscape taken right there (default 96 x 48 x 32, 8 deep) |
 | `/kw event scenery list` | the landscapes there are |
@@ -187,6 +189,8 @@ Optional per station:
 | `spawns` | `{"A": [x, y, z, yaw], "B": [...], "C": [...]}` from `origin`: a box split in halves; each member steps out on their side (a third without a spawn goes with A) instead of through the car's exits |
 | `take_back` | item ids taken from every player who leaves the box (presents' contents, snowballs, ingredients); the hunt's own items always are |
 | `hint1_after`, `hint2_after`, `solution_after` | this station's times instead of event.json's |
+| `build` | the function that builds the box (`kwevent:build/01`), run from `origin` by `/kw event station build` |
+| `enabled` | `false`: a spare, written down and not played |
 | `doors` | extra door blocks (a gate in a divider) that open whenever the train is boarded |
 
 The car's own doors: when the group is together, each member's exit opens (A west, B east, C
@@ -228,6 +232,21 @@ kronwerke:...`), and every placeholder is filled in commands as in texts.
 Typed answers are compared without case, spaces and punctuation (so 19:52 is 1952), umlauts
 written out ("Schlüssel" is "schluessel"); after a wrong answer the next one counts only five
 seconds later.
+
+### The puzzle drafts' form
+
+A station may also be written as the puzzle drafts are (`event/stations/NN.json` of the
+datapack job): it is read when it has `solve` and `pieces` per role. Every position counts from
+the box's north west corner at ground level (`origin_abs`, or `box.origin`, in `box.dim`); `size`
+gives the box; the car is car.nbt placed at `car.origin` with `car.rotation` (none, clockwise_90,
+clockwise_180, counterclockwise_90; car.nbt lies along x with its doors on its north wall);
+`spawns` are block positions per role; `solve.conditions` are `block_state` (pos, block,
+properties), `players_in` (roles, area), `container` (pos, item, count), `item_in` (item, area)
+or `answer` (answers), with `solve.hold_ticks`; `setup` is a macro function called with the
+drawn variant's `args` as its compound, `reset` a function, `on_solve` commands, `cleanup_items`
+the items taken back; `pieces` `{"A", "B", "C"}`, `hints`, `solution`; a variant's `text` holds
+words per language for the pieces, hints and solution, its `args` the words for everything
+(`{name}`). `tools/event/Convert.java` writes such drafts in the form above.
 
 ## Scenery
 

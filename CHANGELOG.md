@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4
+
+- The event travels by train (`docs/EVENT.md`). Each station is a box of its own in the event world (`kronwerke:testworld`); a pair (a trio when the count is odd) solves its puzzle there, the door of its car opens, and a moment of darkness with the rumble of the wheels later the group stands in a travel car of its own, with real landscape going by outside the windows (strips of the world read by the server, drawn by the client, the near land at least 6 blocks from the glass), until every member has a new partner; each gets off at their own station. Rides last at least 30 seconds. The walking trail with arrows and clues is gone.
+- Puzzles are data: an answer typed in the book (lower case, umlauts written out, 5 seconds between tries), buttons pressed within seconds, an item brought to its place, plates stood on, or any set of conditions in the box held for a time (blocks and their state, a redstone signal, items in a container, players of a role in an area, items lying in an area). Variants with their own words, per visit setup, reset and on_solve commands run from the box's origin, two hints and the solution at set times, spawns per role, items taken back when leaving, the order by family, difficulty and minutes.
+- The event's files can come from datapacks (`data/<namespace>/kronwerke_event/...`, so the pack's `kubejs/data`), merged with `kronwerke/event/`, the folder winning; `/reload` reads them again. Stations in the puzzle drafts' form are read as they are. `/kw event lobby place`, `car place`, `station build`, `station place` and `station check all` set the event world up from the structures kwevent:lobby and kwevent:car; the check names functions that did not load and blocks that are missing.
+- The car's chunks are held loaded; a car just built whose chunks are not saved yet is looked at again a minute later. Voice chat groups for the boxes and the trains when Simple Voice Chat is there. The status and the measurement know the lobby, the boxes, the trains and the finale.
+- A version line ("Kronwerke <pack> · Core <core> · <commit>") in small grey letters on the loading screen, the title screen and the pause menu. The titles of the event in Young Serif (SIL Open Font License, in the jar).
+- Seen in the Core-only test network with the test client and bots on the 16 stations of the drafts: 16 built and checked (in that network 7 miss functions that need the pack's mods), two rounds through 10 stations of every condition kind with bots making the conditions true in the world, the finale and the chest. A simulation of 20 players over 90 minutes: 16.5 partners each on average, rides 47 seconds in the middle, the treasure open after 81 minutes.
+
 ## 1.0.3
 
 - `/kw event` is there on a server whose role is not main as well (the event server runs with the role `event`). Before, such a server registered only the side world's `/kw`, so the event could not be run there.

@@ -125,6 +125,10 @@ public final class EventPuzzles {
         if (level == null) return;
         CommandSourceStack src = server.createCommandSourceStack().withLevel(level).withPosition(new Vec3(s.origin().x(), s.origin().y(), s.origin().z()))
                 .withPermission(4).withSuppressedOutput();
+        // the box loaded first: a reset runs when the players have left, and a command in a chunk that is not loaded does nothing
+        int x0 = (int) Math.floor(s.pos().x() - s.box()) >> 4, x1 = (int) Math.floor(s.pos().x() + s.box()) >> 4;
+        int z0 = (int) Math.floor(s.pos().z() - s.box()) >> 4, z1 = (int) Math.floor(s.pos().z() + s.box()) >> 4;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) level.getChunk(x, z);
         for (String c : commands) {
             try {
                 server.getCommands().performPrefixedCommand(src, c);
@@ -272,6 +276,86 @@ public final class EventPuzzles {
             KronwerkeCore.LOGGER.debug("event: a condition of {} does not read: {}", s.id(), e.toString());
         }
         return false;
+    }
+
+    /**
+     * Makes a station's conditions true in the world, as players would (for the test bots): the
+     * blocks set to the kind and state named, the item put into the container or dropped in the
+     * area, bots of the role moved into the area. Returns how many it could not make true (a
+     * signal, a role played by a real player).
+     */
+    static int fulfil(ServerLevel level, EventData.Station s, Hunt.Meeting m, List<JsonObject> conditions, java.util.function.Predicate<UUID> bot) {
+        int left = 0;
+        for (JsonObject c : conditions) {
+            try {
+                if (c.has("block")) {
+                    BlockPos pos = rel(s, c.getAsJsonArray("block"));
+                    BlockState st = level.getBlockState(pos);
+                    if (c.has("is")) {
+                        var want = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.get("is").getAsString()));
+                        if (st.getBlock() != want) st = want.defaultBlockState();
+                    }
+                    if (c.get("state") instanceof JsonObject props) {
+                        for (var e : props.entrySet()) {
+                            Property<?> prop = st.getBlock().getStateDefinition().getProperty(e.getKey());
+                            if (prop != null) st = with(st, prop, e.getValue().getAsString());
+                        }
+                    }
+                    level.setBlock(pos, st, 3);
+                } else if (c.has("container")) {
+                    BlockPos pos = rel(s, c.getAsJsonArray("container"));
+                    ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.get("item").getAsString())), c.has("count") ? c.get("count").getAsInt() : 1);
+                    IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+                    if (h != null) {
+                        stack = net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(h, stack, false);
+                    } else if (level.getBlockEntity(pos) instanceof Container ct) {
+                        for (int i = 0; i < ct.getContainerSize() && !stack.isEmpty(); i++) {
+                            if (ct.getItem(i).isEmpty()) {
+                                ct.setItem(i, stack);
+                                stack = ItemStack.EMPTY;
+                            }
+                        }
+                    }
+                    if (!stack.isEmpty()) left++;
+                } else if (c.has("entity_item")) {
+                    Vec3 at = area(s, c.getAsJsonArray("area")).getCenter();
+                    // a bot does not load the chunks round it the way a player does: kept loaded for a while (as a portal does)
+                    BlockPos bp = BlockPos.containing(at);
+                    level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new net.minecraft.world.level.ChunkPos(bp), 3, bp);
+                    level.getChunk(bp);
+                    ItemEntity e = new ItemEntity(level, at.x, at.y, at.z,
+                            new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.get("entity_item").getAsString())), c.has("count") ? c.get("count").getAsInt() : 1));
+                    e.setDeltaMovement(Vec3.ZERO);
+                    e.setPickUpDelay(32767);
+                    level.addFreshEntity(e);
+                } else if (c.has("player")) {
+                    AABB area = area(s, c.getAsJsonArray("area"));
+                    String role = c.get("player").getAsString().toUpperCase(java.util.Locale.ROOT);
+                    boolean moved = false;
+                    for (Hunt.Runner r : m.members()) {
+                        if (!role.equals("ANY") && role.indexOf((char) ('A' + Math.min(2, m.role(r.id)))) < 0) continue;
+                        if (!bot.test(UUID.fromString(r.id))) continue;
+                        ServerPlayer p = level.getServer().getPlayerList().getPlayer(UUID.fromString(r.id));
+                        if (p == null) continue;
+                        Vec3 at = area.getCenter();
+                        p.teleportTo(level, at.x, area.minY, at.z, p.getYRot(), p.getXRot());
+                        moved = true;
+                        break;
+                    }
+                    if (!moved) left++;
+                } else {
+                    left++;
+                }
+            } catch (RuntimeException e) {
+                KronwerkeCore.LOGGER.warn("event: a condition of {} could not be made true: {}", s.id(), e.toString());
+                left++;
+            }
+        }
+        return left;
+    }
+
+    private static <T extends Comparable<T>> BlockState with(BlockState st, Property<T> p, String v) {
+        return p.getValue(v).map(x -> st.setValue(p, x)).orElse(st);
     }
 
     private static <T extends Comparable<T>> String value(BlockState st, Property<T> p) {
