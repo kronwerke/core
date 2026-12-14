@@ -33,7 +33,10 @@ neoForge {
         minecraftVersion = '1.21.1'
     }
     runs {
-        client { client() }
+        client {
+            client()
+            if (project.hasProperty('kwWindow')) programArguments.addAll('--width', '1920', '--height', '1080')
+        }
         server {
             server()
             programArgument '--nogui'
