@@ -74,7 +74,10 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             if (o.get("on_start") instanceof JsonArray a) a.forEach(c -> onStart.add(c.getAsString()));
             CarShape car = d.car;
             if (o.get("car") instanceof JsonObject c) {
-                car = new CarShape(num(c, "half_width", d.car.halfWidth(), 0, 8), num(c, "half_length", d.car.halfLength(), 1, 24), num(c, "height", d.car.height(), 2, 8));
+                List<Integer> exits = new ArrayList<>();
+                if (c.get("exits") instanceof JsonArray ex) ex.forEach(x -> exits.add(x.getAsInt()));
+                car = new CarShape(num(c, "half_width", d.car.halfWidth(), 0, 8), num(c, "half_length", d.car.halfLength(), 1, 24), num(c, "height", d.car.height(), 2, 8),
+                        num(c, "door_across", d.car.doorAcross(), -9, 9), num(c, "entry", d.car.entry(), -24, 24), exits.isEmpty() ? d.car.exits() : List.copyOf(exits));
             }
             return new Rules(o.has("title") ? o.get("title") : d.title, num(o, "minutes", d.minutes, 5, 600), num(o, "finale_at", d.finaleAt, 0, 600),
                     num(o, "trio_after", d.trioAfter, 0, 600), num(o, "trio_window", d.trioWindow, 0, 600), num(o, "arrive_timeout", d.arriveTimeout, 10, 900),
@@ -97,10 +100,13 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     /**
      * The inside of a train car, in blocks around its anchor (the floor block in the middle of
      * the car): halfWidth to each side, halfLength to the front and the back, height of air
-     * above the floor. Every car of the evening is built the same.
+     * above the floor; and its doors, all in the wall at doorAcross (to the side, negative is
+     * the station's side): the entry in the middle of the car (along "entry") and the two
+     * personal exits (along "exits"). Every car of the evening is built the same: the defaults
+     * are the car of the event's car.nbt (13 long, 7 wide, 5 high, doors at 2, 6 and 10).
      */
-    public record CarShape(int halfWidth, int halfLength, int height) {
-        public static final CarShape DEFAULT = new CarShape(1, 4, 3);
+    public record CarShape(int halfWidth, int halfLength, int height, int doorAcross, int entry, List<Integer> exits) {
+        public static final CarShape DEFAULT = new CarShape(2, 5, 3, -3, 0, List.of(-4, 4));
     }
 
     /**
@@ -145,9 +151,14 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     public record Anchor(String id, Pos pos, JsonElement name) {
     }
 
-    /** The lobby's car and door, and the cars the rides run in (trains.json). */
-    public record Trains(Car lobbyCar, List<Door> lobbyDoors, List<Car> cars) {
-        public static final Trains NONE = new Trains(null, List.of(), List.of());
+    /** The lobby's cars at its platform (and extra door blocks), and the cars the rides run in (trains.json). */
+    public record Trains(List<Car> lobbyCars, List<Door> lobbyDoors, List<Car> cars) {
+        public static final Trains NONE = new Trains(List.of(), List.of(), List.of());
+
+        /** The lobby's first car, or null. */
+        public Car lobbyCar() {
+            return lobbyCars.isEmpty() ? null : lobbyCars.get(0);
+        }
     }
 
     /** One part of a riddle: what one player sees, and an item that player is handed for it (an item spec, or empty). */
@@ -207,7 +218,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * stands when no car brings them, and from where the box counts), origin the block its
      * puzzle's commands and conditions count from (~ ~ ~), box the half size of the
      * box, car the car its train stops in, doors the blocks of that car's door, anchors the
-     * named spots of its puzzles, and its riddles.
+     * named spots of its puzzles, and its riddles. The car's doors are where the car shape has
+     * them; doors adds blocks of a door of its own (a gate of the box), opened with the entry.
      */
     public record Station(String id, JsonElement name, Pos pos, Pos origin, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles) {
         /** A station with a riddle answered in the book and nothing else (tests). */
@@ -293,7 +305,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             }
         }
         if (trains.cars().isEmpty()) problems.add("no travel car is registered (/kw event car add): players ride standing in the car they boarded");
-        if (trains.lobbyCar() == null) problems.add("the lobby has no car (/kw event lobby car): players are taken from wherever they stand at the start");
+        if (trains.lobbyCars().isEmpty()) problems.add("the lobby has no car (/kw event lobby car): players are taken from wherever they stand at the start");
         Treasure treasure = Treasure.NONE;
         JsonObject t = object(root.resolve("treasure.json"), problems);
         if (t != null) {
@@ -310,7 +322,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     }
 
     static Trains trains(JsonObject o, String dim, List<String> problems) {
-        Car lobby = o.has("lobby_car") ? Car.parse(o.get("lobby_car"), dim) : null;
+        List<Car> lobby = new ArrayList<>();
+        if (o.has("lobby_car")) lobby.add(Car.parse(o.get("lobby_car"), dim));
+        if (o.get("lobby_cars") instanceof JsonArray lc) lc.forEach(e -> lobby.add(Car.parse(e, dim)));
         List<Door> doors = new ArrayList<>();
         if (o.get("lobby_doors") instanceof JsonArray a) a.forEach(e -> doors.add(Door.parse(e, dim)));
         List<Car> cars = new ArrayList<>();
@@ -329,7 +343,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                 if (cars.get(i).anchor().distance(cars.get(j).anchor()) < 300) problems.add("travel cars " + (i + 1) + " and " + (j + 1) + " are less than 300 blocks apart");
             }
         }
-        return new Trains(lobby, List.copyOf(doors), List.copyOf(cars));
+        return new Trains(List.copyOf(lobby), List.copyOf(doors), List.copyOf(cars));
     }
 
     static Station station(String id, JsonObject o, String dim, List<String> problems) {
@@ -359,7 +373,6 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (car == null) problems.add("station " + id + " has no car (/kw event station car " + id + "): players are put at its exit point");
         List<Door> doors = new ArrayList<>();
         if (o.get("doors") instanceof JsonArray d) d.forEach(e -> doors.add(Door.parse(e, pos.dim())));
-        if (car != null && doors.isEmpty()) problems.add("station " + id + " has no door (/kw event station door " + id + "): its car stands open");
         double box = o.has("box") ? Math.max(4, o.get("box").getAsDouble()) : 18;
         Pos origin = o.has("origin") ? Pos.parse(o.get("origin"), pos.dim()) : new Pos(pos.dim(), Math.floor(pos.x()), Math.floor(pos.y()), Math.floor(pos.z()));
         return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles));

@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "ttf", "file": "kronwerke:winter/young_serif_regular.ttf", "size": 10.0, "oversample": 6.0, "shift": [0.0, 0.0], "skip": ""},
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}

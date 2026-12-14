@@ -92,7 +92,7 @@ public final class EventCommand {
                         .then(Commands.literal("check").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationCheck(c)))))
                 .then(Commands.literal("lobby")
                         .then(Commands.literal("here").executes(c -> EventSetup.lobbyHere(c)))
-                        .then(Commands.literal("car").executes(c -> EventSetup.lobbyCar(c)))
+                        .then(Commands.literal("car").executes(c -> EventSetup.lobbyCar(c, false)).then(Commands.literal("clear").executes(c -> EventSetup.lobbyCar(c, true))))
                         .then(Commands.literal("door").executes(c -> EventSetup.lobbyDoor(c, false)).then(Commands.literal("clear").executes(c -> EventSetup.lobbyDoor(c, true)))))
                 .then(Commands.literal("car")
                         .then(Commands.literal("add").executes(c -> EventSetup.carAdd(c)))

@@ -3,6 +3,7 @@ package de.kronwerke.core.event;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -465,8 +466,10 @@ public final class EventMode {
             // a train waiting at its door: is the player in its car (no car there: as good as in it)
             Hunt.Ride ride = r.ride();
             if (ride != null && ride.boarding()) {
-                Car c = car(ride.fromId());
-                hunt.inCar(r.id, c == null || EventBots.is(p) || EventTrains.inside(c, shape, p));
+                boolean in;
+                if (ride.from == null) in = hunt.data().trains().lobbyCars().isEmpty() || lobbyCarOf(p) != null;
+                else in = ride.from.def.car() == null || EventTrains.inside(ride.from.def.car(), shape, p);
+                hunt.inCar(r.id, in || EventBots.is(p));
             }
             // fell off a box or out of a car into the void
             Pos home = home(r);
@@ -491,9 +494,15 @@ public final class EventMode {
         if (server.getTickCount() % 600 == 0) save();
     }
 
+    /** Who stands at which personal exit: door key to the name over it. */
+    private static final Map<String, String> labels = new HashMap<>();
+
     /**
-     * The doors: a station's opens for its pair to step out (until both are out) and for the
-     * train to be boarded; the lobby's while a train waits there, and for the finale.
+     * The doors of the cars (their places come from the car's shape): a station's entry opens
+     * while its train waits to be boarded; when a group is together, each member's own exit
+     * opens (the first's on one side, the second's on the other, a third's is the entry), with
+     * the name over it, and closes again once they are out. The lobby's cars open their entries
+     * while a train waits there, and every door for the finale.
      */
     private static void doors() {
         EventData.CarShape shape = hunt.rules().car();
@@ -501,24 +510,51 @@ public final class EventMode {
         for (Hunt.Ride ride : hunt.rides()) if (ride.boarding()) boarding.add(ride.fromId());
         for (Hunt.Place p : hunt.places()) {
             EventData.Station s = p.def;
-            if (s.doors().isEmpty()) continue;
-            boolean open = boarding.contains(s.id());
+            Car car = s.car();
+            boolean entry = boarding.contains(s.id());
+            String[] exitName = new String[shape.exits().size()];
             Hunt.Meeting m = p.meeting();
-            if (!open && m != null && m.together() && s.car() != null && clock - m.togetherSince() < 120_000) {
+            if (car != null && m != null && m.together() && clock - m.togetherSince() < 120_000) {
                 for (Runner r : m.members()) {
                     ServerPlayer pl = player(r);
-                    if (pl != null && EventTrains.inside(s.car(), shape, pl)) open = true;
+                    boolean out = pl == null || (clock - m.togetherSince() >= 3000 && !EventTrains.inside(car, shape, pl));
+                    if (out) continue;
+                    int role = m.role(r.id);
+                    if (role < exitName.length) exitName[role] = r.name;
+                    else entry = true;
                 }
-                // just together: open at once, the players are still in the car
-                if (clock - m.togetherSince() < 3000) open = true;
             }
-            EventTrains.door(server, s.id(), s.doors(), open);
+            List<EventData.Door> entryDoors = new ArrayList<>(s.doors());
+            if (car != null) entryDoors.add(EventTrains.door(car, shape, shape.entry()));
+            EventTrains.door(server, s.id() + ":entry", entryDoors, entry);
+            if (car == null) continue;
+            for (int i = 0; i < exitName.length; i++) {
+                String key = s.id() + ":exit" + i;
+                EventTrains.door(server, key, List.of(EventTrains.door(car, shape, shape.exits().get(i))), exitName[i] != null);
+                String want = exitName[i];
+                if (!java.util.Objects.equals(labels.get(key), want)) {
+                    EventTrains.label(server, key, car, shape, shape.exits().get(i), want);
+                    if (want == null) labels.remove(key);
+                    else labels.put(key, want);
+                }
+            }
         }
-        List<EventData.Door> lobby = hunt.data().trains().lobbyDoors();
-        if (!lobby.isEmpty()) {
-            boolean open = boarding.contains("lobby") || hunt.phase() == Hunt.Phase.FINALE || hunt.phase() == Hunt.Phase.DONE;
-            EventTrains.door(server, "lobby", lobby, open);
+        boolean lobbyBoard = boarding.contains("lobby"), finale = hunt.phase() == Hunt.Phase.FINALE || hunt.phase() == Hunt.Phase.DONE;
+        List<Car> lobby = hunt.data().trains().lobbyCars();
+        for (int j = 0; j < lobby.size(); j++) {
+            Car car = lobby.get(j);
+            EventTrains.door(server, "lobby" + j + ":entry", List.of(EventTrains.door(car, shape, shape.entry())), lobbyBoard || finale);
+            List<EventData.Door> exits = new ArrayList<>();
+            for (int a : shape.exits()) exits.add(EventTrains.door(car, shape, a));
+            EventTrains.door(server, "lobby" + j + ":exits", exits, finale);
         }
+        if (!hunt.data().trains().lobbyDoors().isEmpty()) EventTrains.door(server, "lobby:extra", hunt.data().trains().lobbyDoors(), lobbyBoard || finale);
+    }
+
+    /** The lobby car the player stands in, or null. */
+    static Car lobbyCarOf(ServerPlayer p) {
+        for (Car c : hunt.data().trains().lobbyCars()) if (EventTrains.inside(c, hunt.rules().car(), p)) return c;
+        return null;
     }
 
     /** Who talks with whom: a box's meeting or a train is a group of its own, the lobby is open air. */
@@ -578,6 +614,8 @@ public final class EventMode {
                 t.wrong = "";
                 MutableComponent who = names(hunt.partners(r));
                 String station = m == null ? "" : Texts.pick(m.place().def.name(), lang);
+                List<Runner> ps = hunt.partners(r);
+                title(p, Text.t("event.title.paired", "Neuer Partner"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
                 p.sendSystemMessage(line(Text.t(n.kind() == Kind.TRIO ? "event.trio" : "event.paired",
                         n.kind() == Kind.TRIO ? "Neue Runde! Du stößt zu %s, ihr seid zu dritt. Station: %s" : "Neue Runde! Dein Partner: %s. Station: %s", who,
                         gold(station))));
@@ -587,21 +625,24 @@ public final class EventMode {
             case BOARD -> {
                 boolean lobby = n.text().equals("lobby");
                 p.sendSystemMessage(line(Text.t(lobby ? "event.board.lobby" : "event.board", lobby ? "Dein Zug wartet am Bahnsteig. Steig ein!" : "Die Tür ist offen. Steig in den Zug!")));
-                p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
-                p.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
-                p.connection.send(new ClientboundSetSubtitleTextPacket(Text.t("event.title.board", "Steig in den Zug").withStyle(ChatFormatting.AQUA)));
+                title(p, Text.t("event.title.board", "Steig ein!"), lobby ? Text.t("event.title.board.lobby", "Dein Zug wartet am Bahnsteig") : Text.t("event.title.board.sub", "Die Tür ist offen"));
                 sound(p, SoundEvents.BELL_BLOCK, 1.6f);
             }
             case DEPART -> {
                 String[] parts = n.text().split("\\|");
-                Car from = car(parts[0]);
+                Car from = parts[0].equals("lobby") ? lobbyCarOf(p) : car(parts[0]);
                 Car to = travelCar(Integer.parseInt(parts[1]));
                 EventTrains.move(p, from, to, shape, null);
             }
             case ARRIVE -> {
                 String[] parts = n.text().split("\\|");
-                Car from = travelCar(Integer.parseInt(parts[0]));
-                EventTrains.move(p, from, car(parts[1]), shape, fallback(parts[1]));
+                int travel = Integer.parseInt(parts[0]);
+                Car from = travelCar(travel);
+                Car to = car(parts[1]);
+                List<Car> lobby = hunt.data().trains().lobbyCars();
+                // back in the lobby: the trains spread over its platform's cars
+                if (parts[1].equals("lobby") && !lobby.isEmpty()) to = lobby.get(Math.floorMod(travel < 0 ? r.id.hashCode() : travel, lobby.size()));
+                EventTrains.move(p, from, to, shape, fallback(parts[1]));
                 if (m != null && !m.together() && !parts[1].equals("lobby")) {
                     p.sendSystemMessage(line(Text.t("event.arrived", "Angekommen! %s ist gleich da, dann geht die Tür auf.", names(hunt.partners(r)))));
                 }
@@ -1018,11 +1059,15 @@ public final class EventMode {
         return Component.literal(shown).withStyle(s -> s.withColor(ChatFormatting.GOLD).withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, suggest)));
     }
 
+    /** The event's title letters (Young Serif, SIL Open Font License, in Core's assets); a game without them draws the usual ones. */
+    private static final net.minecraft.resources.ResourceLocation TITLE_FONT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "title"),
+            SUBTITLE_FONT = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "subtitle");
+
     private static void title(ServerPlayer p, Component title, Component sub) {
         // titles are short (a word or two, subtitles under 30 letters): the game draws them at a fixed size over everything
         p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 10));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(sub));
-        p.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.AQUA)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(sub.copy().withStyle(st -> st.withFont(SUBTITLE_FONT))));
+        p.connection.send(new ClientboundSetTitleTextPacket(title.copy().withStyle(ChatFormatting.AQUA).withStyle(st -> st.withFont(TITLE_FONT))));
     }
 
     private static void sound(ServerPlayer p, net.minecraft.sounds.SoundEvent s, float pitch) {

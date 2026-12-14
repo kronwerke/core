@@ -256,6 +256,56 @@ public final class EventTrains {
         return new Door(new Pos(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ()), BlockStateParser.serialize(s));
     }
 
+    // ---- the car's own doors ----
+
+    /** The lower block of a door of the car, along so many blocks from its middle. */
+    static BlockPos doorBlock(Car c, CarShape shape, int along) {
+        return BlockPos.containing(world(c, shape.doorAcross(), 1.5, along));
+    }
+
+    static Door door(Car c, CarShape shape, int along) {
+        BlockPos b = doorBlock(c, shape, along);
+        return new Door(new Pos(c.anchor().dim(), b.getX(), b.getY(), b.getZ()), "");
+    }
+
+    /** The car whose door the admin looks at: its middle floor block and its front, worked out from the door and the car's shape. */
+    static Car carOfDoor(ServerLevel level, BlockPos looked, CarShape shape) {
+        BlockState s = level.getBlockState(looked);
+        if (!(s.getBlock() instanceof DoorBlock)) return null;
+        if (s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) looked = looked.below();
+        Direction in = level.getBlockState(looked).getValue(BlockStateProperties.HORIZONTAL_FACING);
+        String dim = level.dimension().location().toString();
+        int front = in.getCounterClockWise().get2DDataValue();
+        // which of the car's doors it is: the one for which all the car's doors stand where the shape has them
+        List<Integer> alongs = new ArrayList<>();
+        alongs.add(shape.entry());
+        alongs.addAll(shape.exits());
+        for (int at : alongs) {
+            BlockPos mid = looked.below().relative(in, -shape.doorAcross()).relative(in.getCounterClockWise(), -at);
+            Car c = new Car(new Pos(dim, mid.getX(), mid.getY(), mid.getZ()), front);
+            boolean all = true;
+            for (int a : alongs) if (!(level.getBlockState(doorBlock(c, shape, a)).getBlock() instanceof DoorBlock)) all = false;
+            if (all) return c;
+        }
+        BlockPos mid = looked.below().relative(in, -shape.doorAcross());
+        return new Car(new Pos(dim, mid.getX(), mid.getY(), mid.getZ()), front);
+    }
+
+    /** A name over a door inside the car (a text display), so each player sees which exit is theirs; text null takes it away. */
+    static void label(MinecraftServer server, String key, Car c, CarShape shape, int along, String text) {
+        ServerLevel level = level(server, c.anchor().dim());
+        if (level == null) return;
+        String tag = "kw_label_" + key.replaceAll("[^a-z0-9_]", "_");
+        var src = server.createCommandSourceStack().withLevel(level).withPermission(4).withSuppressedOutput();
+        server.getCommands().performPrefixedCommand(src, "kill @e[type=minecraft:text_display,tag=" + tag + "]");
+        if (text == null) return;
+        Vec3 at = world(c, shape.doorAcross() + 0.6, 3.3, along);
+        String json = net.minecraft.network.chat.Component.Serializer.toJson(net.minecraft.network.chat.Component.literal(text), level.registryAccess());
+        server.getCommands().performPrefixedCommand(src, String.format(java.util.Locale.ROOT,
+                "summon minecraft:text_display %.2f %.2f %.2f {Tags:[\"kw_label\",\"%s\"],billboard:\"center\",text:'%s',background:1325400064}", at.x, at.y, at.z, tag,
+                json.replace("\\", "\\\\").replace("'", "\\'")));
+    }
+
     // ---- chunks ----
 
     /**
@@ -265,7 +315,7 @@ public final class EventTrains {
     static void hold(MinecraftServer server, EventData data) {
         release(server);
         List<Car> cars = new ArrayList<>(data.trains().cars());
-        if (data.trains().lobbyCar() != null) cars.add(data.trains().lobbyCar());
+        cars.addAll(data.trains().lobbyCars());
         for (EventData.Station s : data.stations()) if (s.car() != null) cars.add(s.car());
         CarShape shape = data.rules().car();
         for (Car c : cars) {

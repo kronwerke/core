@@ -98,9 +98,12 @@ final class EventSetup {
         return new Pos(level.dimension().location().toString(), b.getX(), b.getY(), b.getZ());
     }
 
-    /** The car whose middle floor block the admin stands on, its front where they look. */
+    /** The car whose door the admin looks at (best the middle one, the entry): where it stands and which way, from the car's shape. */
     static Car carHere(ServerPlayer p) {
-        return new Car(pos(p.serverLevel(), floor(p)), p.getDirection().get2DDataValue());
+        CarShape shape = EventMode.hunt() == null ? CarShape.DEFAULT : EventMode.hunt().rules().car();
+        Car c = EventTrains.carOfDoor(p.serverLevel(), looked(p), shape);
+        if (c == null) throw new IllegalStateException("Schau auf eine Tür des Wagens (am besten die mittlere, den Einstieg).");
+        return c;
     }
 
     /** The block the admin looks at, within eight blocks. */
@@ -126,7 +129,7 @@ final class EventSetup {
     static String compare(ServerLevel level, Car car) {
         EventData d = EventMode.hunt() == null ? null : EventMode.hunt().data();
         if (d == null) return "";
-        Car first = d.trains().lobbyCar();
+        Car first = d.trains().lobbyCars().isEmpty() ? null : d.trains().lobbyCars().get(0);
         if (first == null && !d.trains().cars().isEmpty()) first = d.trains().cars().get(0);
         if (first == null) for (EventData.Station s : d.stations()) if (s.car() != null && first == null) first = s.car();
         if (first == null || first.equals(car)) return " (der erste Wagen: die anderen werden mit ihm verglichen)";
@@ -250,11 +253,28 @@ final class EventSetup {
         });
     }
 
-    static int lobbyCar(CommandContext<CommandSourceStack> c) {
+    static int lobbyCar(CommandContext<CommandSourceStack> c, boolean clear) {
         return edit(c, trains(), false, (o, p) -> {
+            if (clear) {
+                o.remove("lobby_car");
+                o.add("lobby_cars", new JsonArray());
+                return "Die Lobby hat keine Wagen mehr.";
+            }
             Car car = carHere(p);
-            o.add("lobby_car", car.json());
-            return "Der Wagen am Bahnsteig der Lobby ist hier, Front nach " + EventData.FACINGS[car.facing()] + "." + compare(p.serverLevel(), car);
+            JsonArray cars = o.get("lobby_cars") instanceof JsonArray a ? a : new JsonArray();
+            if (o.has("lobby_car")) {
+                cars.add(o.get("lobby_car"));
+                o.remove("lobby_car");
+            }
+            for (JsonElement e : cars) {
+                JsonObject x = e.getAsJsonObject();
+                if (x.get("x").getAsDouble() == car.anchor().x() && x.get("y").getAsDouble() == car.anchor().y() && x.get("z").getAsDouble() == car.anchor().z()) {
+                    throw new IllegalStateException("Dieser Wagen ist schon da.");
+                }
+            }
+            cars.add(car.json());
+            o.add("lobby_cars", cars);
+            return "Wagen " + cars.size() + " am Bahnsteig der Lobby, Front nach " + EventData.FACINGS[car.facing()] + "." + compare(p.serverLevel(), car);
         });
     }
 

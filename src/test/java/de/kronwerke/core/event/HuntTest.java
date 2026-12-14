@@ -55,7 +55,7 @@ class HuntTest {
         EventData.Treasure t = new EventData.Treasure(at(0, 0), 8, List.of(), null, List.of(), "");
         List<EventData.Car> cs = new ArrayList<>();
         for (int i = 0; i < cars; i++) cs.add(new EventData.Car(at(5000 + i * 400, 0), 0));
-        return new EventData(rules, stations, new EventData.Trains(new EventData.Car(at(0, 10), 0), List.of(), cs), t, List.of());
+        return new EventData(rules, stations, new EventData.Trains(List.of(new EventData.Car(at(0, 10), 0)), List.of(), cs), t, List.of());
     }
 
     static List<EventData.Station> ring(int n, double r) {
