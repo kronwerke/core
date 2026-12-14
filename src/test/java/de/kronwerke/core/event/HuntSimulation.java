@@ -133,6 +133,12 @@ final class HuntSimulation {
             if (r.solved() + r.helped() > r.visited().size()) revisits += r.solved() + r.helped() - r.visited().size();
         }
         repeats /= 2;
+        String longest = "";
+        long most = -1;
+        for (Runner r : h.runners()) for (long x : r.pools()) if (x > most) {
+            most = x;
+            longest = r.name + " (" + r.contacts() + " met)";
+        }
         long opened = h.phase() == Hunt.Phase.DONE ? end : -1;
         StringBuilder text = new StringBuilder();
         text.append(String.format(Locale.ROOT, "%d players (%d late, 1 leaves, 1 leaves and comes back, 1 away 5 min), %d stations, %d travel cars, %d min, rules %s:%n",
@@ -145,8 +151,8 @@ final class HuntSimulation {
                 pct(rides, 50) / 1000, pct(rides, 90) / 1000, pct(rides, 100) / 1000));
         text.append(String.format(Locale.ROOT, "  waiting in the car for the partner: mean %.1f s, 90%% under %.0f s, longest %.0f s%n", meanL(waits) / 1000,
                 pct(waits, 90) / 1000, pct(waits, 100) / 1000));
-        text.append(String.format(Locale.ROOT, "  without a partner (from solving until the next partner is named): mean %.0f s, 90%% under %.0f s, longest %.0f s%n",
-                meanL(pools) / 1000, pct(pools, 90) / 1000, pct(pools, 100) / 1000));
+        text.append(String.format(Locale.ROOT, "  without a partner (from solving until the next partner is named): mean %.0f s, 90%% under %.0f s, longest %.0f s (%s)%n",
+                meanL(pools) / 1000, pct(pools, 90) / 1000, pct(pools, 100) / 1000, longest));
         text.append(String.format(Locale.ROOT, "  trains at once at most %d of %d cars; rides without a free car %d%n", busiest, plan.cars(), carless));
         text.append(String.format(Locale.ROOT, "  pairs that met twice: %d; a station seen twice: %d; treasure opened at %s%n", repeats, revisits,
                 opened < 0 ? "not within the time" : String.format(Locale.ROOT, "%.1f min", opened / 60_000.0)));

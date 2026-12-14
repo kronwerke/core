@@ -890,6 +890,14 @@ public final class Hunt {
             if (ready && r.readySince < 0) r.readySince = now;
             if (!ready) r.readySince = -1;
         }
+        // whose new partners are all ready and wait in their trains for them does not keep them waiting for a train mate
+        for (Runner r : riding) {
+            Meeting m = r.meeting;
+            if (r.readySince >= 0 || m == null || m.arrived(r.id) || r.finale || now - r.rideSince < rules.minRide() * 1000L) continue;
+            boolean all = true;
+            for (Runner p : m.members) if (p != r && !m.arrived(p.id) && (p.ride == null || p.ride.boarding || p.readySince < 0)) all = false;
+            if (all) r.readySince = now;
+        }
         for (Runner r : riding) {
             Ride ride = r.ride;
             if (ride == null) continue;
@@ -1066,7 +1074,7 @@ public final class Hunt {
         if (force) return true;
         long need = rules.repeatAfter() * 1000L;
         if (now - a.freeSince < need || now - b.freeSince < need) return false;
-        if (now - a.freeSince >= 2 * need && now - b.freeSince >= 2 * need) return true;
+        if (now - a.freeSince >= need * 3 / 2 && now - b.freeSince >= need * 3 / 2) return true;
         // somebody new to one of them is at a puzzle and free soon: worth the wait
         for (Runner x : runners.values()) {
             if (x.online && x.meeting != null && x.meeting.together() && (a.timesMet(x.id) == 0 || b.timesMet(x.id) == 0)) return false;
