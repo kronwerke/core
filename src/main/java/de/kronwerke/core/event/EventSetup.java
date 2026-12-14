@@ -323,12 +323,55 @@ final class EventSetup {
             for (JsonElement e : cars) {
                 Pos other = new Pos(e.getAsJsonObject().has("dim") ? e.getAsJsonObject().get("dim").getAsString() : car.anchor().dim(), e.getAsJsonObject().get("x").getAsDouble(),
                         e.getAsJsonObject().get("y").getAsDouble(), e.getAsJsonObject().get("z").getAsDouble());
-                if (other.distance(car.anchor()) < 300) throw new IllegalStateException("Weniger als 300 Blöcke von einem anderen Reisewagen: so hört und sieht man sich.");
+                if (other.distance(car.anchor()) < 100) throw new IllegalStateException("Weniger als 100 Blöcke von einem anderen Reisewagen.");
             }
             cars.add(car.json());
             o.add("cars", cars);
             return "Reisewagen " + cars.size() + " ist hier, Front nach " + EventData.FACINGS[car.facing()] + "." + compare(p.serverLevel(), car);
         });
+    }
+
+    /**
+     * Places n more travel cars from a structure (the car of car.nbt, its minimum corner on the
+     * grid) on the travel car yard of the event world, 100 blocks apart, and registers them.
+     */
+    static int carPlace(CommandContext<CommandSourceStack> c, int n, String template) {
+        if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
+        EventData d = EventMode.hunt().data();
+        String dim = d.rules().lobby() != null ? d.rules().lobby().dim() : EventData.DEFAULT_DIM;
+        ServerLevel level = EventTrains.level(c.getSource().getServer(), dim);
+        if (level == null) return fail(c, "Die Dimension " + dim + " gibt es nicht.");
+        var id = net.minecraft.resources.ResourceLocation.tryParse(template);
+        var t = id == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(id);
+        if (t.isEmpty()) return fail(c, "Die Struktur " + template + " gibt es nicht (Datenpaket der Eventwelt?).");
+        try {
+            Path f = trains();
+            JsonObject o = read(f);
+            JsonArray cars = o.get("cars") instanceof JsonArray a ? a : new JsonArray();
+            int placed = 0;
+            for (int z = -600; z <= 600 && placed < n; z += 100) {
+                for (int x = -1000; x <= -200 && placed < n; x += 100) {
+                    Car car = new Car(new Pos(dim, x + 6, 100, z + 3), 3);
+                    boolean taken = false;
+                    for (JsonElement e : cars) {
+                        JsonObject k = e.getAsJsonObject();
+                        if (Math.abs(k.get("x").getAsDouble() - car.anchor().x()) < 50 && Math.abs(k.get("z").getAsDouble() - car.anchor().z()) < 50) taken = true;
+                    }
+                    if (taken) continue;
+                    BlockPos origin = new BlockPos(x, 100, z);
+                    level.getChunk(origin);
+                    level.getChunk(origin.offset(12, 0, 6));
+                    t.get().placeInWorld(level, origin, origin, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(), level.random, 2);
+                    cars.add(car.json());
+                    placed++;
+                }
+            }
+            o.add("cars", cars);
+            write(f, o);
+            return ok(c, placed + " Reisewagen gesetzt, jetzt " + cars.size() + ".");
+        } catch (Exception e) {
+            return fail(c, "Konnte nicht schreiben: " + e.getMessage());
+        }
     }
 
     static int carList(CommandContext<CommandSourceStack> c) {
@@ -353,6 +396,13 @@ final class EventSetup {
     }
 
     // ---- scenery ----
+
+    static int sceneryRefresh(CommandContext<CommandSourceStack> c) {
+        List<String> said = EventScenery.fromWorld(c.getSource().getServer(), true);
+        EventMode.reload();
+        for (String s : said) line(c, s);
+        return ok(c, "Landschaften aus der Welt gelesen: " + String.join(", ", EventScenery.ids()));
+    }
 
     static int sceneryList(CommandContext<CommandSourceStack> c) {
         List<String> ids = EventScenery.ids();

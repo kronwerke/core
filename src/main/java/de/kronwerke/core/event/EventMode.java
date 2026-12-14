@@ -211,6 +211,7 @@ public final class EventMode {
                 KronwerkeCore.LOGGER.warn("event: state.json does not read, the hunt begins anew: {}", e.toString());
             }
         }
+        EventScenery.fromWorld(s, false);
         sceneries = EventScenery.ids();
         EventTrains.hold(s, data);
         KronwerkeCore.LOGGER.info("event: {} stations, {} travel cars, {} sceneries, {} problems", data.stations().size(), data.trains().cars().size(), sceneries.size(),
@@ -388,7 +389,8 @@ public final class EventMode {
         bar(p);
         // whoever comes (back) during the evening starts in the lobby
         Pos lobby = hunt.rules().lobby();
-        if (hunt.phase() != Hunt.Phase.ARRIVE && lobby != null && r.inLobby() && !pos(p).within(lobby, 48)) {
+        // players come into the server's own world: whoever plays is taken to the lobby of the event world, also when they come back
+        if (lobby != null && r.inLobby() && !pos(p).within(lobby, 48)) {
             EventTrains.jump(p, lobby.dim(), new net.minecraft.world.phys.Vec3(lobby.x(), lobby.y(), lobby.z()), p.getYRot(), p.getXRot(), false);
         }
         if (hunt.phase() == Hunt.Phase.ARRIVE) {

@@ -73,7 +73,7 @@ public final class Scenery {
     private static String shown = "";
 
     /** A baked strip: one buffer per layer, how long it is along the track, which way the track ran when it was taken. */
-    private record Mesh(Map<RenderType, VertexBuffer> buffers, int length, int facing, String hash) {
+    private record Mesh(Map<RenderType, VertexBuffer> buffers, int length, int first, int facing, String hash) {
         void close() {
             buffers.values().forEach(VertexBuffer::close);
         }
@@ -124,7 +124,10 @@ public final class Scenery {
         // the strip turned from the way it was taken to the way the car looks
         int turns = Math.floorMod(facing - mesh.facing, 4);
         Direction captured = Direction.from2DDataValue(mesh.facing);
-        double travelled = (System.nanoTime() - startedAt) / 1e9 * speed % mesh.length;
+        // the strip's ends do not fit each other: every second copy is mirrored (there and back), so end meets end and start meets start
+        double travelled = (System.nanoTime() - startedAt) / 1e9 * speed % (2.0 * mesh.length);
+        boolean alongX = captured.getStepX() != 0;
+        double start = mesh.first - 0.5, end = mesh.first + mesh.length - 0.5;
         for (RenderType layer : opaque ? new RenderType[] {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()} : new RenderType[] {RenderType.translucent()}) {
             VertexBuffer vb = mesh.buffers.get(layer);
             if (vb == null) continue;
@@ -132,13 +135,20 @@ public final class Scenery {
             ShaderInstance shader = RenderSystem.getShader();
             if (shader != null) {
                 if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0f, 0f, 0f);
-                for (int k = -1; k <= 1; k++) {
-                    double along = k * mesh.length - travelled;
+                int sign = captured.getStepX() + captured.getStepZ();
+                for (int k = -3; k <= 3; k++) {
+                    boolean mirrored = (k & 1) != 0;
+                    // in the strip's own frame along its axis: copy k fills start + k * length to start + (k + 1) * length, the land moves against the train
+                    double shift = (mirrored ? start + end + k * mesh.length : k * mesh.length) - sign * travelled;
                     Matrix4f mv = new Matrix4f(e.getModelViewMatrix()).translate((float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z));
                     mv.rotateY((float) (-turns * Math.PI / 2));
-                    mv.translate((float) (captured.getStepX() * along) - 0.5f, 0, (float) (captured.getStepZ() * along) - 0.5f);
+                    mv.translate((float) (alongX ? shift : 0), 0, (float) (alongX ? 0 : shift));
+                    if (mirrored) mv.scale(alongX ? -1 : 1, 1, alongX ? 1 : -1);
+                    mv.translate(-0.5f, 0, -0.5f);
+                    if (mirrored) RenderSystem.disableCull();
                     vb.bind();
                     vb.drawWithShader(mv, e.getProjectionMatrix(), shader);
+                    if (mirrored) RenderSystem.enableCull();
                 }
                 VertexBuffer.unbind();
             }
@@ -194,6 +204,8 @@ public final class Scenery {
             world.put(new BlockPos(dx, dy, dz), st);
         }
         int length = Math.abs(fwd.getStepX()) == 1 ? size[0] : size[2];
+        // the strip's first block along its axis, counted from the track's floor block
+        int first = Math.abs(fwd.getStepX()) == 1 ? -origin[0] : -origin[2];
         Strip strip = new Strip(world, mc);
         BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
         RandomSource random = RandomSource.create();
@@ -233,7 +245,7 @@ public final class Scenery {
             buffers.put(en.getKey(), vb);
         }
         bytes.values().forEach(ByteBufferBuilder::close);
-        return new Mesh(buffers, Math.max(16, length), facing, hash);
+        return new Mesh(buffers, Math.max(16, length), first, facing, hash);
     }
 
     private static RenderType layer(RenderType rt) {

@@ -17,8 +17,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The landscapes outside the train windows: real terrain, a strip of the generated world taken
- * where an admin stands (/kw event scenery capture), kept as a structure file in
+ * The landscapes outside the train windows: real terrain, strips of the event world that stand
+ * there as blocks (scenery.json, read from the world, below) or a strip taken where an admin
+ * stands (/kw event scenery capture), kept as a structure file in
  * kronwerke/event/scenery/&lt;id&gt;.nbt. The server does nothing with them during the evening but
  * name one to the players of a train: every game fetches the files from the server like the
  * villagers' (npc/NpcStore) and draws the strip itself, sliding past the windows
@@ -29,6 +30,95 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class EventScenery {
     private EventScenery() {
+    }
+
+    /**
+     * The strips that stand as real blocks in the event world (scenery.json: id to dimension,
+     * min corner, size, the axis the train runs along, optionally the floor: the height of the
+     * track's floor block above the min corner) are read from the world into scenery/&lt;id&gt;.nbt,
+     * which the games then fetch: at the start of the server for a strip whose file is missing
+     * or older than scenery.json, and all of them again with force (/kw event scenery refresh).
+     * The track runs along the middle of the strip; without "floor" its height is where the
+     * ground is under the middle line. Returns what was done, a line each.
+     */
+    static List<String> fromWorld(net.minecraft.server.MinecraftServer server, boolean force) {
+        List<String> said = new ArrayList<>();
+        Path json = EventMode.DIR.resolve("scenery.json");
+        if (!Files.isRegularFile(json)) return said;
+        boolean any = false;
+        try {
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(json)).getAsJsonObject();
+            if (o.get("strips") instanceof com.google.gson.JsonObject st) o = st;
+            long changed = Files.getLastModifiedTime(json).toMillis();
+            for (var e : o.entrySet()) {
+                String id = e.getKey();
+                if (!id.matches("[a-z0-9_]+")) {
+                    said.add(id + ": a name has small letters, digits and _ only");
+                    continue;
+                }
+                Path out = dir().resolve(id + ".nbt");
+                if (!force && Files.isRegularFile(out) && Files.getLastModifiedTime(out).toMillis() >= changed) continue;
+                try {
+                    said.add(id + ": " + strip(server, id, e.getValue().getAsJsonObject(), out));
+                    any = true;
+                } catch (RuntimeException ex) {
+                    said.add(id + ": " + ex.getMessage());
+                }
+            }
+        } catch (Exception ex) {
+            said.add("scenery.json does not read: " + ex.getMessage());
+        }
+        for (String s : said) de.kronwerke.core.KronwerkeCore.LOGGER.info("event: scenery {}", s);
+        if (any) de.kronwerke.core.npc.NpcStore.rescan();
+        return said;
+    }
+
+    private static String strip(net.minecraft.server.MinecraftServer server, String id, com.google.gson.JsonObject o, Path out) throws java.io.IOException {
+        String dim = o.has("dim") ? o.get("dim").getAsString() : de.kronwerke.core.event.logic.EventData.DEFAULT_DIM;
+        ServerLevel level = EventTrains.level(server, dim);
+        if (level == null) throw new IllegalArgumentException("no dimension " + dim);
+        var min = o.getAsJsonArray("min");
+        var size = o.getAsJsonArray("size");
+        BlockPos lo = new BlockPos(min.get(0).getAsInt(), min.get(1).getAsInt(), min.get(2).getAsInt());
+        Vec3i sz = new Vec3i(size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt());
+        boolean alongX = !o.has("axis") || o.get("axis").getAsString().equalsIgnoreCase("x");
+        // the strip's chunks are generated beforehand; they are loaded for the reading
+        for (int x = lo.getX() >> 4; x <= (lo.getX() + sz.getX() - 1) >> 4; x++) {
+            for (int z = lo.getZ() >> 4; z <= (lo.getZ() + sz.getZ() - 1) >> 4; z++) level.getChunk(x, z);
+        }
+        int cx = alongX ? sz.getX() / 2 : sz.getX() / 2, cz = sz.getZ() / 2;
+        int floor;
+        if (o.has("floor")) {
+            floor = o.get("floor").getAsInt();
+        } else if (o.has("train_eye_y")) {
+            // a standing player's eye is 2.62 above the car's floor block
+            floor = (int) Math.floor(o.get("train_eye_y").getAsDouble() - 2.62) - lo.getY();
+        } else {
+            // where the ground is under the middle line: the most common height of its top blocks
+            java.util.Map<Integer, Integer> tops = new java.util.HashMap<>();
+            int n = alongX ? sz.getX() : sz.getZ();
+            for (int i = 0; i < n; i++) {
+                int x = lo.getX() + (alongX ? i : cx), z = lo.getZ() + (alongX ? cz : i);
+                for (int y = lo.getY() + sz.getY() - 1; y >= lo.getY(); y--) {
+                    if (level.getBlockState(new BlockPos(x, y, z)).blocksMotion() || !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) {
+                        tops.merge(y - lo.getY(), 1, Integer::sum);
+                        break;
+                    }
+                }
+            }
+            floor = tops.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse(0);
+        }
+        StructureTemplate t = new StructureTemplate();
+        t.fillFromWorld(level, lo, sz, false, net.minecraft.world.level.block.Blocks.AIR);
+        CompoundTag tag = t.save(new CompoundTag());
+        tag.putInt("kw_facing", alongX ? 3 : 0);
+        tag.put("kw_origin", new IntArrayTag(new int[] {cx, floor, cz}));
+        Files.createDirectories(dir());
+        Path tmp = dir().resolve(id + ".nbt.tmp");
+        NbtIo.writeCompressed(tag, tmp);
+        Files.move(tmp, out, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return String.format(java.util.Locale.ROOT, "read from %s %d %d %d, %dx%dx%d, along %s, floor %d above its foot, %d KiB", dim, lo.getX(), lo.getY(), lo.getZ(), sz.getX(),
+                sz.getY(), sz.getZ(), alongX ? "x" : "z", floor, Files.size(out) / 1024);
     }
 
     static Path dir() {

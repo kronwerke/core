@@ -25,6 +25,8 @@ import com.google.gson.JsonPrimitive;
  * Nothing here touches the game, so it is tested without one.
  */
 public record EventData(Rules rules, List<Station> stations, Trains trains, Treasure treasure, List<String> problems) {
+    /** The dimension of the event world, where every position is unless it names another (the pack's void world). */
+    public static final String DEFAULT_DIM = "kronwerke:testworld";
     public static final EventData EMPTY = new EventData(Rules.DEFAULT, List.of(), Trains.NONE, Treasure.NONE, List.of());
 
     /** A place in a dimension. */
@@ -87,7 +89,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                     num(o, "min_ride", d.minRide, 3, 600), num(o, "ride_max", d.rideMax, 10, 3600), num(o, "hold_max", d.holdMax, 0, 3600),
                     num(o, "board_timeout", d.boardTimeout, 5, 3600), num(o, "lobby_board_timeout", d.lobbyBoardTimeout, 5, 3600),
                     o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, List.copyOf(onStart),
-                    o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
+                    o.has("lobby") ? Pos.parse(o.get("lobby"), DEFAULT_DIM) : null, strings(o.get("exclude")),
                     !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200),
                     !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(),
                     o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car);
@@ -297,7 +299,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                 problems.add("event.json: " + e.getMessage());
             }
         }
-        String dim = rules.lobby() != null ? rules.lobby().dim() : "minecraft:overworld";
+        String dim = rules.lobby() != null ? rules.lobby().dim() : DEFAULT_DIM;
         List<Station> stations = new ArrayList<>();
         Path dir = root.resolve("stations");
         if (Files.isDirectory(dir)) {
@@ -363,7 +365,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         // cars too close together hear each other and see each other's scenery
         for (int i = 0; i < cars.size(); i++) {
             for (int j = i + 1; j < cars.size(); j++) {
-                if (cars.get(i).anchor().distance(cars.get(j).anchor()) < 300) problems.add("travel cars " + (i + 1) + " and " + (j + 1) + " are less than 300 blocks apart");
+                if (cars.get(i).anchor().distance(cars.get(j).anchor()) < 100) problems.add("travel cars " + (i + 1) + " and " + (j + 1) + " are less than 100 blocks apart");
             }
         }
         return new Trains(List.copyOf(lobby), List.copyOf(doors), List.copyOf(cars));
