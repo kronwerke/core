@@ -272,8 +272,8 @@ final class PlayView {
         } else {
             String s = switch (phase.equals("arrive") ? "arrive" : state) {
                 case "board" -> t("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
-                case "ride" -> list(v, "partners").isEmpty() ? t("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, den du noch nicht kennst, bekommst du ihn als Partner.")
-                        : t("event.book.ride", "Du sitzt im Zug. Er hält, sobald alle im Wagen einen neuen Partner haben, dann steigst du an deiner Station aus.");
+                case "ride" -> list(v, "partners").isEmpty() ? t("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
+                        : t("event.book.ride", "Du sitzt mit deinem Partner im Zug. Er bringt euch zu eurer Station, dort steigt ihr aus.");
                 case "wait" -> t("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
                 case "together" -> t("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
                 case "finale", "delivered" -> t("event.book.finale", "Alle Züge fahren zur Lobby. Bring dein Stück zum Schatz.");

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.15
+
+- The book's "Zuletzt gelöst" and the line at the end of a puzzle show its solution with the values of the visit (the route of station 07 read "{route}").
+- The book's line in the train says what happens: with a partner the train takes both to their station; without one it says a new partner comes, if possible somebody not met yet (with few players somebody met before can come again).
+
 ## 1.0.14
 
 - The commentator is anonymous: in the commentator mode they are off the other players' tab list, also for players who join later; back in creative or survival they are listed again. Setting `event.casterHidden` (on).

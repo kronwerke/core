@@ -134,8 +134,8 @@ public final class HuntBook extends Screen {
             } else {
                 String t = switch (ClientHunt.str("phase").equals("arrive") ? "arrive" : state) {
                     case "board" -> tr("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
-                    case "ride" -> ClientHunt.list("partners").isEmpty() ? tr("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, den du noch nicht kennst, bekommst du ihn als Partner.")
-                            : tr("event.book.ride", "Du sitzt im Zug. Er hält, sobald alle im Wagen einen neuen Partner haben, dann steigst du an deiner Station aus.");
+                    case "ride" -> ClientHunt.list("partners").isEmpty() ? tr("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
+                            : tr("event.book.ride", "Du sitzt mit deinem Partner im Zug. Er bringt euch zu eurer Station, dort steigt ihr aus.");
                     case "wait" -> tr("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
                     case "together" -> tr("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
                     case "finale", "delivered" -> tr("event.book.finale", "Alle Züge fahren zur Lobby. Bring dein Stück zum Schatz.");

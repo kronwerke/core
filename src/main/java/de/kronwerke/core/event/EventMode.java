@@ -814,7 +814,7 @@ public final class EventMode {
                 EventPuzzles.solved(server, n.text().substring(0, n.text().lastIndexOf('#')));
                 takeBack(p, false);
                 t.lastKind = n.kind() == Kind.SOLVED ? "solved" : "solution";
-                t.last = solution(n.text(), lang);
+                t.last = solution(n.text(), n.player(), lang);
                 t.wrong = "";
                 if (n.kind() == Kind.SOLVED) {
                     title(p, Text.t("event.title.solved", "Gelöst!"), Text.t("event.contacts", "Kontakte: %s", r.contacts()));
@@ -910,7 +910,7 @@ public final class EventMode {
     }
 
     /** The solution of a riddle named "station#index", for the book and the line. */
-    private static String solution(String which, String lang) {
+    private static String solution(String which, String player, String lang) {
         int hash = which.lastIndexOf('#');
         Hunt.Place place = hash < 0 ? null : hunt.place(which.substring(0, hash));
         if (place == null) return "";
@@ -918,6 +918,12 @@ public final class EventMode {
         if (i >= place.def.riddles().size()) return "";
         EventData.Riddle rd = place.def.riddles().get(i);
         String s = Texts.pick(rd.solution(), lang);
+        // the solution with this visit's values ({route}, {code}, ...), as the puzzle had them
+        de.kronwerke.core.event.logic.Puzzle pz = hunt.lastPuzzle(player);
+        if (pz != null && pz.riddle == rd) {
+            if (!s.isEmpty()) return pz.text(s, hunt.lastRole(player), e -> Texts.pick(e, lang));
+            if (!rd.answers().isEmpty()) return pz.fill(rd.answers().get(0));
+        }
         return s.isEmpty() && !rd.answers().isEmpty() && !rd.answers().get(0).contains("{") ? rd.answers().get(0) : s;
     }
 

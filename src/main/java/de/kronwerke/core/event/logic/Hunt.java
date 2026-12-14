@@ -358,6 +358,9 @@ public final class Hunt {
     private final List<Ride> rides = new ArrayList<>();
     private final Set<String> never = new HashSet<>();
     private final List<Note> notes = new ArrayList<>();
+    /** The puzzle each player solved (or was shown) last, with their piece: the book fills its solution with the visit's values. */
+    private final Map<String, Puzzle> lastPuzzle = new HashMap<>();
+    private final Map<String, Integer> lastRole = new HashMap<>();
     private final Random random;
     private Phase phase = Phase.ARRIVE;
     private int meetings, pieces, rideCount;
@@ -1034,12 +1037,23 @@ public final class Hunt {
             r.lastDifficulty = p.def.meta().difficulty();
             if (helped) r.helped++;
             else r.solved++;
+            lastPuzzle.put(r.id, m.puzzle());
+            lastRole.put(r.id, m.role(r.id));
             r.meeting = null;
             note(helped ? Kind.SOLUTION : Kind.SOLVED, r, p.def.id() + "#" + m.riddle);
             if (phase == Phase.FINALE) toFinale(r, now);
             else free(r, now);
         }
         m.members.clear();
+    }
+
+    /** The puzzle the player solved last (null before the first). */
+    public Puzzle lastPuzzle(String id) {
+        return lastPuzzle.get(id);
+    }
+
+    public int lastRole(String id) {
+        return lastRole.getOrDefault(id, 0);
     }
 
     private void toFinale(Runner r, long now) {
