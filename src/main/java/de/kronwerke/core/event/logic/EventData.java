@@ -329,6 +329,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             if (o == null) continue;
             String id = n.substring(0, n.length() - 5);
             try {
+                if (draft(o)) o = draft(id, o, dim, rules.car());
                 stations.add(station(id, o, dim, problems));
             } catch (RuntimeException e) {
                 problems.add("stations/" + n + " is left out: " + e.getMessage());
@@ -425,6 +426,167 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                 o.has("minutes") ? o.get("minutes").getAsInt() : 5, Map.copyOf(spawns), strings(o.get("take_back")), o.has("hint1_after") ? o.get("hint1_after").getAsInt() : -1,
                 o.has("hint2_after") ? o.get("hint2_after").getAsInt() : -1, o.has("solution_after") ? o.get("solution_after").getAsInt() : -1);
         return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles), meta);
+    }
+
+    /** Whether a station is written in the puzzle drafts' form (positions from the box's corner, solve, pieces per role). */
+    static boolean draft(JsonObject o) {
+        return o.has("solve") && o.get("pieces") instanceof JsonObject;
+    }
+
+    /**
+     * A station in the puzzle drafts' form turned into this engine's: every position counts from
+     * the box's north west corner at ground level (origin_abs, or box.origin, in box.dim), the car
+     * is car.nbt placed at car.origin with car.rotation, spawns and the solve conditions are
+     * blocks of the box, setup is a macro function called with a variant's args, reset and
+     * on_solve run from the corner, and pieces, hints and solution are texts per role.
+     */
+    static JsonObject draft(String id, JsonObject d, String dim, CarShape shape) {
+        JsonObject box = d.get("box") instanceof JsonObject b ? b : new JsonObject();
+        String sdim = box.has("dim") ? box.get("dim").getAsString() : dim;
+        JsonArray oa = d.has("origin_abs") ? d.getAsJsonArray("origin_abs") : box.getAsJsonArray("origin");
+        if (oa == null) throw new IllegalArgumentException("the draft has no origin_abs");
+        double ox = oa.get(0).getAsDouble(), oy = oa.get(1).getAsDouble(), oz = oa.get(2).getAsDouble();
+        JsonArray size = d.get("size") instanceof JsonArray a ? a : null;
+        double sx = size != null ? size.get(0).getAsDouble() : 32, sz = size != null ? size.get(2).getAsDouble() : 32;
+        JsonObject out = new JsonObject();
+        out.add("name", d.has("title") ? d.get("title") : new JsonPrimitive(id));
+        for (String k : new String[] {"family", "difficulty", "minutes", "hint1_after", "hint2_after", "solution_after"}) if (d.has(k)) out.add(k, d.get(k));
+        out.add("origin", new Pos(sdim, ox, oy, oz).json());
+        out.add("pos", new Pos(sdim, ox + sx / 2, oy + 1, oz + sz / 2).json());
+        out.addProperty("box", Math.max(sx, sz) / 2);
+        if (d.get("car") instanceof JsonObject c && c.get("origin") instanceof JsonArray co) {
+            // car.nbt unrotated: its length along x, the doors on its north wall, the front east
+            double ax = shape.halfLength() + 1, az = shape.halfWidth() + 1;
+            int turns = switch (c.has("rotation") ? c.get("rotation").getAsString().toLowerCase(Locale.ROOT) : "none") {
+                case "none" -> 0;
+                case "clockwise_90" -> 1;
+                case "clockwise_180", "180" -> 2;
+                case "counterclockwise_90" -> 3;
+                default -> throw new IllegalArgumentException("car.rotation is none, clockwise_90, clockwise_180 or counterclockwise_90");
+            };
+            for (int i = 0; i < turns; i++) {
+                double t = ax;
+                ax = -az;
+                az = t;
+            }
+            JsonObject car = new Pos(sdim, ox + co.get(0).getAsDouble() + ax, oy + co.get(1).getAsDouble(), oz + co.get(2).getAsDouble() + az).json();
+            car.addProperty("facing", FACINGS[(3 + turns) % 4]);
+            out.add("car", car);
+        }
+        if (d.get("spawns") instanceof JsonObject sp) {
+            JsonObject spawns = new JsonObject();
+            for (var e : sp.entrySet()) {
+                JsonArray a = e.getValue().getAsJsonArray();
+                double x = a.get(0).getAsDouble(), z = a.get(2).getAsDouble(), dx = sx / 2 - x, dz = sz / 2 - z;
+                // looking into the box, along the longer way to its middle
+                float yaw = a.size() > 3 ? a.get(3).getAsFloat() : Math.abs(dz) >= Math.abs(dx) ? (dz > 0 ? 0 : 180) : (dx > 0 ? -90 : 90);
+                JsonArray s = new JsonArray();
+                s.add(x + 0.5);
+                s.add(a.get(1).getAsDouble());
+                s.add(z + 0.5);
+                s.add(yaw);
+                spawns.add(e.getKey(), s);
+            }
+            out.add("spawns", spawns);
+        }
+        if (d.has("cleanup_items")) out.add("take_back", d.get("cleanup_items"));
+        JsonObject solve = d.getAsJsonObject("solve");
+        JsonObject r = new JsonObject();
+        JsonArray answers = new JsonArray(), conditions = new JsonArray();
+        if (solve.get("conditions") instanceof JsonArray cs) {
+            for (JsonElement ce : cs) {
+                JsonObject c = ce.getAsJsonObject();
+                String type = c.has("type") ? c.get("type").getAsString() : "";
+                JsonObject n = new JsonObject();
+                switch (type) {
+                    case "answer" -> {
+                        strings(c.get("answers")).forEach(answers::add);
+                        continue;
+                    }
+                    case "block_state" -> {
+                        n.add("block", c.get("pos"));
+                        if (c.has("block")) n.add("is", c.get("block"));
+                        if (c.has("properties")) n.add("state", c.get("properties"));
+                    }
+                    case "players_in" -> {
+                        List<String> roles = strings(c.get("roles"));
+                        n.addProperty("player", roles.isEmpty() ? "any" : String.join("|", roles));
+                        n.add("area", c.get("area"));
+                    }
+                    case "container" -> {
+                        n.add("container", c.get("pos"));
+                        n.add("item", c.get("item"));
+                        if (c.has("count")) n.add("count", c.get("count"));
+                    }
+                    case "item_in" -> {
+                        n.add("entity_item", c.get("item"));
+                        n.add("area", c.get("area"));
+                        if (c.has("count")) n.add("count", c.get("count"));
+                    }
+                    case "signal" -> {
+                        n.add("signal", c.get("pos"));
+                        if (c.has("min")) n.add("min", c.get("min"));
+                    }
+                    default -> throw new IllegalArgumentException("a condition of type " + type + " is not known");
+                }
+                conditions.add(n);
+            }
+        }
+        if (!answers.isEmpty() && !conditions.isEmpty()) throw new IllegalArgumentException("a draft mixes answer with conditions in the box");
+        r.addProperty("type", answers.isEmpty() ? "all" : "answer");
+        if (!answers.isEmpty()) r.add("answers", answers);
+        else r.add("conditions", conditions);
+        if (solve.has("hold_ticks")) r.add("hold", solve.get("hold_ticks"));
+        JsonArray pieces = new JsonArray();
+        JsonObject ps = d.getAsJsonObject("pieces");
+        for (String role : new String[] {"A", "B", "C"}) if (ps.has(role)) pieces.add(ps.get(role));
+        r.add("pieces", pieces);
+        if (d.has("hints")) r.add("hints", d.get("hints"));
+        if (d.has("solution")) r.add("solution", d.get("solution"));
+        String setup = d.has("setup") && d.get("setup").isJsonPrimitive() ? d.get("setup").getAsString() : "";
+        if (d.get("variants") instanceof JsonArray vs && !vs.isEmpty()) {
+            JsonArray variants = new JsonArray();
+            for (JsonElement ve : vs) {
+                JsonObject v = ve.getAsJsonObject(), args = v.get("args") instanceof JsonObject ao ? ao : new JsonObject(), vars = new JsonObject();
+                for (var e : args.entrySet()) vars.addProperty(e.getKey(), e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : e.getValue().toString());
+                JsonObject nv = new JsonObject();
+                nv.add("vars", vars);
+                if (!setup.isEmpty()) nv.addProperty("setup", "function " + setup + " " + snbt(args));
+                variants.add(nv);
+            }
+            r.add("variants", variants);
+        } else if (!setup.isEmpty()) {
+            r.addProperty("setup", "function " + setup);
+        }
+        if (d.has("reset") && d.get("reset").isJsonPrimitive()) r.addProperty("reset", "function " + d.get("reset").getAsString());
+        if (d.has("on_solve")) r.add("on_solve", d.get("on_solve"));
+        JsonArray riddles = new JsonArray();
+        riddles.add(r);
+        out.add("riddles", riddles);
+        return out;
+    }
+
+    /** A compound as a function macro takes it: keys and texts in double quotes, numbers and truth values bare. */
+    static String snbt(JsonElement e) {
+        if (e instanceof JsonObject o) {
+            StringBuilder b = new StringBuilder("{");
+            for (var en : o.entrySet()) {
+                if (b.length() > 1) b.append(',');
+                b.append(quote(en.getKey())).append(':').append(snbt(en.getValue()));
+            }
+            return b.append('}').toString();
+        }
+        if (e instanceof JsonArray a) {
+            StringBuilder b = new StringBuilder("[");
+            for (int i = 0; i < a.size(); i++) b.append(i > 0 ? "," : "").append(snbt(a.get(i)));
+            return b.append(']').toString();
+        }
+        if (e instanceof JsonPrimitive p && (p.isNumber() || p.isBoolean())) return p.getAsString();
+        return quote(e == null || e.isJsonNull() ? "" : e.getAsString());
+    }
+
+    private static String quote(String s) {
+        return '"' + s.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
     }
 
     /** One riddle; null (and a problem named) where it cannot be played. */

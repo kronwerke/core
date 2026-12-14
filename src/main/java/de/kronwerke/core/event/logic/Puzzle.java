@@ -47,7 +47,7 @@ public final class Puzzle {
     private final Map<String, Long> pressed = new HashMap<>();
     private final int roles;
 
-    Puzzle(Station station, Riddle riddle, int roles, Random random) {
+    public Puzzle(Station station, Riddle riddle, int roles, Random random) {
         this.station = station;
         this.riddle = riddle;
         this.roles = Math.max(1, roles);
@@ -178,7 +178,12 @@ public final class Puzzle {
     // ---- what the box says ----
 
     public boolean answer(String text) {
-        return riddle.type() == Type.ANSWER && riddle.accepts(text, code);
+        if (riddle.type() != Type.ANSWER) return false;
+        String a = EventData.normalize(text);
+        if (a.isEmpty()) return false;
+        // the variant's words count in the answers too ("{word}")
+        for (String ok : riddle.answers()) if (EventData.normalize(fill(ok)).equals(a)) return true;
+        return false;
     }
 
     /** A button or lever was used; true when every member's own button was pressed within the window. */

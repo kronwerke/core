@@ -451,6 +451,59 @@ class HuntTest {
     }
 
     @Test
+    void aPuzzleDraftReadsAsAStation() throws Exception {
+        java.nio.file.Path root = java.nio.file.Files.createTempDirectory("event");
+        java.nio.file.Files.createDirectories(root.resolve("stations"));
+        java.nio.file.Files.writeString(root.resolve("event.json"), "{}");
+        Map<String, String> pack = Map.of("stations/01.json", """
+                {"id": "01_x", "title": {"de": "Kabel", "en": "Wires"}, "family": "talk", "difficulty": 2, "minutes": 5, "size": [32, 48, 32],
+                 "spawns": {"A": [12, 1, 29], "B": [20, 1, 29]},
+                 "car": {"origin": [10, 0, 32], "rotation": "none"},
+                 "setup": "kwevent:setup/01", "reset": "kwevent:reset/01", "on_solve": ["function kwevent:solve/01"],
+                 "variants": [{"id": "V1", "args": {"w": "minecraft:red_wool", "s1": 3, "on": "true", "word": "Schnee"}}],
+                 "solve": {"conditions": [{"type": "block_state", "pos": [2, 6, 9], "block": "minecraft:lever", "properties": {"powered": "{on}"}},
+                                          {"type": "players_in", "roles": ["B", "C"], "area": [[1, 1, 1], [14, 3, 4]]},
+                                          {"type": "container", "pos": [16, 1, 16], "item": "{w}", "count": 1, "handler": false},
+                                          {"type": "item_in", "item": "minecraft:cobblestone", "area": [["{s1}", 1, 2], [5, 2, 6]]}], "hold_ticks": 20},
+                 "pieces": {"A": {"de": "a", "en": "a"}, "B": {"de": "b", "en": "b"}, "C": {"de": "c", "en": "c"}},
+                 "hints": [{"de": "h1", "en": "h1"}, {"de": "h2", "en": "h2"}], "solution": {"de": "Hebel {s1}", "en": "lever {s1}"},
+                 "cleanup_items": ["minecraft:snowball"],
+                 "box": {"dim": "kronwerke:testworld", "origin": [1100, 70, -150]}, "origin_abs": [1100, 70, -150]}
+                """, "stations/03.json", """
+                {"size": [32, 48, 32], "variants": [{"args": {"word": "Glühwein"}}], "setup": "kwevent:setup/03",
+                 "solve": {"conditions": [{"type": "answer", "answers": ["{word}"]}]},
+                 "pieces": {"A": "a", "B": "b"}, "origin_abs": [200, 70, 150]}
+                """);
+        EventData d = EventData.read(root, pack);
+        EventData.Station st = d.station("01");
+        assertNotNull(st, d.problems().toString());
+        assertEquals(new Pos("kronwerke:testworld", 1100, 70, -150), st.origin());
+        // car.nbt at [10, 0, 32]: its middle floor block 6 along and 3 across, the front east, the doors on the box's side
+        assertEquals(new Pos("kronwerke:testworld", 1116, 70, -115), st.car().anchor());
+        assertEquals(3, st.car().facing());
+        int[] entry = de.kronwerke.core.event.logic.CarMath.door(st.car(), d.rules().car(), d.rules().car().entry());
+        assertEquals(List.of(1116, 71, -118), List.of(entry[0], entry[1], entry[2]));
+        EventData.Spawn a = st.meta().spawns().get("A");
+        assertEquals(12.5, a.x());
+        assertEquals(180f, a.yaw());
+        assertEquals(List.of("minecraft:snowball"), st.meta().takeBack());
+        EventData.Riddle r = st.riddles().get(0);
+        assertEquals(EventData.Type.CONDITIONS, r.type());
+        assertEquals(20, r.hold());
+        assertEquals(3, r.pieces().size());
+        assertEquals(2, r.hints().size());
+        assertEquals("B|C", r.conditions().get(1).get("player").getAsString());
+        assertEquals("function kwevent:setup/01 {\"w\":\"minecraft:red_wool\",\"s1\":3,\"on\":\"true\",\"word\":\"Schnee\"}", r.variants().get(0).setup().get(0));
+        assertEquals(List.of("function kwevent:reset/01"), r.reset());
+        Puzzle p = new Puzzle(st, r, 2, new Random(1));
+        assertEquals("true", p.conditions().get(0).getAsJsonObject("state").get("powered").getAsString());
+        assertEquals("3", p.conditions().get(3).getAsJsonArray("area").get(0).getAsJsonArray().get(0).getAsString());
+        EventData.Station s3 = d.station("03");
+        assertEquals(EventData.Type.ANSWER, s3.riddles().get(0).type());
+        assertTrue(new Puzzle(s3, s3.riddles().get(0), 2, new Random(1)).answer("gluehwein"));
+    }
+
+    @Test
     void theDatapacksStationsJoinTheFoldersAndTheFolderWins() throws Exception {
         java.nio.file.Path root = java.nio.file.Files.createTempDirectory("event");
         java.nio.file.Files.createDirectories(root.resolve("stations"));

@@ -170,6 +170,45 @@ final class EventSetup {
         });
     }
 
+    /**
+     * Puts the car structure (car_template) where a station's car stands, turned to its front,
+     * for one station or all: what the puzzle drafts leave to the engine.
+     */
+    static int stationPlace(CommandContext<CommandSourceStack> c) {
+        if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
+        String id = id(c);
+        EventData d = EventMode.hunt().data();
+        var rl = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
+        EventData.CarShape shape = d.rules().car();
+        int placed = 0;
+        for (EventData.Station s : d.stations()) {
+            if (!id.equals("all") && !s.id().equals(id)) continue;
+            Car car = s.car();
+            if (car == null) {
+                line(c, "Station " + s.id() + " hat keinen Wagen.");
+                continue;
+            }
+            ServerLevel level = EventTrains.level(c.getSource().getServer(), car.anchor().dim());
+            var t = level == null || rl == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(rl);
+            if (t.isEmpty()) return fail(c, "Die Struktur " + d.rules().carTemplate() + " oder die Dimension " + car.anchor().dim() + " gibt es nicht.");
+            // the structure lies along x with its front east; each quarter turn clockwise turns the front one step further
+            int turns = Math.floorMod(car.facing() - 3, 4);
+            int ax = shape.halfLength() + 1, az = shape.halfWidth() + 1;
+            for (int i = 0; i < turns; i++) {
+                int k = ax;
+                ax = -az;
+                az = k;
+            }
+            BlockPos origin = BlockPos.containing(car.anchor().x() - ax, car.anchor().y(), car.anchor().z() - az);
+            var rot = net.minecraft.world.level.block.Rotation.values()[turns];
+            for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) level.getChunk(origin.offset(dx, 0, dz));
+            t.get().placeInWorld(level, origin, origin, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(rot), level.random, 2);
+            placed++;
+        }
+        if (placed == 0 && !id.equals("all")) return fail(c, "Station " + id + " gibt es nicht oder sie hat keinen Wagen.");
+        return ok(c, placed + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
+    }
+
     static int stationDoor(CommandContext<CommandSourceStack> c, boolean clear) {
         String id = id(c);
         return edit(c, stationFile(id), true, (o, p) -> {
