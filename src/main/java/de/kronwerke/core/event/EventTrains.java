@@ -106,6 +106,10 @@ public final class EventTrains {
      * the player is not in) to the middle of the target; to null leaves them where they are;
      * fallback is where they go when there is no target car (a station's exit point).
      */
+    /** Places in a car (across, along) for players who come without a place of their own, the middle first. */
+    private static final int[][] SPOTS = {{0, 0}, {0, -3}, {0, 3}, {-1, 0}, {1, 0}, {-1, -3}, {1, 3}, {1, -3}, {-1, 3}};
+    private static final Map<String, Integer> spread = new HashMap<>();
+
     static void move(ServerPlayer p, Car from, Car to, CarShape shape, Pos fallback) {
         tunnel(p);
         UUID id = p.getUUID();
@@ -127,7 +131,9 @@ public final class EventTrains {
                 target = world(to, l[0], l[1], l[2]);
                 yaw += (to.facing() - from.facing()) * 90f;
             } else {
-                target = world(to, 0, 1.0, 0);
+                // not standing in the car it came from (forced aboard, or no car): a free place in the target, so two never share one
+                int[] spot = SPOTS[Math.floorMod(spread.merge(to.anchor().toString(), 1, Integer::sum) - 1, SPOTS.length)];
+                target = world(to, spot[0], 1.0, spot[1]);
             }
             jump(now, to.anchor().dim(), target, yaw, now.getXRot(), still);
         }));

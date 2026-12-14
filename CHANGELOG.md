@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- No dimension titles of Traveler's Titles while a hunt runs ("Overworld" over every arrival at a station); the setting is switched in memory only and comes back afterwards.
+- Players moved into a travel car without a place of their own (forced aboard) get different places in the car instead of all standing in its middle, inside each other.
+
 ## 1.0.7
 
 - The event's weather is steady snowfall instead of clear sky (the stations and the lobby lie in snowy biomes).

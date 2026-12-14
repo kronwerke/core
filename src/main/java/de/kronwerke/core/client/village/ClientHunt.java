@@ -33,6 +33,7 @@ public final class ClientHunt {
         de.kronwerke.core.client.event.TrainFx.register();
         de.kronwerke.core.client.event.Scenery.register();
         de.kronwerke.core.client.event.Storm.register();
+        de.kronwerke.core.client.event.QuietTitles.register();
     }
 
     public static boolean active() {
