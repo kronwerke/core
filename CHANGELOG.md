@@ -2,6 +2,7 @@
 
 ## 1.0.7
 
+- The event's weather is steady snowfall instead of clear sky (the stations and the lobby lie in snowy biomes).
 - A snowstorm while riding the event's train: thick, cold grey-blue fog round the travel car, so the landscape outside fades into white a few blocks past the windows and nothing further off is seen (not the void, not the ends of the landscape strip, not the other travel cars), and snow blowing past the windows. The sky is not drawn during the ride, the fog colour fills it. Only in a travel car; the lobby and the stations look as before. The snow follows the particle setting.
 - The landscape outside the train is fogged by its real distance from the eye, so its far end fades out instead of ending in a hard edge.
 - The event is quieter: the tunnel rumble at 0.3 (was 0.5), the doors of the cars at 0.5 with one sound for the whole door instead of one at full volume for every door block, the rail clack at 0.25 (was 0.35), the cues for a player at 0.5 (were 0.7) and the loud ones lower still (challenge toast 0.35, level up, bell and beacon 0.4), the treasure chest appearing at 0.6 (was 1.0). The rolling of the wheels stays at 0.22.

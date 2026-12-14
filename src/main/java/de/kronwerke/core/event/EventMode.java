@@ -232,7 +232,7 @@ public final class EventMode {
     /**
      * The evening's world rules, set again at every start (the server's own settings would
      * bring back its difficulty): no hunger and no monsters (peaceful), no fall damage (the
-     * springs and the crevasse), no mobs spawning, always the same light and weather.
+     * springs and the crevasse), no mobs spawning, always the same light and steady snowfall.
      */
     private static void calm(MinecraftServer s) {
         s.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
@@ -243,9 +243,10 @@ public final class EventMode {
         rules.getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE).set(false, s);
         for (net.minecraft.server.level.ServerLevel l : s.getAllLevels()) {
             l.setDayTime(6000);
-            l.setWeatherParameters(6000, 0, false, false);
         }
-        KronwerkeCore.LOGGER.info("event: peaceful, no fall damage, no mob spawning, noon and clear weather");
+        // snowfall that stays: the stations and the lobby lie in snowy biomes, so the world's rain falls there as snow
+        s.overworld().setWeatherParameters(0, 24000, true, false);
+        KronwerkeCore.LOGGER.info("event: peaceful, no fall damage, no mob spawning, noon and snowfall");
     }
 
     private static void start(MinecraftServer s) {
