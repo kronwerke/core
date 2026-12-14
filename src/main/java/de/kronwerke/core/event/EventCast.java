@@ -184,7 +184,7 @@ public final class EventCast {
         ServerPlayer t = p.server.getPlayerList().getPlayer(c.followed);
         if (!followable(t)) {
             // gone (left the game, or watching themselves): the camera stays where it was, free
-            free(p, c, false);
+            free(p, c);
             return;
         }
         if (t.level() != p.level()) {
@@ -203,7 +203,7 @@ public final class EventCast {
         } else if (cam != t) {
             if (cam == p && c.attached == t) {
                 // the commentator stepped out (the sneak key of spectator mode)
-                free(p, c, false);
+                free(p, c);
                 return;
             }
             if (cam != p && cam instanceof ServerPlayer other && followable(other)) {
@@ -281,7 +281,7 @@ public final class EventCast {
     }
 
     /** The own camera again, where the followed player was: a few steps behind their head, looking the way they look. */
-    private static void free(ServerPlayer p, Cast c, boolean tell) {
+    private static void free(ServerPlayer p, Cast c) {
         Entity was = p.getCamera();
         c.followed = null;
         c.attached = null;
@@ -297,7 +297,6 @@ public final class EventCast {
         listeners();
         send(p, c);
         overview(p, c);
-        if (tell) p.displayClientMessage(Text.t("event.cast.free", "Freie Kamera").withStyle(ChatFormatting.AQUA), true);
     }
 
     // ---- once a second ----
@@ -511,7 +510,7 @@ public final class EventCast {
             case EventNet.CastKey.NEXT -> step(p, c, 1);
             case EventNet.CastKey.PREV -> step(p, c, -1);
             case EventNet.CastKey.FREE -> {
-                if (c.followed != null) free(p, c, true);
+                if (c.followed != null) free(p, c);
             }
             case EventNet.CastKey.LISTEN -> {
                 setListen(p, c, !c.listen);
@@ -524,12 +523,13 @@ public final class EventCast {
         }
     }
 
-    /** The next (or previous) player in the order of the overview; the first (or last) without one followed now. */
+    /** The next (or previous) player in the order of the overview, from whom the camera follows or followed last; the first (or last) without either. */
     private static ServerPlayer step(ServerPlayer p, Cast c, int dir) {
         List<ServerPlayer> all = order(p.server);
         if (all.isEmpty()) return null;
+        UUID from = c.followed != null ? c.followed : c.last;
         int at = -1;
-        for (int i = 0; i < all.size(); i++) if (all.get(i).getUUID().equals(c.followed)) at = i;
+        for (int i = 0; i < all.size(); i++) if (all.get(i).getUUID().equals(from)) at = i;
         int next = at < 0 ? (dir > 0 ? 0 : all.size() - 1) : Math.floorMod(at + dir, all.size());
         ServerPlayer t = all.get(next);
         if (!t.getUUID().equals(c.followed)) follow(p, c, t);
@@ -552,13 +552,13 @@ public final class EventCast {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(names(c.getSource().getServer()), b))
                         .executes(EventCast::followCommand)))
                 .then(Commands.literal("free").executes(c -> withCast(c, (p, cast) -> {
-                    free(p, cast, false);
+                    free(p, cast);
                     return Text.t("event.cast.free", "Freie Kamera");
                 })))
                 .then(Commands.literal("lobby").executes(c -> withCast(c, (p, cast) -> {
                     Pos l = EventMode.hunt().rules().lobby();
                     if (l == null) return null;
-                    free(p, cast, false);
+                    free(p, cast);
                     ServerLevel level = EventTrains.level(p.server, l.dim());
                     if (level == null) return null;
                     p.teleportTo(level, l.x(), l.y(), l.z(), p.getYRot(), 10);
@@ -641,7 +641,7 @@ public final class EventCast {
             double ex = cx, ey = cy + s.box() * 0.8 + 8, ez = cz + s.box() * 1.3 + 6;
             double dx = cx - ex, dy = cy - ey, dz = cz - ez;
             float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
-            free(p, c, false);
+            free(p, c);
             p.teleportTo(level, ex, ey, ez, yaw, pitch);
             return Text.t("event.cast.station", "Über %s", Component.literal(Texts.pick(s.name(), EventMode.lang(p))).withStyle(ChatFormatting.GOLD));
         });
