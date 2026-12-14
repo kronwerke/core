@@ -14,6 +14,17 @@ piece.
 The rules in detail are in `event/logic/Hunt.java` (pure, without the game); the tests in
 `src/test/java/de/kronwerke/core/event` play whole evenings through.
 
+## The event world
+
+The evening runs in `kronwerke:testworld`, the pack's void dimension; every position in the
+event's files is in it unless it names another `dim`. Players join the server's own world and
+are taken to the lobby of the event world at once, also when they come back after a
+disconnect (and every player, admins in spectator and names in `exclude` apart, plays in
+adventure mode until `/kw event stop`). Layout of the live world: lobby origin -31 77 -3
+(spawn 0.5 80 0.5), 20 station boxes with origins x 200, 500, 800, 1100, 1400 and z -450,
+-150, 150, 450 at y 64, the travel car yard x -1000..-200, z -600..600, the scenery strips at
+z 1000..1300.
+
 ## The flow
 
 1. **Lobby.** Everybody spawns at the lobby (`lobby` in event.json). `/kw event start` pairs
@@ -67,15 +78,18 @@ All from where the admin stands or looks; each command writes the files and read
 | --- | --- |
 | `/kw event lobby here` | the lobby spawn: where everybody starts and comes back |
 | `/kw event lobby car` (`clear`) | looking at a door of a lobby car (best the middle one): one more car at the platform |
-| `/kw event car add` / `list` / `remove <n>` | looking at a door of a travel car: one more travel car; refused within 300 blocks of another |
+| `/kw event car add` / `list` / `remove <n>` | looking at a door of a travel car: one more travel car; refused within 100 blocks of another |
+| `/kw event car place <n> [structure]` | places n more travel cars (the structure `kronwerke:car` by default, car.nbt) on the yard of the event world, 100 blocks apart, and registers them |
 | `/kw event station add <id>` | a new station (or its exit point moved here); writes a puzzle to fill in |
 | `/kw event station car <id>` | looking at a door of the station's car |
 | `/kw event station origin <id>` | standing on the block that is `~ ~ ~` of the station's commands and conditions |
 | `/kw event station anchor <id> <name>` | looking at a block: a named spot of a puzzle (button, plate, chest, target) |
 | `/kw event station door <id>` (`clear`) | looking at a block: an extra door block (a gate) that opens with the entry |
 | `/kw event station check <id>` | what is registered, whether the car is built like the first one, the puzzles |
-| `/kw event scenery capture <id> [length width height depth]` | standing on the track line of a piece of real terrain, looking along it: the landscape for the windows (default 96 x 48 x 32, 8 deep) |
+| `/kw event scenery refresh` | reads every strip of scenery.json from the world again |
+| `/kw event scenery capture <id> [length width height depth]` | standing on the track line of a piece of real terrain, looking along it: a landscape taken right there (default 96 x 48 x 32, 8 deep) |
 | `/kw event scenery list` | the landscapes there are |
+| `/kw event station walls <id>` | barrier walls round the box, only where there is air |
 | `/kw event treasure here` | the treasure's place (the middle of the finale circle) |
 | `/kw event tp lobby`, `tp car2`, `tp <station>` | into the middle of that car |
 
@@ -208,11 +222,32 @@ seconds later.
 
 ## Scenery
 
-`/kw event scenery capture <id>` takes a strip of the generated world around the admin as a
-structure file. Every game fetches the files from the server (like the villagers' files) and
-draws the strip itself, sliding past the car's windows and wrapping round; the car's own lane
-(above its floor, as wide as the car) is left out. The server holds no entity and no block for
-it; trains take the landscapes in turn.
+The landscapes are strips of real terrain standing as blocks in the event world, listed in
+`kronwerke/event/scenery.json` (the example in `event/scenery.json` is the live layout):
+
+```json
+{"strip1": {"dim": "kronwerke:testworld", "min": [0, 64, 1000], "size": [160, 40, 24], "axis": "x", "train_eye_y": 73}}
+```
+
+`axis` is the way the track runs, the track runs along the middle of the strip, and
+`train_eye_y` the height of the eye of a player standing in the car (so the car's floor block
+is 3 below it); `floor` (height of the floor block above `min`) can stand instead, and without
+either the ground under the middle line counts. The server reads each strip from the world
+once (at its start when the strip changed, and with `/kw event scenery refresh`) into
+`scenery/<id>.nbt`; every game fetches these from the server like the villagers' files and
+draws the strip itself, baked once, sliding past the car's windows. The strip's ends do not fit
+each other, so every second copy is mirrored (the strip runs there and back), end meeting end.
+The car's own lane (above its floor, as wide as the car) is left out. The server holds no
+entity and no block for it and sends nothing while the trains ride; trains take the landscapes
+in turn.
+
+## The version line
+
+In the lower right of the title screen (over the copyright line), the lower left of the pause
+menu and the lower right of the loading screen, small and grey: "Kronwerke 1.0.3 · Core 1.0.3 ·
+1a2b3c4", the pack's version from `kronwerke/pack.json`, Core's version and the commit of the
+Core build (written into the jar's manifest as `Kronwerke-Commit` by the build; "dev" when the
+game runs from the sources). A button in the way pushes it up.
 
 ## Commands for the evening
 

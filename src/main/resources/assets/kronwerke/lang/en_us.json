@@ -445,7 +445,7 @@
   "kronwerke.event.bar.done": "the treasure is open",
   "kronwerke.event.bar.finale": "finale, %s of %s pieces at the treasure",
   "kronwerke.event.bar.pause": "short break",
-  "kronwerke.event.bar.spread": "on the trail, finale in %s minutes",
+  "kronwerke.event.bar.spread": "on the way, finale in %s minutes",
   "kronwerke.event.book.button": "[Book]",
   "kronwerke.event.contacts": "Contacts: %s",
   "kronwerke.event.delivered": "Your piece is at the treasure. %s still missing.",

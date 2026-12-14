@@ -92,6 +92,8 @@ public final class EventMode {
         boolean dirty = true;
         String lastView = "";
         String last = "", lastKind = "", wrong = "";
+        /** When the last title went out: "Steig ein!" does not cover "Neuer Partner" of the same moment. */
+        long titled;
     }
 
     private EventMode() {
@@ -641,6 +643,7 @@ public final class EventMode {
                 String station = m == null ? "" : Texts.pick(m.place().def.name(), lang);
                 List<Runner> ps = hunt.partners(r);
                 title(p, Text.t("event.title.paired", "Neuer Partner"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
+                t.titled = System.currentTimeMillis();
                 p.sendSystemMessage(line(Text.t(n.kind() == Kind.TRIO ? "event.trio" : "event.paired",
                         n.kind() == Kind.TRIO ? "Neue Runde! Du stößt zu %s, ihr seid zu dritt. Station: %s" : "Neue Runde! Dein Partner: %s. Station: %s", who,
                         gold(station))));
@@ -650,7 +653,9 @@ public final class EventMode {
             case BOARD -> {
                 boolean lobby = n.text().equals("lobby");
                 p.sendSystemMessage(line(Text.t(lobby ? "event.board.lobby" : "event.board", lobby ? "Dein Zug wartet am Bahnsteig. Steig ein!" : "Die Tür ist offen. Steig in den Zug!")));
-                title(p, Text.t("event.title.board", "Steig ein!"), lobby ? Text.t("event.title.board.lobby", "Dein Zug wartet am Bahnsteig") : Text.t("event.title.board.sub", "Die Tür ist offen"));
+                if (System.currentTimeMillis() - t.titled > 3000) {
+                    title(p, Text.t("event.title.board", "Steig ein!"), lobby ? Text.t("event.title.board.lobby", "Dein Zug wartet am Bahnsteig") : Text.t("event.title.board.sub", "Die Tür ist offen"));
+                }
                 sound(p, SoundEvents.BELL_BLOCK, 1.6f);
             }
             case DEPART -> {
