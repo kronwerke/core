@@ -118,7 +118,7 @@ public final class TrainFx {
     private static long later;
 
     private static void clack(Minecraft mc, float pitch) {
-        mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.CHAIN_STEP, SoundSource.AMBIENT, 0.35f, pitch, RandomSource.create(), mc.player.getX(), mc.player.getY() - 1,
+        mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.CHAIN_STEP, SoundSource.AMBIENT, 0.25f, pitch, RandomSource.create(), mc.player.getX(), mc.player.getY() - 1,
                 mc.player.getZ()));
     }
 

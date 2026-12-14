@@ -145,6 +145,7 @@
     "EdgeCameraMixin",
     "WinterBiomeMixin",
     "WinterRainMixin",
+    "EventSkyMixin",
     "CameraGlfwMixin",
     "CameraHideMixin",
     "CameraSignMixin",

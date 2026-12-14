@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -136,22 +137,34 @@ public final class Scenery {
             layer.setupRenderState();
             ShaderInstance shader = RenderSystem.getShader();
             if (shader != null) {
-                if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0f, 0f, 0f);
                 int sign = captured.getStepX() + captured.getStepZ();
+                float turn = (float) (-turns * Math.PI / 2);
+                Vector3f toCar = new Vector3f((float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z));
                 for (int k = -3; k <= 3; k++) {
                     boolean mirrored = (k & 1) != 0;
                     // in the strip's own frame along its axis: copy k fills start + k * length to start + (k + 1) * length, the land moves against the train
                     double shift = (mirrored ? start + end + k * mesh.length : k * mesh.length) - sign * travelled;
-                    Matrix4f mv = new Matrix4f(e.getModelViewMatrix()).translate((float) (ax - cam.x), (float) (ay - cam.y), (float) (az - cam.z));
-                    mv.rotateY((float) (-turns * Math.PI / 2));
-                    mv.translate((float) (alongX ? shift : 0), 0, (float) (alongX ? 0 : shift));
-                    if (mirrored) mv.scale(alongX ? -1 : 1, 1, alongX ? 1 : -1);
-                    mv.translate(-0.5f, 0, -0.5f);
+                    float mx = mirrored && alongX ? -1 : 1, mz = mirrored && !alongX ? -1 : 1;
+                    Matrix4f mv = new Matrix4f(e.getModelViewMatrix());
+                    if (shader.CHUNK_OFFSET != null) {
+                        // the fog is measured from the chunk offset alone (as for the game's own sections): the turn and the mirror
+                        // stay in the matrix, everything that moves goes into the offset, turned back, so its length is the distance from the eye
+                        mv.rotateY(turn).scale(mx, 1, mz);
+                        Vector3f off = new Vector3f(toCar).rotateY(-turn).add((float) (alongX ? shift : 0), 0, (float) (alongX ? 0 : shift)).mul(mx, 1, mz).sub(0.5f, 0, 0.5f);
+                        shader.CHUNK_OFFSET.set(off.x, off.y, off.z);
+                    } else {
+                        mv.translate(toCar).rotateY(turn);
+                        mv.translate((float) (alongX ? shift : 0), 0, (float) (alongX ? 0 : shift));
+                        mv.scale(mx, 1, mz);
+                        mv.translate(-0.5f, 0, -0.5f);
+                    }
                     if (mirrored) RenderSystem.disableCull();
                     vb.bind();
                     vb.drawWithShader(mv, e.getProjectionMatrix(), shader);
                     if (mirrored) RenderSystem.enableCull();
                 }
+                // the shader is the game's own: whatever draws with it next starts from no offset
+                if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set(0f, 0f, 0f);
                 VertexBuffer.unbind();
             }
             layer.clearRenderState();

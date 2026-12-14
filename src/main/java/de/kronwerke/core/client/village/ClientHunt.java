@@ -32,6 +32,7 @@ public final class ClientHunt {
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> HuntHud.draw(e.getGuiGraphics()));
         de.kronwerke.core.client.event.TrainFx.register();
         de.kronwerke.core.client.event.Scenery.register();
+        de.kronwerke.core.client.event.Storm.register();
     }
 
     public static boolean active() {

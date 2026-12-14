@@ -371,7 +371,7 @@ public final class EventMode {
         var pos = net.minecraft.core.BlockPos.containing(c.x(), c.y(), c.z());
         if (level == null || !level.isLoaded(pos) || !level.getBlockState(pos).isAir()) return;
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
-        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.6f, 0.8f);
     }
 
     public static void stop() {
@@ -722,7 +722,7 @@ public final class EventMode {
                 if (System.currentTimeMillis() - t.titled > 3000) {
                     title(p, Text.t("event.title.board", "Steig ein!"), lobby ? Text.t("event.title.board.lobby", "Dein Zug wartet am Bahnsteig") : Text.t("event.title.board.sub", "Die Tür ist offen"));
                 }
-                sound(p, SoundEvents.BELL_BLOCK, 1.6f);
+                sound(p, SoundEvents.BELL_BLOCK, 0.4f, 1.6f);
             }
             case DEPART -> {
                 String[] parts = n.text().split("\\|");
@@ -766,7 +766,7 @@ public final class EventMode {
                 } else {
                     p.sendSystemMessage(Text.t("event.solve.here", "Löst es hier in der Station. Dann geht die Tür zum Zug auf.").withStyle(ChatFormatting.GRAY));
                 }
-                sound(p, SoundEvents.PLAYER_LEVELUP, 1.4f);
+                sound(p, SoundEvents.PLAYER_LEVELUP, 0.4f, 1.4f);
             }
             case HINT_READY -> p.sendSystemMessage(line(Text.t(n.text().equals("0") ? "event.hint.ready" : "event.hint2.ready",
                     n.text().equals("0") ? "Knifflig? Ein Tipp liegt bereit: %s" : "Ein zweiter Tipp liegt bereit: %s", button("/jagd tipp", Text.t("event.hint.button", "[Tipp zeigen]")))));
@@ -789,7 +789,7 @@ public final class EventMode {
                 t.wrong = "";
                 if (n.kind() == Kind.SOLVED) {
                     title(p, Text.t("event.title.solved", "Gelöst!"), Text.t("event.contacts", "Kontakte: %s", r.contacts()));
-                    sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0f);
+                    sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.35f, 1.0f);
                 } else {
                     p.sendSystemMessage(line(t.last.isEmpty() ? Text.t("event.solution.none", "Die Zeit ist um. Das zählt trotzdem!")
                             : Text.t("event.solution", "Die Zeit ist um. Die Lösung war: %s. Das zählt trotzdem!", gold(t.last))));
@@ -805,7 +805,7 @@ public final class EventMode {
                 givePiece(p, r, lang);
                 title(p, Text.t("event.title.finale", "Finale"), Text.t("event.title.finale.sub", "Alle Züge fahren zum Schatz"));
                 p.sendSystemMessage(line(Text.t("event.finale", "Alle Züge fahren jetzt zurück zur Lobby. Dein letztes Stück: %s. Bring es zum Schatz!", gold(word(r, lang).replaceAll("[.,;:!?]+$", "")))));
-                sound(p, SoundEvents.BEACON_ACTIVATE, 1.0f);
+                sound(p, SoundEvents.BEACON_ACTIVATE, 0.4f, 1.0f);
             }
             case DELIVERED -> {
                 takePiece(p);
@@ -837,7 +837,7 @@ public final class EventMode {
                 ItemStack s = ItemSpecs.stack(tr.reward());
                 if (s != null && !p.getInventory().add(s)) p.drop(s, false);
             }
-            sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f);
+            sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.35f, 0.8f);
         }
         for (String c : tr.onOpen()) command(c);
         save();
@@ -1232,7 +1232,12 @@ public final class EventMode {
     }
 
     private static void sound(ServerPlayer p, net.minecraft.sounds.SoundEvent s, float pitch) {
-        p.playNotifySound(s, SoundSource.MASTER, 0.7f, pitch);
+        sound(p, s, 0.5f, pitch);
+    }
+
+    /** A cue for this player alone; the loud ones (toast, level up, bell, beacon) are given less. */
+    private static void sound(ServerPlayer p, net.minecraft.sounds.SoundEvent s, float volume, float pitch) {
+        p.playNotifySound(s, SoundSource.MASTER, volume, pitch);
     }
 
     private static void everybody(java.util.function.Consumer<ServerPlayer> f) {

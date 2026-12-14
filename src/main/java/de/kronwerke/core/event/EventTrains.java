@@ -136,7 +136,7 @@ public final class EventTrains {
     /** Darkens the player's view for a moment, with the rumble of a tunnel. */
     static void tunnel(ServerPlayer p) {
         if (p.connection != null && p.connection.hasChannel(EventNet.Tunnel.TYPE)) PacketDistributor.sendToPlayer(p, new EventNet.Tunnel(TUNNEL_DELAY));
-        p.playNotifySound(SoundEvents.MINECART_RIDING, SoundSource.AMBIENT, 0.5f, 0.55f);
+        p.playNotifySound(SoundEvents.MINECART_RIDING, SoundSource.AMBIENT, 0.3f, 0.55f);
     }
 
     /** The jump itself: within a dimension relative to where the game has the player, so its look and its motion go on unbroken. */
@@ -197,15 +197,14 @@ public final class EventTrains {
             if (!open && !level.getEntitiesOfClass(ServerPlayer.class, new AABB(pos)).isEmpty()) return;
         }
         doors.put(key, open);
-        boolean sounded = false;
         for (Door d : blocks) {
             ServerLevel level = level(server, d.pos().dim());
             BlockPos pos = BlockPos.containing(d.pos().x(), d.pos().y(), d.pos().z());
             BlockState now = level.getBlockState(pos);
             BlockState closed = parse(level, d.block());
-            if (now.getBlock() instanceof DoorBlock door && now.hasProperty(BlockStateProperties.OPEN)) {
-                door.setOpen(null, level, now, pos, open);
-                sounded = true;
+            if (now.getBlock() instanceof DoorBlock && now.hasProperty(BlockStateProperties.OPEN)) {
+                // set without the door's own sound (full volume for every door); one quieter sound for all of them below
+                if (now.getValue(BlockStateProperties.OPEN) != open) level.setBlock(pos, now.setValue(BlockStateProperties.OPEN, open), 10);
             } else if (now.hasProperty(BlockStateProperties.OPEN) && (closed == null || closed.getBlock() == now.getBlock())) {
                 level.setBlock(pos, now.setValue(BlockStateProperties.OPEN, open), 3);
             } else if (open) {
@@ -214,10 +213,10 @@ public final class EventTrains {
                 level.setBlock(pos, closed, 3);
             }
         }
-        if (!sounded && !blocks.isEmpty()) {
+        if (!blocks.isEmpty()) {
             Pos p = blocks.get(0).pos();
             ServerLevel level = level(server, p.dim());
-            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.9f);
+            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.9f);
         }
     }
 
