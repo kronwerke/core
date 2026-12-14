@@ -27,6 +27,8 @@ public final class KronwerkeConfig {
     public static final ModConfigSpec.DoubleValue SCALE_MIN;
     public static final ModConfigSpec.DoubleValue SCALE_MAX;
     public static final ModConfigSpec.BooleanValue TEST_COMMANDS;
+    public static final ModConfigSpec.BooleanValue CASTER;
+    public static final ModConfigSpec.BooleanValue CASTER_LISTEN;
     public static final ModConfigSpec.BooleanValue DIRECT_JOIN;
     public static final ModConfigSpec.ConfigValue<String> PORTAL_TARGET;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> KEEP_ON_MAIN;
@@ -332,6 +334,13 @@ public final class KronwerkeConfig {
                 .define("skipBlendingScan", true);
         VEIN_INDEX = b.comment("Immersive Engineering checks every new mineral vein against all veins of the dimension, hundreds of thousands in a pregenerated world, on the single world generation queue. With this it looks only at the veins close enough to overlap. The veins are the same.")
                 .define("veinIndex", true);
+        b.pop();
+
+        b.push("event");
+        CASTER = b.comment("The commentator mode of the scavenger hunt: an operator or a name in exclude of event.json who is in spectator mode sees every group of the hunt, follows a player with the camera (also into the trains, with their snowstorm and landscape) and can listen to a group in the voice chat. Leaving spectator mode ends it at once.")
+                .define("casterMode", true);
+        CASTER_LISTEN = b.comment("A commentator listens to the group of whoever they follow as soon as they follow somebody, without /kw cast listen on.")
+                .define("casterAutoListen", false);
         b.pop();
 
         b.push("testing");

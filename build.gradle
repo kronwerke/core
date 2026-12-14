@@ -36,6 +36,7 @@ neoForge {
         client {
             client()
             if (project.hasProperty('kwWindow')) programArguments.addAll('--width', '1920', '--height', '1080')
+            if (project.hasProperty('kwWorld')) programArguments.addAll('--quickPlaySingleplayer', project.property('kwWorld'))
         }
         server {
             server()

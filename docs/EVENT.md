@@ -51,7 +51,8 @@ z 1000..1300.
 
 Voice chat (Simple Voice Chat, optional): everybody in a station's box or a train hears only
 their own group (a hidden, isolated group of the voice chat). In the lobby everybody talks as
-usual. `"voice": false` in event.json turns this off.
+usual. `"voice": false` in event.json turns this off. A commentator can listen to a group
+(see "The commentator mode").
 
 ## The shapes the owner builds
 
@@ -301,6 +302,51 @@ The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tip
   there, the contacts. No arrow.
 - In a train: the landscape, the rolling of the wheels and the rail joints, a slight sway.
 - Adventure mode in the lobby, the boxes and the trains (given back as survival at the stop).
+
+## The commentator mode
+
+For whoever comments the evening on a stream (`event/EventCast.java`, `client/event/Caster.java`).
+A player on the event server who is in spectator mode and is an operator or a name in `exclude`
+is a commentator. Leaving spectator mode (creative, survival) ends it at once: the own camera,
+no overview, nobody's voice; going back to spectator starts it again, following the player
+followed last if they are still there. A commentator never plays: the hunt, the trains, the
+doors (a spectator in a door does not keep it from closing), the treasure and the voice groups
+count only its players, and a name in `exclude` stays out of it in every game mode. An operator
+who is not in `exclude` plays again once out of spectator mode, as before.
+
+- **The overview** (upper left, Up arrow): the title, the minute, how long until the finale
+  (or the pieces at the treasure), and every group of the hunt with its names, each with
+  contacts and solved stations, and where it is: Lobby, steigt ein, im Zug nach X, wartet an X,
+  an Station X seit m:ss, Rätsel gelöst, im Zug und sucht Partner, Finale. Groups are sorted by
+  the first name in them; the followed one is marked. The server sends it once a second.
+- **Following**: the camera sits on a player as with `/spectate` and goes after them when the
+  train takes them into another dimension. While following a rider the game shows the travel
+  car as the rider sees it (snowstorm, snow, landscape, wheels, tunnel), and the line at the
+  bottom says "Folgt: Anna (Partner: Ben)". The rider's piece of the riddle, hints and answers
+  never reach the commentator's game; the corner of the hunt and its book are not shown. What
+  of the view is passed on is listed in `EventCast.SHOWN`: whatever the stations' own view gets
+  later (their snowstorm in the train's world) is added there to be seen by the commentator too.
+- **Listening**: the voices of the followed player's voice group are passed on to the
+  commentator alone (Simple Voice Chat). The commentator is in no group, so nobody sees them in
+  a group list, and nobody of the group hears them. It moves with the camera to the next group.
+  In the lobby (no groups) there is nothing to pass on.
+
+| Command | Key (category "Kronwerke Kommentator") | Does |
+| --- | --- | --- |
+| `/kw cast next`, `prev` | Right, Left arrow | the next or previous player of the overview's order (only who is online) |
+| `/kw cast follow <name>` | | that player |
+| `/kw cast free` | Down arrow | the own camera again, a few steps behind the followed player (sneak leaves it in their place) |
+| `/kw cast lobby` | | the own camera over the lobby |
+| `/kw cast station <id>` | | the own camera over the station's box, looking at it |
+| `/kw cast listen on`, `off` | none set | listening to the followed group |
+| | Up arrow | the overview on or off |
+| `/kw cast` | | whom the camera follows, whether listening, the commands |
+
+Settings: `event.casterMode` (on) and `event.casterAutoListen` (off: listening starts only by
+command or key) in `kronwerke-common.toml` of the server; in `kronwerke-client.toml` of the
+commentator's game, section `commentator`: `overview` (shown from the start, on), `thirdPerson`
+(following starts behind the player instead of through their eyes, off), `followLine` (on).
+F1 hides the overview and the line with the rest of the interface.
 
 ## The measurement
 

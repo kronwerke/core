@@ -63,7 +63,7 @@ public final class TrainFx {
         tunnelAt = System.nanoTime();
         jumpedAt = 0;
         Minecraft mc = Minecraft.getInstance();
-        last = mc.player == null ? null : mc.player.position();
+        last = mc.player == null ? null : Storm.eye(mc).position();
     }
 
     /** How dark the view is: 0 none, 1 black. */
@@ -94,7 +94,7 @@ public final class TrainFx {
         if (mc.player == null) return;
         // the jump: the player is somewhere else from one tick to the next
         if (tunnelAt != 0 && jumpedAt == 0) {
-            Vec3 now = mc.player.position();
+            Vec3 now = Storm.eye(mc).position();
             if (last != null && now.distanceToSqr(last) > 64) jumpedAt = System.nanoTime();
             last = now;
         }
@@ -118,8 +118,9 @@ public final class TrainFx {
     private static long later;
 
     private static void clack(Minecraft mc, float pitch) {
-        mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.CHAIN_STEP, SoundSource.AMBIENT, 0.25f, pitch, RandomSource.create(), mc.player.getX(), mc.player.getY() - 1,
-                mc.player.getZ()));
+        // under whom the view belongs to (a commentator's own player stands elsewhere while the camera follows a rider)
+        var eye = Storm.eye(mc);
+        mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.CHAIN_STEP, SoundSource.AMBIENT, 0.25f, pitch, RandomSource.create(), eye.getX(), eye.getY() - 1, eye.getZ()));
     }
 
     /** The rolling of the wheels while the train rides; it ends by itself when the ride does. */

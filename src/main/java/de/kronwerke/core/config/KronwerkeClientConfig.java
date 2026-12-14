@@ -11,6 +11,9 @@ public final class KronwerkeClientConfig {
     public static final ModConfigSpec.IntValue KEYS_APPLIED;
     public static final ModConfigSpec.BooleanValue LOAD_PICTURES;
     public static final ModConfigSpec.BooleanValue MENU_MUSIC;
+    public static final ModConfigSpec.BooleanValue CASTER_PANEL;
+    public static final ModConfigSpec.BooleanValue CASTER_THIRD_PERSON;
+    public static final ModConfigSpec.BooleanValue CASTER_FOLLOW_LINE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -26,6 +29,14 @@ public final class KronwerkeClientConfig {
                 .define("loadPictures", true);
         MENU_MUSIC = b.comment("Kronwerke's own quiet music on the title screen, in the menus and while connecting; it follows the Music slider. Set to false for the game's own menu music.")
                 .define("menuMusic", true);
+        b.push("commentator");
+        CASTER_PANEL = b.comment("In the commentator mode of the scavenger hunt: the overview of all groups is shown from the start (the Up arrow shows and hides it).")
+                .define("overview", true);
+        CASTER_THIRD_PERSON = b.comment("In the commentator mode: following a player starts behind them (third person) instead of through their eyes. F5 changes it as usual.")
+                .define("thirdPerson", false);
+        CASTER_FOLLOW_LINE = b.comment("In the commentator mode: the line with the followed player and their partner at the bottom of the screen.")
+                .define("followLine", true);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -44,6 +55,18 @@ public final class KronwerkeClientConfig {
 
     public static boolean menuMusic() {
         return SPEC.isLoaded() && MENU_MUSIC.get();
+    }
+
+    public static boolean casterPanel() {
+        return !SPEC.isLoaded() || CASTER_PANEL.get();
+    }
+
+    public static boolean casterThirdPerson() {
+        return SPEC.isLoaded() && CASTER_THIRD_PERSON.get();
+    }
+
+    public static boolean casterFollowLine() {
+        return !SPEC.isLoaded() || CASTER_FOLLOW_LINE.get();
     }
 
     private KronwerkeClientConfig() {

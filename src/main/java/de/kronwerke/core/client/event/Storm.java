@@ -74,9 +74,15 @@ public final class Storm {
         if (on && car != null && !mc.isPaused()) snow(mc, sc, car);
     }
 
+    /** Whom the view belongs to: the player, or the one a commentator's camera follows. */
+    static net.minecraft.world.entity.Entity eye(Minecraft mc) {
+        return mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player;
+    }
+
     private static boolean inCar(Minecraft mc, JsonObject car) {
         if (car.has("dim") && !car.get("dim").getAsString().equals(mc.level.dimension().location().toString())) return false;
-        double dx = mc.player.getX() - car.get("x").getAsDouble(), dy = mc.player.getY() - car.get("y").getAsDouble(), dz = mc.player.getZ() - car.get("z").getAsDouble();
+        var eye = eye(mc);
+        double dx = eye.getX() - car.get("x").getAsDouble(), dy = eye.getY() - car.get("y").getAsDouble(), dz = eye.getZ() - car.get("z").getAsDouble();
         return Math.abs(dx) < 16 && Math.abs(dz) < 16 && dy > -4 && dy < 8;
     }
 
@@ -101,7 +107,7 @@ public final class Storm {
         double wind = (sc.has("speed") ? sc.get("speed").getAsDouble() : 12) / 20;
         double cx = Math.floor(car.get("x").getAsDouble()) + 0.5, cy = Math.floor(car.get("y").getAsDouble()), cz = Math.floor(car.get("z").getAsDouble()) + 0.5;
         // along the track from where the player stands, more ahead than behind: the wind carries them back past the windows
-        double along0 = (mc.player.getX() - cx) * fx + (mc.player.getZ() - cz) * fz;
+        double along0 = (eye(mc).getX() - cx) * fx + (eye(mc).getZ() - cz) * fz;
         for (int i = 0; i < count; i++) {
             double across = (RANDOM.nextBoolean() ? 1 : -1) * (lane + 1.2 + RANDOM.nextDouble() * 8);
             double along = along0 - 14 + RANDOM.nextDouble() * 38;

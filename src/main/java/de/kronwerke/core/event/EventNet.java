@@ -53,6 +53,29 @@ public final class EventNet {
         }
     }
 
+    /** To a commentator (event/EventCast), about once a second: every group of the hunt, where it is and how long, and whom they follow. */
+    public record Cast(byte[] json) implements CustomPacketPayload {
+        public static final Type<Cast> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "hunt_cast"));
+        public static final StreamCodec<ByteBuf, Cast> CODEC = StreamCodec.composite(ByteBufCodecs.byteArray(MAX), Cast::json, Cast::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** From a commentator's game: a key of the commentator mode (the next or the previous player, the free camera, listening). */
+    public record CastKey(int what) implements CustomPacketPayload {
+        public static final int NEXT = 0, PREV = 1, FREE = 2, LISTEN = 3;
+        public static final Type<CastKey> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "hunt_cast_key"));
+        public static final StreamCodec<ByteBuf, CastKey> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, CastKey::what, CastKey::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     private EventNet() {
     }
 
@@ -63,6 +86,12 @@ public final class EventNet {
         });
         r.playToClient(Tunnel.TYPE, Tunnel.CODEC, (p, ctx) -> {
             if (FMLEnvironment.dist.isClient()) de.kronwerke.core.client.event.TrainFx.tunnel(p.ticks());
+        });
+        r.playToClient(Cast.TYPE, Cast.CODEC, (p, ctx) -> {
+            if (FMLEnvironment.dist.isClient()) de.kronwerke.core.client.event.Caster.overview(VillageNet.unpack(p.json()));
+        });
+        r.playToServer(CastKey.TYPE, CastKey.CODEC, (k, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer p) EventCast.key(p, k.what());
         });
         r.playToServer(Act.TYPE, Act.CODEC, (a, ctx) -> {
             if (ctx.player() instanceof ServerPlayer p) EventMode.act(p, a);

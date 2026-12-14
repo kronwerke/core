@@ -40,11 +40,31 @@ public final class ClientHunt {
         return bool("on");
     }
 
+    /**
+     * The game is a commentator's (event/EventCast): the view is the followed player's train and
+     * state, without anything of theirs to read; the corner, the book and the titles are not theirs.
+     */
+    public static boolean caster() {
+        return active() && bool("cast");
+    }
+
+    public static boolean flag(String key) {
+        return bool(key);
+    }
+
+    public static List<String> listOf(String key) {
+        return list(key);
+    }
+
+    public static String clockOf(long seconds) {
+        return clock(seconds);
+    }
+
     public static void view(JsonObject o) {
         view = o;
         received = System.currentTimeMillis();
         Minecraft mc = Minecraft.getInstance();
-        if (o.has("open_book") && active() && mc.player != null && !(mc.screen instanceof HuntBook)) mc.setScreen(new HuntBook());
+        if (o.has("open_book") && active() && !caster() && mc.player != null && !(mc.screen instanceof HuntBook)) mc.setScreen(new HuntBook());
     }
 
     public static String str(String key) {
