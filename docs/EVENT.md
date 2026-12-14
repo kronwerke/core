@@ -124,7 +124,7 @@ All keys are optional; these are the defaults (seconds unless named otherwise).
 | `trio_after` / `trio_window` | 20 / 60 | the odd one joins a pair (not there yet, made within the window) as the third |
 | `arrive_timeout` | 90 | a partner not there this long after the other is let go; the other rides on |
 | `travel_timeout` | 360 | nobody of a pair arrived in this time: both get somebody else |
-| `hint_after` / `solution_after` | 240 / 480 | the hint is offered; then the station counts as solved with help |
+| `hint1_after` / `hint2_after` / `solution_after` | 240 / 360 / 480 | the first and the second hint are offered; then the solution is shown and the station counts as solved with help |
 | `repeat_after` | 180 | two who met before are paired again only after both waited this long |
 | `revisit_after` | 90 | a station somebody saw before only after this long, with another riddle |
 | `afk_after` | 120 | a player who did not move or look around this long is not paired |
@@ -152,15 +152,31 @@ six everybody has met everybody after half an hour).
 ```
 
 `pos` is the exit point (also where a player stands when the station has no car), `origin`
-the block the commands and conditions count from, `box` the half size of the box (for the
-status and to catch who falls off), `car` the middle floor block of its car and which way it
-runs (written by `/kw event station car`).
+the block the commands and conditions count from (the box's north west corner at ground
+level), `box` the half size of the box (for the status and to catch who falls off), `car` the
+middle floor block of its car and which way it runs (written by `/kw event station car`).
+
+Optional per station:
+
+| Key | Meaning |
+| --- | --- |
+| `family`, `difficulty`, `minutes` | for the order: the pairing prefers, after "nobody met twice" and "nobody waits", a first station of difficulty 2 or less, never the same family twice in a row, no two of difficulty 3+ in a row, difficulty 4 not before the third station, and after minute 60 stations of 5 minutes |
+| `spawns` | `{"A": [x, y, z, yaw], "B": [...], "C": [...]}` from `origin`: a box split in halves; each member steps out on their side (a third without a spawn goes with A) instead of through the car's exits |
+| `take_back` | item ids taken from every player who leaves the box (presents' contents, snowballs, ingredients); the hunt's own items always are |
+| `hint1_after`, `hint2_after`, `solution_after` | this station's times instead of event.json's |
+| `doors` | extra door blocks (a gate in a divider) that open whenever the train is boarded |
+
+The car's own doors: when the group is together, each member's exit opens (A west, B east, C
+the entry) with their name over it; on solve all three doors (and `doors`) open for boarding.
+`/kw event station walls <id>` puts barrier walls round the box (only where there is air).
 
 ### Puzzles
 
 `riddles` are two or three variants that go round, so a stream that showed one does not give
 away the next group's. Each has `pieces` (one per member: A, B, and C for a third, who gets
-the first piece where there are only two), `hint`, `solution` and a `type`:
+the first piece where there are only two), `hints` (two: the first after `hint1_after`, the
+second after `hint2_after`), `solution` (shown after `solution_after`, the station counts as
+solved with help), `on_solve` (commands run once when it is solved, a celebration) and a `type`:
 
 | type | Solved when | Keys |
 | --- | --- | --- |
@@ -173,7 +189,7 @@ the first piece where there are only two), `hint`, `solution` and a `type`:
 Conditions of `all` (positions from `origin`): `{"block": [x,y,z], "is": "minecraft:lever",
 "state": {"powered": "true"}}`, `{"signal": [x,y,z], "min": 8}`, `{"container": [x,y,z], "item":
 "minecraft:apple", "count": 2, "component": "..."}`, `{"player": "A", "area": [[x,y,z],[x,y,z]]}`
-(A, B, C or any), `{"entity_item": "minecraft:apple", "area": [...], "count": 1}`.
+(A, B, C, "B|C" for B or a third, or any), `{"entity_item": "minecraft:apple", "area": [...], "count": 1}`.
 
 Drawn anew for every visit and usable in pieces, hints, answers and conditions: `"code": 4`
 gives `{code}` and its digits `{c1}` to `{c9}`; `{mine}` and `{partner}` are the anchors given
@@ -181,7 +197,14 @@ to the member and to the others (buttons, plates), `{hidden}` and `{target}` the
 `variants` (each `{"vars": {...}, "setup": [...], "reset": [...]}`): one is drawn per visit,
 its words (`{color1}`, any name) go into the texts and conditions, its `setup` commands run
 from `origin` when the group is together (place blocks, fill chests, write signs) and its
-`reset` commands when the visit ends. `setup`/`reset` on the riddle run for every visit.
+`reset` commands when the visit ends. `setup`/`reset` on the riddle run for every visit. All
+commands run with full rights, positioned at `origin` in the station's dimension, so a
+datapack of the event world works from them (`function kwevent:...`, `place template
+kronwerke:...`), and every placeholder is filled in commands as in texts.
+
+Typed answers are compared without case, spaces and punctuation (so 19:52 is 1952), umlauts
+written out ("Schlüssel" is "schluessel"); after a wrong answer the next one counts only five
+seconds later.
 
 ## Scenery
 
@@ -212,6 +235,7 @@ The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tip
 - The corner of the screen: what to do now, the next stop, the partner and whether they are
   there, the contacts. No arrow.
 - In a train: the landscape, the rolling of the wheels and the rail joints, a slight sway.
+- Adventure mode in the lobby, the boxes and the trains (given back as survival at the stop).
 
 ## The measurement
 
