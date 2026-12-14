@@ -23,16 +23,22 @@ import net.neoforged.neoforge.common.NeoForge;
  * The snowstorm round a riding train: a thick cold fog close round the car, so the land outside
  * fades into white a few blocks past the windows and nothing further off is seen (not the void,
  * not the ends of the strip, not the other travel cars), and snow streaming past the glass.
- * Only while the player rides in a travel car; the lobby and the stations keep their own sky.
- * The sky itself is not drawn in the storm (mixin/EventSkyMixin), the fog colour fills it.
+ * In a travel car it is thick; at a station in the train's world (each station a scene of its
+ * own in the void) it is lighter, so the scene is seen and its far edge and the void behind are
+ * not. The sky itself is not drawn in the storm (mixin/EventSkyMixin), the fog colour fills it.
  */
 public final class Storm {
     /** The fog: clear up to NEAR blocks from the eye, all white from FAR on. */
     static final float NEAR = 5f, FAR = 30f;
+    /** The lighter fog at a station in the train's world. */
+    static final float STATION_NEAR = 12f, STATION_FAR = 60f;
+    private static final String TRAIN_WORLD = "kronwerke:testworld";
     /** A cold light grey-blue. */
     private static final float RED = 0.80f, GREEN = 0.84f, BLUE = 0.89f;
     private static final RandomSource RANDOM = RandomSource.create();
     private static boolean on;
+    /** On, but at a station rather than in a riding car. */
+    private static boolean light;
 
     private Storm() {
     }
@@ -42,8 +48,8 @@ public final class Storm {
         NeoForge.EVENT_BUS.addListener((ViewportEvent.RenderFog e) -> {
             if (!on) return;
             boolean sky = e.getMode() == FogRenderer.FogMode.FOG_SKY;
-            e.setNearPlaneDistance(sky ? 0f : NEAR);
-            e.setFarPlaneDistance(sky ? 2f : FAR);
+            e.setNearPlaneDistance(sky ? 0f : light ? STATION_NEAR : NEAR);
+            e.setFarPlaneDistance(sky ? 2f : light ? STATION_FAR : FAR);
             e.setFogShape(FogShape.SPHERE);
             e.setCanceled(true);
         });
@@ -65,13 +71,16 @@ public final class Storm {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             on = false;
+            light = false;
             return;
         }
         JsonObject sc = TrainFx.riding() ? ClientHunt.object("scenery") : null;
         JsonObject car = sc == null ? null : sc.getAsJsonObject("car");
         // without a scenery the ride alone says it; with one, the player is to be in that car (not yet or no more in a station's)
-        on = TrainFx.riding() && (car == null || inCar(mc, car));
-        if (on && car != null && !mc.isPaused()) snow(mc, sc, car);
+        boolean riding = TrainFx.riding() && (car == null || inCar(mc, car));
+        light = !riding && ClientHunt.active() && TRAIN_WORLD.equals(mc.level.dimension().location().toString());
+        on = riding || light;
+        if (riding && car != null && !mc.isPaused()) snow(mc, sc, car);
     }
 
     private static boolean inCar(Minecraft mc, JsonObject car) {

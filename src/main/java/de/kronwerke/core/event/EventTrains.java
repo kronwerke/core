@@ -293,7 +293,7 @@ public final class EventTrains {
         var src = server.createCommandSourceStack().withLevel(level).withPermission(4).withSuppressedOutput();
         server.getCommands().performPrefixedCommand(src, "kill @e[type=minecraft:text_display,tag=" + tag + "]");
         if (text == null) return;
-        Vec3 at = world(c, shape.doorAcross() + 0.6, 3.3, along);
+        Vec3 at = world(c, shape.doorAcross() + 0.6, shape.height() + 0.45, along);
         String json = net.minecraft.network.chat.Component.Serializer.toJson(net.minecraft.network.chat.Component.literal(text), level.registryAccess());
         server.getCommands().performPrefixedCommand(src, String.format(java.util.Locale.ROOT,
                 "summon minecraft:text_display %.2f %.2f %.2f {Tags:[\"kw_label\",\"%s\"],billboard:\"center\",text:'%s',background:1325400064}", at.x, at.y, at.z, tag,
