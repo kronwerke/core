@@ -15,6 +15,7 @@ repositories {
     maven { url = 'https://maven.architectury.dev/' }
     maven { url = 'https://maven.blamejared.com' } // JEI
     maven { url = 'https://maven.ftb.dev/releases' }
+    maven { url = 'https://maven.maxhenkel.de/repository/public' } // Simple Voice Chat's API
     maven {
         url = 'https://cursemaven.com'
         content { includeGroup 'curse.maven' }
@@ -77,6 +78,9 @@ dependencies {
     compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
     // FTB's packets go through Architectury's networking
     compileOnly("dev.architectury:architectury-neoforge:${architectury_version}") { transitive = false }
+    // the hunt's boxes and trains as groups of the voice chat (event/voice); the voice chat comes with the pack
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+
     // the gameplay rules that are plain arithmetic (goals) are tested without a server
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     testImplementation "com.google.code.gson:gson:2.10.1"
@@ -104,3 +108,14 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 idea { module { downloadSources = true; downloadJavadoc = true } }
+
+// the commit the jar was built from, for the version line in the menus (client/VersionLabel)
+def commit = providers.exec {
+    commandLine 'git', 'rev-parse', '--short', 'HEAD'
+    ignoreExitValue = true
+}.standardOutput.asText.map { it.trim() }.orElse('')
+tasks.named('jar', Jar) {
+    manifest {
+        attributes('Implementation-Version': project.version, 'Kronwerke-Commit': commit.getOrElse('').isEmpty() ? 'dev' : commit.get())
+    }
+}

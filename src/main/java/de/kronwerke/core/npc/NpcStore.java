@@ -152,6 +152,13 @@ public final class NpcStore {
         return n;
     }
 
+    /** Reads the folders again (a scenery was captured) and tells every game, without touching the village. */
+    public static int rescan() {
+        int n = scan();
+        PacketDistributor.sendToAllPlayers(new Manifest(files));
+        return n;
+    }
+
     /**
      * Fetches a set of the villagers' files and puts it in the folder's place, then tells the games. The fetching
      * happens beside the game; done hears, on the server's thread, how it went.
@@ -278,6 +285,22 @@ public final class NpcStore {
                 }
             } catch (Exception e) {
                 KronwerkeCore.LOGGER.warn("npc: cannot read {}", root, e);
+            }
+        }
+        // the landscapes outside the hunt's train windows go the same way (event/EventScenery): event_scenery/<id>.nbt
+        Path scenery = de.kronwerke.core.event.EventMode.DIR.resolve("scenery");
+        if (Files.isDirectory(scenery)) {
+            try (Stream<Path> list = Files.list(scenery)) {
+                MessageDigest sha = MessageDigest.getInstance("SHA-1");
+                for (Path p : (Iterable<Path>) list.filter(Files::isRegularFile)::iterator) {
+                    String path = "event_scenery/" + p.getFileName();
+                    if (!path.matches(NAME) || !path.endsWith(".nbt") || Files.size(p) > MAX_SIZE) continue;
+                    String hash = HexFormat.of().formatHex(sha.digest(Files.readAllBytes(p)));
+                    found.add(new File(path, hash, (int) Files.size(p)));
+                    hashes.put(hash, p);
+                }
+            } catch (Exception e) {
+                KronwerkeCore.LOGGER.warn("npc: cannot read {}", scenery, e);
             }
         }
         // what a figure needs to be seen first, the voices after it

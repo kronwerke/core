@@ -19,8 +19,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The hunt's book, in the journal's binding (JournalBook): on the left page the trail (the
- * riddle that leads to the station, who the partner is, the people met so far), on the right
+ * The hunt's book, in the journal's binding (JournalBook): on the left page where the player
+ * is (the train, the station), who the partner is, the people met so far; on the right
  * the station (the piece of the riddle only this player sees, the hint, the answer, what the
  * last station's solution was). In the finale the left page leads to the treasure and the
  * right one holds the player's last piece. It shows what the server last said and is drawn
@@ -127,19 +127,19 @@ public final class HuntBook extends Screen {
         int w = right - x;
         int h = column(g, x, y, right, r[3] - 6, leftScroll, yy -> {
             boolean finale = state.equals("finale") || state.equals("delivered");
-            String clue = ClientHunt.str("clue");
             if (ClientHunt.bool("open")) {
                 yy = wrap(g, tr("event.book.open", "Der Schatz ist offen!"), x, yy, w, JournalPages.INK_GREEN) + 2;
                 yy = wrap(g, ClientHunt.str("sentence"), x, yy, w, JournalPages.INK) + 4;
                 yy = wrap(g, ClientHunt.str("opened"), x, yy, w, JournalPages.INK2) + 6;
-            } else if (!clue.isEmpty()) {
-                yy = wrap(g, finale ? tr("event.book.to_treasure", "Der Weg zum Schatz") : tr("event.book.trail", "Deine Spur"), x, yy, w, JournalPages.INK_FADE) + 2;
-                yy = wrap(g, clue, x, yy, w, JournalPages.INK) + 6;
             } else {
                 String t = switch (ClientHunt.str("phase").equals("arrive") ? "arrive" : state) {
-                    case "solo" -> tr("event.book.solo", "Gerade ist niemand frei. Ganz in der Nähe liegt etwas versteckt: oben rechts siehst du, ob es warm oder kalt ist.");
-                    case "free" -> tr("event.book.free", "Ich suche dir gerade einen Partner. Gleich bekommst du deine Spur.");
-                    default -> tr("event.book.arrive", "Gleich geht es los. Du bekommst eine Spur und einen Partner, den du noch nicht kennst.");
+                    case "board" -> tr("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
+                    case "ride" -> ClientHunt.list("partners").isEmpty() ? tr("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, den du noch nicht kennst, bekommst du ihn als Partner.")
+                            : tr("event.book.ride", "Du sitzt im Zug. Er hält, sobald alle im Wagen einen neuen Partner haben, dann steigst du an deiner Station aus.");
+                    case "wait" -> tr("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
+                    case "together" -> tr("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
+                    case "finale", "delivered" -> tr("event.book.finale", "Alle Züge fahren zur Lobby. Bring dein Stück zum Schatz.");
+                    default -> tr("event.book.arrive", "Gleich geht es los. Du bekommst einen Partner, den du noch nicht kennst, und ihr fahrt mit dem Zug zu eurer Station.");
                 };
                 yy = wrap(g, t, x, yy, w, JournalPages.INK2) + 6;
             }
@@ -178,7 +178,9 @@ public final class HuntBook extends Screen {
         answer.visible = false;
         boolean finale = state.equals("finale") || state.equals("delivered") || ClientHunt.bool("open");
         String piece = ClientHunt.str("piece");
-        boolean station = !finale && state.equals("together") && !piece.isEmpty();
+        boolean together = !finale && state.equals("together") && !piece.isEmpty();
+        // the answer field only for a riddle answered in the book; the others are solved in the box
+        boolean station = together && ClientHunt.str("puzzle").equals("answer");
         y = heading(g, finale ? tr("event.book.last_piece", "Dein letztes Stück") : tr("event.book.your_piece", "Dein Teil des Rätsels"), x, y, right, JournalPages.INK_RED);
         JournalPages.flourish(g, x, y, right);
         y += 10;
@@ -217,7 +219,7 @@ public final class HuntBook extends Screen {
                 }
                 return yy;
             }
-            if (station) {
+            if (together) {
                 String item = ClientHunt.str("piece_item");
                 if (!item.isEmpty()) {
                     g.blitSprite(JournalBook.sprite("slot"), x, yy, 18, 18);
@@ -226,6 +228,7 @@ public final class HuntBook extends Screen {
                 }
                 yy = wrap(g, piece, x, yy, w, JournalPages.INK) + 4;
                 yy = wrap(g, tr("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt."), x, yy, w, JournalPages.INK_FADE) + 4;
+                if (!station) yy = wrap(g, tr("event.book.in_box", "Dieses Rätsel löst ihr in der Station. Gelöst, geht die Tür zum Zug auf."), x, yy, w, JournalPages.INK_FADE) + 4;
                 if (ClientHunt.has("hint")) {
                     yy = wrap(g, tr("event.book.hint", "Tipp: %s", ClientHunt.str("hint")), x, yy, w, JournalPages.INK_GREEN) + 4;
                 } else if (ClientHunt.bool("hint_ready")) {
@@ -241,14 +244,11 @@ public final class HuntBook extends Screen {
                 return yy;
             }
             String t = switch (state) {
-                case "travel" -> tr("event.book.on_way", "Wenn ihr beide an der Station seid, steht hier dein Teil des Rätsels. Dein Partner hat den anderen.");
+                case "board", "ride" -> tr("event.book.on_way", "Wenn ihr beide an der Station seid, steht hier dein Teil des Rätsels. Dein Partner hat den anderen.");
                 case "wait" -> tr("event.book.waiting", "Du bist da! Sobald dein Partner ankommt, steht hier dein Teil des Rätsels.");
-                case "solo" -> tr("event.book.solo_right", "Eine kleine Aufgabe, bis jemand frei ist: such, was hier versteckt liegt. Du wirst gleich gepaart, auch wenn du es nicht findest.");
-                default -> ClientHunt.str("phase").equals("arrive") ? tr("event.book.rules", "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, und jeder bekommt eine neue Spur zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.") : "";
+                default -> ClientHunt.str("phase").equals("arrive") ? tr("event.book.rules", "So geht es: An jeder Station trefft ihr euch zu zweit. Jeder sieht nur seinen Teil des Rätsels, also erzählt euch, was ihr habt. Gelöst, geht die Tür zum Zug auf, und jeder fährt zu jemand Neuem. Am Ende bringt jeder sein letztes Stück zum Schatz.") : "";
             };
             if (!t.isEmpty()) yy = wrap(g, t, x, yy, w, JournalPages.INK2) + 8;
-            String found = ClientHunt.str("found");
-            if (!found.isEmpty() && !state.equals("solo")) yy = wrap(g, tr("event.book.found", "Gefunden: %s", found), x, yy, w, JournalPages.INK_GREEN) + 8;
             String last = ClientHunt.str("last");
             if (!last.isEmpty()) {
                 JournalPages.flourish(g, x, yy, right);

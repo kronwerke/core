@@ -30,7 +30,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * entities per dimension, players, how many separate groups they stand in) and one line per
  * player in DATE-players.csv (where, doing what). Each phase of the evening (arrive, spread,
  * finale) is named in every line, gets a spark profile of its own, and the stop writes
- * DATE-summary.txt with the figures per phase.
+ * DATE-summary.txt with the figures per phase. While the hunt runs, a line is named "boxes"
+ * or "trains" by where most players are (in the stations' boxes, or riding and boarding),
+ * so the summary shows arrive, boxes, trains and finale apart; the counts are in every line.
  *
  * The tick times are measured here from the start to the end of every server tick. Gathering
  * costs about a millisecond once every ten seconds on the server thread; writing is left to a
@@ -94,7 +96,7 @@ public final class EventBench {
         ticks.clear();
         on = true;
         Path csv = dir.resolve(date + ".csv"), players = dir.resolve(date + "-players.csv");
-        StringBuilder head = new StringBuilder("time,seconds,phase,players,hunters,tps,mspt_mean,mspt_p95,mspt_max,heap_used_mb,heap_max_mb,groups,biggest_group");
+        StringBuilder head = new StringBuilder("time,seconds,phase,players,hunters,in_lobby,in_boxes,in_trains,boarding,tps,mspt_mean,mspt_p95,mspt_max,heap_used_mb,heap_max_mb,groups,biggest_group");
         for (String d : dims) head.append(",chunks_").append(col(d));
         for (String d : dims) head.append(",entities_").append(col(d));
         String header = head.toString();
@@ -196,11 +198,14 @@ public final class EventBench {
         for (ServerPlayer p : players) {
             String state = EventMode.stateOf(p.getUUID());
             if (!state.isEmpty() && !state.equals("offline")) hunters++;
-            who.append(String.format(Locale.ROOT, "%s,%d,%s,%s,%s,%.1f,%.1f,%.1f,%s%n", stamp, since, phase, p.getGameProfile().getName(),
+            who.append(String.format(Locale.ROOT, "%s,%d,%s,%s,%s,%.1f,%.1f,%.1f,%s%n", stamp, since, phase.equals("spread") ? "hunt" : phase, p.getGameProfile().getName(),
                     p.level().dimension().location(), p.getX(), p.getY(), p.getZ(), state));
         }
-        StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%s,%d,%s,%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%d,%d", stamp, since, phase, players.size(), hunters,
-                tps, mean, p95, max, used, heapMax, groups[0], groups[1]));
+        // while the hunt runs, a line counts as the trains' when as many ride (or board) as are in the boxes, else as the boxes'
+        int[] where = EventMode.where();
+        String label = phase.equals("spread") ? (where[2] + where[3] >= where[1] && where[2] + where[3] > 0 ? "trains" : "boxes") : phase;
+        StringBuilder line = new StringBuilder(String.format(Locale.ROOT, "%s,%d,%s,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.0f,%.0f,%d,%d", stamp, since, label, players.size(),
+                hunters, where[0], where[1], where[2], where[3], tps, mean, p95, max, used, heapMax, groups[0], groups[1]));
         int chunkSum = 0, entitySum = 0;
         for (String d : dims) {
             int c = chunks.getOrDefault(d, 0);
@@ -213,7 +218,7 @@ public final class EventBench {
             line.append(',').append(c);
         }
         line.append('\n');
-        Phase ph = phases.computeIfAbsent(phase, k -> new Phase());
+        Phase ph = phases.computeIfAbsent(label, k -> new Phase());
         ph.lines++;
         ph.seconds += Math.round(secs);
         ph.tpsSum += tps;

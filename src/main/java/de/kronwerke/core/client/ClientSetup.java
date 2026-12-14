@@ -44,6 +44,7 @@ public final class ClientSetup {
         // the pause menu at one size, whatever interface size is chosen
         PauseScale.register();
         PauseSlide.register();
+        VersionLabel.register();
         // the villagers of the spawn: their figures, voices and speech box
         de.kronwerke.core.client.npc.NpcSpeech.register(modBus);
         // their conversations, the journal with its key and the followed quest on the screen's edge

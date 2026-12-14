@@ -64,9 +64,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     /** The timings of the evening, in seconds unless named otherwise. */
     public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
             int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
-            String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, CarShape car) {
+            String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 480, 180, 90, 120, 30, 120, 90, 60, 120,
-                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, CarShape.DEFAULT);
+                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT);
 
         public static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -85,7 +85,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                     o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, List.copyOf(onStart),
                     o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
                     !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200),
-                    !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(), car);
+                    !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(),
+                    o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car);
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {

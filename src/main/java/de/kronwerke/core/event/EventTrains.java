@@ -1,0 +1,310 @@
+package de.kronwerke.core.event;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import de.kronwerke.core.KronwerkeCore;
+import de.kronwerke.core.event.logic.EventData;
+import de.kronwerke.core.event.logic.EventData.Car;
+import de.kronwerke.core.event.logic.EventData.CarShape;
+import de.kronwerke.core.event.logic.EventData.Door;
+import de.kronwerke.core.event.logic.EventData.Pos;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The trains in the world: every car is built the same (docs/EVENT.md), so a player is moved
+ * from one car to another by their place inside it, which way they look and how they move,
+ * and does not notice the jump while the car "drives into a tunnel" (the game darkens the view
+ * for a moment, event/EventNet.Tunnel). The cars' chunks are held loaded (never one that was
+ * not generated), so the car one arrives in is there at once. The doors of the cars open and
+ * close by setting their blocks.
+ */
+public final class EventTrains {
+    /** Ticks between the dark coming and the jump: the game is dark by then. */
+    static final int TUNNEL_DELAY = 7;
+    private static final TicketType<ChunkPos> TICKET = TicketType.create("kronwerke_train", Comparator.comparingLong(ChunkPos::toLong));
+    private static final Set<Long> ticketed = new HashSet<>();
+    private static String ticketDim = "";
+    private static final Map<String, Boolean> doors = new HashMap<>();
+    private static final List<Pending> pending = new ArrayList<>();
+
+    private record Pending(UUID player, long at, Runnable move) {
+    }
+
+    private EventTrains() {
+    }
+
+    // ---- where in a car ----
+
+    static ServerLevel level(MinecraftServer server, String dim) {
+        return server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim)));
+    }
+
+    private static double fx(Car c) {
+        return Direction.from2DDataValue(c.facing()).getStepX();
+    }
+
+    private static double fz(Car c) {
+        return Direction.from2DDataValue(c.facing()).getStepZ();
+    }
+
+    /** A place inside a car (across to the right, up from the floor block, along to the front) in the world. */
+    static Vec3 world(Car c, double across, double up, double along) {
+        double rx = -fz(c), rz = fx(c);
+        Pos a = c.anchor();
+        return new Vec3(Math.floor(a.x()) + 0.5 + across * rx + along * fx(c), Math.floor(a.y()) + up, Math.floor(a.z()) + 0.5 + across * rz + along * fz(c));
+    }
+
+    /** A place in the world as across, up, along in the car. */
+    static double[] local(Car c, Vec3 p) {
+        double rx = -fz(c), rz = fx(c);
+        Pos a = c.anchor();
+        double dx = p.x - (Math.floor(a.x()) + 0.5), dz = p.z - (Math.floor(a.z()) + 0.5);
+        return new double[] {dx * rx + dz * rz, p.y - Math.floor(a.y()), dx * fx(c) + dz * fz(c)};
+    }
+
+    /** Whether a player stands inside the car (on its floor, between its walls). */
+    static boolean inside(Car c, CarShape shape, ServerPlayer p) {
+        if (c == null || !p.level().dimension().location().toString().equals(c.anchor().dim())) return false;
+        double[] l = local(c, p.position());
+        return Math.abs(l[0]) <= shape.halfWidth() + 0.5 && Math.abs(l[2]) <= shape.halfLength() + 0.5 && l[1] >= 0.5 && l[1] < shape.height() + 1.2;
+    }
+
+    /** The blocks a car is built of, from its floor to its roof and wall to wall. */
+    static List<BlockPos> shell(Car c, CarShape shape) {
+        List<BlockPos> out = new ArrayList<>();
+        for (int a = -shape.halfWidth() - 1; a <= shape.halfWidth() + 1; a++) {
+            for (int l = -shape.halfLength() - 1; l <= shape.halfLength() + 1; l++) {
+                for (int u = 0; u <= shape.height() + 1; u++) out.add(BlockPos.containing(world(c, a, u + 0.5, l)));
+            }
+        }
+        return out;
+    }
+
+    // ---- moving players ----
+
+    /**
+     * Moves a player from one car to the same place in another, darkened: from null (or a car
+     * the player is not in) to the middle of the target; to null leaves them where they are;
+     * fallback is where they go when there is no target car (a station's exit point).
+     */
+    static void move(ServerPlayer p, Car from, Car to, CarShape shape, Pos fallback) {
+        tunnel(p);
+        UUID id = p.getUUID();
+        long at = p.server.getTickCount() + (p.connection != null && p.connection.hasChannel(EventNet.Tunnel.TYPE) ? TUNNEL_DELAY : 0);
+        boolean in = from != null && inside(from, shape, p);
+        pending.add(new Pending(id, at, () -> {
+            ServerPlayer now = p.server.getPlayerList().getPlayer(id);
+            if (now == null) return;
+            if (to == null) {
+                if (fallback != null) jump(now, fallback.dim(), new Vec3(fallback.x(), fallback.y(), fallback.z()), now.getYRot(), now.getXRot(), false);
+                return;
+            }
+            // the place inside a car is taken where the player stands at the moment of the jump, not of the tunnel
+            boolean still = in && inside(from, shape, now);
+            Vec3 target;
+            float yaw = now.getYRot();
+            if (still) {
+                double[] l = local(from, now.position());
+                target = world(to, l[0], l[1], l[2]);
+                yaw += (to.facing() - from.facing()) * 90f;
+            } else {
+                target = world(to, 0, 1.0, 0);
+            }
+            jump(now, to.anchor().dim(), target, yaw, now.getXRot(), still);
+        }));
+    }
+
+    /** Darkens the player's view for a moment, with the rumble of a tunnel. */
+    static void tunnel(ServerPlayer p) {
+        if (p.connection != null && p.connection.hasChannel(EventNet.Tunnel.TYPE)) PacketDistributor.sendToPlayer(p, new EventNet.Tunnel(TUNNEL_DELAY));
+        p.playNotifySound(SoundEvents.MINECART_RIDING, SoundSource.AMBIENT, 0.5f, 0.55f);
+    }
+
+    /** The jump itself: within a dimension relative to where the game has the player, so its look and its motion go on unbroken. */
+    static void jump(ServerPlayer p, String dim, Vec3 to, float yaw, float pitch, boolean seamless) {
+        ServerLevel level = level(p.server, dim);
+        if (level == null) return;
+        p.fallDistance = 0;
+        if (p.level() == level && p.connection != null) {
+            if (seamless) {
+                p.connection.teleport(to.x, to.y, to.z, yaw, pitch, EnumSet.of(RelativeMovement.X, RelativeMovement.Y, RelativeMovement.Z, RelativeMovement.Y_ROT,
+                        RelativeMovement.X_ROT));
+            } else {
+                p.connection.teleport(to.x, to.y, to.z, yaw, pitch, EnumSet.of(RelativeMovement.Y_ROT, RelativeMovement.X_ROT));
+            }
+        } else {
+            p.teleportTo(level, to.x, to.y, to.z, yaw, pitch);
+        }
+    }
+
+    /** What waits for its moment (the jump after the tunnel), every tick. */
+    static void tick(MinecraftServer server) {
+        if (pending.isEmpty()) return;
+        long now = server.getTickCount();
+        for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+            Pending p = it.next();
+            if (p.at > now) continue;
+            it.remove();
+            try {
+                p.move.run();
+            } catch (RuntimeException e) {
+                KronwerkeCore.LOGGER.warn("event: a train could not move {}: {}", p.player, e.toString());
+            }
+        }
+    }
+
+    static boolean moving(UUID id) {
+        for (Pending p : pending) if (p.player.equals(id)) return true;
+        return false;
+    }
+
+    static void clear() {
+        pending.clear();
+        doors.clear();
+    }
+
+    // ---- doors ----
+
+    /** Opens or closes a car's door (key: "lobby" or the station); only a change is set. */
+    static void door(MinecraftServer server, String key, List<Door> blocks, boolean open) {
+        Boolean was = doors.get(key);
+        if (was != null && was == open) return;
+        for (Door d : blocks) {
+            ServerLevel level = level(server, d.pos().dim());
+            if (level == null) continue;
+            BlockPos pos = BlockPos.containing(d.pos().x(), d.pos().y(), d.pos().z());
+            if (!level.isLoaded(pos)) return;
+            // a closing wall is not set over somebody standing in it
+            if (!open && !level.getEntitiesOfClass(ServerPlayer.class, new AABB(pos)).isEmpty()) return;
+        }
+        doors.put(key, open);
+        boolean sounded = false;
+        for (Door d : blocks) {
+            ServerLevel level = level(server, d.pos().dim());
+            BlockPos pos = BlockPos.containing(d.pos().x(), d.pos().y(), d.pos().z());
+            BlockState now = level.getBlockState(pos);
+            BlockState closed = parse(level, d.block());
+            if (now.getBlock() instanceof DoorBlock door && now.hasProperty(BlockStateProperties.OPEN)) {
+                door.setOpen(null, level, now, pos, open);
+                sounded = true;
+            } else if (now.hasProperty(BlockStateProperties.OPEN) && (closed == null || closed.getBlock() == now.getBlock())) {
+                level.setBlock(pos, now.setValue(BlockStateProperties.OPEN, open), 3);
+            } else if (open) {
+                if (closed == null || now.getBlock() == closed.getBlock()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            } else if (closed != null && now.isAir()) {
+                level.setBlock(pos, closed, 3);
+            }
+        }
+        if (!sounded && !blocks.isEmpty()) {
+            Pos p = blocks.get(0).pos();
+            ServerLevel level = level(server, p.dim());
+            if (level != null) level.playSound(null, p.x(), p.y(), p.z(), open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.9f);
+        }
+    }
+
+    static boolean open(String key) {
+        return Boolean.TRUE.equals(doors.get(key));
+    }
+
+    static BlockState parse(ServerLevel level, String s) {
+        if (s == null || s.isEmpty()) return null;
+        try {
+            return BlockStateParser.parseForBlock(level.holderLookup(Registries.BLOCK), s, false).blockState();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A door block as it is kept: the lower half of a door, and what stands there now. */
+    static Door doorHere(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+            pos = pos.below();
+            s = level.getBlockState(pos);
+        }
+        return new Door(new Pos(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ()), BlockStateParser.serialize(s));
+    }
+
+    // ---- chunks ----
+
+    /**
+     * Holds the chunks of every car loaded (not ticking), so the one a player arrives in is
+     * there at once. A chunk that was never generated is left alone: loading it would make it.
+     */
+    static void hold(MinecraftServer server, EventData data) {
+        release(server);
+        List<Car> cars = new ArrayList<>(data.trains().cars());
+        if (data.trains().lobbyCar() != null) cars.add(data.trains().lobbyCar());
+        for (EventData.Station s : data.stations()) if (s.car() != null) cars.add(s.car());
+        CarShape shape = data.rules().car();
+        for (Car c : cars) {
+            ServerLevel level = level(server, c.anchor().dim());
+            if (level == null) continue;
+            Set<Long> chunks = new HashSet<>();
+            for (int a : new int[] {-shape.halfWidth() - 2, shape.halfWidth() + 2}) {
+                for (int l : new int[] {-shape.halfLength() - 2, 0, shape.halfLength() + 2}) chunks.add(new ChunkPos(BlockPos.containing(world(c, a, 1, l))).toLong());
+            }
+            for (long key : chunks) {
+                ChunkPos cp = new ChunkPos(key);
+                if (level.getChunkSource().getChunkNow(cp.x, cp.z) != null) {
+                    ticket(level, cp);
+                    continue;
+                }
+                level.getChunkSource().chunkMap.read(cp).thenAccept(tag -> server.execute(() -> {
+                    boolean full = tag.isPresent() && ChunkSerializer.getChunkTypeFromTag(tag.get()) == net.minecraft.world.level.chunk.status.ChunkType.LEVELCHUNK;
+                    if (full) ticket(level, cp);
+                    else KronwerkeCore.LOGGER.warn("event: the chunk {} of a train car was never generated; it is not held loaded", cp);
+                }));
+            }
+        }
+    }
+
+    private static void ticket(ServerLevel level, ChunkPos cp) {
+        if (!ticketed.add(cp.toLong())) return;
+        ticketDim = level.dimension().location().toString();
+        level.getChunkSource().addRegionTicket(TICKET, cp, 0, cp);
+    }
+
+    static void release(MinecraftServer server) {
+        if (!ticketed.isEmpty() && server != null) {
+            ServerLevel level = level(server, ticketDim);
+            if (level != null) for (long key : ticketed) level.getChunkSource().removeRegionTicket(TICKET, new ChunkPos(key), 0, new ChunkPos(key));
+        }
+        ticketed.clear();
+    }
+
+    static int held() {
+        return ticketed.size();
+    }
+}

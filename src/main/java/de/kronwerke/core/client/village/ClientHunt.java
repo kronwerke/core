@@ -7,7 +7,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import de.kronwerke.core.event.EventNet;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -15,12 +14,11 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The scavenger hunt in a game: what the server last said the book and the corner of the
- * screen show (packet hunt_view) and where the arrow points (hunt_marks). Nothing is decided
- * here; while the hunt is on, the journal's key opens the hunt's book instead.
+ * screen show (packet hunt_view), and in a train what passes its windows (client/event).
+ * Nothing is decided here; while the hunt is on, the journal's key opens the hunt's book instead.
  */
 public final class ClientHunt {
     private static JsonObject view = new JsonObject();
-    private static EventNet.Marks marks;
     /** When the view came: the countdowns in it run on from there between two views. */
     private static long received;
 
@@ -30,9 +28,10 @@ public final class ClientHunt {
     static void register() {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             view = new JsonObject();
-            marks = null;
         });
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> HuntHud.draw(e.getGuiGraphics()));
+        de.kronwerke.core.client.event.TrainFx.register();
+        de.kronwerke.core.client.event.Scenery.register();
     }
 
     public static boolean active() {
@@ -42,20 +41,11 @@ public final class ClientHunt {
     public static void view(JsonObject o) {
         view = o;
         received = System.currentTimeMillis();
-        if (!active()) marks = null;
         Minecraft mc = Minecraft.getInstance();
         if (o.has("open_book") && active() && mc.player != null && !(mc.screen instanceof HuntBook)) mc.setScreen(new HuntBook());
     }
 
-    public static void marks(EventNet.Marks m) {
-        marks = m;
-    }
-
-    static EventNet.Marks marks() {
-        return marks;
-    }
-
-    static String str(String key) {
+    public static String str(String key) {
         return view.has(key) && view.get(key).isJsonPrimitive() ? view.get(key).getAsString() : "";
     }
 
@@ -72,6 +62,11 @@ public final class ClientHunt {
 
     static boolean bool(String key) {
         return view.has(key) && view.get(key).isJsonPrimitive() && view.get(key).getAsBoolean();
+    }
+
+    /** A part of the view that is an object (the scenery of a train), or null. */
+    public static JsonObject object(String key) {
+        return view.get(key) instanceof JsonObject o ? o : null;
     }
 
     static boolean has(String key) {

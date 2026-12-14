@@ -81,8 +81,32 @@ public final class EventCommand {
                         .then(Commands.argument("a", StringArgumentType.word()).then(Commands.argument("b", StringArgumentType.word())
                                 .executes(c -> never(c, true))
                                 .then(Commands.literal("off").executes(c -> never(c, false))))))
-                .then(Commands.literal("station").then(Commands.literal("add").then(Commands.argument("id", StringArgumentType.word()).executes(EventCommand::stationAdd))))
-                .then(Commands.literal("snippet").then(Commands.literal("add").then(Commands.argument("id", StringArgumentType.word()).executes(EventCommand::snippetAdd))))
+                .then(Commands.literal("station")
+                        .then(Commands.literal("add").then(Commands.argument("id", StringArgumentType.word()).executes(EventCommand::stationAdd)))
+                        .then(Commands.literal("origin").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationOrigin(c))))
+                        .then(Commands.literal("car").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationCar(c))))
+                        .then(Commands.literal("door").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationDoor(c, false))
+                                .then(Commands.literal("clear").executes(c -> EventSetup.stationDoor(c, true)))))
+                        .then(Commands.literal("anchor").then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("name", StringArgumentType.word())
+                                .executes(c -> EventSetup.stationAnchor(c)))))
+                        .then(Commands.literal("check").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationCheck(c)))))
+                .then(Commands.literal("lobby")
+                        .then(Commands.literal("here").executes(c -> EventSetup.lobbyHere(c)))
+                        .then(Commands.literal("car").executes(c -> EventSetup.lobbyCar(c)))
+                        .then(Commands.literal("door").executes(c -> EventSetup.lobbyDoor(c, false)).then(Commands.literal("clear").executes(c -> EventSetup.lobbyDoor(c, true)))))
+                .then(Commands.literal("car")
+                        .then(Commands.literal("add").executes(c -> EventSetup.carAdd(c)))
+                        .then(Commands.literal("list").executes(c -> EventSetup.carList(c)))
+                        .then(Commands.literal("remove").then(Commands.argument("n", IntegerArgumentType.integer(1, 200)).executes(c -> EventSetup.carRemove(c)))))
+                .then(Commands.literal("scenery")
+                        .then(Commands.literal("list").executes(c -> EventSetup.sceneryList(c)))
+                        .then(Commands.literal("capture").then(Commands.argument("id", StringArgumentType.word())
+                                .executes(c -> EventSetup.sceneryCapture(c, 96, 48, 32, 8))
+                                .then(Commands.argument("length", IntegerArgumentType.integer(16, 192)).then(Commands.argument("width", IntegerArgumentType.integer(12, 96))
+                                        .then(Commands.argument("height", IntegerArgumentType.integer(4, 96)).then(Commands.argument("depth", IntegerArgumentType.integer(0, 48))
+                                                .executes(c -> EventSetup.sceneryCapture(c, IntegerArgumentType.getInteger(c, "length"), IntegerArgumentType.getInteger(c, "width"),
+                                                        IntegerArgumentType.getInteger(c, "height"), IntegerArgumentType.getInteger(c, "depth"))))))))))
+                .then(Commands.literal("tp").then(Commands.argument("where", StringArgumentType.word()).executes(c -> EventSetup.tp(c))))
                 .then(Commands.literal("treasure").then(Commands.literal("here").executes(EventCommand::treasureHere)))
                 .then(Commands.literal("test").requires(s -> KronwerkeConfig.TEST_COMMANDS.get())
                         .then(Commands.literal("bots").then(Commands.argument("count", IntegerArgumentType.integer(1, 60)).executes(c -> {
@@ -149,32 +173,52 @@ public final class EventCommand {
     private static int status(CommandContext<CommandSourceStack> c) {
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server: kronwerke/event/event.json fehlt.");
         Hunt h = EventMode.hunt();
-        int online = 0, pool = 0, solo = 0, together = 0, travel = 0, finale = 0, delivered = 0;
-        for (Runner r : h.runners()) {
-            if (!r.online()) continue;
-            online++;
-            switch (h.state(r)) {
-                case FREE -> pool++;
-                case SOLO -> solo++;
-                case TOGETHER -> together++;
-                case TRAVEL, WAIT -> travel++;
-                case FINALE -> finale++;
-                case DELIVERED -> delivered++;
-                default -> {
-                }
+        int[] w = EventMode.where();
+        int online = w[0] + w[1] + w[2] + w[3];
+        line(c, String.format(Locale.ROOT, "Jagd: %s, Minute %d von %d (Finale ab %d). %d Spieler dabei.", EventMode.phaseName(), EventMode.clock() / 60_000,
+                h.rules().minutes(), h.rules().finaleAt(), online));
+        line(c, String.format(Locale.ROOT, "In der Lobby %d, in einer Station %d, im Zug %d, an einer offenen Zugtür %d.", w[0], w[1], w[2], w[3]));
+        // who is where: every station that is busy, every train
+        for (Hunt.Place p : h.places()) {
+            Hunt.Meeting m = p.meeting();
+            List<String> here = new java.util.ArrayList<>();
+            for (Runner r : h.runners()) if (r.online() && r.at() == p) here.add(r.name + (m != null && m.members().contains(r) ? "" : " (steigt ein)"));
+            if (m == null && here.isEmpty()) continue;
+            StringBuilder b = new StringBuilder("  Station ").append(p.def.id()).append(": ");
+            if (m != null) {
+                b.append(m.together() ? String.format(Locale.ROOT, "Rätsel seit %d s (%s)", (EventMode.clock() - m.togetherSince()) / 1000, m.riddle().type().name().toLowerCase(Locale.ROOT))
+                        : "wartet auf " + names(m.members().stream().filter(r -> !m.arrived(r.id)).toList()));
+                b.append(", Gruppe ").append(names(m.members()));
             }
+            if (!here.isEmpty()) b.append(m != null ? "; " : "").append("da: ").append(String.join(", ", here));
+            line(c, b.toString());
+        }
+        for (Hunt.Ride ride : h.rides()) {
+            StringBuilder b = new StringBuilder("  Zug ").append(ride.number).append(ride.boarding() ? " wartet in " + ride.fromId() : " fährt, Wagen " + (ride.car() < 0 ? "keiner" : String.valueOf(ride.car() + 1))).append(": ");
+            List<Runner> ms = ride.members();
+            for (int i = 0; i < ms.size(); i++) {
+                Runner r = ms.get(i);
+                b.append(i > 0 ? ", " : "").append(r.name);
+                if (ride.boarding()) continue;
+                b.append(String.format(Locale.ROOT, " %d s", (EventMode.clock() - r.rideSince()) / 1000));
+                b.append(r.meeting() == null ? " (sucht Partner)" : " (nach " + r.meeting().place().def.id() + ")");
+            }
+            line(c, b.toString());
         }
         int busy = 0;
         for (Hunt.Place p : h.places()) if (p.meeting() != null) busy++;
-        line(c, String.format(Locale.ROOT, "Jagd: %s, Minute %d von %d (Finale ab %d). %d Spieler dabei.", EventMode.phaseName(), EventMode.clock() / 60_000,
-                h.rules().minutes(), h.rules().finaleAt(), online));
-        line(c, String.format(Locale.ROOT, "Unterwegs %d, an der Station zusammen %d, frei %d, kleine Aufgabe %d, Finale %d, beim Schatz %d.", travel, together, pool, solo,
-                finale, delivered));
-        line(c, String.format(Locale.ROOT, "Stationen: %d von %d geplanten, davon belegt %d. Treffen bisher: %d. Schnipsel: %d.", h.places().size(), h.rules().planned(), busy,
-                h.meetingsSoFar(), h.data().spots().size()));
+        line(c, String.format(Locale.ROOT, "Stationen: %d von %d geplanten, davon belegt %d. Wagen: %d. Treffen bisher: %d, Fahrten: %d. Landschaften: %d. Sprachchat: %s.",
+                h.places().size(), h.rules().planned(), busy, h.data().trains().cars().size(), h.meetingsSoFar(), h.ridesSoFar(), EventMode.sceneries().size(),
+                EventVoice.there() ? (h.rules().voice() ? "Gruppen an" : "aus (event.json)") : "nicht da"));
         if (!h.data().problems().isEmpty()) line(c, "Probleme in den Dateien: " + String.join("; ", h.data().problems()));
         line(c, EventBench.running() ? "Messung: " + EventBench.file() : "Messung: aus");
         return 1;
+    }
+
+    private static String names(List<Runner> rs) {
+        StringBuilder b = new StringBuilder();
+        for (Runner r : rs) b.append(b.length() > 0 ? ", " : "").append(r.name);
+        return b.toString();
     }
 
     private static int players(CommandContext<CommandSourceStack> c) {
@@ -182,13 +226,14 @@ public final class EventCommand {
         Hunt h = EventMode.hunt();
         for (Runner r : h.runners()) {
             StringBuilder b = new StringBuilder(r.name).append(": ").append(h.state(r).name().toLowerCase(Locale.ROOT));
+            if (r.at() != null) b.append(" in ").append(r.at().def.id());
+            if (r.ride() != null) b.append(" Zug ").append(r.ride().number);
             if (r.meeting() != null) {
-                b.append(" an ").append(r.meeting().place().def.id()).append(" mit ");
+                b.append(", nach ").append(r.meeting().place().def.id()).append(" mit ");
                 List<Runner> ps = h.partners(r);
                 for (int i = 0; i < ps.size(); i++) b.append(i > 0 ? ", " : "").append(ps.get(i).name);
             }
-            if (r.solo() != null) b.append(" (").append(r.solo().id()).append(String.format(Locale.ROOT, " bei %.0f %.0f %.0f)", r.solo().pos().x(), r.solo().pos().y(), r.solo().pos().z()));
-            b.append(String.format(Locale.ROOT, ", %d Kontakte, %d Stationen", r.contacts(), r.solved() + r.helped()));
+            b.append(String.format(Locale.ROOT, ", %d Kontakte, %d Stationen, %d Fahrten", r.contacts(), r.solved() + r.helped(), r.rides().size()));
             if (r.helped() > 0) b.append(" (").append(r.helped()).append(" mit Lösung)");
             line(c, b.toString());
         }
@@ -214,7 +259,7 @@ public final class EventCommand {
         List<String> problems = EventMode.reload();
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server: kronwerke/event/event.json fehlt.");
         EventData d = EventMode.hunt().data();
-        ok(c, "Gelesen: " + d.stations().size() + " von " + d.rules().planned() + " geplanten Stationen, " + d.spots().size() + " Schnipsel" + (d.treasure().pos() == null ? ", kein Schatz" : ", der Schatz")
+        ok(c, "Gelesen: " + d.stations().size() + " von " + d.rules().planned() + " geplanten Stationen, " + d.trains().cars().size() + " Reisewagen" + (d.treasure().pos() == null ? ", kein Schatz" : ", der Schatz")
                 + (problems.isEmpty() ? "." : ", " + problems.size() + " Probleme:"));
         for (String p : problems) line(c, "  " + p);
         return 1;
@@ -247,20 +292,19 @@ public final class EventCommand {
                 // a station to fill in: everything a riddle needs is there, with words that say what goes where
                 o = new JsonObject();
                 o.add("name", text(id, id));
-                JsonArray clues = new JsonArray();
-                clues.add(text("Hier steht das Ortsrätsel, das zu dieser Station führt.", "The place riddle that leads here."));
-                o.add("clues", clues);
                 JsonArray riddles = new JsonArray();
                 JsonObject r = new JsonObject();
+                r.addProperty("type", "answer");
+                r.addProperty("code", 4);
                 JsonArray pieces = new JsonArray();
-                pieces.add(text("Was der erste Spieler sieht.", "What the first player sees."));
-                pieces.add(text("Was der zweite Spieler sieht.", "What the second player sees."));
+                pieces.add(text("Die ersten zwei Ziffern: {c1}{c2}", "The first two digits: {c1}{c2}"));
+                pieces.add(text("Die letzten zwei Ziffern: {c3}{c4}", "The last two digits: {c3}{c4}"));
                 r.add("pieces", pieces);
                 JsonArray answers = new JsonArray();
-                answers.add("antwort");
+                answers.add("{code}");
                 r.add("answers", answers);
                 r.add("hint", text("Ein Tipp.", "A hint."));
-                r.add("solution", text("Die Lösung.", "The solution."));
+                r.add("solution", text("{code}", "{code}"));
                 riddles.add(r);
                 o.add("riddles", riddles);
             }
@@ -268,32 +312,10 @@ public final class EventCommand {
             Files.createDirectories(file.getParent());
             Files.writeString(file, new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o), StandardCharsets.UTF_8);
             EventMode.reload();
-            return ok(c, (existed ? "Station " + id + " steht jetzt hier." : "Station " + id + " angelegt: ") + (existed ? "" : "kronwerke/event/stations/" + id + ".json ausfüllen, dann /kw event reload."));
+            return ok(c, (existed ? "Station " + id + ": der Ausstiegspunkt ist jetzt hier." : "Station " + id + " angelegt, Ausstiegspunkt hier. Weiter: /kw event station car|door|origin|anchor "
+                    + id + ", Rätsel in kronwerke/event/stations/" + id + ".json, dann /kw event station check " + id + "."));
         } catch (Exception e) {
             return fail(c, "Konnte die Station nicht schreiben: " + e.getMessage());
-        }
-    }
-
-    private static int snippetAdd(CommandContext<CommandSourceStack> c) {
-        String id = StringArgumentType.getString(c, "id");
-        Path file = EventMode.DIR.resolve("snippets.json");
-        try {
-            JsonObject o = Files.isRegularFile(file) ? JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
-            JsonArray spots = o.get("spots") instanceof JsonArray a ? a : new JsonArray();
-            JsonArray kept = new JsonArray();
-            for (var e : spots) if (!(e.isJsonObject() && e.getAsJsonObject().has("id") && e.getAsJsonObject().get("id").getAsString().equals(id))) kept.add(e);
-            JsonObject s = new JsonObject();
-            s.addProperty("id", id);
-            s.add("pos", here(c.getSource()));
-            s.add("text", text("Ein Schnipsel, das hier versteckt liegt.", "A snippet hidden here."));
-            kept.add(s);
-            o.add("spots", kept);
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(o), StandardCharsets.UTF_8);
-            EventMode.reload();
-            return ok(c, "Schnipsel " + id + " liegt hier. Den Text in kronwerke/event/snippets.json schreiben, dann /kw event reload.");
-        } catch (Exception e) {
-            return fail(c, "Konnte den Schnipsel nicht schreiben: " + e.getMessage());
         }
     }
 

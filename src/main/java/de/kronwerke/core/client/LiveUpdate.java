@@ -172,6 +172,7 @@ public final class LiveUpdate {
     public static CompletableFuture<Void> takeIn(Set<After> after) {
         Minecraft mc = Minecraft.getInstance();
         PackVersion.reload();
+        VersionLabel.forget();
         if (after.contains(After.MENUS)) menus();
         return after.contains(After.RESOURCES) ? mc.reloadResourcePacks() : CompletableFuture.completedFuture(null);
     }

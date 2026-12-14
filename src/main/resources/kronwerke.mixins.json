@@ -158,7 +158,8 @@
     "CreativeTabsAccessor",
     "JourneyMapListenerMixin",
     "OreVeinsOverlayMixin",
-    "GuiTitleAccessor"
+    "GuiTitleAccessor",
+    "VersionLabelLoadingMixin"
   ],
   "injectors": {
     "defaultRequire": 0
