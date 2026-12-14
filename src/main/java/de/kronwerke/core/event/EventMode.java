@@ -821,7 +821,7 @@ public final class EventMode {
                     sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.35f, 1.0f);
                 } else {
                     p.sendSystemMessage(line(t.last.isEmpty() ? Text.t("event.solution.none", "Die Zeit ist um. Das zählt trotzdem!")
-                            : Text.t("event.solution", "Die Zeit ist um. Die Lösung war: %s. Das zählt trotzdem!", gold(t.last))));
+                            : Text.t("event.solution", "Die Zeit ist um. Die Lösung war: %s. Das zählt trotzdem!", gold(t.last.replaceAll("[.!]+$", "")))));
                 }
             }
             case PARTNER_LOST -> {

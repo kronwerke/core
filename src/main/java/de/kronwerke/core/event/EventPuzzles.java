@@ -131,6 +131,11 @@ public final class EventPuzzles {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) level.getChunk(x, z);
         for (String c : commands) {
             try {
+                // setblock with block data does nothing when the same block (state) is there already, so the
+                // data (a present's contents, a banner's pattern, a lever's state) would stay as it was: clear first
+                String[] t = c.strip().split(" +", 5);
+                if (t.length == 5 && t[0].equals("setblock") && t[4].contains("{") && !t[4].endsWith(" keep") && !t[4].endsWith(" destroy"))
+                    server.getCommands().performPrefixedCommand(src, "setblock " + t[1] + " " + t[2] + " " + t[3] + " minecraft:air");
                 server.getCommands().performPrefixedCommand(src, c);
             } catch (RuntimeException e) {
                 KronwerkeCore.LOGGER.warn("event: station {}: the command '{}' failed: {}", s.id(), c, e.toString());

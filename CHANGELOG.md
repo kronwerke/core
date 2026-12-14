@@ -2,6 +2,8 @@
 
 ## 1.0.15
 
+- A station's setup that sets a block with data (a present with its contents, a banner with its pattern, a lever's state) clears the block first: the game ignores a setblock of the block already there, so presents stayed empty and banners kept their old pattern.
+- The line "Die Lösung war: ..." no longer ends in a double full stop.
 - The book's "Zuletzt gelöst" and the line at the end of a puzzle show its solution with the values of the visit (the route of station 07 read "{route}").
 - The book's line in the train says what happens: with a partner the train takes both to their station; without one it says a new partner comes, if possible somebody not met yet (with few players somebody met before can come again).
 
