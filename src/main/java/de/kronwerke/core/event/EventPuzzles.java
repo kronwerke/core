@@ -79,6 +79,18 @@ public final class EventPuzzles {
         }
     }
 
+    /** The puzzle of the station was solved: its celebration (on_solve), once. */
+    static void solved(MinecraftServer server, String station) {
+        Puzzle pz = puzzles.get(station);
+        Hunt hunt = EventMode.hunt();
+        if (pz == null || hunt == null || hunt.place(station) == null) return;
+        Integer number = setUp.get(station);
+        if (number == null || !celebrated.add(station + "#" + number)) return;
+        run(server, hunt.place(station).def, pz.onSolve());
+    }
+
+    private static final Set<String> celebrated = new HashSet<>();
+
     /** Ends every visit (the evening stops or is reset). */
     static void endAll(MinecraftServer server, Hunt hunt) {
         if (hunt != null) for (Hunt.Place p : hunt.places()) if (setUp.containsKey(p.def.id())) end(server, p);
@@ -240,9 +252,10 @@ public final class EventPuzzles {
             }
             if (c.has("player")) {
                 AABB area = area(s, c.getAsJsonArray("area"));
+                // "B", "B|C" (a third counts as B), "any"
                 String role = c.get("player").getAsString().toUpperCase(java.util.Locale.ROOT);
                 for (Hunt.Runner r : m.members()) {
-                    if (!role.equals("ANY") && m.role(r.id) != role.charAt(0) - 'A') continue;
+                    if (!role.equals("ANY") && role.indexOf((char) ('A' + Math.min(2, m.role(r.id)))) < 0) continue;
                     ServerPlayer p = level.getServer().getPlayerList().getPlayer(UUID.fromString(r.id));
                     if (p != null && p.level() == level && area.contains(p.position())) return true;
                 }

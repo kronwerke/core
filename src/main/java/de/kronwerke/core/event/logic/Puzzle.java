@@ -93,6 +93,13 @@ public final class Puzzle {
         return out;
     }
 
+    /** The commands run when the puzzle is solved (a celebration), with the words filled in. */
+    public List<String> onSolve() {
+        List<String> out = new ArrayList<>();
+        for (String c : riddle.onSolve()) out.add(fill(c));
+        return out;
+    }
+
     /** The conditions with this visit's words filled into every text in them. */
     public List<JsonObject> conditions() {
         List<JsonObject> out = new ArrayList<>();

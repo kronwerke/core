@@ -63,9 +63,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
 
     /** The timings of the evening, in seconds unless named otherwise. */
     public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
-            int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
+            int hint2After, int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
             String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car) {
-        public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 480, 180, 90, 120, 30, 120, 90, 60, 120,
+        public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 360, 480, 180, 90, 120, 30, 120, 90, 60, 120,
                 "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT);
 
         public static Rules parse(JsonObject o) {
@@ -81,7 +81,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             }
             return new Rules(o.has("title") ? o.get("title") : d.title, num(o, "minutes", d.minutes, 5, 600), num(o, "finale_at", d.finaleAt, 0, 600),
                     num(o, "trio_after", d.trioAfter, 0, 600), num(o, "trio_window", d.trioWindow, 0, 600), num(o, "arrive_timeout", d.arriveTimeout, 10, 900),
-                    num(o, "travel_timeout", d.travelTimeout, 30, 3600), num(o, "hint_after", d.hintAfter, 0, 3600), num(o, "solution_after", d.solutionAfter, 10, 7200),
+                    num(o, "travel_timeout", d.travelTimeout, 30, 3600), num(o, "hint1_after", num(o, "hint_after", d.hintAfter, 0, 3600), 0, 3600), num(o, "hint2_after", d.hint2After, 0, 3600),
+                    num(o, "solution_after", d.solutionAfter, 10, 7200),
                     num(o, "repeat_after", d.repeatAfter, 0, 3600), num(o, "revisit_after", d.revisitAfter, 0, 3600), num(o, "afk_after", d.afkAfter, 20, 3600),
                     num(o, "min_ride", d.minRide, 3, 600), num(o, "ride_max", d.rideMax, 10, 3600), num(o, "hold_max", d.holdMax, 0, 3600),
                     num(o, "board_timeout", d.boardTimeout, 5, 3600), num(o, "lobby_board_timeout", d.lobbyBoardTimeout, 5, 3600),
@@ -188,7 +189,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      */
     public record Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
             List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count, List<Variant> variants,
-            List<String> setup, List<String> reset, List<JsonObject> conditions, int hold) {
+            List<String> setup, List<String> reset, List<JsonObject> conditions, int hold, List<JsonElement> hints, List<String> onSolve) {
         /** A riddle answered in the book, as before the trains. */
         public Riddle(List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution) {
             this(Type.ANSWER, pieces, answers, hint, solution, 0, 5, List.of(), "", List.of(), "", List.of(), 0);
@@ -197,7 +198,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         /** A riddle without variants, commands or conditions. */
         public Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
                 List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count) {
-            this(type, pieces, answers, hint, solution, code, window, buttons, item, hide, target, plates, count, List.of(), List.of(), List.of(), List.of(), 0);
+            this(type, pieces, answers, hint, solution, code, window, buttons, item, hide, target, plates, count, List.of(), List.of(), List.of(), List.of(), 0,
+                    hint == null ? List.of() : List.of(hint), List.of());
         }
 
         /** Whether the answer is right, with {code} standing for this visit's code. */
@@ -221,14 +223,15 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * named spots of its puzzles, and its riddles. The car's doors are where the car shape has
      * them; doors adds blocks of a door of its own (a gate of the box), opened with the entry.
      */
-    public record Station(String id, JsonElement name, Pos pos, Pos origin, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles) {
+    public record Station(String id, JsonElement name, Pos pos, Pos origin, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles,
+            Meta meta) {
         /** A station with a riddle answered in the book and nothing else (tests). */
         public Station(String id, JsonElement name, Pos pos, List<Riddle> riddles) {
-            this(id, name, pos, pos, 18, null, List.of(), Map.of(), riddles);
+            this(id, name, pos, pos, 18, null, List.of(), Map.of(), riddles, Meta.NONE);
         }
 
         public Station(String id, JsonElement name, Pos pos, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles) {
-            this(id, name, pos, pos, box, car, doors, anchors, riddles);
+            this(id, name, pos, pos, box, car, doors, anchors, riddles, Meta.NONE);
         }
 
         public Anchor anchor(String id) {
@@ -240,6 +243,22 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             if (p == null || !p.dim().equals(pos.dim())) return false;
             return Math.abs(p.x() - pos.x()) <= box && Math.abs(p.z() - pos.z()) <= box && p.y() > pos.y() - box && p.y() < pos.y() + box;
         }
+    }
+
+    /** Where a role steps out in a box split in halves: a place from the station's origin and the way to look. */
+    public record Spawn(double x, double y, double z, float yaw) {
+    }
+
+    /**
+     * What the order of the stations goes by, and what a station wants beside its puzzle:
+     * family (talk, look, move, ear, try), difficulty (1 to 5) and minutes for the pairing's
+     * preferences; spawns per role ("A", "B", "C"; a third without one goes with A); items
+     * taken from the players when they leave the box; the times of the two hints and of the
+     * solution where they differ from event.json (-1: as there).
+     */
+    public record Meta(String family, int difficulty, int minutes, Map<String, Spawn> spawns, List<String> takeBack, int hint1After, int hint2After,
+            int solutionAfter) {
+        public static final Meta NONE = new Meta("", 2, 5, Map.of(), List.of(), -1, -1, -1);
     }
 
     /** The place where every trail ends (in the lobby). pieces are the words the players carry, one each, in order; chest is where the engine puts the treasure chest when the finale begins. */
@@ -379,7 +398,17 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (o.get("doors") instanceof JsonArray d) d.forEach(e -> doors.add(Door.parse(e, pos.dim())));
         double box = o.has("box") ? Math.max(4, o.get("box").getAsDouble()) : 18;
         Pos origin = o.has("origin") ? Pos.parse(o.get("origin"), pos.dim()) : new Pos(pos.dim(), Math.floor(pos.x()), Math.floor(pos.y()), Math.floor(pos.z()));
-        return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles));
+        Map<String, Spawn> spawns = new LinkedHashMap<>();
+        if (o.get("spawns") instanceof JsonObject sp) {
+            for (var e : sp.entrySet()) {
+                JsonArray a = e.getValue().getAsJsonArray();
+                spawns.put(e.getKey().toUpperCase(Locale.ROOT), new Spawn(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble(), a.size() > 3 ? a.get(3).getAsFloat() : 0f));
+            }
+        }
+        Meta meta = new Meta(o.has("family") ? o.get("family").getAsString().toLowerCase(Locale.ROOT) : "", o.has("difficulty") ? o.get("difficulty").getAsInt() : 2,
+                o.has("minutes") ? o.get("minutes").getAsInt() : 5, Map.copyOf(spawns), strings(o.get("take_back")), o.has("hint1_after") ? o.get("hint1_after").getAsInt() : -1,
+                o.has("hint2_after") ? o.get("hint2_after").getAsInt() : -1, o.has("solution_after") ? o.get("solution_after").getAsInt() : -1);
+        return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles), meta);
     }
 
     /** One riddle; null (and a problem named) where it cannot be played. */
@@ -444,8 +473,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             }
         }
         for (String n : needed) if (!anchors.containsKey(n)) throw new IllegalArgumentException("the anchor " + n + " is not there (/kw event station anchor)");
-        return new Riddle(type, List.copyOf(pieces), answers, r.get("hint"), r.get("solution"), code, window, buttons, item, hide, target, plates, count,
-                List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold);
+        List<JsonElement> hints = r.has("hints") ? texts(r.get("hints")) : texts(r.get("hint"));
+        return new Riddle(type, List.copyOf(pieces), answers, hints.isEmpty() ? null : hints.get(0), r.get("solution"), code, window, buttons, item, hide, target, plates,
+                count, List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold, hints, strings(r.get("on_solve")));
     }
 
     private static List<JsonElement> texts(JsonElement e) {

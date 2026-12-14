@@ -122,7 +122,8 @@ class HuntTest {
         assertEquals(State.TOGETHER, h.state(a));
         assertTrue(h.rides().isEmpty());
         assertEquals(Hunt.Answer.WRONG, h.answer("a", "Regen", 40_000));
-        assertEquals(Hunt.Answer.RIGHT, h.answer("b", " SCHNEE! ", 41_000));
+        assertEquals(Hunt.Answer.COOLDOWN, h.answer("b", " SCHNEE! ", 41_000));
+        assertEquals(Hunt.Answer.RIGHT, h.answer("b", " SCHNEE! ", 45_000));
         n = h.drain();
         assertTrue(kinds(n, "a").contains(Kind.SOLVED));
         assertEquals(1, a.contacts());
@@ -330,7 +331,7 @@ class HuntTest {
         assertEquals("Vorne " + p.code.substring(0, 2), front);
         assertEquals("Hinten " + p.code.substring(2), back);
         assertEquals(Hunt.Answer.WRONG, h.answer("a", p.code.equals("0000") ? "1111" : "0000", 41_000));
-        assertEquals(Hunt.Answer.RIGHT, h.answer("a", p.code, 42_000));
+        assertEquals(Hunt.Answer.RIGHT, h.answer("a", p.code, 47_000));
         // codes differ from visit to visit
         Set<String> codes = new java.util.HashSet<>();
         for (int i = 0; i < 20; i++) codes.add(new Puzzle_(s, r, i).code);

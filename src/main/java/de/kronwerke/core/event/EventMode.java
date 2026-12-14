@@ -81,6 +81,8 @@ public final class EventMode {
     private static final Map<UUID, Track> tracks = new HashMap<>();
     private static final Map<String, ServerBossEvent> bars = new HashMap<>();
     private static List<String> sceneries = List.of();
+    /** Who the hunt put into adventure mode, to be given survival back when it stops. */
+    private static final java.util.Set<UUID> adventure = new java.util.HashSet<>();
 
     /** What the server keeps for a player beside the machine: whether they moved lately, and what the book shows of the last station. */
     private static final class Track {
@@ -312,7 +314,10 @@ public final class EventMode {
     public static void stop() {
         if (hunt == null) return;
         stopped = true;
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) takeBack(p, true);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            takeBack(p, true);
+            if (adventure.remove(p.getUUID()) && p.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.ADVENTURE) p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        }
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
         bars.clear();
         EventPuzzles.endAll(server, hunt);
@@ -475,6 +480,11 @@ public final class EventMode {
                 t.pitch = p.getXRot();
             }
             hunt.move(r.id, pos(p), real - t.moved < afk, clock);
+            // in the boxes and the trains nobody breaks or places blocks
+            if (p.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SURVIVAL && !EventBots.is(p)) {
+                p.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
+                adventure.add(p.getUUID());
+            }
             // a train waiting at its door: is the player in its car (no car there: as good as in it)
             Hunt.Ride ride = r.ride();
             if (ride != null && ride.boarding()) {
@@ -531,6 +541,7 @@ public final class EventMode {
                     ServerPlayer pl = player(r);
                     boolean out = pl == null || (clock - m.togetherSince() >= 3000 && !EventTrains.inside(car, shape, pl));
                     if (out) continue;
+                    if (spawn(m, r) != null) continue;
                     int role = m.role(r.id);
                     if (role < exitName.length) exitName[role] = r.name;
                     else entry = true;
@@ -542,7 +553,7 @@ public final class EventMode {
             if (car == null) continue;
             for (int i = 0; i < exitName.length; i++) {
                 String key = s.id() + ":exit" + i;
-                EventTrains.door(server, key, List.of(EventTrains.door(car, shape, shape.exits().get(i))), exitName[i] != null);
+                EventTrains.door(server, key, List.of(EventTrains.door(car, shape, shape.exits().get(i))), exitName[i] != null || boarding.contains(s.id()));
                 String want = exitName[i];
                 if (!java.util.Objects.equals(labels.get(key), want)) {
                     EventTrains.label(server, key, car, shape, shape.exits().get(i), want);
@@ -642,6 +653,10 @@ public final class EventMode {
             }
             case DEPART -> {
                 String[] parts = n.text().split("\\|");
+                // what the box handed out stays in the box
+                EventData.Station left = hunt.data().station(parts[0]);
+                if (left != null) takeItems(p, left.meta().takeBack());
+                takeBack(p, false);
                 Car from = parts[0].equals("lobby") ? lobbyCarOf(p) : car(parts[0]);
                 Car to = travelCar(Integer.parseInt(parts[1]));
                 EventTrains.move(p, from, to, shape, null);
@@ -662,6 +677,12 @@ public final class EventMode {
             }
             case TOGETHER -> {
                 give(p, r);
+                // a box split in halves: each steps out on their own side
+                EventData.Spawn sp = m == null ? null : spawn(m, r);
+                if (sp != null) {
+                    Pos o = m.place().def.origin();
+                    EventTrains.move(p, null, null, shape, new Pos(o.dim(), o.x() + sp.x(), o.y() + sp.y(), o.z() + sp.z()));
+                }
                 // a subtitle wider than the screen is cut at both sides: a trio's two names go to the chat line below instead
                 List<Runner> ps = hunt.partners(r);
                 title(p, Text.t("event.title.together", "Gefunden!"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
@@ -674,10 +695,13 @@ public final class EventMode {
                 }
                 sound(p, SoundEvents.PLAYER_LEVELUP, 1.4f);
             }
-            case HINT_READY -> p.sendSystemMessage(line(Text.t("event.hint.ready", "Knifflig? Ein Tipp liegt bereit: %s", button("/jagd tipp",
-                    Text.t("event.hint.button", "[Tipp zeigen]")))));
+            case HINT_READY -> p.sendSystemMessage(line(Text.t(n.text().equals("0") ? "event.hint.ready" : "event.hint2.ready",
+                    n.text().equals("0") ? "Knifflig? Ein Tipp liegt bereit: %s" : "Ein zweiter Tipp liegt bereit: %s", button("/jagd tipp", Text.t("event.hint.button", "[Tipp zeigen]")))));
             case HINT -> {
-                if (m != null) p.sendSystemMessage(line(Text.t("event.hint", "Tipp: %s", Component.literal(fill(m, r, m.riddle().hint(), lang)).withStyle(ChatFormatting.WHITE))));
+                int i = Integer.parseInt(n.text());
+                if (m != null && i < m.riddle().hints().size()) {
+                    p.sendSystemMessage(line(Text.t("event.hint", "Tipp: %s", Component.literal(fill(m, r, m.riddle().hints().get(i), lang)).withStyle(ChatFormatting.WHITE))));
+                }
             }
             case WRONG -> {
                 t.wrong = n.text();
@@ -685,6 +709,7 @@ public final class EventMode {
                 sound(p, SoundEvents.NOTE_BLOCK_BASS.value(), 0.8f);
             }
             case SOLVED, SOLUTION -> {
+                EventPuzzles.solved(server, n.text().substring(0, n.text().lastIndexOf('#')));
                 takeBack(p, false);
                 t.lastKind = n.kind() == Kind.SOLVED ? "solved" : "solution";
                 t.last = solution(n.text(), lang);
@@ -839,6 +864,30 @@ public final class EventMode {
         }
     }
 
+    /** Where a member steps out in a box split in halves: their role's spawn (a third without one goes with the first), or null. */
+    static EventData.Spawn spawn(Hunt.Meeting m, Runner r) {
+        var spawns = m.place().def.meta().spawns();
+        if (spawns.isEmpty()) return null;
+        String role = String.valueOf((char) ('A' + Math.min(2, m.role(r.id))));
+        EventData.Spawn sp = spawns.get(role);
+        return sp != null ? sp : spawns.get("A");
+    }
+
+    /** Every stack of these items out of the player's inventory (what a box handed out or let them pick up). */
+    static void takeItems(ServerPlayer p, List<String> ids) {
+        if (ids.isEmpty()) return;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty()) continue;
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+            if (ids.contains(id)) inv.setItem(i, ItemStack.EMPTY);
+        }
+        if (p.containerMenu != null && ids.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.containerMenu.getCarried().getItem()).toString())) {
+            p.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+    }
+
     /** Takes back what the hunt handed out for a station; with all, the last piece too. */
     static void takeBack(ServerPlayer p, boolean all) {
         var inv = p.getInventory();
@@ -918,12 +967,18 @@ public final class EventMode {
             EventData.Piece pd = m.together() ? pieceDef(r) : null;
             if (pd != null && !pd.give().isEmpty()) o.addProperty("piece_item", pd.give());
             o.addProperty("hint_ready", m.hintReady());
-            if (m.hintTaken()) o.addProperty("hint", fill(m, r, m.riddle().hint(), lang));
+            JsonArray hints = new JsonArray();
+            for (int i = 0; i < m.hintsTaken() && i < m.riddle().hints().size(); i++) hints.add(fill(m, r, m.riddle().hints().get(i), lang));
+            o.add("hints", hints);
+            if (hints.size() > 0) o.addProperty("hint", hints.get(hints.size() - 1).getAsString());
             if (m.together()) {
-                long left = hunt.rules().solutionAfter() * 1000L - (clock - m.togetherSince());
+                long left = hunt.solutionAt(m.place()) * 1000L - (clock - m.togetherSince());
                 o.addProperty("solution_in", Math.max(0, left / 1000));
-                long hint = hunt.rules().hintAfter() * 1000L - (clock - m.togetherSince());
-                o.addProperty("hint_in", Math.max(0, hint / 1000));
+                int next = m.hintsReady();
+                if (next < Math.min(2, m.riddle().hints().size())) {
+                    long hint = hunt.hintAt(m.place(), next) * 1000L - (clock - m.togetherSince());
+                    o.addProperty("hint_in", Math.max(0, hint / 1000));
+                }
             }
         }
         o.addProperty("wrong", t.wrong);
@@ -1019,6 +1074,7 @@ public final class EventMode {
         switch (res) {
             case NO_STATION -> p.sendSystemMessage(Text.t("event.answer.none", "Gerade gibt es nichts zu lösen.").withStyle(ChatFormatting.GRAY));
             case NOT_TOGETHER -> p.sendSystemMessage(Text.t("event.answer.wait", "Wartet, bis ihr beide an der Station seid.").withStyle(ChatFormatting.GRAY));
+            case COOLDOWN -> p.sendSystemMessage(Text.t("event.answer.cooldown", "Kurz durchatmen: nach einer falschen Antwort zählt die nächste erst nach ein paar Sekunden.").withStyle(ChatFormatting.GRAY));
             case NOT_IN_BOOK -> p.sendSystemMessage(Text.t("event.answer.here", "Dieses Rätsel löst ihr in der Station, nicht im Buch.").withStyle(ChatFormatting.GRAY));
             default -> {
             }
@@ -1030,6 +1086,11 @@ public final class EventMode {
         if (hunt == null || stopped) return;
         if (!hunt.hint(p.getUUID().toString())) {
             p.sendSystemMessage(Text.t("event.hint.notyet", "Der Tipp kommt nach %s Minuten an der Station.", hunt.rules().hintAfter() / 60).withStyle(ChatFormatting.GRAY));
+        } else {
+            Runner r = hunt.runner(p.getUUID().toString());
+            if (r != null && r.meeting() != null && r.meeting().hintsTaken() >= r.meeting().hintsReady() && r.meeting().hintsReady() < Math.min(2, r.meeting().riddle().hints().size())) {
+                p.sendSystemMessage(Text.t("event.hint2.notyet", "Der nächste Tipp kommt etwas später.").withStyle(ChatFormatting.GRAY));
+            }
         }
         notesNow();
     }

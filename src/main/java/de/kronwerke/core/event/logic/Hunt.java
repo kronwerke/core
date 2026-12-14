@@ -99,6 +99,9 @@ public final class Hunt {
         /** "station#riddle" for every riddle the player was given: one seen is not given again. */
         final Set<String> riddles = new HashSet<>();
         int solved, helped, firstRole, trios;
+        /** The family and difficulty of the last station, for the order of the next. */
+        String lastFamily = "";
+        int lastDifficulty;
         boolean finale, delivered;
         int piece = -1;
         /** How long each time without a partner lasted, each ride, and each wait in a car for the partner. */
@@ -207,7 +210,9 @@ public final class Hunt {
         final int riddle;
         final Puzzle puzzle;
         long together = -1;
-        boolean hintReady, hintTaken;
+        /** How many hints are there to take, how many were taken; when the last wrong answer came. */
+        int hintsReady, hintsTaken;
+        long lastWrong = Long.MIN_VALUE / 2;
 
         Meeting(int number, Place place, long created, int riddle, Puzzle puzzle) {
             this.number = number;
@@ -259,12 +264,21 @@ public final class Hunt {
             return roles.getOrDefault(id, 0);
         }
 
+        /** A hint waits to be taken. */
         public boolean hintReady() {
-            return hintReady;
+            return hintsReady > hintsTaken;
+        }
+
+        public int hintsTaken() {
+            return hintsTaken;
+        }
+
+        public int hintsReady() {
+            return hintsReady;
         }
 
         public boolean hintTaken() {
-            return hintTaken;
+            return hintsTaken > 0;
         }
     }
 
@@ -637,7 +651,10 @@ public final class Hunt {
 
     // ---- what players do ----
 
-    public enum Answer { RIGHT, WRONG, NOT_TOGETHER, NO_STATION, NOT_IN_BOOK }
+    public enum Answer { RIGHT, WRONG, NOT_TOGETHER, NO_STATION, NOT_IN_BOOK, COOLDOWN }
+
+    /** Milliseconds after a wrong answer before the next one counts. */
+    public static final long COOLDOWN = 5000;
 
     public Answer answer(String id, String text, long now) {
         Runner r = runners.get(id);
@@ -645,10 +662,13 @@ public final class Hunt {
         Meeting m = r.meeting;
         if (!m.together()) return Answer.NOT_TOGETHER;
         if (m.riddle().type() != EventData.Type.ANSWER) return Answer.NOT_IN_BOOK;
+        // after a wrong answer the group waits a moment, so a small answer space is not simply tried through
+        if (now - m.lastWrong < COOLDOWN) return Answer.COOLDOWN;
         if (m.puzzle.answer(text)) {
             solve(m, now, false);
             return Answer.RIGHT;
         }
+        m.lastWrong = now;
         for (Runner x : m.members) notes.add(new Note(Kind.WRONG, x.id, r.name + ": " + text));
         return Answer.WRONG;
     }
@@ -694,11 +714,11 @@ public final class Hunt {
     /** The hint, once the time for it has come; shown to everybody at the station. */
     public boolean hint(String id) {
         Runner r = runners.get(id);
-        if (r == null || r.meeting == null || !r.meeting.hintReady) return false;
+        if (r == null || r.meeting == null || r.meeting.hintsReady == 0) return false;
         Meeting m = r.meeting;
-        if (!m.hintTaken) {
-            m.hintTaken = true;
-            for (Runner x : m.members) note(Kind.HINT, x, r.name);
+        if (m.hintsTaken < m.hintsReady) {
+            m.hintsTaken++;
+            for (Runner x : m.members) note(Kind.HINT, x, String.valueOf(m.hintsTaken - 1));
         }
         return true;
     }
@@ -927,6 +947,17 @@ public final class Hunt {
 
     // ---- the stations ----
 
+    /** Seconds after the group is together when hint n (0 or 1) comes: the station's own time, else event.json's. */
+    public int hintAt(Place p, int n) {
+        EventData.Meta mt = p.def.meta();
+        int own = n == 0 ? mt.hint1After() : mt.hint2After();
+        return own >= 0 ? own : n == 0 ? rules.hintAfter() : rules.hint2After();
+    }
+
+    public int solutionAt(Place p) {
+        return p.def.meta().solutionAfter() >= 0 ? p.def.meta().solutionAfter() : rules.solutionAfter();
+    }
+
     private void meeting(Meeting m, long now) {
         if (!m.together()) {
             if (m.members.size() >= 2 && m.arrived.size() == m.members.size()) {
@@ -952,11 +983,11 @@ public final class Hunt {
             if (!absent.isEmpty()) drop(m, absent, now);
             return;
         }
-        if (!m.hintReady && now - m.together >= rules.hintAfter() * 1000L) {
-            m.hintReady = true;
-            for (Runner r : m.members) note(Kind.HINT_READY, r, "");
+        if (m.hintsReady < m.riddle().hints().size() && m.hintsReady < 2 && now - m.together >= hintAt(m.place, m.hintsReady) * 1000L) {
+            m.hintsReady++;
+            for (Runner r : m.members) note(Kind.HINT_READY, r, String.valueOf(m.hintsReady - 1));
         }
-        if (now - m.together >= rules.solutionAfter() * 1000L) solve(m, now, true);
+        if (now - m.together >= solutionAt(m.place) * 1000L) solve(m, now, true);
     }
 
     /** Players leave a meeting: they get somebody else, and whoever is left with nobody does too (riding on from the station). */
@@ -991,6 +1022,8 @@ public final class Hunt {
         p.meeting = null;
         for (Runner r : m.members) {
             r.visited.add(p.def.id());
+            r.lastFamily = p.def.meta().family();
+            r.lastDifficulty = p.def.meta().difficulty();
             if (helped) r.helped++;
             else r.solved++;
             r.meeting = null;
@@ -1148,8 +1181,29 @@ public final class Hunt {
             }
             if (cands.isEmpty()) return null;
         }
-        cands.sort(Comparator.<Place>comparingLong(p -> p.lastUsed).thenComparingInt(p -> p.uses).thenComparingInt(p -> p.offset));
+        cands.sort(Comparator.<Place>comparingInt(p -> penalty(p, who, now)).thenComparingLong(p -> p.lastUsed).thenComparingInt(p -> p.uses)
+                .thenComparingInt(p -> p.offset));
         return cands.get(0);
+    }
+
+    /**
+     * How badly a station fits the order of these players' evenings (docs/EVENT.md): the first
+     * station an easy one, never the same family twice in a row, no two hard ones in a row, the
+     * hardest not before the third station, and short ones late in the evening. Preferences
+     * only: a station that is free beats a wait.
+     */
+    private int penalty(Place p, List<Runner> who, long now) {
+        EventData.Meta mt = p.def.meta();
+        int pen = 0;
+        for (Runner r : who) {
+            int done = r.solved + r.helped;
+            if (done == 0 && mt.difficulty() > 2) pen += 3;
+            if (done < 2 && mt.difficulty() >= 4) pen += 4;
+            if (!mt.family().isEmpty() && mt.family().equals(r.lastFamily)) pen += 3;
+            if (mt.difficulty() >= 3 && r.lastDifficulty >= 3) pen += 2;
+        }
+        if (now >= 60 * 60_000L && mt.minutes() > 5) pen += 2;
+        return pen;
     }
 
     private void form(Place p, List<Runner> who, long now) {

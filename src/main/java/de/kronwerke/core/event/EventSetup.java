@@ -240,6 +240,28 @@ final class EventSetup {
         return 1;
     }
 
+    /** Barrier walls round the box (32 x 32 from its origin, 8 below to 40 above), only where there is air. */
+    static int stationWalls(CommandContext<CommandSourceStack> c) {
+        String id;
+        try {
+            id = id(c);
+        } catch (IllegalStateException e) {
+            return fail(c, e.getMessage());
+        }
+        if (!EventMode.on() || EventMode.hunt().data().station(id) == null) return fail(c, "Station " + id + " gibt es nicht.");
+        EventData.Station s = EventMode.hunt().data().station(id);
+        ServerLevel level = EventTrains.level(c.getSource().getServer(), s.origin().dim());
+        int x = (int) s.origin().x(), y = (int) s.origin().y(), z = (int) s.origin().z();
+        List<String> fills = List.of(
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:barrier replace minecraft:air", x - 1, y - 8, z - 1, x + 32, y + 40, z - 1),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:barrier replace minecraft:air", x - 1, y - 8, z + 32, x + 32, y + 40, z + 32),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:barrier replace minecraft:air", x - 1, y - 8, z, x - 1, y + 40, z + 31),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:barrier replace minecraft:air", x + 32, y - 8, z, x + 32, y + 40, z + 31));
+        var src = c.getSource().getServer().createCommandSourceStack().withLevel(level).withPermission(4).withSuppressedOutput();
+        for (String f : fills) c.getSource().getServer().getCommands().performPrefixedCommand(src, f);
+        return ok(c, "Station " + id + ": Barrieren um die Box (" + (x - 1) + " " + (z - 1) + " bis " + (x + 32) + " " + (z + 32) + ").");
+    }
+
     // ---- the lobby ----
 
     private static Path trains() {

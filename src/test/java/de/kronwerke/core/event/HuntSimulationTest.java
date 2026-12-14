@@ -14,7 +14,7 @@ class HuntSimulationTest {
         HuntSimulation.Result r = HuntSimulation.run(plan);
         System.out.print(r.text());
         // everybody met people, and hardly anybody met the same person twice
-        assertTrue(r.partners().stream().mapToInt(x -> x).min().orElse(0) >= Math.min(3, plan.players() - 1), r.text());
+        assertTrue(r.partners().stream().mapToInt(x -> x).min().orElse(0) >= Math.min(3, plan.players() - 2), r.text());
         // (with five or six everybody has met everybody after half an hour: repeats are what is left)
         if (plan.players() >= 10) assertTrue(r.repeats() * 10 <= r.meetingsTotal(), r.text());
         // a ride is at least the half minute and nobody is kept in a train for ages

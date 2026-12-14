@@ -229,9 +229,8 @@ public final class HuntBook extends Screen {
                 yy = wrap(g, piece, x, yy, w, JournalPages.INK) + 4;
                 yy = wrap(g, tr("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt."), x, yy, w, JournalPages.INK_FADE) + 4;
                 if (!station) yy = wrap(g, tr("event.book.in_box", "Dieses Rätsel löst ihr in der Station. Gelöst, geht die Tür zum Zug auf."), x, yy, w, JournalPages.INK_FADE) + 4;
-                if (ClientHunt.has("hint")) {
-                    yy = wrap(g, tr("event.book.hint", "Tipp: %s", ClientHunt.str("hint")), x, yy, w, JournalPages.INK_GREEN) + 4;
-                } else if (ClientHunt.bool("hint_ready")) {
+                for (String tip : ClientHunt.list("hints")) yy = wrap(g, tr("event.book.hint", "Tipp: %s", tip), x, yy, w, JournalPages.INK_GREEN) + 4;
+                if (ClientHunt.bool("hint_ready")) {
                     int[] at = plate(g, Ui.fit(font, tr("event.book.hint_button", "Tipp zeigen"), w - 16), x, yy, mx, my, false);
                     // clickable only where it can be seen
                     if (at[1] >= top && at[3] <= bottom) hint = at;
