@@ -284,24 +284,60 @@ public final class Scenery {
         Map<Long, Integer> ground = new HashMap<>();
         for (var en : world.entrySet()) {
             BlockState st = en.getValue();
-            if (!st.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) continue;
-            if (st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+            if (tree(st) || !st.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) continue;
             BlockPos p = en.getKey();
             ground.merge(column(p), p.getY(), Math::max);
+        }
+        java.util.function.ToIntFunction<BlockPos> drop = p -> {
+            int across = Math.abs(p.getX() * rx + p.getZ() * rz);
+            Integer top = ground.get(column(p));
+            if (top == null || across <= lane + GAP) return 0;
+            int allowed = (int) Math.floor((across - (lane + GAP + 1)) * 0.5);
+            return Math.max(0, top - allowed);
+        };
+        // a tree goes down as one piece, by as much as the ground under its trunk, so no crown is torn off and left floating
+        Map<BlockPos, Integer> treeDrop = new HashMap<>();
+        for (var en : world.entrySet()) {
+            BlockPos start = en.getKey();
+            if (!tree(en.getValue()) || treeDrop.containsKey(start)) continue;
+            List<BlockPos> part = new ArrayList<>();
+            java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+            todo.add(start);
+            treeDrop.put(start, 0);
+            BlockPos base = start;
+            boolean baseLog = false;
+            while (!todo.isEmpty()) {
+                BlockPos p = todo.poll();
+                part.add(p);
+                boolean log = world.get(p).is(net.minecraft.tags.BlockTags.LOGS);
+                if ((log && (!baseLog || p.getY() < base.getY())) || (!baseLog && !log && p.getY() < base.getY())) {
+                    base = p;
+                    baseLog = log;
+                }
+                for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos q = p.offset(dx, dy, dz);
+                    BlockState qs = world.get(q);
+                    if (qs != null && tree(qs) && !treeDrop.containsKey(q)) {
+                        treeDrop.put(q, 0);
+                        todo.add(q);
+                    }
+                }
+            }
+            int d = drop.applyAsInt(base);
+            for (BlockPos p : part) treeDrop.put(p, d);
         }
         Map<BlockPos, BlockState> out = new LinkedHashMap<>();
         for (var en : world.entrySet()) {
             BlockPos p = en.getKey();
-            int across = Math.abs(p.getX() * rx + p.getZ() * rz);
-            int drop = 0;
-            Integer top = ground.get(column(p));
-            if (top != null && across > lane + GAP) {
-                int allowed = (int) Math.floor((across - (lane + GAP + 1)) * 0.5);
-                drop = Math.max(0, top - allowed);
-            }
-            out.putIfAbsent(drop == 0 ? p : p.below(drop), en.getValue());
+            Integer t = treeDrop.get(p);
+            int d = t != null ? t : drop.applyAsInt(p);
+            out.putIfAbsent(d == 0 ? p : p.below(d), en.getValue());
         }
         return out;
+    }
+
+    private static boolean tree(BlockState st) {
+        return st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES);
     }
 
     private static long column(BlockPos p) {
