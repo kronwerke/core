@@ -228,6 +228,7 @@ public final class Scenery {
             int out = Integer.signum(across) * GAP;
             world.put(new BlockPos(dx + out * rx, dy, dz + out * rz), st);
         }
+        world = lowered(world, rx, rz, lane);
         int length = Math.abs(fwd.getStepX()) == 1 ? size[0] : size[2];
         // the strip's first block along its axis, counted from the track's floor block
         int first = Math.abs(fwd.getStepX()) == 1 ? -origin[0] : -origin[2];
@@ -271,6 +272,40 @@ public final class Scenery {
         }
         bytes.values().forEach(ByteBufferBuilder::close);
         return new Mesh(buffers, Math.max(16, length), first, facing, hash);
+    }
+
+    /**
+     * Where the track ran through a cutting, the land beside it stood higher than the car and the
+     * windows looked onto a wall of dirt. Every column of land is lowered, as a whole with what grows
+     * on it, until its ground lies no higher than a gentle slope rising from the car's floor: next to
+     * the car level with the floor, then about one block up for every two blocks further out.
+     */
+    private static Map<BlockPos, BlockState> lowered(Map<BlockPos, BlockState> world, int rx, int rz, int lane) {
+        Map<Long, Integer> ground = new HashMap<>();
+        for (var en : world.entrySet()) {
+            BlockState st = en.getValue();
+            if (!st.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) continue;
+            if (st.is(net.minecraft.tags.BlockTags.LOGS) || st.is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+            BlockPos p = en.getKey();
+            ground.merge(column(p), p.getY(), Math::max);
+        }
+        Map<BlockPos, BlockState> out = new LinkedHashMap<>();
+        for (var en : world.entrySet()) {
+            BlockPos p = en.getKey();
+            int across = Math.abs(p.getX() * rx + p.getZ() * rz);
+            int drop = 0;
+            Integer top = ground.get(column(p));
+            if (top != null && across > lane + GAP) {
+                int allowed = (int) Math.floor((across - (lane + GAP + 1)) * 0.5);
+                drop = Math.max(0, top - allowed);
+            }
+            out.putIfAbsent(drop == 0 ? p : p.below(drop), en.getValue());
+        }
+        return out;
+    }
+
+    private static long column(BlockPos p) {
+        return ((long) p.getX() << 32) ^ (p.getZ() & 0xffffffffL);
     }
 
     private static RenderType layer(RenderType rt) {

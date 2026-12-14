@@ -19,6 +19,9 @@ public final class QuietTitles {
     private static Object dimensions;
     private static Field enabled;
     private static Field manager;
+    private static Field rendererField;
+    private static Field rendererOn;
+    private static java.lang.reflect.Method clear;
     private static boolean quiet;
     private static boolean before;
     private static boolean beforeRenderer;
@@ -44,28 +47,41 @@ public final class QuietTitles {
 
     private static Object renderer() throws ReflectiveOperationException {
         Object m = manager.get(null);
-        return m == null ? null : m.getClass().getField("dimensionTitleRenderer").get(m);
+        if (m == null) return null;
+        if (rendererField == null) rendererField = m.getClass().getField("dimensionTitleRenderer");
+        Object r = rendererField.get(m);
+        if (r != null && rendererOn == null) {
+            rendererOn = r.getClass().getField("enabled");
+            clear = r.getClass().getMethod("clearTimer");
+        }
+        return r;
     }
 
+    /**
+     * Runs every tick, not only when the hunt starts: Traveler's Titles reads its file again on
+     * every config reload and then switches its renderer back on, which let "???" (the train's
+     * world has no title) through in the middle of a hunt.
+     */
     private static void set(boolean hunt) {
-        if (hunt == quiet) return;
+        if (!hunt && !quiet) return;
         try {
-            // the title manager keeps its own copy of the setting (its dimension renderer), which decides
             Object renderer = renderer();
             if (hunt) {
-                before = enabled.getBoolean(dimensions);
-                enabled.setBoolean(dimensions, false);
-                if (renderer != null) {
-                    Field on = renderer.getClass().getField("enabled");
-                    beforeRenderer = on.getBoolean(renderer);
-                    on.setBoolean(renderer, false);
-                    renderer.getClass().getMethod("clearTimer").invoke(renderer);
+                if (!quiet) {
+                    before = enabled.getBoolean(dimensions);
+                    beforeRenderer = renderer == null || rendererOn.getBoolean(renderer);
                 }
+                enabled.setBoolean(dimensions, false);
+                if (renderer != null && rendererOn.getBoolean(renderer)) {
+                    rendererOn.setBoolean(renderer, false);
+                    clear.invoke(renderer);
+                }
+                quiet = true;
             } else {
                 enabled.setBoolean(dimensions, before);
-                if (renderer != null) renderer.getClass().getField("enabled").setBoolean(renderer, beforeRenderer);
+                if (renderer != null) rendererOn.setBoolean(renderer, beforeRenderer);
+                quiet = false;
             }
-            quiet = hunt;
         } catch (ReflectiveOperationException | RuntimeException e) {
             quiet = hunt;
         }
