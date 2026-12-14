@@ -17,43 +17,47 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import de.kronwerke.core.event.logic.EventData.Pos;
 import de.kronwerke.core.event.logic.EventData.Riddle;
 import de.kronwerke.core.event.logic.EventData.Rules;
-import de.kronwerke.core.event.logic.EventData.Spot;
 import de.kronwerke.core.event.logic.EventData.Station;
 
 /**
- * The scavenger hunt as a machine without a game (docs/EVENT.md). Everybody follows a trail of
- * their own; at every station two players meet (three when one would be left over) and solve
- * a riddle each holds a piece of. Nobody waits on a schedule: whoever becomes free is paired
- * at once with somebody free they have not met, the one free longest first, and both are sent
- * to a free station about as far for one as for the other, the stations taken in turn so the
- * players stay spread over the world. Who finds nobody free gets a little task nearby and is
- * paired the moment somebody is free. A partner who does not come is let go and the one
- * waiting gets somebody else. The finale sends everybody to the treasure, which opens when
- * all have brought their piece.
+ * The scavenger hunt as a machine without a game (docs/EVENT.md). The stations are boxes far
+ * apart in a void world, and the players travel between them by train. At every station two
+ * players meet (three when one would be left over) and solve a puzzle each holds a piece of;
+ * solving opens the train's door, both step in, and the train takes them away. While it rides,
+ * everybody in it is paired anew with somebody free they have not met, the one free longest
+ * first. The train arrives when every rider has a partner (and at least the minimum ride is
+ * over): each steps out at their own next station, at about the moment their new partner
+ * does. The finale brings every train to the lobby, where the treasure opens when everybody
+ * has brought their last piece.
  *
- * Time is the evening's own clock in milliseconds, which stands while the evening is paused;
- * the server passes it in, the tests make it up. What happens is told as notes, which the
- * server turns into lines, sounds and what each game shows.
+ * Where a player is, the machine decides (the lobby, a station, a train) and the server
+ * carries out: it moves the players and tells the machine whether a boarding player stands
+ * in the car. Time is the evening's own clock in milliseconds, which stands while the
+ * evening is paused; the server passes it in, the tests make it up. What happens is told as
+ * notes, which the server turns into teleports, doors, lines, sounds and what each game shows.
  */
 public final class Hunt {
     public enum Phase { ARRIVE, SPREAD, FINALE, DONE }
 
     /** What a player is doing, as the screen and the status name it. */
-    public enum State { FREE, SOLO, TRAVEL, WAIT, TOGETHER, FINALE, DELIVERED, OFFLINE }
+    public enum State { FREE, BOARD, RIDE, WAIT, TOGETHER, FINALE, DELIVERED, OFFLINE }
 
     public enum Kind {
-        /** a new clue: go to a station, a partner is on the way there */
+        /** a new partner and the station where both get out */
         PAIRED,
-        /** the player joins a pair on its way, making three */
+        /** the player joins a pair, making three */
         TRIO,
         /** a third player joins the pair */
         TRIO_JOINED,
-        /** at the station, the partner is not there yet */
-        ARRIVED,
-        /** everybody is there: the pieces are shown */
+        /** step into the train: the door is open (text: "lobby" or the station) */
+        BOARD,
+        /** the train leaves: from the car of text's place ("lobby" or a station, then "|" and the travel car, -1 for none) */
+        DEPART,
+        /** the train arrives: from travel car (text before "|") to the car of the place after it ("lobby" or a station) */
+        ARRIVE,
+        /** everybody is there: the door opens and the pieces are shown */
         TOGETHER,
         HINT_READY,
         HINT,
@@ -62,17 +66,11 @@ public final class Hunt {
         SOLVED,
         /** the time ran out: the solution is shown and the station counts as solved with help */
         SOLUTION,
-        /** the partner did not come or left; the player waiting gets another */
+        /** the partner did not come or left; the player rides on and gets somebody else */
         PARTNER_LOST,
-        /** a new partner comes to the station where the player waits */
-        PARTNER_NEW,
-        /** the player came too late and gets a new clue */
+        /** the player did not get there in time and gets somebody else */
         TOO_LATE,
-        /** nobody free: a little task nearby */
-        SOLO,
-        SOLO_DONE,
-        SOLO_OVER,
-        /** nobody free and no little task near: the player is told a partner is being looked for */
+        /** nobody free: the train rides on until somebody is */
         LOOKING,
         FINALE,
         DELIVERED,
@@ -87,22 +85,24 @@ public final class Hunt {
         public final String id;
         public String name;
         boolean online = true, active = true;
-        Pos pos;
-        long freeSince, poolSince, waitSince, emptyAcc, lastActive;
+        EventData.Pos pos;
+        long freeSince, poolSince, lastActive;
         Meeting meeting;
-        Spot solo;
-        long soloSince;
-        boolean looked, pooled;
-        final Set<String> soloDone = new HashSet<>();
+        /** Where the player is: at a station (its box or its car), in the lobby, in a train. */
+        Place at;
+        boolean lobby = true;
+        Ride ride;
+        long rideSince, readySince = -1, atSince;
+        boolean inCar, looked, pooled;
         final Map<String, Integer> met = new LinkedHashMap<>();
         final Set<String> visited = new LinkedHashSet<>();
         /** "station#riddle" for every riddle the player was given: one seen is not given again. */
         final Set<String> riddles = new HashSet<>();
-        int solved, helped, firstRole, solos, trios;
+        int solved, helped, firstRole, trios;
         boolean finale, delivered;
         int piece = -1;
-        /** How long each time in the pool lasted, and how long of it had nothing to do (before a little task or a partner). */
-        final List<Long> pools = new ArrayList<>(), empties = new ArrayList<>();
+        /** How long each time without a partner lasted, each ride, and each wait in a car for the partner. */
+        final List<Long> pools = new ArrayList<>(), rides = new ArrayList<>(), waits = new ArrayList<>();
 
         Runner(String id, String name) {
             this.id = id;
@@ -113,7 +113,7 @@ public final class Hunt {
             return online;
         }
 
-        public Pos pos() {
+        public EventData.Pos pos() {
             return pos;
         }
 
@@ -121,8 +121,21 @@ public final class Hunt {
             return meeting;
         }
 
-        public Spot solo() {
-            return solo;
+        /** The station the player is at (in its box or its car), or null. */
+        public Place at() {
+            return at;
+        }
+
+        public boolean inLobby() {
+            return lobby;
+        }
+
+        public Ride ride() {
+            return ride;
+        }
+
+        public long rideSince() {
+            return rideSince;
         }
 
         /** The people met, in order, by id. */
@@ -150,10 +163,6 @@ public final class Hunt {
             return helped;
         }
 
-        public int solos() {
-            return solos;
-        }
-
         public int trios() {
             return trios;
         }
@@ -174,8 +183,12 @@ public final class Hunt {
             return pools;
         }
 
-        public List<Long> empties() {
-            return empties;
+        public List<Long> rides() {
+            return rides;
+        }
+
+        public List<Long> waits() {
+            return waits;
         }
 
         boolean inPool() {
@@ -190,18 +203,18 @@ public final class Hunt {
         final List<Runner> members = new ArrayList<>();
         final long created;
         final Map<String, Long> joined = new HashMap<>(), due = new HashMap<>(), arrived = new HashMap<>();
-        final Map<String, Integer> roles = new HashMap<>(), clues = new HashMap<>();
-        /** Who was let go from it: not sent back to it. */
-        final Set<String> dropped = new HashSet<>();
+        final Map<String, Integer> roles = new HashMap<>();
         final int riddle;
-        long together = -1, openSince = -1;
+        final Puzzle puzzle;
+        long together = -1;
         boolean hintReady, hintTaken;
 
-        Meeting(int number, Place place, long created, int riddle) {
+        Meeting(int number, Place place, long created, int riddle, Puzzle puzzle) {
             this.number = number;
             this.place = place;
             this.created = created;
             this.riddle = riddle;
+            this.puzzle = puzzle;
         }
 
         public Place place() {
@@ -230,7 +243,11 @@ public final class Hunt {
         }
 
         public Riddle riddle() {
-            return place.def.riddles().get(riddle);
+            return puzzle.riddle;
+        }
+
+        public Puzzle puzzle() {
+            return puzzle;
         }
 
         public int riddleIndex() {
@@ -242,21 +259,12 @@ public final class Hunt {
             return roles.getOrDefault(id, 0);
         }
 
-        /** Which of the station's clues led the player there. */
-        public int clue(String id) {
-            return clues.getOrDefault(id, 0);
-        }
-
         public boolean hintReady() {
             return hintReady;
         }
 
         public boolean hintTaken() {
             return hintTaken;
-        }
-
-        public boolean open() {
-            return openSince >= 0;
         }
     }
 
@@ -282,17 +290,63 @@ public final class Hunt {
         }
     }
 
+    /**
+     * A train: the players who boarded together (the pair that solved a station, the pair that
+     * starts from the lobby), from where, and which travel car it runs in. It waits with its door
+     * open until all are in, then rides until each has a new partner and steps out.
+     */
+    public static final class Ride {
+        public final int number;
+        /** Where it leaves from: a station, or null for the lobby. */
+        public final Place from;
+        final List<Runner> members = new ArrayList<>();
+        final long created;
+        boolean boarding = true;
+        long departed = -1;
+        int car = -1;
+
+        Ride(int number, Place from, long created) {
+            this.number = number;
+            this.from = from;
+            this.created = created;
+        }
+
+        public List<Runner> members() {
+            return members;
+        }
+
+        public boolean boarding() {
+            return boarding;
+        }
+
+        public long created() {
+            return created;
+        }
+
+        public long departed() {
+            return departed;
+        }
+
+        /** The travel car, -1 when it rides without one (none was free or none is there). */
+        public int car() {
+            return car;
+        }
+
+        public String fromId() {
+            return from == null ? "lobby" : from.def.id();
+        }
+    }
+
     private EventData data;
     private Rules rules;
     private final Map<String, Runner> runners = new LinkedHashMap<>();
     private final List<Place> places = new ArrayList<>();
+    private final List<Ride> rides = new ArrayList<>();
     private final Set<String> never = new HashSet<>();
     private final List<Note> notes = new ArrayList<>();
     private final Random random;
     private Phase phase = Phase.ARRIVE;
-    private int meetings, pieces, made;
-    /** Puts a made-up spot onto the ground; the server sets it, the tests leave it. */
-    public java.util.function.UnaryOperator<Pos> ground = p -> p;
+    private int meetings, pieces, rideCount;
     private long finaleSince = -1;
 
     public Hunt(EventData data, long seed) {
@@ -317,11 +371,17 @@ public final class Hunt {
             places.add(p);
         }
         for (Runner r : runners.values()) {
+            if (r.at != null) {
+                Place now = place(r.at.def.id());
+                // a station that went away: the player is fetched by the next train from where they stand
+                r.at = now;
+                if (now == null && r.ride == null) r.lobby = true;
+            }
             Meeting m = r.meeting;
             if (m == null) continue;
             Place now = place(m.place.def.id());
             if (now == null || m.riddle >= now.def.riddles().size()) {
-                // the station or its riddle went away under the meeting: everybody gets a new clue
+                // the station or its riddle went away under the meeting: everybody gets a new partner
                 for (Runner x : List.copyOf(m.members)) {
                     x.meeting = null;
                     free(x, 0);
@@ -330,6 +390,9 @@ public final class Hunt {
                 m.place = now;
                 now.meeting = m;
             }
+        }
+        for (Ride ride : rides) {
+            if (ride.car >= data.trains().cars().size()) ride.car = -1;
         }
     }
 
@@ -369,8 +432,16 @@ public final class Hunt {
         return null;
     }
 
+    public List<Ride> rides() {
+        return rides;
+    }
+
     public int meetingsSoFar() {
         return meetings;
+    }
+
+    public int ridesSoFar() {
+        return rideCount;
     }
 
     /** The notes since the last call. */
@@ -383,21 +454,14 @@ public final class Hunt {
     public State state(Runner r) {
         if (!r.online) return State.OFFLINE;
         if (r.delivered) return State.DELIVERED;
-        if (r.finale) return State.FINALE;
-        if (r.meeting != null) {
-            if (r.meeting.together()) return State.TOGETHER;
-            return r.meeting.arrived(r.id) ? State.WAIT : State.TRAVEL;
+        if (r.ride != null) return r.ride.boarding ? State.BOARD : State.RIDE;
+        if (r.at != null) {
+            if (r.meeting != null && r.meeting.place == r.at) return r.meeting.together() ? State.TOGETHER : State.WAIT;
+            return State.BOARD;
         }
-        return r.solo != null ? State.SOLO : State.FREE;
-    }
-
-    /** Where the player is headed: the station, the spot of the little task, the treasure; null when nowhere. */
-    public Pos target(Runner r) {
-        if (r.finale && !r.delivered) return data.treasure().pos();
-        if (r.delivered) return null;
-        if (r.meeting != null) return r.meeting.place.def.pos();
-        if (r.solo != null) return r.solo.pos();
-        return null;
+        if (r.finale) return State.FINALE;
+        if (phase == Phase.SPREAD) return State.BOARD;
+        return State.FREE;
     }
 
     /** The others of the player's meeting. */
@@ -408,8 +472,12 @@ public final class Hunt {
         return out;
     }
 
-    public double radius(Place p) {
-        return p.def.radius() > 0 ? p.def.radius() : rules.stationRadius();
+    /** The others in the player's train. */
+    public List<Runner> fellows(Runner r) {
+        if (r.ride == null) return List.of();
+        List<Runner> out = new ArrayList<>(r.ride.members);
+        out.remove(r);
+        return out;
     }
 
     /** "a|b" with the names in small letters, sorted: one entry for both directions. */
@@ -429,8 +497,11 @@ public final class Hunt {
 
     // ---- who comes and goes ----
 
-    /** A player comes (the first time, or back): into the pool, or straight to the treasure in the finale. */
-    public Runner join(String id, String name, Pos pos, long now) {
+    /**
+     * A player comes (the first time, or back): into the lobby, where the server puts them, and
+     * from there by the next train; in the finale they stay in the lobby with their piece.
+     */
+    public Runner join(String id, String name, EventData.Pos pos, long now) {
         Runner r = runners.get(id);
         boolean back = r != null;
         if (r == null) {
@@ -446,29 +517,41 @@ public final class Hunt {
         r.active = true;
         r.pos = pos;
         r.lastActive = now;
+        r.at = null;
+        r.ride = null;
+        r.lobby = true;
+        r.inCar = false;
         if (phase == Phase.FINALE && !r.delivered) toFinale(r, now);
         else if (!r.finale) free(r, now);
         return r;
     }
 
-    /** A player leaves: out of the pool and out of their meeting, whose others go on or get somebody else. */
+    /** A player leaves: out of their train and their meeting, whose others go on or get somebody else. */
     public void leave(String id, long now) {
         Runner r = runners.get(id);
         if (r == null || !r.online) return;
         closePool(r, now);
         r.online = false;
-        r.solo = null;
+        leaveRide(r);
+        r.at = null;
+        r.lobby = false;
         Meeting m = r.meeting;
         if (m != null) drop(m, List.of(r), now);
     }
 
     /** Where the player is and whether they moved lately (not away from the keyboard). */
-    public void move(String id, Pos pos, boolean active, long now) {
+    public void move(String id, EventData.Pos pos, boolean active, long now) {
         Runner r = runners.get(id);
         if (r == null) return;
         r.pos = pos;
         r.active = active;
         if (active) r.lastActive = now;
+    }
+
+    /** Whether a player whose train waits stands inside its car; the server tells it every second. */
+    public void inCar(String id, boolean in) {
+        Runner r = runners.get(id);
+        if (r != null) r.inCar = in;
     }
 
     // ---- the evening ----
@@ -484,7 +567,7 @@ public final class Hunt {
         }
     }
 
-    /** Everybody heads for the treasure: no new meetings; pairs that are together finish, the others go straight away. */
+    /** Everybody heads for the lobby: no new meetings; pairs that are together finish, the others ride there straight away. */
     public void finale(long now) {
         if (phase == Phase.FINALE || phase == Phase.DONE) return;
         phase = Phase.FINALE;
@@ -494,6 +577,15 @@ public final class Hunt {
             if (m == null || m.together()) continue;
             p.meeting = null;
             for (Runner x : List.copyOf(m.members)) x.meeting = null;
+        }
+        // whoever was about to leave the lobby stays: the finale is there
+        for (Ride x : List.copyOf(rides)) {
+            if (!x.boarding || x.from != null) continue;
+            for (Runner r : x.members) {
+                r.ride = null;
+                r.lobby = true;
+            }
+            rides.remove(x);
         }
         for (Runner r : runners.values()) {
             if (r.online && r.meeting == null) toFinale(r, now);
@@ -511,12 +603,13 @@ public final class Hunt {
         for (Runner r : runners.values()) if (r.online) note(Kind.OPEN, r, "");
     }
 
-    /** Back to before the start, with nobody met and every station unused; the players stay. */
+    /** Back to before the start, with nobody met and every station unused; the players stay, in the lobby. */
     public void reset(long now) {
         phase = Phase.ARRIVE;
         finaleSince = -1;
         meetings = 0;
         pieces = 0;
+        rides.clear();
         for (Place p : places) {
             p.meeting = null;
             p.uses = 0;
@@ -525,16 +618,18 @@ public final class Hunt {
         runners.values().removeIf(r -> !r.online);
         for (Runner r : runners.values()) {
             r.meeting = null;
-            r.solo = null;
+            r.ride = null;
+            r.at = null;
+            r.lobby = true;
             r.met.clear();
             r.visited.clear();
             r.riddles.clear();
-            r.soloDone.clear();
-            r.solved = r.helped = r.firstRole = r.solos = r.trios = 0;
+            r.solved = r.helped = r.firstRole = r.trios = 0;
             r.finale = r.delivered = false;
             r.piece = -1;
             r.pools.clear();
-            r.empties.clear();
+            r.rides.clear();
+            r.waits.clear();
             free(r, now);
         }
         notes.clear();
@@ -542,19 +637,58 @@ public final class Hunt {
 
     // ---- what players do ----
 
-    public enum Answer { RIGHT, WRONG, NOT_TOGETHER, NO_STATION }
+    public enum Answer { RIGHT, WRONG, NOT_TOGETHER, NO_STATION, NOT_IN_BOOK }
 
     public Answer answer(String id, String text, long now) {
         Runner r = runners.get(id);
         if (r == null || r.meeting == null) return Answer.NO_STATION;
         Meeting m = r.meeting;
         if (!m.together()) return Answer.NOT_TOGETHER;
-        if (m.riddle().accepts(text)) {
+        if (m.riddle().type() != EventData.Type.ANSWER) return Answer.NOT_IN_BOOK;
+        if (m.puzzle.answer(text)) {
             solve(m, now, false);
             return Answer.RIGHT;
         }
         for (Runner x : m.members) notes.add(new Note(Kind.WRONG, x.id, r.name + ": " + text));
         return Answer.WRONG;
+    }
+
+    /** A button or lever of a station was used; true when that solved its puzzle. */
+    public boolean press(String station, String anchor, long now) {
+        Meeting m = playing(station);
+        if (m == null || !m.puzzle.press(anchor, now)) return false;
+        solve(m, now, false);
+        return true;
+    }
+
+    /** The pressure plates of a station that are down right now; true when that solved its puzzle. */
+    public boolean plates(String station, Set<String> down, long now) {
+        Meeting m = playing(station);
+        if (m == null || !m.puzzle.plates(down)) return false;
+        solve(m, now, false);
+        return true;
+    }
+
+    /** The item of a station's puzzle reached its target; true when that solved it. */
+    public boolean delivered(String station, long now) {
+        Meeting m = playing(station);
+        if (m == null || m.riddle().type() != EventData.Type.ITEM) return false;
+        solve(m, now, false);
+        return true;
+    }
+
+    /** The conditions of a station's puzzle held (as long as asked); true when that solved it. */
+    public boolean held(String station, long now) {
+        Meeting m = playing(station);
+        if (m == null || m.riddle().type() != EventData.Type.CONDITIONS) return false;
+        solve(m, now, false);
+        return true;
+    }
+
+    /** The meeting at the station whose puzzle is being played, or null. */
+    public Meeting playing(String station) {
+        Place p = place(station);
+        return p == null || p.meeting == null || !p.meeting.together() ? null : p.meeting;
     }
 
     /** The hint, once the time for it has come; shown to everybody at the station. */
@@ -590,7 +724,7 @@ public final class Hunt {
         return null;
     }
 
-    /** One round of pairing now, as if everybody in the pool had waited long enough for a repeat or a station twice. */
+    /** One round of pairing now, as if everybody without a partner had waited long enough for a repeat or a station twice. */
     public int forceRound(long now) {
         int before = meetings;
         pair(now, true);
@@ -601,24 +735,32 @@ public final class Hunt {
 
     public void tick(long now) {
         if (phase == Phase.ARRIVE || phase == Phase.DONE) return;
-        for (Place p : places) {
-            Meeting m = p.meeting;
-            if (m != null) meeting(m, now);
-        }
         if (phase == Phase.SPREAD) {
             pair(now, false);
             if (rules.finaleAt() > 0 && now >= rules.finaleAt() * 60_000L) finale(now);
         }
         for (Runner r : runners.values()) {
             if (!r.online) continue;
-            if (r.solo != null) soloTick(r, now);
             if (phase == Phase.FINALE && r.meeting == null && !r.finale) toFinale(r, now);
-            if (r.finale && !r.delivered && data.treasure().pos() != null && r.pos != null && r.pos.within(data.treasure().pos(), data.treasure().radius())) {
-                r.delivered = true;
-                note(Kind.DELIVERED, r, "");
-            }
         }
-        if (phase == Phase.FINALE && everybodyDelivered()) open(now);
+        boardings(now);
+        departures(now);
+        arrivals(now);
+        for (Place p : places) {
+            Meeting m = p.meeting;
+            if (m != null) meeting(m, now);
+        }
+        if (phase == Phase.FINALE) {
+            EventData.Pos t = data.treasure().pos();
+            for (Runner r : runners.values()) {
+                if (!r.online || !r.finale || r.delivered || r.ride != null || r.at != null || t == null || r.pos == null) continue;
+                if (r.pos.within(t, data.treasure().radius())) {
+                    r.delivered = true;
+                    note(Kind.DELIVERED, r, "");
+                }
+            }
+            if (everybodyDelivered()) open(now);
+        }
     }
 
     /** Whether everybody who is on and at the keyboard has brought their piece; nobody there is not everybody. */
@@ -639,34 +781,161 @@ public final class Hunt {
         return out;
     }
 
-    private void meeting(Meeting m, long now) {
-        Place p = m.place;
-        double radius = radius(p);
-        for (Runner r : m.members) {
-            if (m.arrived.containsKey(r.id) || r.pos == null || !r.pos.within(p.def.pos(), radius)) continue;
-            m.arrived.put(r.id, now);
-            if (!m.together() && m.arrived.size() < m.members.size()) note(Kind.ARRIVED, r, "");
+    // ---- the trains ----
+
+    /** Whether the player has to leave where they are: the lobby while the hunt runs, a station that is not theirs (any more). */
+    private boolean mustLeave(Runner r) {
+        if (!r.online || r.ride != null) return false;
+        if (r.at != null) return r.meeting == null || r.meeting.place != r.at;
+        return r.lobby && phase == Phase.SPREAD && !r.finale;
+    }
+
+    /** Whoever has to leave gets a train: the one waiting at their station, or the one of their pair in the lobby, or a new one. */
+    private void boardings(long now) {
+        for (Runner r : runners.values()) {
+            if (!mustLeave(r)) continue;
+            Ride ride = null;
+            for (Ride x : rides) {
+                if (!x.boarding) continue;
+                if (r.at != null && x.from == r.at) ride = x;
+                // in the lobby each pair has a train of its own: everybody stands on the same platform
+                if (r.at == null && x.from == null && r.meeting != null) {
+                    for (Runner y : x.members) if (y.meeting == r.meeting) ride = x;
+                }
+                if (ride != null) break;
+            }
+            if (ride == null) {
+                ride = new Ride(++rideCount, r.at, now);
+                rides.add(ride);
+            }
+            ride.members.add(r);
+            r.ride = ride;
+            r.inCar = false;
+            note(Kind.BOARD, r, ride.fromId());
         }
+    }
+
+    /** A waiting train leaves when all are in its car, or when the time to board is over (the others are taken along). */
+    private void departures(long now) {
+        for (Ride ride : List.copyOf(rides)) {
+            if (!ride.boarding) continue;
+            ride.members.removeIf(r -> {
+                if (r.online) return false;
+                r.ride = null;
+                return true;
+            });
+            if (ride.members.isEmpty()) {
+                rides.remove(ride);
+                continue;
+            }
+            boolean all = true;
+            for (Runner r : ride.members) if (!r.inCar) all = false;
+            long limit = (ride.from == null ? rules.lobbyBoardTimeout() : rules.boardTimeout()) * 1000L;
+            if (!all && now - ride.created < limit) continue;
+            ride.boarding = false;
+            ride.departed = now;
+            ride.car = freeCar();
+            for (Runner r : ride.members) {
+                r.at = null;
+                r.lobby = false;
+                r.rideSince = now;
+                r.readySince = -1;
+                r.inCar = false;
+                note(Kind.DEPART, r, ride.fromId() + "|" + ride.car);
+            }
+        }
+    }
+
+    /** The lowest travel car no train runs in, or -1. */
+    private int freeCar() {
+        int cars = data.trains().cars().size();
+        boolean[] used = new boolean[cars];
+        for (Ride x : rides) if (!x.boarding && x.car >= 0 && x.car < cars) used[x.car] = true;
+        for (int i = 0; i < cars; i++) if (!used[i]) return i;
+        return -1;
+    }
+
+    /**
+     * Who gets out. A rider is ready once the minimum ride is over and they have a partner,
+     * and either everybody in their train has one too, or their partner already waits at the
+     * station, or the ride took long enough. A ready rider gets out as soon as their partners
+     * are ready too (or there), so both step out at about the same moment; whose partners take
+     * too long gets out anyway and waits in the car. In the finale every train goes to the lobby.
+     */
+    private void arrivals(long now) {
+        List<Runner> riding = new ArrayList<>();
+        for (Ride ride : rides) if (!ride.boarding) riding.addAll(ride.members);
+        for (Runner r : riding) {
+            boolean ready = ready(r, now);
+            if (ready && r.readySince < 0) r.readySince = now;
+            if (!ready) r.readySince = -1;
+        }
+        for (Runner r : riding) {
+            Ride ride = r.ride;
+            if (ride == null) continue;
+            long ridden = now - r.rideSince;
+            if (r.finale || phase == Phase.FINALE) {
+                if (ridden >= rules.minRide() * 1000L) {
+                    getOut(r, ride, now);
+                    r.lobby = true;
+                    note(Kind.ARRIVE, r, ride.car + "|lobby");
+                }
+                continue;
+            }
+            if (r.readySince < 0) continue;
+            Meeting m = r.meeting;
+            boolean partners = true;
+            for (Runner p : m.members) {
+                if (p == r || m.arrived(p.id)) continue;
+                if (p.ride == null || p.ride.boarding || p.readySince < 0) partners = false;
+            }
+            if (!partners && now - r.readySince < rules.holdMax() * 1000L) continue;
+            getOut(r, ride, now);
+            r.at = m.place;
+            r.atSince = now;
+            m.arrived.put(r.id, now);
+            note(Kind.ARRIVE, r, ride.car + "|" + m.place.def.id());
+        }
+    }
+
+    private boolean ready(Runner r, long now) {
+        Meeting m = r.meeting;
+        if (m == null || m.arrived(r.id) || r.finale) return false;
+        long ridden = now - r.rideSince;
+        if (ridden < rules.minRide() * 1000L) return false;
+        if (ridden >= rules.rideMax() * 1000L) return true;
+        for (Runner p : m.members) if (p != r && m.arrived(p.id)) return true;
+        for (Runner f : r.ride.members) if (f.online && f.meeting == null && !f.finale) return false;
+        return true;
+    }
+
+    private void getOut(Runner r, Ride ride, long now) {
+        ride.members.remove(r);
+        r.ride = null;
+        r.readySince = -1;
+        r.rides.add(now - r.rideSince);
+        if (ride.members.isEmpty()) rides.remove(ride);
+    }
+
+    private void leaveRide(Runner r) {
+        Ride ride = r.ride;
+        if (ride == null) return;
+        ride.members.remove(r);
+        r.ride = null;
+        if (ride.members.isEmpty()) rides.remove(ride);
+    }
+
+    // ---- the stations ----
+
+    private void meeting(Meeting m, long now) {
         if (!m.together()) {
             if (m.members.size() >= 2 && m.arrived.size() == m.members.size()) {
                 m.together = now;
-                m.openSince = -1;
                 for (Runner a : m.members) {
                     for (Runner b : m.members) if (a != b) a.met.merge(b.id, 1, Integer::sum);
+                    a.waits.add(now - m.arrived.get(a.id));
                 }
                 for (Runner r : m.members) note(Kind.TOGETHER, r, "");
-                return;
-            }
-            if (m.open()) {
-                // the one left waits at the station a little while for a new partner, then goes back to the pool first in line
-                Runner left = m.members.get(0);
-                Long there = m.arrived.get(left.id);
-                boolean waited = there != null && now - Math.max(m.openSince, there) >= rules.openWait() * 1000L;
-                boolean lost = there == null && now - m.created > rules.travelTimeout() * 1000L;
-                if (waited || lost || !left.online) {
-                    release(m);
-                    if (left.online) free(left, Math.min(m.openSince, there == null ? now : there));
-                }
                 return;
             }
             long first = Long.MAX_VALUE;
@@ -690,11 +959,9 @@ public final class Hunt {
         if (now - m.together >= rules.solutionAfter() * 1000L) solve(m, now, true);
     }
 
-    /** Players leave a meeting before it began: they get a new clue, and whoever is left goes on, waits for another, or gets one too. */
+    /** Players leave a meeting: they get somebody else, and whoever is left with nobody does too (riding on from the station). */
     private void drop(Meeting m, List<Runner> gone, long now) {
-        boolean began = m.together();
         for (Runner r : gone) {
-            m.dropped.add(r.id);
             m.members.remove(r);
             m.arrived.remove(r.id);
             r.meeting = null;
@@ -703,30 +970,13 @@ public final class Hunt {
                 note(Kind.TOO_LATE, r, "");
             }
         }
-        if (began) {
-            // the pieces were already out: with fewer than two the riddle cannot be solved, so it is let go and counts as met
-            if (m.members.size() >= 2) return;
-            for (Runner r : List.copyOf(m.members)) {
-                note(Kind.PARTNER_LOST, r, "");
-                r.meeting = null;
-                free(r, now);
-            }
-            release(m);
-            return;
-        }
         if (m.members.size() >= 2) return;
-        if (m.members.isEmpty()) {
-            release(m);
-            return;
+        for (Runner r : List.copyOf(m.members)) {
+            note(Kind.PARTNER_LOST, r, "");
+            r.meeting = null;
+            if (r.online) free(r, now);
         }
-        Runner left = m.members.get(0);
-        if (phase != Phase.SPREAD) {
-            release(m);
-            free(left, now);
-            return;
-        }
-        m.openSince = now;
-        note(Kind.PARTNER_LOST, left, "");
+        release(m);
     }
 
     /** The station is free again; whoever is still in the meeting leaves it. */
@@ -753,7 +1003,6 @@ public final class Hunt {
 
     private void toFinale(Runner r, long now) {
         closePool(r, now);
-        r.solo = null;
         if (r.finale) return;
         r.finale = true;
         r.piece = pieces++;
@@ -762,36 +1011,37 @@ public final class Hunt {
 
     // ---- the pool ----
 
-    /** Into the pool, free since then (earlier for somebody who already waited at a station). */
+    /** Without a partner since then. */
     private void free(Runner r, long since) {
         r.freeSince = since;
         r.poolSince = since;
-        r.waitSince = since;
-        r.emptyAcc = 0;
-        r.solo = null;
         r.looked = false;
         r.pooled = phase != Phase.ARRIVE;
     }
 
-    /** The pool time ends (paired, gone, the finale): it is counted, and how much of it had nothing to do. */
+    /** The time without a partner ends (paired, gone, the finale): it is counted. */
     private void closePool(Runner r, long now) {
         if (!r.pooled) return;
         r.pooled = false;
         r.pools.add(Math.max(0, now - r.poolSince));
-        r.empties.add(r.emptyAcc + (r.solo == null ? Math.max(0, now - r.waitSince) : 0));
         r.poolSince = now;
-        r.waitSince = now;
-        r.emptyAcc = 0;
     }
 
     private boolean allowed(Runner a, Runner b, long now, boolean force) {
         if (never.contains(pairKey(a.name, b.name))) return false;
         if (a.timesMet(b.id) == 0) return true;
+        if (force) return true;
         long need = rules.repeatAfter() * 1000L;
-        return force || (now - a.freeSince >= need && now - b.freeSince >= need);
+        if (now - a.freeSince < need || now - b.freeSince < need) return false;
+        if (now - a.freeSince >= 2 * need && now - b.freeSince >= 2 * need) return true;
+        // somebody new to one of them is at a puzzle and free soon: worth the wait
+        for (Runner x : runners.values()) {
+            if (x.online && x.meeting != null && x.meeting.together() && (a.timesMet(x.id) == 0 || b.timesMet(x.id) == 0)) return false;
+        }
+        return true;
     }
 
-    private List<Runner> pool(long now) {
+    private List<Runner> pool() {
         List<Runner> pool = new ArrayList<>();
         for (Runner r : runners.values()) if (r.inPool() && r.active) pool.add(r);
         pool.sort(Comparator.<Runner>comparingLong(r -> r.freeSince).thenComparing(r -> r.id));
@@ -799,33 +1049,9 @@ public final class Hunt {
     }
 
     private void pair(long now, boolean force) {
-        List<Runner> pool = pool(now);
+        List<Runner> pool = pool();
         Set<Runner> taken = new HashSet<>();
-        // somebody waits at a station for a new partner: the nearest one free who may goes there
-        List<Meeting> open = new ArrayList<>();
-        for (Place p : places) if (p.meeting != null && p.meeting.open() && p.meeting.members.size() == 1) open.add(p.meeting);
-        open.sort(Comparator.comparingLong(m -> m.openSince));
-        for (Meeting m : open) {
-            Runner waiting = m.members.get(0);
-            Runner best = null;
-            double bestD = Double.MAX_VALUE;
-            for (Runner q : pool) {
-                if (taken.contains(q) || m.dropped.contains(q.id) || q.visited.contains(m.place.def.id()) || !allowed(waiting, q, now, force)) continue;
-                double d = q.pos == null ? 1e6 : q.pos.distance(m.place.def.pos()) + 200 * waiting.timesMet(q.id);
-                if (d < bestD) {
-                    bestD = d;
-                    best = q;
-                }
-            }
-            if (best == null) continue;
-            taken.add(best);
-            closePool(best, now);
-            enter(m, best, now);
-            m.openSince = -1;
-            note(Kind.PAIRED, best, "");
-            note(Kind.PARTNER_NEW, waiting, best.name);
-        }
-        // pairs: the one free longest first, with the partner not met who is free longest
+        // pairs: the one free longest first, with the partner not met who is free longest; not two of the same train, they just met
         for (Runner p : pool) {
             if (taken.contains(p)) continue;
             List<Runner> cands = new ArrayList<>();
@@ -841,114 +1067,63 @@ public final class Hunt {
                 break;
             }
         }
-        // whoever is left: with a pair on its way, as a third; else a little task nearby
+        // whoever is left: with a pair that is not there yet, as a third; else the train rides on
         for (Runner p : pool) {
             if (taken.contains(p) || p.meeting != null) continue;
             long waited = now - p.freeSince;
             boolean stationsFull = true;
-            for (Place pl : places) if (pl.meeting == null && !p.visited.contains(pl.def.id())) stationsFull = false;
+            for (Place pl : places) if (pl.meeting == null && !occupied(pl) && !p.visited.contains(pl.def.id())) stationsFull = false;
             if (force || waited >= rules.trioAfter() * 1000L || stationsFull) {
-                Meeting m = trio(p, now, stationsFull);
+                Meeting m = trio(p, now);
                 if (m != null) {
                     taken.add(p);
                     closePool(p, now);
                     enter(m, p, now);
+                    m.puzzle.roles(m.members.size());
                     p.trios++;
                     note(Kind.TRIO, p, "");
                     for (Runner x : m.members) if (x != p) note(Kind.TRIO_JOINED, x, p.name);
                     continue;
                 }
             }
-            if (waited >= rules.waitForPartner() * 1000L && p.solo == null) {
-                Spot s = spot(p);
-                if (s != null) {
-                    p.emptyAcc += Math.max(0, now - p.waitSince);
-                    p.solo = s;
-                    p.soloSince = now;
-                    p.solos++;
-                    note(Kind.SOLO, p, "");
-                } else if (!p.looked) {
-                    p.looked = true;
-                    note(Kind.LOOKING, p, "");
-                }
+            if (!p.looked && waited >= 5_000) {
+                p.looked = true;
+                note(Kind.LOOKING, p, "");
             }
         }
     }
 
-    /** A pair on its way that a third may join: made lately, nobody there yet, nobody met, the station not seen, and not much farther for the third. */
-    private Meeting trio(Runner p, long now, boolean stationsFull) {
+    /** A pair a third may join: made lately, nobody there yet, nobody of it met (or long enough ago), the station not seen. The youngest first. */
+    private Meeting trio(Runner p, long now) {
         Meeting best = null;
-        double bestCost = Double.MAX_VALUE;
         for (Place pl : places) {
             Meeting m = pl.meeting;
-            if (m == null || m.members.size() != 2 || m.together() || m.open() || !m.arrived.isEmpty()) continue;
+            if (m == null || m.members.size() != 2 || m.together() || !m.arrived.isEmpty()) continue;
             if (now - m.created > rules.trioWindow() * 1000L || p.visited.contains(pl.def.id())) continue;
             boolean ok = true;
-            for (Runner x : m.members) if (!allowed(p, x, now, false) || p.timesMet(x.id) > 0) ok = false;
+            for (Runner x : m.members) if (!allowed(p, x, now, false)) ok = false;
             if (!ok) continue;
-            double d = p.pos == null ? 1e6 : p.pos.distance(pl.def.pos());
-            double theirs = 0;
-            for (Runner x : m.members) theirs = Math.max(theirs, x.pos == null ? 0 : x.pos.distance(pl.def.pos()));
-            // a longer way is worth it when no station is free anyway
-            if (stationsFull ? d > theirs * 2 + 96 : d > theirs * 1.5 + 48) continue;
-            if (d < bestCost) {
-                bestCost = d;
-                best = m;
-            }
+            if (best == null || m.created > best.created) best = m;
         }
         return best;
     }
 
-    /**
-     * The nearest spot of a little task within reach that the player has not done and nobody
-     * else is at; where the data has none near, a spot made up 15 to 35 blocks away, which the
-     * server marks with a trace in the snow only that player sees.
-     */
-    private Spot spot(Runner p) {
-        Spot s = dataSpot(p);
-        if (s != null || p.pos == null) return s;
-        double a = random.nextDouble() * Math.PI * 2, d = 15 + random.nextDouble() * 20;
-        Pos at = ground.apply(new Pos(p.pos.dim(), p.pos.x() + Math.cos(a) * d, p.pos.y(), p.pos.z() + Math.sin(a) * d));
-        return at == null ? null : new Spot("~" + ++made, at, null);
-    }
-
-    private Spot dataSpot(Runner p) {
-        if (p.pos == null) return null;
-        Set<String> busy = new HashSet<>();
-        for (Runner r : runners.values()) if (r.solo != null) busy.add(r.solo.id());
-        Spot best = null;
-        double bestD = rules.soloRadius();
-        for (Spot s : data.spots()) {
-            if (p.soloDone.contains(s.id()) || busy.contains(s.id())) continue;
-            double d = p.pos.distance(s.pos());
-            // not one the player is standing on: it has to be looked for
-            if (d < 6 || d > bestD) continue;
-            bestD = d;
-            best = s;
-        }
-        return best;
-    }
-
-    private void soloTick(Runner r, long now) {
-        boolean found = r.pos != null && r.pos.within(r.solo.pos(), 3);
-        if (!found && now - r.soloSince <= rules.soloMax() * 1000L) return;
-        String id = r.solo.id();
-        r.soloDone.add(id);
-        r.solo = null;
-        r.waitSince = now;
-        note(found ? Kind.SOLO_DONE : Kind.SOLO_OVER, r, id);
+    /** Whether somebody still stands at the station or waits there for their train: nobody new is sent there before they left. */
+    private boolean occupied(Place p) {
+        for (Runner r : runners.values()) if (r.online && r.at == p) return true;
+        for (Ride x : rides) if (x.boarding && x.from == p) return true;
+        return false;
     }
 
     /**
-     * The station for these players: free, seen by none of them, among the ones used least
-     * lately (so the evening goes round all of them), and of those the one the farthest of
-     * them reaches soonest with the least difference between them. When none is left that
+     * The station for these players: free and empty, seen by none of them, and among those the
+     * one used least lately (so the evening goes round all of them). When none is left that
      * nobody has seen and they waited long enough, one they saw before (another riddle).
      */
     private Place choosePlace(List<Runner> who, long now, boolean force) {
         List<Place> cands = new ArrayList<>();
         for (Place p : places) {
-            if (p.meeting != null) continue;
+            if (p.meeting != null || occupied(p)) continue;
             boolean seen = false;
             for (Runner r : who) if (r.visited.contains(p.def.id())) seen = true;
             if (!seen) cands.add(p);
@@ -962,7 +1137,7 @@ public final class Hunt {
             if (!waited) return null;
             int fewest = Integer.MAX_VALUE;
             for (Place p : places) {
-                if (p.meeting != null) continue;
+                if (p.meeting != null || occupied(p)) continue;
                 int n = 0;
                 for (Runner r : who) if (r.visited.contains(p.def.id())) n++;
                 if (n < fewest) {
@@ -973,28 +1148,8 @@ public final class Hunt {
             }
             if (cands.isEmpty()) return null;
         }
-        // the least lately used third, all of those used equally lately included
-        List<Long> times = new ArrayList<>();
-        for (Place p : cands) times.add(p.lastUsed);
-        times.sort(null);
-        long limit = times.get(Math.min(times.size() - 1, Math.max(1, (cands.size() + 2) / 3) - 1));
-        Place best = null;
-        double bestCost = Double.MAX_VALUE;
-        for (Place p : cands) {
-            if (p.lastUsed > limit) continue;
-            double far = 0, near = Double.MAX_VALUE;
-            for (Runner r : who) {
-                double d = r.pos == null ? 0 : r.pos.distance(p.def.pos());
-                far = Math.max(far, d);
-                near = Math.min(near, d);
-            }
-            double cost = far + (far - near);
-            if (cost < bestCost) {
-                bestCost = cost;
-                best = p;
-            }
-        }
-        return best;
+        cands.sort(Comparator.<Place>comparingLong(p -> p.lastUsed).thenComparingInt(p -> p.uses).thenComparingInt(p -> p.offset));
+        return cands.get(0);
     }
 
     private void form(Place p, List<Runner> who, long now) {
@@ -1009,7 +1164,7 @@ public final class Hunt {
                 break;
             }
         }
-        Meeting m = new Meeting(++meetings, p, now, riddle);
+        Meeting m = new Meeting(++meetings, p, now, riddle, new Puzzle(p.def, p.def.riddles().get(riddle), who.size(), random));
         p.meeting = m;
         p.uses++;
         p.lastUsed = now;
@@ -1028,13 +1183,13 @@ public final class Hunt {
         m.members.add(r);
         m.roles.put(r.id, role);
         if (role == 0) r.firstRole++;
-        m.clues.put(r.id, Math.floorMod(m.place.uses + m.place.offset + role, Math.max(1, m.place.def.clues().size())));
         m.joined.put(r.id, now);
         r.riddles.add(m.place.def.id() + "#" + m.riddle);
-        double d = r.pos == null ? 0 : r.pos.distance(m.place.def.pos());
-        m.due.put(r.id, now + (long) (Math.min(d, 2000) / rules.walkSpeed() * 1000));
+        // boarding and the shortest ride: the partner who is there waits this long before the arrive timeout counts
+        long ahead = (r.ride != null && !r.ride.boarding ? Math.max(0, rules.minRide() * 1000L - (now - r.rideSince))
+                : rules.minRide() * 1000L + (r.lobby ? rules.lobbyBoardTimeout() : rules.boardTimeout()) * 1000L / 2);
+        m.due.put(r.id, now + ahead);
         r.meeting = m;
-        r.solo = null;
     }
 
     private void note(Kind kind, Runner r, String text) {
@@ -1043,12 +1198,13 @@ public final class Hunt {
 
     // ---- what survives a restart ----
 
-    /** Who met whom, which stations each saw and what each did: enough to go on after a restart with everybody free. */
+    /** Who met whom, which stations each saw and what each did: enough to go on after a restart with everybody in the lobby. */
     public JsonObject save(long now) {
         JsonObject o = new JsonObject();
         o.addProperty("phase", phase.name());
         o.addProperty("meetings", meetings);
         o.addProperty("pieces", pieces);
+        o.addProperty("rides", rideCount);
         o.addProperty("finale_since", finaleSince);
         JsonArray rs = new JsonArray();
         for (Runner r : runners.values()) {
@@ -1061,16 +1217,12 @@ public final class Hunt {
             JsonArray v = new JsonArray();
             r.visited.forEach(v::add);
             x.add("visited", v);
-            JsonArray sd = new JsonArray();
-            r.soloDone.forEach(sd::add);
-            x.add("solo_done", sd);
             JsonArray rd = new JsonArray();
             r.riddles.forEach(rd::add);
             x.add("riddles", rd);
             x.addProperty("solved", r.solved);
             x.addProperty("helped", r.helped);
             x.addProperty("first_role", r.firstRole);
-            x.addProperty("solos", r.solos);
             x.addProperty("trios", r.trios);
             x.addProperty("finale", r.finale);
             x.addProperty("delivered", r.delivered);
@@ -1092,25 +1244,27 @@ public final class Hunt {
         return o;
     }
 
-    /** Takes back what save wrote; everybody is offline until they are seen again. */
+    /** Takes back what save wrote; everybody is offline until they are seen again, and comes back in the lobby. */
     public void restore(JsonObject o) {
         phase = Phase.valueOf(o.get("phase").getAsString());
         meetings = o.get("meetings").getAsInt();
         pieces = o.has("pieces") ? o.get("pieces").getAsInt() : 0;
+        rideCount = o.has("rides") ? o.get("rides").getAsInt() : 0;
         finaleSince = o.has("finale_since") ? o.get("finale_since").getAsLong() : -1;
         runners.clear();
+        rides.clear();
+        for (Place p : places) p.meeting = null;
         for (JsonElement e : o.getAsJsonArray("runners")) {
             JsonObject x = e.getAsJsonObject();
             Runner r = new Runner(x.get("id").getAsString(), x.get("name").getAsString());
             r.online = false;
+            r.lobby = false;
             x.getAsJsonObject("met").entrySet().forEach(m -> r.met.put(m.getKey(), m.getValue().getAsInt()));
             x.getAsJsonArray("visited").forEach(v -> r.visited.add(v.getAsString()));
-            if (x.get("solo_done") instanceof JsonArray sd) sd.forEach(v -> r.soloDone.add(v.getAsString()));
             if (x.get("riddles") instanceof JsonArray rd) rd.forEach(v -> r.riddles.add(v.getAsString()));
             r.solved = x.get("solved").getAsInt();
             r.helped = x.get("helped").getAsInt();
             r.firstRole = x.get("first_role").getAsInt();
-            r.solos = x.has("solos") ? x.get("solos").getAsInt() : 0;
             r.trios = x.has("trios") ? x.get("trios").getAsInt() : 0;
             r.finale = x.get("finale").getAsBoolean();
             r.delivered = x.get("delivered").getAsBoolean();

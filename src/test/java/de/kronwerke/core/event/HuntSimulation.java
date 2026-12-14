@@ -7,87 +7,59 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
-import com.google.gson.JsonPrimitive;
-
 import de.kronwerke.core.event.logic.EventData;
-import de.kronwerke.core.event.logic.EventData.Pos;
 import de.kronwerke.core.event.logic.Hunt;
 import de.kronwerke.core.event.logic.Hunt.Runner;
 import de.kronwerke.core.event.logic.Hunt.State;
 
 /**
- * An evening played through in a second: players who walk at their own pace, take their time
- * over a riddle (now and then a wrong answer, a hint, the solution), some come late, some
- * leave, one comes back, one is away from the keyboard for a while. What comes out is how many
- * different people each met and how long anybody stood about.
+ * An evening played through in a second, with trains: players who take their time to step
+ * into a train (some never do and are taken along), over a puzzle (now and then a wrong
+ * answer, a hint, the solution), some come late, one leaves, one leaves and comes back, one
+ * is away from the keyboard for a while. What comes out is how many different people each
+ * met, how long the rides were and how long anybody waited for a partner.
  */
 final class HuntSimulation {
-    record Plan(int players, int late, int stations, int minutes, long seed) {
+    record Plan(int players, int late, int stations, int cars, int minutes, long seed, String rules) {
+        Plan(int players, int late, int stations, int cars, int minutes, long seed) {
+            this(players, late, stations, cars, minutes, seed, "{}");
+        }
     }
 
-    record Result(Plan plan, List<Integer> partners, List<Integer> meetings, double poolMean, double poolMax, double emptyMean, double emptyMax,
-            int repeats, int trios, int solos, int helped, int revisits, long openedAt, int meetingsTotal, String text) {
+    record Result(Plan plan, List<Integer> partners, List<Integer> meetings, int repeats, int trios, int helped, int revisits, long openedAt,
+            int meetingsTotal, int ridesTotal, List<Long> rides, List<Long> waits, List<Long> pools, int carless, int busiestCars, String text) {
     }
-
-    private static final double PATH = 1.3; // a walk on the ground is longer than the straight line
 
     static Result run(Plan plan) {
         Random rnd = new Random(plan.seed());
-        // stations spread over a disc of 300 blocks around the treasure, at least 70 apart
         List<EventData.Station> stations = new ArrayList<>();
-        List<EventData.Spot> spots = new ArrayList<>();
-        while (stations.size() < plan.stations()) {
-            double a = rnd.nextDouble() * Math.PI * 2, d = 80 + Math.sqrt(rnd.nextDouble()) * 220;
-            Pos p = HuntTest.at(Math.cos(a) * d, Math.sin(a) * d);
-            boolean near = false;
-            for (EventData.Station s : stations) if (s.pos().distance(p) < 70) near = true;
-            if (near) continue;
-            EventData.Station base = HuntTest.station("s" + stations.size(), p.x(), p.z());
-            stations.add(new EventData.Station(base.id(), base.name(), p, -1, List.of(new JsonPrimitive("a"), new JsonPrimitive("b")),
-                    List.of(base.riddles().get(0), base.riddles().get(0), base.riddles().get(0))));
-            // four little spots around every station, where players become free
-            for (int k = 0; k < 4; k++) {
-                double sa = rnd.nextDouble() * Math.PI * 2, sd = 12 + rnd.nextDouble() * 22;
-                spots.add(new EventData.Spot(base.id() + "_" + k, HuntTest.at(p.x() + Math.cos(sa) * sd, p.z() + Math.sin(sa) * sd), new JsonPrimitive("x")));
-            }
+        for (int i = 0; i < plan.stations(); i++) {
+            EventData.Station base = HuntTest.station("s" + i, 1000 + i * 400, 0);
+            stations.add(new EventData.Station(base.id(), base.name(), base.pos(), List.of(base.riddles().get(0), base.riddles().get(0), base.riddles().get(0))));
         }
-        Hunt h = new Hunt(HuntTest.data(stations, spots), plan.seed());
+        Hunt h = new Hunt(HuntTest.data(stations, plan.cars(), EventData.Rules.parse(com.google.gson.JsonParser.parseString(plan.rules()).getAsJsonObject())), plan.seed());
         int n = plan.players();
-        double[] speed = new double[n];
         double[] skill = new double[n];
-        Pos[] pos = new Pos[n];
-        for (int i = 0; i < n; i++) {
-            speed[i] = (4.0 + rnd.nextDouble() * 1.6) / PATH;
-            skill[i] = 0.7 + rnd.nextDouble() * 0.6;
-            pos[i] = HuntTest.at(rnd.nextGaussian() * 6, rnd.nextGaussian() * 6);
-        }
-        // who comes late and when, who leaves for good, who leaves and comes back, who is away a while
+        for (int i = 0; i < n; i++) skill[i] = 0.7 + rnd.nextDouble() * 0.6;
         Map<Integer, Long> joinAt = new HashMap<>();
         for (int i = 0; i < n; i++) joinAt.put(i, i >= n - plan.late() ? (5 + (i - (n - plan.late())) * 9L) * 60_000 : -60_000L);
         int gone = n > 6 ? 3 : -1, back = n > 6 ? 4 : -1, afk = n > 6 ? 5 : -1;
         Map<Integer, Long> solveAt = new HashMap<>();
-        Map<Hunt.Meeting, Long> started = new HashMap<>();
+        Map<String, Long> stepIn = new HashMap<>();
+        Map<String, Long> walkUp = new HashMap<>();
         long end = plan.minutes() * 60_000L;
         boolean[] online = new boolean[n];
-        // measured from outside: how long a player at the keyboard stood with neither a partner nor a task
-        long[] streak = new long[n];
-        Map<Integer, Long> poolStart = new HashMap<>();
-        List<String> poolLog = new ArrayList<>();
-        Map<Integer, String> searching = new HashMap<>();
-        Map<Integer, Long> searchUntil = new HashMap<>();
-        long beyond = 0, inHunt = 0;
-        List<String> worst = new ArrayList<>();
-        long worstMax = 0;
-        Map<String, Integer> standing = new java.util.TreeMap<>();
+        int carless = 0, busiest = 0;
+        java.util.Set<Integer> seenRides = new java.util.HashSet<>();
         for (long t = -60_000; t <= end; t += 1000) {
             for (int i = 0; i < n; i++) {
                 String id = "p" + i;
-                if (!online[i] && joinAt.get(i) <= t && !(i == gone && t >= 40 * 60_000) && !(i == back && t >= 30 * 60_000 && t < 37 * 60_000)) {
+                boolean out = (i == gone && t >= 40 * 60_000) || (i == back && t >= 30 * 60_000 && t < 37 * 60_000);
+                if (!online[i] && joinAt.get(i) <= t && !out) {
                     online[i] = true;
-                    if (t > 0) pos[i] = HuntTest.at(rnd.nextGaussian() * 6, rnd.nextGaussian() * 6);
-                    h.join(id, "P" + i, pos[i], t);
+                    h.join(id, "P" + i, HuntTest.at(rnd.nextGaussian() * 4, 20 + rnd.nextGaussian() * 4), t);
                 }
-                if (online[i] && ((i == gone && t >= 40 * 60_000) || (i == back && t >= 30 * 60_000 && t < 37 * 60_000))) {
+                if (online[i] && out) {
                     online[i] = false;
                     h.leave(id, t);
                 }
@@ -97,63 +69,37 @@ final class HuntSimulation {
                 if (!online[i]) continue;
                 Runner r = h.runner("p" + i);
                 boolean active = !(i == afk && t >= 50 * 60_000 && t < 55 * 60_000);
-                Pos target = h.target(r);
-                // a snippet is hidden: it takes a minute or two of looking before the player walks onto it
-                if (r.solo() != null) {
-                    if (!r.solo().id().equals(searching.get(i))) {
-                        searching.put(i, r.solo().id());
-                        searchUntil.put(i, t + 40_000 + rnd.nextInt(60_000));
-                    }
-                    if (t < searchUntil.get(i)) target = null;
+                // a player steps into a waiting train after a while; one away from the keyboard never does
+                if (r.ride() != null && r.ride().boarding()) {
+                    String key = r.id + "#" + r.ride().number;
+                    if (!stepIn.containsKey(key)) stepIn.put(key, t + (r.ride().from == null ? 5_000 + rnd.nextInt(40_000) : 3_000 + rnd.nextInt(25_000)));
+                    h.inCar(r.id, active && t >= stepIn.get(key));
                 }
-                if (target != null && active) {
-                    double dx = target.x() - pos[i].x(), dz = target.z() - pos[i].z();
-                    double d = Math.sqrt(dx * dx + dz * dz);
-                    double step = speed[i];
-                    if (d <= step + 1) pos[i] = HuntTest.at(target.x() + 0.5, target.z());
-                    else pos[i] = HuntTest.at(pos[i].x() + dx / d * step, pos[i].z() + dz / d * step);
+                // in the finale, out of the train in the lobby and over to the treasure
+                EventData.Pos p = HuntTest.at(5, 20);
+                if (r.finale() && r.inLobby() && r.ride() == null) {
+                    walkUp.putIfAbsent(r.id, t + 10_000 + rnd.nextInt(30_000));
+                    if (t >= walkUp.get(r.id) && active) p = HuntTest.at(1, 1);
                 }
-                h.move("p" + i, pos[i], active, t);
+                h.move("p" + i, p, active, t);
             }
             h.tick(t);
-            for (int i = 0; i < n; i++) {
-                Runner r = h.runner("p" + i);
-                if (r != null) {
-                    State st = h.state(r);
-                    boolean inPool = st == State.FREE || st == State.SOLO;
-                    if (inPool && !poolStart.containsKey(i)) poolStart.put(i, t);
-                    if (!inPool && poolStart.containsKey(i)) {
-                        long d = t - poolStart.remove(i);
-                        if (d > 240_000) {
-                            poolLog.add(String.format(Locale.ROOT, "P%d %ds until min %.1f -> %s", i, d / 1000, t / 60_000.0, st));
-                        }
-                    }
-                }
-                if (online[i] && h.phase() == Hunt.Phase.SPREAD) inHunt += 1000;
-                boolean idle = online[i] && r != null && h.state(r) == State.FREE && h.phase() == Hunt.Phase.SPREAD && !(i == afk && t >= 50 * 60_000 && t < 56 * 60_000);
-                if (idle) {
-                    streak[i] += 1000;
-                    standing.merge((streak[i] > 20_000 ? "past 20 s, " : "first 20 s, ") + reason(h, r), 1, Integer::sum);
-                    if (streak[i] > 20_000) beyond += 1000;
-                    continue;
-                }
-                if (streak[i] >= 30_000) {
-                    worst.add(String.format(Locale.ROOT, "P%d %ds at min %.1f", i, streak[i] / 1000, t / 60_000.0));
-                }
-                worstMax = Math.max(worstMax, streak[i]);
-                streak[i] = 0;
+            int running = 0;
+            for (Hunt.Ride ride : h.rides()) {
+                if (ride.boarding()) continue;
+                running++;
+                if (ride.car() < 0 && seenRides.add(ride.number)) carless++;
             }
+            busiest = Math.max(busiest, running);
             // the pairs that are together think, and one of them answers when they have it
             for (Hunt.Place p : h.places()) {
                 Hunt.Meeting m = p.meeting();
                 if (m == null || !m.together()) continue;
-                if (!started.containsKey(m)) {
-                    started.put(m, t);
+                if (!solveAt.containsKey(m.number)) {
                     double s = 1;
                     for (Runner x : m.members()) s *= skill[Integer.parseInt(x.id.substring(1))];
                     // a median of three and a half minutes, some far longer
-                    long think = (long) (210_000 * Math.exp(rnd.nextGaussian() * 0.5) / s);
-                    solveAt.put(m.number, t + think);
+                    solveAt.put(m.number, t + (long) (210_000 * Math.exp(rnd.nextGaussian() * 0.5) / s));
                 }
                 long at = solveAt.get(m.number);
                 if (m.hintReady() && !m.hintTaken()) {
@@ -173,65 +119,62 @@ final class HuntSimulation {
             }
         }
         List<Integer> partners = new ArrayList<>(), meetings = new ArrayList<>();
-        long poolSum = 0, poolMax = 0, emptySum = 0, emptyMax = 0;
-        int pools = 0, repeats = 0, trios = 0, solos = 0, helped = 0, revisits = 0;
-        StringBuilder text = new StringBuilder();
+        List<Long> rides = new ArrayList<>(), waits = new ArrayList<>(), pools = new ArrayList<>();
+        int repeats = 0, trios = 0, helped = 0, revisits = 0;
         for (Runner r : h.runners()) {
             partners.add(r.contacts());
             meetings.add(r.solved() + r.helped());
-            for (long p : r.pools()) {
-                poolSum += p;
-                poolMax = Math.max(poolMax, p);
-                pools++;
-            }
-            for (long e : r.empties()) {
-                emptySum += e;
-                emptyMax = Math.max(emptyMax, e);
-            }
+            rides.addAll(r.rides());
+            waits.addAll(r.waits());
+            pools.addAll(r.pools());
             for (String o : r.met()) if (r.timesMet(o) > 1) repeats++;
             trios += r.trios();
-            solos += r.solos();
             helped += r.helped();
             if (r.solved() + r.helped() > r.visited().size()) revisits += r.solved() + r.helped() - r.visited().size();
         }
         repeats /= 2;
-        for (long x : streak) worstMax = Math.max(worstMax, x);
-        long fw = worstMax;
-        Result res = new Result(plan, partners, meetings, pools == 0 ? 0 : poolSum / 1000.0 / pools, poolMax / 1000.0, pools == 0 ? 0 : emptySum / 1000.0 / pools,
-                fw / 1000.0, repeats, trios, solos, helped, revisits, h.phase() == Hunt.Phase.DONE ? end : -1, h.meetingsSoFar(), "");
-        text.append(String.format(Locale.ROOT, "%d players (%d late, 1 leaves, 1 leaves and comes back, 1 away 5 min), %d stations, %d min:%n",
-                n, plan.late(), plan.stations(), plan.minutes()));
-        text.append(String.format(Locale.ROOT, "  different partners per player: mean %.1f, min %d, max %d   %s%n", partners.stream().mapToInt(x -> x).average().orElse(0),
-                partners.stream().mapToInt(x -> x).min().orElse(0), partners.stream().mapToInt(x -> x).max().orElse(0), histogram(partners)));
-        text.append(String.format(Locale.ROOT, "  stations per player: mean %.1f, min %d, max %d; meetings %d, trios joined %d, solved with the solution %d%n",
-                meetings.stream().mapToInt(x -> x).average().orElse(0), meetings.stream().mapToInt(x -> x).min().orElse(0), meetings.stream().mapToInt(x -> x).max().orElse(0),
-                h.meetingsSoFar(), trios, helped));
-        text.append(String.format(Locale.ROOT, "  between two stations (free until sent on): mean %.0f s, max %.0f s; of it with nothing to do: mean %.0f s, max %.0f s; little tasks %d%n",
-                res.poolMean(), res.poolMax(), res.emptyMean(), res.emptyMax(), solos));
-        text.append(String.format(Locale.ROOT, "  standing with nothing to do, longest: %d s; spells of 30 s or more: %d %s%n", fw / 1000, worst.size(),
-                worst.size() > 6 ? worst.subList(0, 6) + " ..." : worst));
-        text.append("  longer than 4 min between two stations: ").append(poolLog).append(" (P5 is away 5 min, P4 leaves and comes back)").append(String.format("%n"));
-        text.append(String.format(Locale.ROOT, "  standing past the 20 s before a task: %.1f%% of the time players were in the hunt%n", 100.0 * beyond / Math.max(1, inHunt)));
-        text.append("  seconds standing, by reason: ").append(standing).append(String.format("%n"));
+        long opened = h.phase() == Hunt.Phase.DONE ? end : -1;
+        StringBuilder text = new StringBuilder();
+        text.append(String.format(Locale.ROOT, "%d players (%d late, 1 leaves, 1 leaves and comes back, 1 away 5 min), %d stations, %d travel cars, %d min, rules %s:%n",
+                n, plan.late(), plan.stations(), plan.cars(), plan.minutes(), plan.rules()));
+        text.append(String.format(Locale.ROOT, "  different partners per player: mean %.1f, min %d, max %d   %s%n", mean(partners), min(partners), max(partners),
+                histogram(partners)));
+        text.append(String.format(Locale.ROOT, "  stations per player: mean %.1f, min %d, max %d; meetings %d, trios %d, solved with the solution %d%n", mean(meetings),
+                min(meetings), max(meetings), h.meetingsSoFar(), trios, helped));
+        text.append(String.format(Locale.ROOT, "  rides: %d, length mean %.0f s, median %.0f s, 90%% under %.0f s, longest %.0f s%n", rides.size(), meanL(rides) / 1000,
+                pct(rides, 50) / 1000, pct(rides, 90) / 1000, pct(rides, 100) / 1000));
+        text.append(String.format(Locale.ROOT, "  waiting in the car for the partner: mean %.1f s, 90%% under %.0f s, longest %.0f s%n", meanL(waits) / 1000,
+                pct(waits, 90) / 1000, pct(waits, 100) / 1000));
+        text.append(String.format(Locale.ROOT, "  without a partner (from solving until the next partner is named): mean %.0f s, 90%% under %.0f s, longest %.0f s%n",
+                meanL(pools) / 1000, pct(pools, 90) / 1000, pct(pools, 100) / 1000));
+        text.append(String.format(Locale.ROOT, "  trains at once at most %d of %d cars; rides without a free car %d%n", busiest, plan.cars(), carless));
         text.append(String.format(Locale.ROOT, "  pairs that met twice: %d; a station seen twice: %d; treasure opened at %s%n", repeats, revisits,
-                res.openedAt() < 0 ? "not within the time" : String.format(Locale.ROOT, "%.1f min", res.openedAt() / 60_000.0)));
-        return new Result(plan, partners, meetings, res.poolMean(), res.poolMax(), res.emptyMean(), fw / 1000.0, repeats, trios, solos, helped, revisits, res.openedAt(),
-                h.meetingsSoFar(), text.toString());
+                opened < 0 ? "not within the time" : String.format(Locale.ROOT, "%.1f min", opened / 60_000.0)));
+        return new Result(plan, partners, meetings, repeats, trios, helped, revisits, opened, h.meetingsSoFar(), h.ridesSoFar(), rides, waits, pools, carless,
+                busiest, text.toString());
     }
 
-    /** Why a player stands about this second: nobody else free, only people met before, no station left for them, or no spot for a task. */
-    private static String reason(Hunt h, Runner r) {
-        int others = 0, unmet = 0;
-        for (Runner q : h.runners()) {
-            if (q == r || !q.online() || q.meeting() != null || q.finale() || !(h.state(q) == State.FREE || h.state(q) == State.SOLO)) continue;
-            others++;
-            if (r.timesMet(q.id) == 0) unmet++;
-        }
-        int stations = 0;
-        for (Hunt.Place p : h.places()) if (p.meeting() == null && !r.visited().contains(p.def.id())) stations++;
-        if (others == 0) return stations == 0 ? "alone, no station" : "alone";
-        if (unmet == 0) return "only met ones free";
-        return stations == 0 ? "no station free" : "partner free, no common station";
+    static double mean(List<Integer> xs) {
+        return xs.stream().mapToInt(x -> x).average().orElse(0);
+    }
+
+    static int min(List<Integer> xs) {
+        return xs.stream().mapToInt(x -> x).min().orElse(0);
+    }
+
+    static int max(List<Integer> xs) {
+        return xs.stream().mapToInt(x -> x).max().orElse(0);
+    }
+
+    static double meanL(List<Long> xs) {
+        return xs.stream().mapToLong(x -> x).average().orElse(0);
+    }
+
+    static double pct(List<Long> xs, int p) {
+        if (xs.isEmpty()) return 0;
+        List<Long> s = new ArrayList<>(xs);
+        s.sort(null);
+        return s.get(Math.min(s.size() - 1, (int) Math.ceil(p / 100.0 * s.size()) - (p == 0 ? 0 : 1)));
     }
 
     private static String histogram(List<Integer> xs) {

@@ -5,8 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import com.google.gson.JsonArray;
@@ -17,13 +19,13 @@ import com.google.gson.JsonPrimitive;
 
 /**
  * The scavenger hunt's data as the files in kronwerke/event/ give it (docs/EVENT.md): the
- * rules of the evening, the stations with their riddles, the spots of the little tasks a
- * player gets while nobody is free, and the treasure. Read in one go and swapped as a whole;
- * a file that does not read is left out and named, the rest goes on. Nothing here touches
- * the game, so it is tested without one.
+ * rules of the evening, the stations (boxes in a void world, each with its train car, its
+ * door and its puzzles), the train cars the rides run in, and the treasure. Read in one go
+ * and swapped as a whole; a file that does not read is left out and named, the rest goes on.
+ * Nothing here touches the game, so it is tested without one.
  */
-public record EventData(Rules rules, List<Station> stations, List<Spot> spots, Treasure treasure, List<String> problems) {
-    public static final EventData EMPTY = new EventData(Rules.DEFAULT, List.of(), List.of(), Treasure.NONE, List.of());
+public record EventData(Rules rules, List<Station> stations, Trains trains, Treasure treasure, List<String> problems) {
+    public static final EventData EMPTY = new EventData(Rules.DEFAULT, List.of(), Trains.NONE, Treasure.NONE, List.of());
 
     /** A place in a dimension. */
     public record Pos(String dim, double x, double y, double z) {
@@ -60,27 +62,30 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
     }
 
     /** The timings of the evening, in seconds unless named otherwise. */
-    public record Rules(JsonElement title, int minutes, int finaleAt, int waitForPartner, int trioAfter, int trioWindow, int arriveTimeout, int openWait,
-            int travelTimeout, int hintAfter, int solutionAfter, int soloRadius, int soloMax, int repeatAfter, int revisitAfter, int afkAfter,
-            double walkSpeed, double stationRadius, int arrowAfter, String pieceItem, String soloReward, List<String> onStart, Pos lobby, List<String> exclude,
-            boolean bench, int planned) {
-        public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 20, 60, 90, 20, 360, 240, 480, 40, 180, 180, 90, 120,
-                4.0, 6, 120, "minecraft:amethyst_shard", "minecraft:cookie", List.of(), null, List.of(), true, 16);
+    public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
+            int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
+            String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, CarShape car) {
+        public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 480, 180, 90, 120, 30, 120, 90, 60, 120,
+                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, CarShape.DEFAULT);
 
-        static Rules parse(JsonObject o) {
+        public static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
             List<String> onStart = new ArrayList<>();
             if (o.get("on_start") instanceof JsonArray a) a.forEach(c -> onStart.add(c.getAsString()));
+            CarShape car = d.car;
+            if (o.get("car") instanceof JsonObject c) {
+                car = new CarShape(num(c, "half_width", d.car.halfWidth(), 0, 8), num(c, "half_length", d.car.halfLength(), 1, 24), num(c, "height", d.car.height(), 2, 8));
+            }
             return new Rules(o.has("title") ? o.get("title") : d.title, num(o, "minutes", d.minutes, 5, 600), num(o, "finale_at", d.finaleAt, 0, 600),
-                    num(o, "wait_for_partner", d.waitForPartner, 0, 600), num(o, "trio_after", d.trioAfter, 0, 600), num(o, "trio_window", d.trioWindow, 0, 600),
-                    num(o, "arrive_timeout", d.arriveTimeout, 10, 900), num(o, "open_wait", d.openWait, 0, 600), num(o, "travel_timeout", d.travelTimeout, 30, 3600),
-                    num(o, "hint_after", d.hintAfter, 0, 3600), num(o, "solution_after", d.solutionAfter, 10, 7200), num(o, "solo_radius", d.soloRadius, 5, 500),
-                    num(o, "solo_max", d.soloMax, 20, 1800), num(o, "repeat_after", d.repeatAfter, 0, 3600), num(o, "revisit_after", d.revisitAfter, 0, 3600),
-                    num(o, "afk_after", d.afkAfter, 20, 3600), o.has("walk_speed") ? Math.max(1, o.get("walk_speed").getAsDouble()) : d.walkSpeed,
-                    o.has("station_radius") ? Math.max(2, o.get("station_radius").getAsDouble()) : d.stationRadius, num(o, "arrow_after", d.arrowAfter, 0, 3600),
-                    o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, o.has("solo_reward") ? o.get("solo_reward").getAsString() : d.soloReward,
-                    List.copyOf(onStart), o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
-                    !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200));
+                    num(o, "trio_after", d.trioAfter, 0, 600), num(o, "trio_window", d.trioWindow, 0, 600), num(o, "arrive_timeout", d.arriveTimeout, 10, 900),
+                    num(o, "travel_timeout", d.travelTimeout, 30, 3600), num(o, "hint_after", d.hintAfter, 0, 3600), num(o, "solution_after", d.solutionAfter, 10, 7200),
+                    num(o, "repeat_after", d.repeatAfter, 0, 3600), num(o, "revisit_after", d.revisitAfter, 0, 3600), num(o, "afk_after", d.afkAfter, 20, 3600),
+                    num(o, "min_ride", d.minRide, 3, 600), num(o, "ride_max", d.rideMax, 10, 3600), num(o, "hold_max", d.holdMax, 0, 3600),
+                    num(o, "board_timeout", d.boardTimeout, 5, 3600), num(o, "lobby_board_timeout", d.lobbyBoardTimeout, 5, 3600),
+                    o.has("piece_item") ? o.get("piece_item").getAsString() : d.pieceItem, List.copyOf(onStart),
+                    o.has("lobby") ? Pos.parse(o.get("lobby"), "minecraft:overworld") : null, strings(o.get("exclude")),
+                    !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200),
+                    !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(), car);
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {
@@ -88,31 +93,145 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
         }
     }
 
+    /**
+     * The inside of a train car, in blocks around its anchor (the floor block in the middle of
+     * the car): halfWidth to each side, halfLength to the front and the back, height of air
+     * above the floor. Every car of the evening is built the same.
+     */
+    public record CarShape(int halfWidth, int halfLength, int height) {
+        public static final CarShape DEFAULT = new CarShape(1, 4, 3);
+    }
+
+    /**
+     * A train car in the world: the anchor (the floor block in its middle) and which way its
+     * front looks, 0 south, 1 west, 2 north, 3 east (the game's order).
+     */
+    public record Car(Pos anchor, int facing) {
+        static Car parse(JsonElement e, String dim) {
+            JsonObject o = e.getAsJsonObject();
+            return new Car(Pos.parse(o, dim), EventData.facing(o.has("facing") ? o.get("facing").getAsString() : "south"));
+        }
+
+        public JsonObject json() {
+            JsonObject o = anchor.json();
+            o.addProperty("facing", FACINGS[Math.floorMod(facing, 4)]);
+            return o;
+        }
+    }
+
+    public static final String[] FACINGS = {"south", "west", "north", "east"};
+
+    public static int facing(String s) {
+        for (int i = 0; i < 4; i++) if (FACINGS[i].equalsIgnoreCase(s)) return i;
+        throw new IllegalArgumentException("facing is south, west, north or east, not " + s);
+    }
+
+    /** A block of a train door and what stands there while it is closed (a block state as /setblock writes it). */
+    public record Door(Pos pos, String block) {
+        static Door parse(JsonElement e, String dim) {
+            JsonObject o = e.getAsJsonObject();
+            return new Door(Pos.parse(o, dim), o.has("block") ? o.get("block").getAsString() : "");
+        }
+
+        public JsonObject json() {
+            JsonObject o = pos.json();
+            o.addProperty("block", block);
+            return o;
+        }
+    }
+
+    /** A named spot of a station's puzzle: a button, a lever, a pressure plate, a chest, a target block. */
+    public record Anchor(String id, Pos pos, JsonElement name) {
+    }
+
+    /** The lobby's car and door, and the cars the rides run in (trains.json). */
+    public record Trains(Car lobbyCar, List<Door> lobbyDoors, List<Car> cars) {
+        public static final Trains NONE = new Trains(null, List.of(), List.of());
+    }
+
     /** One part of a riddle: what one player sees, and an item that player is handed for it (an item spec, or empty). */
     public record Piece(JsonElement text, String give, int count) {
     }
 
-    /** A riddle of a station: one piece per role, what counts as the answer, a hint and the solution. */
-    public record Riddle(List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution) {
-        public boolean accepts(String answer) {
+    /**
+     * What a puzzle is: an answer in the book, two buttons within seconds, an item brought to its
+     * place, plates stood on at once, or (CONDITIONS, written "all") any set of conditions in
+     * the box that all have to hold at the same time, the generic kind for puzzles built with
+     * redstone and blocks.
+     */
+    public enum Type { ANSWER, BUTTONS, ITEM, PLATES, CONDITIONS }
+
+    /**
+     * A variant a visit draws: words for the pieces ({name} in the texts and conditions), and
+     * commands that set the box up for it when the group arrives and put it back when it leaves.
+     */
+    public record Variant(Map<String, String> vars, List<String> setup, List<String> reset) {
+        public static final Variant NONE = new Variant(Map.of(), List.of(), List.of());
+    }
+
+    /**
+     * A riddle of a station: one piece per role, what counts as the answer, a hint and the
+     * solution, and for the puzzles in the box which anchors play a part. code is the number of
+     * digits of a code made anew for every visit ({code} in the texts and answers).
+     */
+    public record Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
+            List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count, List<Variant> variants,
+            List<String> setup, List<String> reset, List<JsonObject> conditions, int hold) {
+        /** A riddle answered in the book, as before the trains. */
+        public Riddle(List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution) {
+            this(Type.ANSWER, pieces, answers, hint, solution, 0, 5, List.of(), "", List.of(), "", List.of(), 0);
+        }
+
+        /** A riddle without variants, commands or conditions. */
+        public Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
+                List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count) {
+            this(type, pieces, answers, hint, solution, code, window, buttons, item, hide, target, plates, count, List.of(), List.of(), List.of(), List.of(), 0);
+        }
+
+        /** Whether the answer is right, with {code} standing for this visit's code. */
+        public boolean accepts(String answer, String code) {
             String a = normalize(answer);
             if (a.isEmpty()) return false;
-            for (String ok : answers) if (normalize(ok).equals(a)) return true;
+            for (String ok : answers) if (normalize(ok.replace("{code}", code == null ? "" : code)).equals(a)) return true;
             return false;
+        }
+
+        public boolean accepts(String answer) {
+            return accepts(answer, "");
         }
     }
 
-    /** A station: where it is, the place riddles that lead to it, and its riddles. */
-    public record Station(String id, JsonElement name, Pos pos, double radius, List<JsonElement> clues, List<Riddle> riddles) {
-    }
+    /**
+     * A station: a box of its own somewhere in the void. pos is its exit point (where a player
+     * stands when no car brings them, and from where the box counts), origin the block its
+     * puzzle's commands and conditions count from (~ ~ ~), box the half size of the
+     * box, car the car its train stops in, doors the blocks of that car's door, anchors the
+     * named spots of its puzzles, and its riddles.
+     */
+    public record Station(String id, JsonElement name, Pos pos, Pos origin, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles) {
+        /** A station with a riddle answered in the book and nothing else (tests). */
+        public Station(String id, JsonElement name, Pos pos, List<Riddle> riddles) {
+            this(id, name, pos, pos, 18, null, List.of(), Map.of(), riddles);
+        }
 
-    /** A spot of a little task: a snippet hidden there, found within a few blocks. */
-    public record Spot(String id, Pos pos, JsonElement text) {
+        public Station(String id, JsonElement name, Pos pos, double box, Car car, List<Door> doors, Map<String, Anchor> anchors, List<Riddle> riddles) {
+            this(id, name, pos, pos, box, car, doors, anchors, riddles);
+        }
+
+        public Anchor anchor(String id) {
+            return anchors.get(id);
+        }
+
+        /** Whether a place is inside the box. */
+        public boolean inBox(Pos p) {
+            if (p == null || !p.dim().equals(pos.dim())) return false;
+            return Math.abs(p.x() - pos.x()) <= box && Math.abs(p.z() - pos.z()) <= box && p.y() > pos.y() - box && p.y() < pos.y() + box;
+        }
     }
 
     /** The place where every trail ends. pieces are the words the players carry, one each, in order. */
-    public record Treasure(Pos pos, double radius, List<JsonElement> clues, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward) {
-        public static final Treasure NONE = new Treasure(null, 8, List.of(), List.of(), null, List.of(), "");
+    public record Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward) {
+        public static final Treasure NONE = new Treasure(null, 8, List.of(), null, List.of(), "");
     }
 
     /** An answer as it is compared: small letters, umlauts written out, nothing but letters and digits. */
@@ -129,7 +248,7 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
         return null;
     }
 
-    /** Reads the folder: event.json, stations/*.json, snippets.json, treasure.json. A missing folder is no data. */
+    /** Reads the folder: event.json, stations/*.json, trains.json, treasure.json. A missing folder is no data. */
     public static EventData read(Path root) {
         if (!Files.isDirectory(root)) return EMPTY;
         List<String> problems = new ArrayList<>();
@@ -163,62 +282,152 @@ public record EventData(Rules rules, List<Station> stations, List<Spot> spots, T
                 }
             }
         }
-        List<Spot> spots = new ArrayList<>();
-        JsonObject sn = object(root.resolve("snippets.json"), problems);
-        if (sn != null && sn.get("spots") instanceof JsonArray a) {
-            for (int i = 0; i < a.size(); i++) {
-                try {
-                    JsonObject o = a.get(i).getAsJsonObject();
-                    spots.add(new Spot(o.has("id") ? o.get("id").getAsString() : "spot" + i, Pos.parse(o.get("pos"), dim), o.get("text")));
-                } catch (RuntimeException e) {
-                    problems.add("snippets.json: spot " + i + " is left out: " + e.getMessage());
-                }
-            }
-        }
-        Treasure treasure = Treasure.NONE;
-        JsonObject tr = object(root.resolve("treasure.json"), problems);
+        Trains trains = Trains.NONE;
+        JsonObject tr = object(root.resolve("trains.json"), problems);
         if (tr != null) {
             try {
-                treasure = new Treasure(Pos.parse(tr.get("pos"), dim), tr.has("radius") ? tr.get("radius").getAsDouble() : 8, texts(tr.get("clues")),
-                        texts(tr.get("pieces")), tr.get("opened"), strings(tr.get("on_open")), tr.has("reward") ? tr.get("reward").getAsString() : "");
-                if (treasure.clues().isEmpty()) problems.add("treasure.json has no clues: the players are told only to come");
+                trains = trains(tr, dim, problems);
+            } catch (RuntimeException e) {
+                problems.add("trains.json is left out: " + e.getMessage());
+            }
+        }
+        if (trains.cars().isEmpty()) problems.add("no travel car is registered (/kw event car add): players ride standing in the car they boarded");
+        if (trains.lobbyCar() == null) problems.add("the lobby has no car (/kw event lobby car): players are taken from wherever they stand at the start");
+        Treasure treasure = Treasure.NONE;
+        JsonObject t = object(root.resolve("treasure.json"), problems);
+        if (t != null) {
+            try {
+                treasure = new Treasure(Pos.parse(t.get("pos"), dim), t.has("radius") ? t.get("radius").getAsDouble() : 8, texts(t.get("pieces")), t.get("opened"),
+                        strings(t.get("on_open")), t.has("reward") ? t.get("reward").getAsString() : "");
             } catch (RuntimeException e) {
                 problems.add("treasure.json is left out: " + e.getMessage());
             }
         } else {
             problems.add("treasure.json is missing: there is no finale");
         }
-        return new EventData(rules, List.copyOf(stations), List.copyOf(spots), treasure, List.copyOf(problems));
+        return new EventData(rules, List.copyOf(stations), trains, treasure, List.copyOf(problems));
+    }
+
+    static Trains trains(JsonObject o, String dim, List<String> problems) {
+        Car lobby = o.has("lobby_car") ? Car.parse(o.get("lobby_car"), dim) : null;
+        List<Door> doors = new ArrayList<>();
+        if (o.get("lobby_doors") instanceof JsonArray a) a.forEach(e -> doors.add(Door.parse(e, dim)));
+        List<Car> cars = new ArrayList<>();
+        if (o.get("cars") instanceof JsonArray a) {
+            for (int i = 0; i < a.size(); i++) {
+                try {
+                    cars.add(Car.parse(a.get(i), dim));
+                } catch (RuntimeException e) {
+                    problems.add("trains.json: car " + (i + 1) + " is left out: " + e.getMessage());
+                }
+            }
+        }
+        // cars too close together hear each other and see each other's scenery
+        for (int i = 0; i < cars.size(); i++) {
+            for (int j = i + 1; j < cars.size(); j++) {
+                if (cars.get(i).anchor().distance(cars.get(j).anchor()) < 300) problems.add("travel cars " + (i + 1) + " and " + (j + 1) + " are less than 300 blocks apart");
+            }
+        }
+        return new Trains(lobby, List.copyOf(doors), List.copyOf(cars));
     }
 
     static Station station(String id, JsonObject o, String dim, List<String> problems) {
         if (!id.matches("[a-z0-9_]+")) throw new IllegalArgumentException("a station's name has small letters, digits and _ only");
         Pos pos = Pos.parse(o.get("pos"), dim);
-        List<JsonElement> clues = texts(o.get("clues"));
-        if (clues.isEmpty()) problems.add("station " + id + " has no clue that leads to it");
+        Map<String, Anchor> anchors = new LinkedHashMap<>();
+        if (o.get("anchors") instanceof JsonObject as) {
+            for (var e : as.entrySet()) {
+                JsonObject a = e.getValue().getAsJsonObject();
+                anchors.put(e.getKey(), new Anchor(e.getKey(), Pos.parse(a.get("pos"), pos.dim()), a.has("name") ? a.get("name") : new JsonPrimitive(e.getKey())));
+            }
+        }
         List<Riddle> riddles = new ArrayList<>();
         if (o.get("riddles") instanceof JsonArray a) {
             for (int i = 0; i < a.size(); i++) {
-                JsonObject r = a.get(i).getAsJsonObject();
-                List<Piece> pieces = new ArrayList<>();
-                if (r.get("pieces") instanceof JsonArray ps) {
-                    for (JsonElement pe : ps) {
-                        if (pe instanceof JsonObject po && po.has("text")) {
-                            pieces.add(new Piece(po.get("text"), po.has("give") ? po.get("give").getAsString() : "", po.has("count") ? po.get("count").getAsInt() : 1));
-                        } else {
-                            pieces.add(new Piece(pe, "", 0));
-                        }
-                    }
+                String where = "station " + id + ", riddle " + (i + 1);
+                try {
+                    Riddle r = riddle(a.get(i).getAsJsonObject(), anchors, where, problems);
+                    if (r != null) riddles.add(r);
+                } catch (RuntimeException e) {
+                    problems.add(where + " is left out: " + e.getMessage());
                 }
-                List<String> answers = strings(r.get("answers"));
-                if (pieces.size() < 2) problems.add("station " + id + ", riddle " + (i + 1) + ": a riddle needs a piece for each of two players");
-                if (answers.isEmpty()) problems.add("station " + id + ", riddle " + (i + 1) + " has no answer: only the solution after the time ends it");
-                riddles.add(new Riddle(List.copyOf(pieces), answers, r.get("hint"), r.get("solution")));
             }
         }
         if (riddles.isEmpty()) throw new IllegalArgumentException("no riddles");
-        double radius = o.has("radius") ? Math.max(2, o.get("radius").getAsDouble()) : -1;
-        return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, radius, List.copyOf(clues), List.copyOf(riddles));
+        Car car = o.has("car") ? Car.parse(o.get("car"), pos.dim()) : null;
+        if (car == null) problems.add("station " + id + " has no car (/kw event station car " + id + "): players are put at its exit point");
+        List<Door> doors = new ArrayList<>();
+        if (o.get("doors") instanceof JsonArray d) d.forEach(e -> doors.add(Door.parse(e, pos.dim())));
+        if (car != null && doors.isEmpty()) problems.add("station " + id + " has no door (/kw event station door " + id + "): its car stands open");
+        double box = o.has("box") ? Math.max(4, o.get("box").getAsDouble()) : 18;
+        Pos origin = o.has("origin") ? Pos.parse(o.get("origin"), pos.dim()) : new Pos(pos.dim(), Math.floor(pos.x()), Math.floor(pos.y()), Math.floor(pos.z()));
+        return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles));
+    }
+
+    /** One riddle; null (and a problem named) where it cannot be played. */
+    static Riddle riddle(JsonObject r, Map<String, Anchor> anchors, String where, List<String> problems) {
+        String typeName = r.has("type") ? r.get("type").getAsString().toUpperCase(Locale.ROOT) : "ANSWER";
+        Type type = typeName.equals("ALL") ? Type.CONDITIONS : Type.valueOf(typeName);
+        List<Piece> pieces = new ArrayList<>();
+        if (r.get("pieces") instanceof JsonArray ps) {
+            for (JsonElement pe : ps) {
+                if (pe instanceof JsonObject po && po.has("text")) {
+                    pieces.add(new Piece(po.get("text"), po.has("give") ? po.get("give").getAsString() : "", po.has("count") ? po.get("count").getAsInt() : 1));
+                } else {
+                    pieces.add(new Piece(pe, "", 0));
+                }
+            }
+        }
+        if (pieces.size() < 2) problems.add(where + ": a riddle needs a piece for each of two players");
+        List<String> answers = strings(r.get("answers"));
+        int code = r.has("code") ? Math.max(0, Math.min(9, r.get("code").getAsInt())) : 0;
+        int window = r.has("window") ? Math.max(1, Math.min(60, r.get("window").getAsInt())) : 5;
+        List<String> buttons = strings(r.get("buttons")), hide = strings(r.get("hide")), plates = strings(r.get("plates"));
+        String item = r.has("item") ? r.get("item").getAsString() : "", target = r.has("target") ? r.get("target").getAsString() : "";
+        int count = r.has("count") ? Math.max(1, r.get("count").getAsInt()) : 0;
+        List<Variant> variants = new ArrayList<>();
+        if (r.get("variants") instanceof JsonArray vs) {
+            for (JsonElement ve : vs) {
+                JsonObject v = ve.getAsJsonObject();
+                Map<String, String> vars = new LinkedHashMap<>();
+                if (v.get("vars") instanceof JsonObject vo) vo.entrySet().forEach(e -> vars.put(e.getKey(), e.getValue().getAsString()));
+                variants.add(new Variant(Map.copyOf(vars), strings(v.get("setup")), strings(v.get("reset"))));
+            }
+        }
+        List<JsonObject> conditions = new ArrayList<>();
+        if (r.get("conditions") instanceof JsonArray cs) for (JsonElement c : cs) conditions.add(c.getAsJsonObject());
+        int hold = r.has("hold") ? Math.max(0, r.get("hold").getAsInt()) : 0;
+        List<String> needed = new ArrayList<>();
+        switch (type) {
+            case CONDITIONS -> {
+                if (conditions.isEmpty()) throw new IllegalArgumentException("a riddle of conditions needs \"conditions\"");
+                for (JsonObject c : conditions) {
+                    if (!(c.has("block") || c.has("signal") || c.has("container") || c.has("player") || c.has("entity_item"))) {
+                        throw new IllegalArgumentException("a condition is block, signal, container, player or entity_item: " + c);
+                    }
+                }
+            }
+            case ANSWER -> {
+                if (answers.isEmpty()) problems.add(where + " has no answer: only the solution after the time ends it");
+            }
+            case BUTTONS -> {
+                if (buttons.size() < 2) throw new IllegalArgumentException("a button riddle needs at least two buttons (\"buttons\": [anchor names])");
+                needed.addAll(buttons);
+            }
+            case ITEM -> {
+                if (item.isEmpty() || target.isEmpty() || hide.isEmpty()) throw new IllegalArgumentException("an item riddle needs \"item\", \"hide\" (anchor names) and \"target\"");
+                needed.addAll(hide);
+                needed.add(target);
+            }
+            case PLATES -> {
+                if (plates.isEmpty()) throw new IllegalArgumentException("a plate riddle needs \"plates\" (anchor names)");
+                needed.addAll(plates);
+                if (count > plates.size()) throw new IllegalArgumentException("count is more than there are plates");
+            }
+        }
+        for (String n : needed) if (!anchors.containsKey(n)) throw new IllegalArgumentException("the anchor " + n + " is not there (/kw event station anchor)");
+        return new Riddle(type, List.copyOf(pieces), answers, r.get("hint"), r.get("solution"), code, window, buttons, item, hide, target, plates, count,
+                List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold);
     }
 
     private static List<JsonElement> texts(JsonElement e) {
