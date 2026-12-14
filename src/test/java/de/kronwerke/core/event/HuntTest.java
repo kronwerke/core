@@ -451,6 +451,26 @@ class HuntTest {
     }
 
     @Test
+    void theDatapacksStationsJoinTheFoldersAndTheFolderWins() throws Exception {
+        java.nio.file.Path root = java.nio.file.Files.createTempDirectory("event");
+        java.nio.file.Files.createDirectories(root.resolve("stations"));
+        java.nio.file.Files.writeString(root.resolve("event.json"), "{}");
+        java.nio.file.Files.writeString(root.resolve("stations/a.json"), "{\"name\": \"folder\", \"pos\": [0, 64, 0], \"riddles\": [{\"pieces\": [\"x\", \"y\"], \"answers\": [\"z\"]}]}");
+        Map<String, String> pack = Map.of(
+                "stations/a.json", "{\"name\": \"pack\", \"pos\": [0, 64, 0], \"riddles\": [{\"pieces\": [\"x\", \"y\"], \"answers\": [\"z\"]}]}",
+                "stations/b.json", "{\"name\": \"pack b\", \"pos\": [500, 64, 0], \"riddles\": [{\"pieces\": [\"x\", \"y\"], \"answers\": [\"z\"]}]}",
+                "treasure.json", "{\"pos\": [0, 80, 6]}");
+        EventData d = EventData.read(root, pack);
+        assertEquals(2, d.stations().size());
+        assertEquals("folder", d.station("a").name().getAsString());
+        assertEquals("pack b", d.station("b").name().getAsString());
+        assertEquals("kronwerke:testworld", d.station("b").pos().dim());
+        assertNotNull(d.treasure().pos());
+        // without the folder's event.json nothing runs, whatever the packs carry
+        assertTrue(EventData.read(root.resolve("nothing"), pack).stations().isEmpty());
+    }
+
+    @Test
     void whatWasDoneSurvivesARestart() {
         Hunt h = two();
         h.start(0);

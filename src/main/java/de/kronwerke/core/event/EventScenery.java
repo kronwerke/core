@@ -43,23 +43,25 @@ public final class EventScenery {
      */
     static List<String> fromWorld(net.minecraft.server.MinecraftServer server, boolean force) {
         List<String> said = new ArrayList<>();
-        Path json = EventMode.DIR.resolve("scenery.json");
-        if (!Files.isRegularFile(json)) return said;
+        String json = EventMode.eventFile("scenery.json");
+        if (json == null) return said;
         boolean any = false;
         try {
-            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(json)).getAsJsonObject();
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
             if (o.get("strips") instanceof com.google.gson.JsonObject st) o = st;
-            long changed = Files.getLastModifiedTime(json).toMillis();
             for (var e : o.entrySet()) {
                 String id = e.getKey();
                 if (!id.matches("[a-z0-9_]+")) {
                     said.add(id + ": a name has small letters, digits and _ only");
                     continue;
                 }
-                Path out = dir().resolve(id + ".nbt");
-                if (!force && Files.isRegularFile(out) && Files.getLastModifiedTime(out).toMillis() >= changed) continue;
+                Path out = dir().resolve(id + ".nbt"), src = dir().resolve(id + ".json");
+                // read again when the strip's entry changed (the folder's or the datapack's scenery.json)
+                String entry = e.getValue().toString();
+                if (!force && Files.isRegularFile(out) && Files.isRegularFile(src) && Files.readString(src).equals(entry)) continue;
                 try {
                     said.add(id + ": " + strip(server, id, e.getValue().getAsJsonObject(), out));
+                    Files.writeString(src, entry);
                     any = true;
                 } catch (RuntimeException ex) {
                     said.add(id + ": " + ex.getMessage());

@@ -77,9 +77,10 @@ All from where the admin stands or looks; each command writes the files and read
 | Command | Does |
 | --- | --- |
 | `/kw event lobby here` | the lobby spawn: where everybody starts and comes back |
+| `/kw event lobby place` | builds the lobby from `lobby_template` (kwevent:lobby) so its spawn is the lobby, puts `car_template` (kwevent:car) into its four car slots and registers them |
 | `/kw event lobby car` (`clear`) | looking at a door of a lobby car (best the middle one): one more car at the platform |
 | `/kw event car add` / `list` / `remove <n>` | looking at a door of a travel car: one more travel car; refused within 100 blocks of another |
-| `/kw event car place <n> [structure]` | places n more travel cars (the structure `kronwerke:car` by default, car.nbt) on the yard of the event world, 100 blocks apart, and registers them |
+| `/kw event car place <n> [structure]` | places n more travel cars (`car_template` of event.json, kwevent:car by default) on the yard of the event world, 100 blocks apart, and registers them |
 | `/kw event station add <id>` | a new station (or its exit point moved here); writes a puzzle to fill in |
 | `/kw event station car <id>` | looking at a door of the station's car |
 | `/kw event station origin <id>` | standing on the block that is `~ ~ ~` of the station's commands and conditions |
@@ -123,6 +124,13 @@ kronwerke/event/
 
 The example is `event/` in this repository. Texts are a string or `{"de": ..., "en": ...}`.
 
+The same files can come from datapacks (the pack's `kubejs/data`): `data/<any
+namespace>/kronwerke_event/stations/*.json`, `scenery.json`, `treasure.json`, `trains.json`. They
+are merged with the folder, a file in the folder winning over the datapack's of the same name.
+Only `kronwerke/event/event.json` in the server's folder makes a server run the hunt, so a
+server that carries the pack without that file runs nothing. `/kw event reload` and `/reload`
+both read everything again.
+
 ## event.json
 
 All keys are optional; these are the defaults (seconds unless named otherwise).
@@ -145,6 +153,7 @@ All keys are optional; these are the defaults (seconds unless named otherwise).
 | `voice` / `scenery` | true / true | the voice chat groups; the landscape outside the windows |
 | `scenery_speed` | 12 | blocks per second the landscape passes |
 | `piece_item` | minecraft:amethyst_shard | the last piece every player carries in the finale |
+| `car_template` / `lobby_template` | kwevent:car / kwevent:lobby | the structures `car place` and `lobby place` build |
 | `lobby` | none | the lobby spawn; its `dim` is the default dimension of every position |
 | `exclude`, `bench`, `on_start`, `stations_planned` | | as before |
 
@@ -237,7 +246,9 @@ once (at its start when the strip changed, and with `/kw event scenery refresh`)
 `scenery/<id>.nbt`; every game fetches these from the server like the villagers' files and
 draws the strip itself, baked once, sliding past the car's windows. The strip's ends do not fit
 each other, so every second copy is mirrored (the strip runs there and back), end meeting end.
-The car's own lane (above its floor, as wide as the car) is left out. The server holds no
+The car's own lane (above its floor, as wide as the car) is left out, and the land on either
+side is moved 6 blocks away from the car, so its near edge stands at least 6 blocks from the
+windows; the ground under the middle line fills the gap as the track's bed. The server holds no
 entity and no block for it and sends nothing while the trains ride; trains take the landscapes
 in turn.
 

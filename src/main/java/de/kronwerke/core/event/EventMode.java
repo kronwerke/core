@@ -115,6 +115,10 @@ public final class EventMode {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) joined(p);
         });
+        // /reload: the datapacks' stations, scenery and treasure are read again
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) -> {
+            if (e.getPlayer() == null && hunt != null) reload();
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) left(p);
         });
@@ -186,6 +190,39 @@ public final class EventMode {
         return n;
     }
 
+    /**
+     * The event's files in the datapacks: data/&lt;any namespace&gt;/kronwerke_event/..., by their
+     * path below kronwerke_event/ (stations/x.json, treasure.json, scenery.json, trains.json).
+     * The first namespace in order wins where two carry the same file.
+     */
+    static Map<String, String> pack(MinecraftServer s) {
+        Map<String, String> out = new java.util.TreeMap<>();
+        try {
+            var found = new java.util.TreeMap<>(s.getResourceManager().listResources("kronwerke_event", rl -> rl.getPath().endsWith(".json")));
+            for (var e : found.entrySet()) {
+                String name = e.getKey().getPath().substring("kronwerke_event/".length());
+                if (out.containsKey(name)) continue;
+                try (var in = e.getValue().open()) {
+                    out.put(name, new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Exception e) {
+            KronwerkeCore.LOGGER.warn("event: the datapacks' event files do not read: {}", e.toString());
+        }
+        return out;
+    }
+
+    /** A file of the event as text: the folder's, else the datapacks'; null when neither has it. */
+    static String eventFile(String name) {
+        try {
+            Path f = DIR.resolve(name);
+            if (Files.isRegularFile(f)) return Files.readString(f, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+        return server == null ? null : pack(server).get(name);
+    }
+
     static List<String> sceneries() {
         return sceneries;
     }
@@ -195,7 +232,7 @@ public final class EventMode {
     private static void start(MinecraftServer s) {
         server = s;
         if (!Files.isRegularFile(DIR.resolve("event.json"))) return;
-        EventData data = EventData.read(DIR);
+        EventData data = EventData.read(DIR, pack(s));
         for (String p : data.problems()) KronwerkeCore.LOGGER.warn("event: {}", p);
         hunt = new Hunt(data, System.nanoTime());
         seen = null;
@@ -239,7 +276,7 @@ public final class EventMode {
 
     /** Reads the files again: the stations, the puzzles, the cars and the rules change while the evening runs. */
     public static List<String> reload() {
-        EventData data = EventData.read(DIR);
+        EventData data = EventData.read(DIR, server == null ? Map.of() : pack(server));
         for (String p : data.problems()) KronwerkeCore.LOGGER.warn("event: {}", p);
         if (hunt == null) {
             if (server != null && Files.isRegularFile(DIR.resolve("event.json"))) {
@@ -249,6 +286,7 @@ public final class EventMode {
             return data.problems();
         }
         hunt.setData(data);
+        EventScenery.fromWorld(server, false);
         sceneries = EventScenery.ids();
         EventTrains.hold(server, data);
         dirtyAll();

@@ -66,9 +66,10 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     /** The timings of the evening, in seconds unless named otherwise. */
     public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
             int hint2After, int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
-            String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car) {
+            String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car,
+            String carTemplate, String lobbyTemplate) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 360, 480, 180, 90, 120, 30, 120, 90, 60, 120,
-                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT);
+                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT, "kwevent:car", "kwevent:lobby");
 
         public static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -92,7 +93,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                     o.has("lobby") ? Pos.parse(o.get("lobby"), DEFAULT_DIM) : null, strings(o.get("exclude")),
                     !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200),
                     !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(),
-                    o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car);
+                    o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car,
+                    o.has("car_template") ? o.get("car_template").getAsString() : d.carTemplate, o.has("lobby_template") ? o.get("lobby_template").getAsString() : d.lobbyTemplate);
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {
@@ -286,12 +288,23 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         return null;
     }
 
-    /** Reads the folder: event.json, stations/*.json, trains.json, treasure.json. A missing folder is no data. */
+    /** Reads the folder alone. */
     public static EventData read(Path root) {
+        return read(root, Map.of());
+    }
+
+    /**
+     * Reads the folder (event.json, stations/*.json, trains.json, treasure.json) merged with the
+     * same files from datapacks (pack: path below kronwerke_event/ to its text, e.g.
+     * "stations/brunnen.json"): a file in the folder wins over the pack's of the same name. The
+     * folder's event.json is what makes a server run the hunt, so without the folder there is no
+     * data, whatever the packs carry.
+     */
+    public static EventData read(Path root, Map<String, String> pack) {
         if (!Files.isDirectory(root)) return EMPTY;
         List<String> problems = new ArrayList<>();
         Rules rules = Rules.DEFAULT;
-        JsonObject ev = object(root.resolve("event.json"), problems);
+        JsonObject ev = object(root, "event.json", pack, problems);
         if (ev != null) {
             try {
                 rules = Rules.parse(ev);
@@ -302,26 +315,27 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         String dim = rules.lobby() != null ? rules.lobby().dim() : DEFAULT_DIM;
         List<Station> stations = new ArrayList<>();
         Path dir = root.resolve("stations");
+        java.util.TreeSet<String> names = new java.util.TreeSet<>();
         if (Files.isDirectory(dir)) {
-            List<Path> files = new ArrayList<>();
             try (Stream<Path> list = Files.list(dir)) {
-                list.filter(p -> p.getFileName().toString().endsWith(".json")).sorted(Comparator.comparing(p -> p.getFileName().toString())).forEach(files::add);
+                list.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).forEach(names::add);
             } catch (Exception e) {
                 problems.add("cannot list " + dir + ": " + e);
             }
-            for (Path f : files) {
-                JsonObject o = object(f, problems);
-                if (o == null) continue;
-                String id = f.getFileName().toString().replaceFirst("\\.json$", "");
-                try {
-                    stations.add(station(id, o, dim, problems));
-                } catch (RuntimeException e) {
-                    problems.add("stations/" + f.getFileName() + " is left out: " + e.getMessage());
-                }
+        }
+        for (String k : pack.keySet()) if (k.startsWith("stations/") && k.endsWith(".json") && k.indexOf('/', 9) < 0) names.add(k.substring(9));
+        for (String n : names) {
+            JsonObject o = object(root, "stations/" + n, pack, problems);
+            if (o == null) continue;
+            String id = n.substring(0, n.length() - 5);
+            try {
+                stations.add(station(id, o, dim, problems));
+            } catch (RuntimeException e) {
+                problems.add("stations/" + n + " is left out: " + e.getMessage());
             }
         }
         Trains trains = Trains.NONE;
-        JsonObject tr = object(root.resolve("trains.json"), problems);
+        JsonObject tr = object(root, "trains.json", pack, problems);
         if (tr != null) {
             try {
                 trains = trains(tr, dim, problems);
@@ -332,7 +346,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (trains.cars().isEmpty()) problems.add("no travel car is registered (/kw event car add): players ride standing in the car they boarded");
         if (trains.lobbyCars().isEmpty()) problems.add("the lobby has no car (/kw event lobby car): players are taken from wherever they stand at the start");
         Treasure treasure = Treasure.NONE;
-        JsonObject t = object(root.resolve("treasure.json"), problems);
+        JsonObject t = object(root, "treasure.json", pack, problems);
         if (t != null) {
             try {
                 treasure = new Treasure(Pos.parse(t.get("pos"), dim), t.has("radius") ? t.get("radius").getAsDouble() : 8, texts(t.get("pieces")), t.get("opened"),
@@ -492,6 +506,20 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (e instanceof JsonArray a) a.forEach(x -> out.add(x.getAsString()));
         else if (e != null && e.isJsonPrimitive()) out.add(e.getAsString());
         return List.copyOf(out);
+    }
+
+    /** A file of the event: the folder's, else the datapacks'. */
+    private static JsonObject object(Path root, String name, Map<String, String> pack, List<String> problems) {
+        Path file = root.resolve(name);
+        if (Files.isRegularFile(file)) return object(file, problems);
+        String text = pack.get(name);
+        if (text == null) return null;
+        try {
+            return JsonParser.parseString(text).getAsJsonObject();
+        } catch (Exception e) {
+            problems.add(name + " (datapack) does not read: " + e.getMessage());
+            return null;
+        }
     }
 
     private static JsonObject object(Path file, List<String> problems) {

@@ -275,6 +275,51 @@ final class EventSetup {
         });
     }
 
+    /** Where the slots of the lobby's cars are in lobby.nbt (car origins), and where its spawn is. */
+    private static final int[][] SLOTS = {{4, 2, 23}, {18, 2, 23}, {32, 2, 23}, {46, 2, 23}};
+    private static final double[] SPAWN = {31.5, 3, 3.5};
+
+    /**
+     * Builds the lobby from its structure (lobby_template, kwevent:lobby by default) so its spawn
+     * is the lobby of event.json, puts the car (car_template) into each of its four slots and
+     * registers them as the lobby's cars.
+     */
+    static int lobbyPlace(CommandContext<CommandSourceStack> c) {
+        if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
+        EventData d = EventMode.hunt().data();
+        Pos spawn = d.rules().lobby();
+        if (spawn == null) return fail(c, "event.json hat keine Lobby (lobby). Erst /kw event lobby here oder die Datei.");
+        ServerLevel level = EventTrains.level(c.getSource().getServer(), spawn.dim());
+        if (level == null) return fail(c, "Die Dimension " + spawn.dim() + " gibt es nicht.");
+        var lobby = net.minecraft.resources.ResourceLocation.tryParse(d.rules().lobbyTemplate());
+        var car = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
+        var lt = lobby == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(lobby);
+        var ct = car == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(car);
+        if (lt.isEmpty() || ct.isEmpty()) return fail(c, "Die Strukturen " + d.rules().lobbyTemplate() + " und " + d.rules().carTemplate() + " müssen da sein (Datenpaket der Eventwelt).");
+        BlockPos origin = BlockPos.containing(spawn.x() - SPAWN[0], spawn.y() - SPAWN[1], spawn.z() - SPAWN[2]);
+        var size = lt.get().getSize();
+        for (int x = origin.getX() >> 4; x <= (origin.getX() + size.getX()) >> 4; x++) {
+            for (int z = origin.getZ() >> 4; z <= (origin.getZ() + size.getZ()) >> 4; z++) level.getChunk(x, z);
+        }
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+        lt.get().placeInWorld(level, origin, origin, settings, level.random, 2);
+        JsonArray cars = new JsonArray();
+        for (int[] slot : SLOTS) {
+            BlockPos o = origin.offset(slot[0], slot[1], slot[2]);
+            ct.get().placeInWorld(level, o, o, settings, level.random, 2);
+            cars.add(new Car(new Pos(spawn.dim(), o.getX() + 6, o.getY(), o.getZ() + 3), 3).json());
+        }
+        try {
+            JsonObject t = read(trains());
+            t.remove("lobby_car");
+            t.add("lobby_cars", cars);
+            write(trains(), t);
+        } catch (Exception e) {
+            return fail(c, "Konnte nicht schreiben: " + e.getMessage());
+        }
+        return ok(c, "Lobby " + d.rules().lobbyTemplate() + " bei " + origin.toShortString() + " gebaut, " + cars.size() + " Wagen am Bahnsteig eingetragen.");
+    }
+
     static int lobbyCar(CommandContext<CommandSourceStack> c, boolean clear) {
         return edit(c, trains(), false, (o, p) -> {
             if (clear) {
@@ -338,6 +383,7 @@ final class EventSetup {
     static int carPlace(CommandContext<CommandSourceStack> c, int n, String template) {
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
         EventData d = EventMode.hunt().data();
+        if (template == null) template = d.rules().carTemplate();
         String dim = d.rules().lobby() != null ? d.rules().lobby().dim() : EventData.DEFAULT_DIM;
         ServerLevel level = EventTrains.level(c.getSource().getServer(), dim);
         if (level == null) return fail(c, "Die Dimension " + dim + " gibt es nicht.");

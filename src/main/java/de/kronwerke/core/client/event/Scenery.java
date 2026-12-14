@@ -65,6 +65,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * holds nothing for it; the view only names the strip, the speed and the car.
  */
 public final class Scenery {
+    /** How far the land on either side is moved away from the car: its nearest blocks stand 6.5 blocks from the windows. */
+    private static final int GAP = 6;
     private static final RenderType[] LAYERS = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(), RenderType.translucent()};
     private static final Map<String, Mesh> meshes = new HashMap<>();
     /** A strip that could not be read is not tried again every frame. */
@@ -199,9 +201,19 @@ public final class Scenery {
             BlockState st = palette.get(b.getInt("state"));
             if (st.isAir() || st.is(Blocks.STRUCTURE_VOID)) continue;
             int dx = p[0] - origin[0], dy = p[1] - origin[1], dz = p[2] - origin[2];
-            // the car's lane, from its floor up: the track runs there
-            if (dy >= 0 && Math.abs(dx * rx + dz * rz) <= lane) continue;
-            world.put(new BlockPos(dx, dy, dz), st);
+            int across = dx * rx + dz * rz;
+            if (Math.abs(across) <= lane) {
+                // the car's lane: from its floor up the track runs there; the ground under the middle line becomes the bed out to the moved land
+                if (across != 0 || dy > 0) continue;
+                for (int a = -(lane + GAP); a <= lane + GAP; a++) {
+                    if (dy == 0 && Math.abs(a) <= lane) continue;
+                    world.putIfAbsent(new BlockPos(dx + a * rx, dy, dz + a * rz), st);
+                }
+                continue;
+            }
+            // the land on either side is moved out, so its near edge stands well away from the windows
+            int out = Integer.signum(across) * GAP;
+            world.put(new BlockPos(dx + out * rx, dy, dz + out * rz), st);
         }
         int length = Math.abs(fwd.getStepX()) == 1 ? size[0] : size[2];
         // the strip's first block along its axis, counted from the track's floor block
