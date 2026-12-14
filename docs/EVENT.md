@@ -291,6 +291,43 @@ game runs from the sources). A button in the way pushes it up.
 
 The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tipp`.
 
+## Players played through text (/kw play)
+
+For a test of the whole evening without games: each `/kw play` player is a server side player
+(the load test's bot, `event/EventPlay`) that somebody steers through the console, one command
+at a time, and reads the answer. It is a participant like anybody (adventure mode, the trains,
+the doors, the timeouts, the finale and the treasure's radius); unlike `test bots` it solves
+nothing by itself. It knows only what a player knows: the answers give the corner of the
+screen, the boss bar, the book, every line, title and bar over the hotbar it was sent, what
+others said near it, the map from above, the picture straight ahead and the things in sight
+(line of sight from the eye; glass lets it through, walls do not; a chest or a mod's box shows
+its contents only once opened; barriers are not seen). Only with `testing.testCommands` (or a
+standalone server), op level 2. Every command counts as the player being there (`afk_after`).
+
+| Command | Does |
+| --- | --- |
+| `/kw play join <name>` / `leave <name>` / `list` | a player of that exact name in the lobby; out again (also `<name> leave`); who plays |
+| `/kw play <name> look` | short: where, which way, what to do now, the bar, every line since the last call, the things that changed, those within 6 blocks and those new in sight, the inventory (about 1200 letters plus the lines) |
+| `look map` | the map from above (25 x 25 round the player, north up, rows nobody sees left out, with the legend of what it shows: walls, floor, steps, fences, doors, ladders, water, how deep it goes down, coloured blocks as letters, the partner and others) |
+| `look front` | the picture straight ahead along the nearest of the four directions: each letter the first block seen there, up to 32 blocks (walls with lamps, wool, targets, levers) |
+| `look all` | everything in sight up to 32 blocks: buttons, levers, plates, doors, signs with their text, lecterns, containers, lamps, ladders, item frames with item and turn, things on the ground, armour stands, players; a button or target with the coloured block it sits on; the inventory |
+| `book` | both pages of the book |
+| `walk <x> <z>`, `walk <x> <y> <z>` | walks there on foot (a way within 48 blocks over what the eye sees: jumps one block up, ladders, swimming, no closed doors, no invisible floor); answers at once, the walk takes its seconds |
+| `go <n\|no\|o\|so\|s\|sw\|w\|nw> [blocks]` | straight that way without a plan, as one holds the key: over what holds (also an invisible bridge), into the water where nothing does |
+| `turn <yaw> [pitch]`, `face <x> <y> <z>` | looks that way (yaw 0 south, 90 west, 180 north, -90 east) |
+| `use <x> <y> <z>` | right click on the block (4.5 blocks, in reach of the aim; glass in front is clicked instead): buttons, levers, doors, chests, lecterns, presents |
+| `use` | right click into the air with what is in the hand |
+| `throw <x> <y> <z>` | throws what is in the hand (snowballs) at the block, aimed as one learns to aim |
+| `take <slot> [count]`, `put <slot> [count]`, `close` | with a container open: take out of its slot, put in from the inventory's slot (1 to 9 the hotbar), close it |
+| `frame <x> <y> <z>`, `frame-take <x> <y> <z>` | right click on the item frame there (put the held item in, or turn it), punch the item out |
+| `hold <1-9>`, `drop [count]`, `pickup`, `stand`, `jump` | the hotbar slot in hand; drop from it; walk over what lies within 2 blocks; stop; jump |
+| `answer <text>`, `hint` | `/jagd antwort <text>`, `/jagd tipp` |
+| `say <text>` | speech as the voice chat carries it: in a box or a train to the own group, in the lobby to everybody within 24 blocks; lands in the listeners' next answer |
+
+Every action answers with what happened, where the player is now and what is new since the last
+call; lines that do not fit wait for the next call. Block names other than Core's own come in
+the server's language (English).
+
 ## What a player sees
 
 - Titles in the event's font (Young Serif, SIL Open Font License, in Core's assets): "Steig

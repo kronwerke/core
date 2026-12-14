@@ -104,6 +104,7 @@ public final class EventMode {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> start(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (ServerStoppingEvent e) -> stopping());
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            EventPlay.serverTick(e.getServer());
             if (hunt == null) return;
             EventTrains.tick(e.getServer());
             int t = e.getServer().getTickCount();
@@ -165,6 +166,15 @@ public final class EventMode {
             case FINALE -> "finale";
             case DONE -> "done";
         };
+    }
+
+    /**
+     * A player played through text gave a command: somebody sits at it, as a player who moves
+     * the mouse, so they are not taken for away (afk_after) while they read or think.
+     */
+    static void active(ServerPlayer p) {
+        if (hunt == null) return;
+        tracks.computeIfAbsent(p.getUUID(), k -> new Track()).moved = System.currentTimeMillis();
     }
 
     /** What a player does in the hunt, for the bench: the state's name, or empty for somebody not in it. */
@@ -280,6 +290,8 @@ public final class EventMode {
     }
 
     private static void stopping() {
+        // the text players leave first, so the world keeps no player file of them
+        if (server != null) EventPlay.clear(server);
         if (hunt == null) return;
         // first of everything that hears of the stop: spark still runs and can save the profile
         save();
@@ -394,6 +406,7 @@ public final class EventMode {
 
     public static void reset() {
         if (hunt == null) return;
+        EventPlay.reset();
         EventPuzzles.endAll(server, hunt);
         EventVoice.clear();
         hunt.reset(clock);
@@ -433,7 +446,8 @@ public final class EventMode {
     /** A player with a game who plays: not a camera, not a machine, not watching, not on the list of those who run the evening. */
     static boolean participant(ServerPlayer p) {
         if (p instanceof net.neoforged.neoforge.common.util.FakePlayer || p.connection == null) return false;
-        if (p instanceof de.kronwerke.core.loadtest.LoadBot) return EventBots.is(p);
+        // the test's bots: the stand-ins that solve by themselves, and the ones played through /kw play like anybody
+        if (p instanceof de.kronwerke.core.loadtest.LoadBot) return EventBots.is(p) || EventPlay.is(p);
         if (de.kronwerke.core.camera.Camera.is(p) || p.isSpectator()) return false;
         if (hunt != null) for (String n : hunt.rules().exclude()) if (n.equalsIgnoreCase(p.getGameProfile().getName())) return false;
         return true;
@@ -657,14 +671,19 @@ public final class EventMode {
         Map<UUID, String> wanted = new HashMap<>();
         for (Runner r : hunt.runners()) {
             if (!r.online()) continue;
-            String key = null;
-            Hunt.Ride ride = r.ride();
-            if (ride != null && !ride.boarding()) key = "zug" + ride.number;
-            else if (ride != null && ride.from != null) key = "station_" + ride.fromId();
-            else if (r.at() != null) key = r.meeting() != null && r.meeting().place() == r.at() ? "treffen" + r.meeting().number : "station_" + r.at().def.id();
+            String key = voiceKey(r);
             if (key != null) wanted.put(UUID.fromString(r.id), key);
         }
         EventVoice.update(wanted);
+    }
+
+    /** The group the player talks in: their train, the box of their meeting or station; null for the open air (the lobby). */
+    static String voiceKey(Runner r) {
+        Hunt.Ride ride = r.ride();
+        if (ride != null && !ride.boarding()) return "zug" + ride.number;
+        if (ride != null && ride.from != null) return "station_" + ride.fromId();
+        if (r.at() != null) return r.meeting() != null && r.meeting().place() == r.at() ? "treffen" + r.meeting().number : "station_" + r.at().def.id();
+        return null;
     }
 
     private static ServerPlayer player(Runner r) {
@@ -1109,6 +1128,12 @@ public final class EventMode {
         String lang = lang(p);
         for (var e : bars.entrySet()) if (!e.getKey().equals(lang)) e.getValue().removePlayer(p);
         bars.computeIfAbsent(lang, k -> new ServerBossEvent(Component.literal(title(k)), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10)).addPlayer(p);
+    }
+
+    /** The boss bar as the player sees it, or null when they have none. */
+    static Component barName(ServerPlayer p) {
+        for (ServerBossEvent b : bars.values()) if (b.getPlayers().contains(p)) return b.getName();
+        return null;
     }
 
     private static void bars() {
