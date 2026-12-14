@@ -422,9 +422,13 @@ public final class EventMode {
         return new Pos(p.level().dimension().location().toString(), p.getX(), p.getY(), p.getZ());
     }
 
+    /** Who gets empty hands shortly after coming in (real time, ms): what mods hand out at a first join has no place at the hunt. */
+    private static final Map<UUID, Long> emptyAt = new HashMap<>();
+
     static void joined(ServerPlayer p) {
         if (hunt == null || stopped || !participant(p)) return;
         Runner r = hunt.join(p.getUUID().toString(), p.getGameProfile().getName(), pos(p), clock);
+        if (r.inLobby() && !EventBots.is(p)) emptyAt.put(p.getUUID(), System.currentTimeMillis() + 3000);
         Track t = tracks.computeIfAbsent(p.getUUID(), k -> new Track());
         t.dirty = true;
         t.lastView = "";
@@ -510,6 +514,7 @@ public final class EventMode {
         if (!paused && hunt.phase() != Hunt.Phase.ARRIVE && hunt.phase() != Hunt.Phase.DONE) clock += Math.min(5000, real - lastReal);
         lastReal = real;
         EventTrains.retry(server, hunt.data(), real);
+        emptyHands(real);
         long afk = hunt.rules().afkAfter() * 1000L;
         EventData.CarShape shape = hunt.rules().car();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -933,6 +938,21 @@ public final class EventMode {
         }
         if (p.containerMenu != null && ids.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.containerMenu.getCarried().getItem()).toString())) {
             p.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+    }
+
+    /** In the lobby: everything that is not the hunt's own goes (the books and packages mods give at a first join). */
+    private static void emptyHands(long real) {
+        if (emptyAt.isEmpty()) return;
+        for (var it = emptyAt.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (e.getValue() > real) continue;
+            it.remove();
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            Runner r = hunt.runner(e.getKey().toString());
+            if (p == null || r == null || !r.inLobby()) continue;
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty() && !isMarked(inv.getItem(i))) inv.setItem(i, ItemStack.EMPTY);
         }
     }
 

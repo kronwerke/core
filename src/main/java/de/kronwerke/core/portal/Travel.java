@@ -142,8 +142,8 @@ public final class Travel {
         pending.clear();
         expected.clear();
         pulls.clear();
-        if (!Role.main()) HomeReports.start(s);
-        if (!Role.main() && !Dimensions.dimensionServer()) Hub.ensure(s);
+        if (side()) HomeReports.start(s);
+        if (side() && !Dimensions.dimensionServer()) Hub.ensure(s);
         if (Dimensions.dimensionServer()) {
             // nobody plays this server's overworld: keep no chunks of it loaded for nothing
             s.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, s);
@@ -530,8 +530,8 @@ public final class Travel {
                 it.remove();
             }
         }
-        if (!Role.main() && tick % 600 == 0) checkpoints();
-        if (!Role.main() && tick % 20 == 0) HomeReports.tick();
+        if (side() && tick % 600 == 0) checkpoints();
+        if (side() && tick % 20 == 0) HomeReports.tick();
         if (tick % 40 == 0) checkUnderway();
         // an answer (negative: when it came) stays until the login it was for, at most ten minutes.
         // It used to be -1 and this line took it for an age-old question and removed it within
@@ -683,6 +683,14 @@ public final class Travel {
         });
     }
 
+    /**
+     * A side world of main: players come from main and their state goes back there. Not main,
+     * and not a server that stands on its own (the event server keeps its players to itself).
+     */
+    static boolean side() {
+        return !Role.main() && !Role.standalone();
+    }
+
     /** A side world: the player logs out here (not by a move), so main gets the newest state. */
     public static void onLogout(ServerPlayer p) {
         UUID id = p.getUUID();
@@ -693,7 +701,7 @@ public final class Travel {
             movedOut.put(id, new Arrival(movedTo, System.currentTimeMillis() + 5_000));
             return;
         }
-        if (Role.main() || p instanceof de.kronwerke.core.loadtest.LoadBot) return;
+        if (!side() || p instanceof de.kronwerke.core.loadtest.LoadBot) return;
         NetworkSync.Peer home = NetworkSync.portalTarget();
         if (home == null) return;
         JsonObject data = new JsonObject();
@@ -709,7 +717,7 @@ public final class Travel {
 
     /** A side world stops: everyone's state goes home now, while the bus is still there. */
     public static void onStopping() {
-        if (server == null || Role.main()) return;
+        if (server == null || !side()) return;
         for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
             onLogout(p);
             leaving.put(p.getUUID(), "stop"); // their logout a moment later is not sent again

@@ -24,4 +24,12 @@ public final class Role {
     public static boolean main() {
         return ROLE.equals("main");
     }
+
+    /**
+     * A server that stands on its own (the event server): not a side world of main, so
+     * players join it directly like any server, and nothing of theirs travels to main.
+     */
+    public static boolean standalone() {
+        return ROLE.equals("event");
+    }
 }

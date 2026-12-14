@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- The event server stands on its own: players join it directly (a server with the role `event` turned everyone but operators away as if it were a side world of main), and nothing of theirs goes to main when they leave (no home reports, no checkpoints, no hub at its spawn).
+- At the event, whoever comes into the lobby has empty hands a few seconds later: the books and packages mods hand out at a first join are gone, the hunt's own items stay.
+- `/kw event test bots` works on the event server without the test commands switched on, so a round can be tried there.
+
 ## 1.0.4
 
 - The event travels by train (`docs/EVENT.md`). Each station is a box of its own in the event world (`kronwerke:testworld`); a pair (a trio when the count is odd) solves its puzzle there, the door of its car opens, and a moment of darkness with the rumble of the wheels later the group stands in a travel car of its own, with real landscape going by outside the windows (strips of the world read by the server, drawn by the client, the near land at least 6 blocks from the glass), until every member has a new partner; each gets off at their own station. Rides last at least 30 seconds. The walking trail with arrows and clues is gone.

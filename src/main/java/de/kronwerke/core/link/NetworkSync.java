@@ -634,7 +634,7 @@ public final class NetworkSync {
      */
     public static Component refuseLogin(net.minecraft.server.MinecraftServer s, com.mojang.authlib.GameProfile profile) {
         if (Role.main()) return de.kronwerke.core.portal.Travel.holdLogin(profile);
-        if (KronwerkeConfig.DIRECT_JOIN.get()) return null;
+        if (Role.standalone() || KronwerkeConfig.DIRECT_JOIN.get()) return null;
         if (s.getPlayerList().isOp(profile)) return null;
         if (de.kronwerke.core.portal.Travel.expected(profile.getId())) return null;
         KronwerkeCore.LOGGER.info("{} tried to join {} directly; turned away", profile.getName(), Role.server());
@@ -643,7 +643,7 @@ public final class NetworkSync {
 
     /** Players who may only arrive through a move: everyone but operators, on a side world. */
     public static boolean refuse(ServerPlayer p) {
-        if (Role.main() || KronwerkeConfig.DIRECT_JOIN.get() || p.hasPermissions(2)) return false;
+        if (Role.main() || Role.standalone() || KronwerkeConfig.DIRECT_JOIN.get() || p.hasPermissions(2)) return false;
         if (p instanceof de.kronwerke.core.loadtest.LoadBot) return false; // the load test's own players
         if (de.kronwerke.core.portal.Travel.expected(p.getUUID())) return false;
         KronwerkeCore.LOGGER.info("{} joined {} directly; sent away", p.getGameProfile().getName(), Role.server());

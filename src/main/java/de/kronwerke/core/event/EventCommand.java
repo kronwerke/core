@@ -118,7 +118,7 @@ public final class EventCommand {
                                                         IntegerArgumentType.getInteger(c, "height"), IntegerArgumentType.getInteger(c, "depth"))))))))))
                 .then(Commands.literal("tp").then(Commands.argument("where", StringArgumentType.word()).executes(c -> EventSetup.tp(c))))
                 .then(Commands.literal("treasure").then(Commands.literal("here").executes(EventCommand::treasureHere)))
-                .then(Commands.literal("test").requires(s -> KronwerkeConfig.TEST_COMMANDS.get())
+                .then(Commands.literal("test").requires(s -> KronwerkeConfig.TEST_COMMANDS.get() || de.kronwerke.core.link.Role.standalone())
                         .then(Commands.literal("bots").then(Commands.argument("count", IntegerArgumentType.integer(1, 60)).executes(c -> {
                             if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server (kronwerke/event/event.json fehlt).");
                             int n = EventBots.add(c.getSource().getServer(), c.getSource().getLevel(), c.getSource().getPosition(), IntegerArgumentType.getInteger(c, "count"));
