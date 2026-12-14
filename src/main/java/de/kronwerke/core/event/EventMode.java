@@ -107,6 +107,7 @@ public final class EventMode {
             EventPlay.serverTick(e.getServer());
             if (hunt == null) return;
             EventTrains.tick(e.getServer());
+            EventCast.tick(e.getServer());
             int t = e.getServer().getTickCount();
             if (t % 20 == 0) second();
             else if (t % 5 == 0 && !stopped && !paused) {
@@ -127,6 +128,7 @@ public final class EventMode {
             if (hunt != null && e.getEntity() instanceof ServerPlayer p && server != null) server.execute(() -> modeChanged(p));
         });
         EventPuzzles.listen();
+        EventCast.listen();
     }
 
     // ---- what the commands see ----
@@ -298,6 +300,7 @@ public final class EventMode {
         EventBench.stop(true);
         EventPuzzles.endAll(server, hunt);
         EventVoice.clear();
+        EventCast.clear();
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
         bars.clear();
         EventTrains.release(server);
@@ -449,8 +452,13 @@ public final class EventMode {
         // the test's bots: the stand-ins that solve by themselves, and the ones played through /kw play like anybody
         if (p instanceof de.kronwerke.core.loadtest.LoadBot) return EventBots.is(p) || EventPlay.is(p);
         if (de.kronwerke.core.camera.Camera.is(p) || p.isSpectator()) return false;
-        if (hunt != null) for (String n : hunt.rules().exclude()) if (n.equalsIgnoreCase(p.getGameProfile().getName())) return false;
-        return true;
+        return !excluded(p);
+    }
+
+    /** A name on the list of those who run the evening (exclude in event.json): never in the hunt, in whatever mode. */
+    static boolean excluded(ServerPlayer p) {
+        if (hunt != null) for (String n : hunt.rules().exclude()) if (n.equalsIgnoreCase(p.getGameProfile().getName())) return true;
+        return false;
     }
 
     static Pos pos(ServerPlayer p) {
@@ -598,6 +606,7 @@ public final class EventMode {
             if (t != null && (t.dirty || server.getTickCount() % 200 == 0 || hunt.state(r) == State.BOARD)) sendView(p);
         }
         EventBots.second(hunt, clock);
+        EventCast.second(server);
         if (server.getTickCount() % 600 == 0) save();
     }
 
@@ -1016,13 +1025,21 @@ public final class EventMode {
     }
 
     static JsonObject view(ServerPlayer p) {
+        return view(p, lang(p));
+    }
+
+    /**
+     * What the player's game shows, in that language (a commentator who follows them reads it in
+     * their own). A key that changes how the world looks (not what the player reads) belongs in
+     * EventCast.SHOWN too, so the commentator's camera sees the same.
+     */
+    static JsonObject view(ServerPlayer p, String lang) {
         JsonObject o = new JsonObject();
         Runner r = hunt == null ? null : hunt.runner(p.getUUID().toString());
         if (hunt == null || stopped || r == null || !r.online()) {
             o.addProperty("on", false);
             return o;
         }
-        String lang = lang(p);
         Track t = tracks.computeIfAbsent(p.getUUID(), k -> new Track());
         State st = hunt.state(r);
         o.addProperty("on", true);
@@ -1117,6 +1134,8 @@ public final class EventMode {
 
     /** Opens the book in the player's game. */
     public static void openBook(ServerPlayer p) {
+        // a commentator's game shows the followed player's train, not a book of their own
+        if (EventCast.casting(p)) return;
         JsonObject v = view(p);
         v.addProperty("open_book", System.nanoTime());
         if (p.connection.hasChannel(EventNet.View.TYPE)) PacketDistributor.sendToPlayer(p, new EventNet.View(VillageNet.pack(v)));

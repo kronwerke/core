@@ -396,7 +396,7 @@ public final class Scenery {
         Strip(Map<BlockPos, BlockState> blocks, Minecraft mc) {
             this.blocks = blocks;
             this.mc = mc;
-            this.biome = mc.level.getBiome(mc.player.blockPosition()).value();
+            this.biome = mc.level.getBiome(Storm.eye(mc).blockPosition()).value();
         }
 
         @Override

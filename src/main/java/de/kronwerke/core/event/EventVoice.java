@@ -27,6 +27,12 @@ public final class EventVoice {
 
     private static volatile Groups groups;
     private static final Map<UUID, String> current = new HashMap<>();
+    /**
+     * Who hears whom besides the groups: a speaker to the commentators who listen to them
+     * (event/EventCast). Their microphone is passed on to the commentator alone, who is in no
+     * group and whose own voice reaches nobody of it. Read by the voice chat's own thread.
+     */
+    private static volatile Map<UUID, java.util.List<UUID>> heard = Map.of();
 
     private EventVoice() {
     }
@@ -62,6 +68,28 @@ public final class EventVoice {
         }
     }
 
+    /** The group a player talks in now (its key), or null for the open air. */
+    static String groupOf(UUID player) {
+        return current.get(player);
+    }
+
+    /** Everybody in the group of that key. */
+    static java.util.List<UUID> members(String key) {
+        java.util.List<UUID> out = new java.util.ArrayList<>();
+        for (var e : current.entrySet()) if (e.getValue().equals(key)) out.add(e.getKey());
+        return out;
+    }
+
+    /** Who listens to whom from now on: speaker to the commentators who hear them. */
+    static void listeners(Map<UUID, java.util.List<UUID>> map) {
+        heard = Map.copyOf(map);
+    }
+
+    /** The commentators who hear this speaker, for the voice chat's plugin. */
+    public static java.util.List<UUID> listenersOf(UUID speaker) {
+        return heard.getOrDefault(speaker, java.util.List.of());
+    }
+
     /** Somebody left: they are in no group of ours any more (the voice chat forgets them anyway). */
     static void forget(UUID id) {
         current.remove(id);
@@ -71,6 +99,7 @@ public final class EventVoice {
     static void clear() {
         Groups g = groups;
         current.clear();
+        heard = Map.of();
         if (g == null) return;
         try {
             g.clear();

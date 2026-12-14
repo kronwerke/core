@@ -55,6 +55,7 @@ public final class KwCommand {
             return 1;
         }).then(de.kronwerke.core.event.EventCommand.node())
                 .then(de.kronwerke.core.event.EventPlay.node())
+                .then(de.kronwerke.core.event.EventCast.node())
                 .then(Commands.literal("admin").requires(s -> s.hasPermission(2))
                 // the panel with the network's players; season, goals and slots stay on main
                 .executes(c -> {
@@ -113,6 +114,7 @@ public final class KwCommand {
                 .then(Commands.literal("help").executes(KwCommand::help))
                 .then(de.kronwerke.core.event.EventCommand.node())
                 .then(de.kronwerke.core.event.EventPlay.node())
+                .then(de.kronwerke.core.event.EventCast.node())
                 .then(Commands.literal("team").requires(s -> s.hasPermission(2)).executes(KwCommand::team))
                 .then(Commands.literal("testworld").requires(s -> s.hasPermission(2)).executes(KwCommand::testworld)
                         .then(Commands.literal("back").executes(KwCommand::testworldBack))

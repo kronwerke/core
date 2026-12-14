@@ -143,6 +143,11 @@ public final class EventTrains {
     static void tunnel(ServerPlayer p) {
         if (p.connection != null && p.connection.hasChannel(EventNet.Tunnel.TYPE)) PacketDistributor.sendToPlayer(p, new EventNet.Tunnel(TUNNEL_DELAY));
         p.playNotifySound(SoundEvents.MINECART_RIDING, SoundSource.AMBIENT, 0.3f, 0.55f);
+        // whoever follows the player with the camera goes through the same tunnel
+        for (ServerPlayer c : EventCast.following(p)) {
+            if (c.connection.hasChannel(EventNet.Tunnel.TYPE)) PacketDistributor.sendToPlayer(c, new EventNet.Tunnel(TUNNEL_DELAY));
+            c.playNotifySound(SoundEvents.MINECART_RIDING, SoundSource.AMBIENT, 0.3f, 0.55f);
+        }
     }
 
     /** The jump itself: within a dimension relative to where the game has the player, so its look and its motion go on unbroken. */
@@ -199,8 +204,8 @@ public final class EventTrains {
             if (level == null) continue;
             BlockPos pos = BlockPos.containing(d.pos().x(), d.pos().y(), d.pos().z());
             if (!level.isLoaded(pos)) return;
-            // a closing wall is not set over somebody standing in it
-            if (!open && !level.getEntitiesOfClass(ServerPlayer.class, new AABB(pos)).isEmpty()) return;
+            // a closing wall is not set over a player of the hunt standing in it (whoever runs the evening, the commentator among them, stands in no way)
+            if (!open && !level.getEntitiesOfClass(ServerPlayer.class, new AABB(pos), EventMode::participant).isEmpty()) return;
         }
         doors.put(key, open);
         for (Door d : blocks) {

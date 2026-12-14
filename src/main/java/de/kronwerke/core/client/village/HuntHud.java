@@ -32,7 +32,8 @@ final class HuntHud {
     static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || TabOverlay.showing()) return;
-        if (!ClientHunt.active()) return;
+        // a commentator has the overview and the line of whom they follow instead (client/event/Caster)
+        if (!ClientHunt.active() || ClientHunt.caster()) return;
         // a title in the middle of the screen is read first; the corner comes back when it is gone
         if (((de.kronwerke.core.mixin.GuiTitleAccessor) mc.gui).kronwerke$titleTime() > 0) return;
         Font font = mc.font;
