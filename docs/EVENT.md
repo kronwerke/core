@@ -320,8 +320,8 @@ fertig` (looks at the puzzle now and says what is missing; the button "Prüfen" 
 `/jagd weiter` (rides on without the solution, see `skip_after`).
 
 While the hunt is on (`EventMode.here()`), no stage lock applies on this server: the stations hand
-out what they need. Nothing of it reaches the main server. `/kw admin bypass` is not needed here
-and does reach the main server.
+out what they need. `/kw admin bypass` is not needed here. The event server stands on its own:
+neither of the two reaches the main server.
 
 ## Players played through text (/kw play)
 
