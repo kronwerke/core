@@ -14,6 +14,7 @@
 - Commentator: spectator mode always begins with the free camera, any key to walk, jump or sneak lets go of the followed player, and the mouse wheel no longer sets the fly speed to zero (no key moved the commentator after that).
 - The scoreboard switch of the stations' datapack is set when the hunt starts; it had to be set by hand.
 - Shorter lines in the chat.
+- `/kw admin bypass off <name>` works on the main server also for somebody who is not online: what the bypass gave closes at their next join, also after a restart.
 
 ## 1.0.16
 

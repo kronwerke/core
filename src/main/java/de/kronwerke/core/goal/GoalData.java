@@ -53,6 +53,8 @@ public class GoalData extends SavedData {
     private final Map<String, Set<UUID>> staged = new HashMap<>();
     /** players who have every stage for testing, see BypassCommand */
     private final Set<UUID> bypass = new HashSet<>();
+    /** players whose bypass was turned off while they were not on main: their extra stages close at their next join */
+    private final Set<UUID> closing = new HashSet<>();
 
     private static String key(String goal, String item) {
         return goal + "/" + item;
@@ -125,6 +127,20 @@ public class GoalData extends SavedData {
 
     public void setBypass(UUID player, boolean on) {
         if (on ? bypass.add(player) : bypass.remove(player)) setDirty();
+        if (on && closing.remove(player)) setDirty();
+    }
+
+    /** The bypass of somebody who is not on main now: off, and what it gave is taken back when they join. */
+    public void closeBypass(UUID player) {
+        setBypass(player, false);
+        if (closing.add(player)) setDirty();
+    }
+
+    /** Whether the stages a bypass gave this player are to be taken back now; asked once. */
+    public boolean takeClosing(UUID player) {
+        if (!closing.remove(player)) return false;
+        setDirty();
+        return true;
     }
 
     public void activate(String goal, double factor, Map<String, Long> itemTargets) {
@@ -288,6 +304,7 @@ public class GoalData extends SavedData {
             for (String u : staged.getCompound(goal).getAllKeys()) s.add(UUID.fromString(u));
         }
         for (String u : tag.getCompound("bypass").getAllKeys()) d.bypass.add(UUID.fromString(u));
+        for (String u : tag.getCompound("bypass_closing").getAllKeys()) d.closing.add(UUID.fromString(u));
         return d;
     }
 
@@ -335,6 +352,9 @@ public class GoalData extends SavedData {
         CompoundTag bypassTag = new CompoundTag();
         bypass.forEach(u -> bypassTag.putBoolean(u.toString(), true));
         tag.put("bypass", bypassTag);
+        CompoundTag closingTag = new CompoundTag();
+        closing.forEach(u -> closingTag.putBoolean(u.toString(), true));
+        tag.put("bypass_closing", closingTag);
         return tag;
     }
 }

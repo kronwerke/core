@@ -99,16 +99,13 @@ public final class StageLink {
 
     // ---- main ----
 
-    /** main: players whose bypass a side world turned off; their extra stages close when they are home. */
-    private static final Set<UUID> toClose = ConcurrentHashMap.newKeySet();
-
     /**
      * main, at every join: the player has the stages the goals and the bypass give. Stages are
-     * only taken back for a player whose bypass a side world turned off, never on a guess.
+     * only taken back for a player whose bypass was turned off while they were away, never on a guess.
      */
     public static void reconcile(ServerPlayer p, Collection<String> goalStages, Collection<String> earnedHere, boolean hasBypass) {
         Set<String> want = new HashSet<>(hasBypass ? goalStages : earnedHere);
-        if (!toClose.remove(p.getUUID()) || hasBypass) want.addAll(of(p));
+        if (!GoalManager.get().progressData().takeClosing(p.getUUID()) || hasBypass) want.addAll(of(p));
         List<String> changed = set(p, want, goalStages);
         if (!changed.isEmpty()) KronwerkeCore.LOGGER.info("Stages of {} set right: {}", p.getGameProfile().getName(), changed);
     }
@@ -130,9 +127,8 @@ public final class StageLink {
             UUID id = UUID.fromString(d.get("uuid").getAsString());
             boolean on = d.get("on").getAsBoolean();
             server.execute(() -> {
-                GoalManager.get().progressData().setBypass(id, on);
-                if (on) toClose.remove(id);
-                else toClose.add(id);
+                if (on) GoalManager.get().progressData().setBypass(id, true);
+                else GoalManager.get().progressData().closeBypass(id);
                 KronwerkeCore.LOGGER.info("Stage bypass {} for {} (set in a side world)", on ? "on" : "off", id);
             });
         } catch (RuntimeException e) {

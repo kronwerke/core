@@ -1,6 +1,7 @@
 package de.kronwerke.core.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -11,6 +12,7 @@ import de.kronwerke.core.goal.GoalManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -56,8 +58,10 @@ public final class BypassCommand {
                                 .executes(c -> set(c, EntityArgument.getPlayer(c, "player"), true))))
                 .then(Commands.literal("off")
                         .executes(c -> set(c, c.getSource().getPlayerOrException(), false))
-                        .then(Commands.argument("player", EntityArgument.player())
-                                .executes(c -> set(c, EntityArgument.getPlayer(c, "player"), false))))
+                        // by name, also of somebody who is not here: on main the stages close when they join
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
+                                .executes(c -> off(c, StringArgumentType.getString(c, "player")))))
                 .then(Commands.literal("list").executes(BypassCommand::list));
     }
 
@@ -107,6 +111,25 @@ public final class BypassCommand {
                     : "Bypass aus: du bist wieder auf den Stufen der Gemeinschaft.").withStyle(ChatFormatting.GOLD));
         }
         return 1;
+    }
+
+    private static int off(CommandContext<CommandSourceStack> c, String name) throws CommandSyntaxException {
+        MinecraftServer server = c.getSource().getServer();
+        ServerPlayer here = server.getPlayerList().getPlayerByName(name);
+        if (here != null) return set(c, here, false);
+        if (!de.kronwerke.core.link.Role.main()) {
+            c.getSource().sendFailure(Component.literal(name + " ist nicht hier. Für jemanden, der nicht da ist: /kw admin bypass off " + name + " auf dem Hauptserver."));
+            return 0;
+        }
+        for (UUID u : data().bypassing()) {
+            if (!name(c, u).equalsIgnoreCase(name)) continue;
+            data().closeBypass(u);
+            KronwerkeCore.LOGGER.info("Stage bypass off for {}, who is not here: the stages close at the next join", name);
+            c.getSource().sendSuccess(() -> Component.literal("Bypass aus für " + name + ". Die Stufen gehen beim nächsten Betreten zu.").withStyle(ChatFormatting.GREEN), true);
+            return 1;
+        }
+        c.getSource().sendFailure(Component.literal(name + " hat den Bypass nicht an."));
+        return 0;
     }
 
     private static int list(CommandContext<CommandSourceStack> c) {
