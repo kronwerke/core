@@ -27,7 +27,8 @@ z 1000..1300.
 
 ## The flow
 
-1. **Lobby.** Everybody spawns at the lobby (`lobby` in event.json). `/kw event start` pairs
+1. **Lobby.** Everybody spawns at the lobby (`lobby` in event.json). Until the finale they stay
+   in the `area` of lobby.json (the hall and the platforms, not the treasure). `/kw event start` pairs
    everybody and gives each pair a train at the lobby's platform: the entry doors of the lobby
    cars open, a pair's train leaves (tunnel, then the travel car) once both stand in a lobby car,
    or after `lobby_board_timeout` with whoever is not in taken along.
@@ -93,8 +94,11 @@ All from where the admin stands or looks; each command writes the files and read
 | `/kw event station door <id>` (`clear`) | looking at a block: an extra door block (a gate) that opens with the entry |
 | `/kw event station check <id>` (or `all`) | what is registered, whether the car is built like the first one, the puzzles, whether every function it calls is loaded, whether the blocks its conditions look at stand, and which conditions hold right now |
 | `/kw event station prove <id>` (or `all`) | plays every variant of the station by itself: checks on paper that every placeholder is filled, then loads the box, runs the setup, makes every condition true with the real blocks and waits for "solved", for two and for three players. Run it after every change and before the evening (not while the hunt runs). `prove result` shows the last result again |
+| `/kw event test run <stations> [every\|<n>]` | the evening played by players without a client: `all`, one station or several (`02+05`), one drawn variant each, `every` variant or the n-th. A pair walks from the lobby into the train, rides, gets out, does what the station's walkthrough says with its own feet and hands, and walks back into the train. It reports what a person would run into: a wall, a lever out of reach, a door without collision, a win that is not noticed, the line of the `area`. Only while nobody plays. `test run result`, `test run stop`; the results also in `kronwerke/event/test-run.txt` |
+| `/kw event station compare <id>` (or `lobby`, `all`) | every block of the world against the structures the build function places, by kind and place; weather, grass and the train at the platform are left out. Repair with `station build <id>` |
+| `/kw event station reach <id>` (or `lobby`, `all`) | every place a body gets to on foot from where the players are set down, within the `area`; names the places without a way back and the void. A map in `kronwerke/event/reach-<id>.csv` |
 | `/kw event station build <id>` (or `all`) | loads the box, runs its `build` function from its origin, then puts `car_template` where its car stands |
-| `/kw event station place <id>` (or `all`) | only the car: `car_template` where the station's car stands, turned to its front |
+| `/kw event station place <id>` (or `all`, `lobby`, `cars`) | only the car (`lobby`: the cars at the lobby's platform, `cars`: the travel cars): `car_template` where the station's car stands, turned to its front |
 | `/kw event scenery refresh` | reads every strip of scenery.json from the world again |
 | `/kw event scenery capture <id> [length width height depth]` | standing on the track line of a piece of real terrain, looking along it: a landscape taken right there (default 96 x 48 x 32, 8 deep) |
 | `/kw event scenery list` | the landscapes there are |
@@ -125,6 +129,7 @@ kronwerke/event/
   stations/<id>.json    one file per station: exit point, origin, car, anchors, its puzzles
   trains.json           the lobby's cars and the travel cars (written by the commands)
   treasure.json         where every trail ends, the words of the last pieces, the chest
+  lobby.json            the lobby's build function and origin, and the area before the finale
   scenery/<id>.nbt      the landscapes outside the windows (written by scenery capture)
   state.json            written by the server: who met whom so far (survives a restart)
   bench/                written by the server: the measurement of the evening
@@ -194,6 +199,7 @@ Optional per station:
 | --- | --- |
 | `family`, `difficulty`, `minutes` | for the order: the pairing prefers, after "nobody met twice" and "nobody waits", a first station of difficulty 2 or less, never the same family twice in a row, no two of difficulty 3+ in a row, difficulty 4 not before the third station, and after minute 60 stations of 5 minutes |
 | `spawns` | `{"A": [x, y, z, yaw], "B": [...], "C": [...]}` from `origin`: a box split in halves; each member steps out on their side (a third without a spawn goes with A) instead of through the car's exits |
+| `area` | boxes the players may walk in, two corners each, from the origin: `[[[x, y, z], [x, y, z]], ...]`; whoever leaves them is put back where they last stood inside. Without it they may go everywhere |
 | `take_back` | item ids taken from every player who leaves the box (presents' contents, snowballs, ingredients); the hunt's own items always are |
 | `hint1_after`, `hint2_after`, `solution_after` | this station's times instead of event.json's |
 | `build` | the function that builds the box (`kwevent:build/01`), run from `origin` by `/kw event station build` |

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.18
+
+- Closed train doors are solid. The sliding doors of the cars stood in the world closed but without collision until they had been opened and closed once; every car's doors are now set right once a second, and opening one leaf opens its twin.
+- Until the finale the players stay in the station building and on the platforms (`area` in lobby.json); the square with the treasure, the market and the forest open with the finale. At a station `area` in its file does the same: nobody climbs over the hills round a puzzle or falls behind a fence without a way back. Whoever crosses the line stands again where they last stood inside it.
+- The treasure chest stands only during the finale; a chest left over from an earlier evening is taken away.
+- A solved station is put back only when nobody is in it any more. Before, the gates of station 05 fell shut in the moment of solving, with the players behind them.
+- `/kw event test run <all|05|02+05> [every|<variant>]`: players without a client play the stations as a person would. They walk from the lobby into the train, ride, get out, walk, jump, climb and click through the puzzle, and walk back into the train. Nothing is set for them. `result` and `stop` as words instead of the stations. The walkthroughs are in `kronwerke_event/walk/<station>.json`.
+- `/kw event station compare <id|lobby|all>`: every block of the world against the structures the build function places.
+- `/kw event station reach <id|lobby|all>`: every place one gets to on foot from the start, and the places without a way back.
+- `/kw event station place lobby` and `place cars` set the lobby's and the travel cars again.
+
 ## 1.0.17
 
 - Every station is held loaded from the moment its pair is formed, and its setup waits until the box and its entities are there. Before, the setup ran a moment before the players stood in the box: markers came twice or without their values, and a puzzle done right was not seen.

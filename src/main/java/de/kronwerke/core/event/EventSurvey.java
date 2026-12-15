@@ -1,0 +1,441 @@
+package de.kronwerke.core.event;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+
+import de.kronwerke.core.KronwerkeCore;
+import de.kronwerke.core.event.logic.EventData;
+import de.kronwerke.core.event.logic.EventData.Pos;
+import de.kronwerke.core.mixin.StructureTemplateAccessor;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Two surveys of what was built for the hunt, spread over the ticks:
+ * <ul>
+ * <li>compare: every block of a station (or the lobby) against the structures its build function
+ * places. What is missing, left over or changed is named by kind and place.</li>
+ * <li>reach: every place a player's body gets to on foot (steps, jumps, gaps, ladders, falls of
+ * any depth), from where the players are set down. It tells how far that goes beyond the box,
+ * and the places one gets into and not out of again. The places go into
+ * kronwerke/event/reach-&lt;id&gt;.csv for a map.</li>
+ * </ul>
+ */
+public final class EventSurvey {
+    private static final Deque<Job> jobs = new ArrayDeque<>();
+    private static CommandSourceStack asked;
+
+    private interface Job {
+        /** Some of the work; true when there is no more. */
+        boolean step(MinecraftServer server);
+    }
+
+    private EventSurvey() {
+    }
+
+    static void clear() {
+        jobs.clear();
+        asked = null;
+    }
+
+    static void tick(MinecraftServer server) {
+        Job j = jobs.peek();
+        if (j == null) return;
+        boolean end;
+        try {
+            end = j.step(server);
+        } catch (RuntimeException e) {
+            KronwerkeCore.LOGGER.warn("event: a survey broke", e);
+            end = true;
+        }
+        if (end) jobs.poll();
+    }
+
+    private static void say(String line) {
+        KronwerkeCore.LOGGER.info("event: survey: {}", line);
+        if (asked != null) asked.sendSuccess(() -> Component.literal(line), false);
+    }
+
+    static int run(CommandContext<CommandSourceStack> c, boolean reach) {
+        CommandSourceStack s = c.getSource();
+        if (!EventMode.on()) {
+            s.sendFailure(Component.literal("Keine Jagd auf diesem Server."));
+            return 0;
+        }
+        String id = StringArgumentType.getString(c, "id").toLowerCase(Locale.ROOT);
+        EventData d = EventMode.hunt().data();
+        int n = 0;
+        for (EventData.Station st : d.stations()) {
+            if (!id.equals("all") && !id.equals(st.id())) continue;
+            jobs.add(reach ? Reach.station(st) : new Compare(st.id(), st.meta().build(), st.origin(), st.car() == null ? List.of() : List.of(st.car())));
+            n++;
+        }
+        if (id.equals("all") || id.equals("lobby")) {
+            if (reach) jobs.add(Reach.lobby(d));
+            else if (!d.lobby().build().isEmpty()) jobs.add(new Compare("lobby", d.lobby().build(), d.lobby().origin(), d.trains().lobbyCars()));
+            n++;
+        }
+        if (n == 0) {
+            s.sendFailure(Component.literal("Station " + id + " gibt es nicht."));
+            return 0;
+        }
+        asked = s;
+        int all = n;
+        s.sendSuccess(() -> Component.literal((reach ? "Begehung" : "Vergleich") + " von " + all + " Orten läuft, das Ergebnis kommt hier und im Log."), false);
+        return 1;
+    }
+
+    // ---- compare ----
+
+    private record Piece(String template, int x, int y, int z) {
+    }
+
+    private static final Pattern PLACE = Pattern.compile("^place template (\\S+) ~(-?\\d*) ~(-?\\d*) ~(-?\\d*)\\s*$");
+
+    private static final class Compare implements Job {
+        final String id, build;
+        final Pos origin;
+        Deque<Piece> pieces;
+        long blocks, wrong;
+        final Map<String, Integer> kinds = new HashMap<>();
+        final Map<String, List<BlockPos>> where = new HashMap<>();
+        final List<String> worst = new ArrayList<>();
+        final Set<BlockPos> car;
+
+        Compare(String id, String build, Pos origin, List<EventData.Car> cars) {
+            this.id = id;
+            this.build = build;
+            this.origin = origin;
+            this.car = new HashSet<>();
+            for (EventData.Car c : cars) car.addAll(EventTrains.shell(c, EventMode.hunt().rules().car()));
+        }
+
+        @Override
+        public boolean step(MinecraftServer server) {
+            if (pieces == null) {
+                pieces = new ArrayDeque<>();
+                ResourceLocation f = ResourceLocation.tryParse(build);
+                var res = f == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty()
+                        : server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(f.getNamespace(), "function/" + f.getPath() + ".mcfunction"));
+                if (res.isEmpty()) {
+                    say(id + ": die Baufunktion " + build + " ist nicht da.");
+                    return true;
+                }
+                try (var r = res.get().openAsReader()) {
+                    for (String l; (l = r.readLine()) != null; ) {
+                        Matcher m = PLACE.matcher(l.trim());
+                        if (m.matches()) pieces.add(new Piece(m.group(1), n(m.group(2)), n(m.group(3)), n(m.group(4))));
+                    }
+                } catch (java.io.IOException e) {
+                    say(id + ": " + e);
+                    return true;
+                }
+                return pieces.isEmpty();
+            }
+            Piece p = pieces.poll();
+            if (p == null) {
+                StringBuilder b = new StringBuilder(id + ": " + wrong + " von " + blocks + " Blöcken anders als im Bau");
+                for (String w : worst) b.append("\n  Stück ").append(w);
+                kinds.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(14).forEach(e -> {
+                    b.append("\n  ").append(e.getValue()).append("x ").append(e.getKey()).append(", bei");
+                    for (BlockPos q : where.get(e.getKey())) b.append(' ').append(q.getX()).append(' ').append(q.getY()).append(' ').append(q.getZ()).append(';');
+                });
+                say(b.toString());
+                return true;
+            }
+            ServerLevel level = EventTrains.level(server, origin.dim());
+            var t = level == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty()
+                    : level.getStructureManager().get(ResourceLocation.parse(p.template));
+            if (t.isEmpty()) {
+                worst.add(p.template + " fehlt");
+                return false;
+            }
+            BlockPos o = BlockPos.containing(origin.x() + p.x, origin.y() + p.y, origin.z() + p.z);
+            long bad = 0, all = 0;
+            for (var pal : ((StructureTemplateAccessor) t.get()).kronwerke$palettes()) {
+                for (var b : pal.blocks()) {
+                    if (b.state().is(Blocks.STRUCTURE_VOID)) continue;
+                    all++;
+                    BlockPos at = o.offset(b.pos());
+                    BlockState is = level.getBlockState(at);
+                    if (is.getBlock() == b.state().getBlock()) continue;
+                    // the weather's and the grass's own doing, and the train standing at the platform
+                    if (weather(is) && weather(b.state()) || car.contains(at)) continue;
+                    bad++;
+                    String kind = name(b.state()) + " -> " + name(is);
+                    kinds.merge(kind, 1, Integer::sum);
+                    List<BlockPos> at3 = where.computeIfAbsent(kind, k -> new ArrayList<>());
+                    if (at3.size() < 3) at3.add(at.subtract(BlockPos.containing(origin.x(), origin.y(), origin.z())));
+                }
+                break;
+            }
+            // the structures are large: not kept for the rest of the evening
+            level.getStructureManager().remove(ResourceLocation.parse(p.template));
+            blocks += all;
+            wrong += bad;
+            if (bad * 50 > all) worst.add(p.template + ": " + bad + " von " + all);
+            return false;
+        }
+
+        private static int n(String s) {
+            return s.isEmpty() ? 0 : Integer.parseInt(s);
+        }
+
+        private static boolean weather(BlockState s) {
+            return s.isAir() || s.is(Blocks.SNOW) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT) || s.is(Blocks.ICE) || s.is(Blocks.WATER);
+        }
+
+        private static String name(BlockState s) {
+            return BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        }
+    }
+
+    // ---- reach ----
+
+    /** A place to stand: the column, and the height of the feet in sixteenths. */
+    private record Spot(int x, int z, int feet) {
+        double y() {
+            return feet / 16.0;
+        }
+    }
+
+    private static final class Reach implements Job {
+        final String id, dim;
+        final List<Vec> from;
+        final double cx, cy, cz, box;
+        final int most;
+        /** Where the players are held (EventFence), from a corner; empty: everywhere. */
+        final List<double[]> area;
+        final double ox, oy, oz;
+        ServerLevel level;
+        final Deque<Spot> open = new ArrayDeque<>();
+        final Map<Spot, Integer> index = new LinkedHashMap<>();
+        final List<Spot> spots = new ArrayList<>();
+        final List<int[]> edges = new ArrayList<>();
+        final List<String> out = new ArrayList<>();
+        final Set<Long> voids = new HashSet<>();
+        int far;
+
+        private record Vec(double x, double y, double z) {
+        }
+
+        private Reach(String id, String dim, List<Vec> from, double cx, double cy, double cz, double box, int most, List<double[]> area, Pos corner) {
+            this.id = id;
+            this.dim = dim;
+            this.from = from;
+            this.cx = cx;
+            this.cy = cy;
+            this.cz = cz;
+            this.box = box;
+            this.most = most;
+            this.area = area;
+            this.ox = corner == null ? 0 : corner.x();
+            this.oy = corner == null ? 0 : corner.y();
+            this.oz = corner == null ? 0 : corner.z();
+        }
+
+        static Reach station(EventData.Station s) {
+            List<Vec> from = new ArrayList<>();
+            // the places are given from the build's corner
+            Pos o = s.origin();
+            s.meta().spawns().values().forEach(p -> from.add(new Vec(o.x() + p.x(), o.y() + p.y(), o.z() + p.z())));
+            if (from.isEmpty()) from.add(new Vec(s.pos().x(), s.pos().y(), s.pos().z()));
+            return new Reach(s.id(), s.origin().dim(), from, s.pos().x(), s.pos().y(), s.pos().z(), s.box(), 60_000, s.meta().area(), s.origin());
+        }
+
+        static Reach lobby(EventData d) {
+            Pos l = d.rules().lobby();
+            return new Reach("lobby", l.dim(), List.of(new Vec(l.x(), l.y(), l.z())), l.x(), l.y(), l.z(), 60, 250_000, d.lobby().area(), null);
+        }
+
+        @Override
+        public boolean step(MinecraftServer server) {
+            if (level == null) {
+                level = EventTrains.level(server, dim);
+                if (level == null) return true;
+                for (Vec v : from) {
+                    Spot s = land((int) Math.floor(v.x), (int) Math.floor(v.z), v.y + 0.6);
+                    if (s != null) add(s, -1);
+                }
+                if (open.isEmpty()) {
+                    say(id + ": am Startpunkt kann man nicht stehen.");
+                    return true;
+                }
+            }
+            long end = System.nanoTime() + 30_000_000L;
+            while (!open.isEmpty() && System.nanoTime() < end) {
+                Spot s = open.poll();
+                around(s, index.get(s));
+                if (spots.size() > most) {
+                    out.add("mehr als " + most + " Plätze, abgebrochen");
+                    open.clear();
+                }
+            }
+            if (!open.isEmpty()) return false;
+            report();
+            return true;
+        }
+
+        private void add(Spot s, int by) {
+            if (!EventData.holds(area, s.x + 0.5 - ox, s.y() - oy, s.z + 0.5 - oz)) return;
+            Integer i = index.get(s);
+            if (i == null) {
+                index.put(s, i = spots.size());
+                spots.add(s);
+                open.add(s);
+                boolean beyond = Math.abs(s.x + 0.5 - cx) > box || Math.abs(s.z + 0.5 - cz) > box;
+                if (beyond) far++;
+            }
+            if (by >= 0 && by != i) edges.add(new int[] {by, i});
+        }
+
+        private VoxelShape shape(int x, int y, int z) {
+            BlockPos p = new BlockPos(x, y, z);
+            return level.getBlockState(p).getCollisionShape(level, p, CollisionContext.empty());
+        }
+
+        private boolean holds(int x, int y, int z) {
+            BlockPos p = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(p);
+            return s.is(net.minecraft.tags.BlockTags.CLIMBABLE) || s.getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+        }
+
+        /** The top of what is in this block under the middle of the column, or nothing. */
+        private double top(int x, int y, int z) {
+            return shape(x, y, z).max(Direction.Axis.Y, 0.5, 0.5);
+        }
+
+        private boolean body(double x, double y, double z, double height) {
+            return level.noCollision(new AABB(x - 0.29, y + 0.01, z - 0.29, x + 0.29, y + height, z + 0.29));
+        }
+
+        /** Where one comes to stand in this column, falling from a height; null when there is nothing down to the void. */
+        private Spot land(int x, int z, double y) {
+            for (int b = (int) Math.floor(y); b >= level.getMinBuildHeight(); b--) {
+                if (holds(x, b, z)) return new Spot(x, z, b * 16);
+                double t = top(x, b, z);
+                if (t <= 0 || b + t > y + 0.001) continue;
+                return body(x + 0.5, b + t, z + 0.5, 1.79) ? new Spot(x, z, (int) Math.round((b + t) * 16)) : null;
+            }
+            return null;
+        }
+
+        private boolean bottomless(int x, int z, double y) {
+            for (int b = (int) Math.floor(y); b >= level.getMinBuildHeight(); b--) if (!level.getBlockState(new BlockPos(x, b, z)).isAir()) return false;
+            return true;
+        }
+
+        private void around(Spot s, int me) {
+            double y = s.y();
+            boolean hang = holds(s.x, s.feet >> 4, s.z) && (s.feet & 15) == 0;
+            if (hang) {
+                if (body(s.x + 0.5, y + 1, s.z + 0.5, 1.79) && (holds(s.x, (s.feet >> 4) + 1, s.z) || top(s.x, s.feet >> 4, s.z) >= 0)) add(new Spot(s.x, s.z, s.feet + 16), me);
+                if (holds(s.x, (s.feet >> 4) - 1, s.z)) add(new Spot(s.x, s.z, s.feet - 16), me);
+            }
+            boolean jump = body(s.x + 0.5, y + 1.2, s.z + 0.5, 1.79);
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                for (int far = 1; far <= 4; far++) {
+                    int x = s.x + d.getStepX() * far, z = s.z + d.getStepZ() * far;
+                    if (far > 1 && !jump) break;
+                    double rise = far == 1 ? jump ? 1.2 : 0.6 : far == 2 ? 1.0 : far == 3 ? 0.1 : -0.4;
+                    // the highest place one gets onto, then what one falls to
+                    Spot to = null;
+                    for (int b = (int) Math.floor(y + rise); b >= (int) Math.floor(y) - 1 && to == null; b--) {
+                        double t = top(x, b, z);
+                        double h = b + t;
+                        if (t > 0 && h <= y + rise + 0.001 && h >= y - 0.6 && body(x + 0.5, h, z + 0.5, 1.79)) to = new Spot(x, z, (int) Math.round(h * 16));
+                    }
+                    double over = to == null ? y : Math.max(y, to.y());
+                    if (far > 1) over = Math.max(over, y) + 0.45;
+                    // the body on its way: nothing in between
+                    AABB way = new AABB(s.x + 0.5, over + 0.02, s.z + 0.5, x + 0.5, over + (far > 1 ? 1.95 : 1.79), z + 0.5).inflate(0.29, 0, 0.29);
+                    if (!level.noCollision(way)) {
+                        if (far == 1) continue;
+                        break;
+                    }
+                    if (to == null) to = land(x, z, y + 0.1);
+                    if (to == null) {
+                        if (!bottomless(x, z, y)) continue;
+                        if (voids.add(BlockPos.asLong(x, 0, z)) && voids.size() <= 3) out.add("ins Leere bei " + rel(x, y, z));
+                        continue;
+                    }
+                    add(to, me);
+                }
+            }
+        }
+
+        private String rel(double x, double y, double z) {
+            return (int) Math.floor(x) + " " + (int) Math.floor(y) + " " + (int) Math.floor(z);
+        }
+
+        private void report() {
+            // who gets back: from the start against the ways walked
+            List<List<Integer>> back = new ArrayList<>();
+            for (int i = 0; i < spots.size(); i++) back.add(new ArrayList<>(4));
+            for (int[] e : edges) back.get(e[1]).add(e[0]);
+            boolean[] home = new boolean[spots.size()];
+            Deque<Integer> q = new ArrayDeque<>();
+            for (int i = 0; i < Math.min(from.size(), spots.size()); i++) {
+                home[i] = true;
+                q.add(i);
+            }
+            while (!q.isEmpty()) for (int b : back.get(q.poll())) if (!home[b]) {
+                home[b] = true;
+                q.add(b);
+            }
+            int lost = 0, x0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z0 = x0, z1 = x1;
+            StringBuilder csv = new StringBuilder("x,y,z,back\n");
+            Map<String, int[]> traps = new LinkedHashMap<>();
+            for (int i = 0; i < spots.size(); i++) {
+                Spot s = spots.get(i);
+                x0 = Math.min(x0, s.x);
+                x1 = Math.max(x1, s.x);
+                z0 = Math.min(z0, s.z);
+                z1 = Math.max(z1, s.z);
+                csv.append(s.x).append(',').append(s.y()).append(',').append(s.z).append(',').append(home[i] ? 1 : 0).append('\n');
+                if (!home[i]) {
+                    lost++;
+                    traps.computeIfAbsent((s.x >> 3) + " " + (s.z >> 3) + " " + (s.feet >> 6), k -> new int[] {s.x, (int) s.y(), s.z, 0})[3]++;
+                }
+            }
+            try {
+                Path dir = Path.of("kronwerke", "event");
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("reach-" + id + ".csv"), csv, StandardCharsets.UTF_8);
+            } catch (java.io.IOException e) {
+                out.add(e.toString());
+            }
+            StringBuilder b = new StringBuilder(id + ": " + spots.size() + " Plätze, x " + x0 + " bis " + x1 + ", z " + z0 + " bis " + z1 + "; " + far + " außerhalb der Box; " + lost + " ohne Rückweg");
+            for (String o : out) b.append("\n  ").append(o);
+            traps.values().stream().sorted((p, r) -> r[3] - p[3]).limit(6).forEach(t -> b.append("\n  ohne Rückweg: ").append(t[3]).append(" Plätze um ").append(t[0]).append(' ').append(t[1]).append(' ').append(t[2]));
+            say(b.toString());
+        }
+    }
+}

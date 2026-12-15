@@ -805,6 +805,9 @@ public final class Hunt {
         return null;
     }
 
+    /** Nobody is paired by the hunt itself, only by force (the server's own test run). */
+    public boolean manual;
+
     /** One round of pairing now, as if everybody without a partner had waited long enough for a repeat or a station twice. */
     public int forceRound(long now) {
         int before = meetings;
@@ -817,7 +820,7 @@ public final class Hunt {
     public void tick(long now) {
         if (phase == Phase.ARRIVE || phase == Phase.DONE) return;
         if (phase == Phase.SPREAD) {
-            pair(now, false);
+            if (!manual) pair(now, false);
             if (rules.finaleAt() > 0 && now >= rules.finaleAt() * 60_000L) finale(now);
         }
         for (Runner r : runners.values()) {

@@ -98,6 +98,8 @@ public final class EventCommand {
                                 .executes(c -> EventSetup.stationAnchor(c)))))
                         .then(Commands.literal("check").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationCheck(c))))
                         .then(Commands.literal("prove").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventProof.run(c))))
+                        .then(Commands.literal("compare").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSurvey.run(c, false))))
+                        .then(Commands.literal("reach").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSurvey.run(c, true))))
                         .then(Commands.literal("walls").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationWalls(c))))
                         .then(Commands.literal("place").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationPlace(c))))
                         .then(Commands.literal("build").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationBuild(c)))))
@@ -127,6 +129,12 @@ public final class EventCommand {
                 .then(Commands.literal("tp").then(Commands.argument("where", StringArgumentType.word()).executes(c -> EventSetup.tp(c))))
                 .then(Commands.literal("treasure").then(Commands.literal("here").executes(EventCommand::treasureHere)))
                 .then(Commands.literal("test").requires(s -> KronwerkeConfig.TEST_COMMANDS.get() || de.kronwerke.core.link.Role.standalone())
+                        .then(Commands.literal("run").then(Commands.argument("stations", StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("all", "result", "stop"), b))
+                                .executes(c -> EventTour.run(c, StringArgumentType.getString(c, "stations"), ""))
+                                .then(Commands.argument("variant", StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("every", "1"), b))
+                                        .executes(c -> EventTour.run(c, StringArgumentType.getString(c, "stations"), StringArgumentType.getString(c, "variant"))))))
                         .then(Commands.literal("bots").then(Commands.argument("count", IntegerArgumentType.integer(1, 60)).executes(c -> {
                             if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server (kronwerke/event/event.json fehlt).");
                             int n = EventBots.add(c.getSource().getServer(), c.getSource().getLevel(), c.getSource().getPosition(), IntegerArgumentType.getInteger(c, "count"));

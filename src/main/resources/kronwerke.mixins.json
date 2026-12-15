@@ -25,6 +25,7 @@
     "ChunkLoadCleanMixin",
     "ChunkQuietLightMixin",
     "ConnectionChannelAccessor",
+    "StructureTemplateAccessor",
     "CraftingGridLocksMixin",
     "CreatePortalTrackMixin",
     "CuriosEmptyMobMixin",

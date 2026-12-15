@@ -485,17 +485,36 @@ final class PlayView {
     }
 
     static Walk.Ground ground(ServerLevel level) {
+        return ground(level, false);
+    }
+
+    /** A closed door or gate a player opens with a click; not the train's, which only the train opens. */
+    static boolean opens(BlockState s) {
+        if (!s.hasProperty(BlockStateProperties.OPEN) || s.getValue(BlockStateProperties.OPEN)) return false;
+        if (s.getBlock() instanceof FenceGateBlock) return true;
+        if (!(s.getBlock() instanceof DoorBlock d) || !d.type().canOpenByHand()) return false;
+        for (var p : s.getProperties()) if (p.getName().equals("visible")) return false;
+        return true;
+    }
+
+    /** The same for somebody who opens doors on the way (hands). */
+    static Walk.Ground ground(ServerLevel level, boolean hands) {
         return new Walk.Ground() {
             final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
             @Override
             public boolean free(int x, int y, int z) {
-                return PlayView.free(level, m.set(x, y, z));
+                return PlayView.free(level, m.set(x, y, z)) || hands && level.isLoaded(m) && opens(level.getBlockState(m));
             }
 
             @Override
             public boolean floor(int x, int y, int z) {
                 return PlayView.floor(level, m.set(x, y, z));
+            }
+
+            @Override
+            public int drop() {
+                return hands ? 24 : 3;
             }
 
             @Override

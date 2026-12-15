@@ -48,7 +48,17 @@ public final class Puzzle {
     private final int roles;
 
     public Puzzle(Station station, Riddle riddle, int roles, Random random) {
-        this(station, riddle, roles, random, riddle.variants().isEmpty() ? EventData.Variant.NONE : riddle.variants().get(random.nextInt(riddle.variants().size())));
+        this(station, riddle, roles, random, draw(station, riddle, random));
+    }
+
+    /** Stations whose next visit has a certain variant (the server's own test run, event/EventTour); empty otherwise. */
+    public static final java.util.Map<String, Integer> NAMED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static EventData.Variant draw(Station station, Riddle riddle, Random random) {
+        if (riddle.variants().isEmpty()) return EventData.Variant.NONE;
+        Integer named = NAMED.get(station.id());
+        int drawn = random.nextInt(riddle.variants().size());
+        return riddle.variants().get(named != null && named < riddle.variants().size() ? named : drawn);
     }
 
     /** The puzzle with a variant that is named, not drawn (the proof of a station plays every one). */

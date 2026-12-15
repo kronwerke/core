@@ -197,6 +197,17 @@ final class EventSetup {
         EventData d = EventMode.hunt().data();
         var server = c.getSource().getServer();
         int done = 0;
+        // the cars that belong to no station, where they are registered
+        List<Car> others = id.equals("lobby") ? d.trains().lobbyCars() : id.equals("cars") ? d.trains().cars() : null;
+        if (others != null && !build) {
+            for (Car car : others) {
+                String err = placeCar(server, d, car);
+                if (err != null) return fail(c, err);
+                done++;
+            }
+            EventTrains.forgetDoors();
+            return ok(c, done + " Wagen (" + d.rules().carTemplate() + ") gesetzt.");
+        }
         for (EventData.Station s : d.stations()) {
             if (!id.equals("all") && !s.id().equals(id)) continue;
             if (build) {
@@ -223,14 +234,17 @@ final class EventSetup {
             if (err != null) line(c, "Station " + s.id() + ": " + err);
             else done++;
         }
+        EventTrains.forgetDoors();
         if (done == 0 && !id.equals("all")) return fail(c, "Station " + id + " gibt es nicht oder ihr Wagen fehlt.");
         return ok(c, (build ? "Gebaut, " : "") + done + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
     }
 
     /** The car structure at a station's car; null when it stands, else what is missing. */
     static String placeCar(net.minecraft.server.MinecraftServer server, EventData d, EventData.Station s) {
-        Car car = s.car();
-        if (car == null) return "kein Wagen eingetragen";
+        return s.car() == null ? "kein Wagen eingetragen" : placeCar(server, d, s.car());
+    }
+
+    private static String placeCar(net.minecraft.server.MinecraftServer server, EventData d, Car car) {
         ServerLevel level = EventTrains.level(server, car.anchor().dim());
         var rl = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
         var t = level == null || rl == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(rl);

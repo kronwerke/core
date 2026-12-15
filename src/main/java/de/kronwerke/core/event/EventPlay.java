@@ -109,6 +109,9 @@ public final class EventPlay {
         Level lastLevel;
         /** The walk goes straight to its one point, without a way planned (go). */
         boolean straight;
+        /** Opens the doors in its way by itself (the server's own test run). */
+        boolean hands;
+        int opened;
         /** The container opened with use, while it is open. */
         BlockPos openAt;
         /** A right click held on a block (a crank turned): where, the hit, and how many ticks still. */
@@ -337,8 +340,17 @@ public final class EventPlay {
         }
         ServerPlayer other = server.getPlayerList().getPlayerByName(name);
         if (other != null) return fail(c, name + " ist ein Spieler mit eigenem Spiel.");
-        ServerLevel level = EventTrains.level(server, lobby.dim());
-        if (level == null) return fail(c, "Die Welt der Lobby (" + lobby.dim() + ") gibt es nicht.");
+        if (EventTrains.level(server, lobby.dim()) == null) return fail(c, "Die Welt der Lobby (" + lobby.dim() + ") gibt es nicht.");
+        Bot b = add(server, name);
+        if (b == null) return fail(c, name + " konnte nicht beitreten (siehe Log).");
+        return reply(c, name + " ist im Spiel.\n" + brief(b, b.entity) + "\n" + news(b, 6));
+    }
+
+    /** A played player comes into the lobby; null when that failed. */
+    static Bot add(MinecraftServer server, String name) {
+        EventData.Pos lobby = EventMode.hunt().rules().lobby();
+        ServerLevel level = lobby == null ? null : EventTrains.level(server, lobby.dim());
+        if (level == null) return null;
         UUID id = net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name);
         Bot b = new Bot(id, name);
         // a few steps apart, like people who just came in
@@ -351,19 +363,23 @@ public final class EventPlay {
         } catch (RuntimeException e) {
             bots.remove(id);
             de.kronwerke.core.KronwerkeCore.LOGGER.warn("play: {} could not join: {}", name, e.toString());
-            return fail(c, name + " konnte nicht beitreten: " + e);
+            return null;
         } finally {
             joining.remove(id);
         }
-        return reply(c, name + " ist im Spiel.\n" + brief(b, b.entity) + "\n" + news(b, 6));
+        return b;
     }
 
     private static int leave(CommandContext<CommandSourceStack> c) {
         Bot b = bot(c);
         if (b == null) return 0;
-        bots.remove(b.id);
-        LoadTest.remove(c.getSource().getServer(), b.entity);
+        remove(c.getSource().getServer(), b);
         return reply(c, b.name + " hat das Spiel verlassen.");
+    }
+
+    static void remove(MinecraftServer server, Bot b) {
+        bots.remove(b.id);
+        if (b.entity != null) LoadTest.remove(server, b.entity);
     }
 
     // ---- what the player perceives ----
@@ -552,16 +568,23 @@ public final class EventPlay {
         return Math.max(1, Math.round(len / 4.3));
     }
 
-    private static String walk(Bot b, ServerPlayer p, double x, double y, double z) {
+    static String walk(Bot b, ServerPlayer p, double x, double y, double z) {
         // whoever sits gets up first, as a player sneaks off a seat
         if (p.isPassenger()) p.stopRiding();
         boolean hasY = !Double.isNaN(y);
         int sx = p.getBlockX(), sy = (int) Math.floor(p.getY() + 0.01), sz = p.getBlockZ();
         int tx = Mth.floor(x), tz = Mth.floor(z), ty = hasY ? Mth.floor(y) : sy;
         if (Math.abs(tx - sx) > 48 || Math.abs(tz - sz) > 48) return "Zu weit für einen Gang (höchstens 48 Blöcke). Geh in Etappen.";
-        List<int[]> path = Walk.path(PlayView.ground(p.serverLevel()), sx, sy, sz, tx, ty, tz, hasY, 48, 40_000);
+        List<int[]> path = Walk.path(PlayView.ground(p.serverLevel(), b.hands), sx, sy, sz, tx, ty, tz, hasY, 48, 40_000);
         if (path == null) return "Kein Weg dorthin.";
         if (path.isEmpty()) return "Du bist schon da.";
+        follow(b, path);
+        int[] end = path.get(path.size() - 1);
+        return "Läuft, etwa " + seconds(b, p) + " Sekunden, bis " + PlayView.at(end[0], end[1], end[2]) + ".";
+    }
+
+    /** Walks this way, block by block. */
+    static void follow(Bot b, List<int[]> path) {
         b.path = path;
         b.straight = false;
         b.step = 0;
@@ -569,8 +592,7 @@ public final class EventPlay {
         b.ticks = 0;
         b.best = Double.MAX_VALUE;
         b.limit = path.size() * 20 + 100;
-        int[] end = path.get(path.size() - 1);
-        return "Läuft, etwa " + seconds(b, p) + " Sekunden, bis " + PlayView.at(end[0], end[1], end[2]) + ".";
+        b.opened = -99;
     }
 
     /**
@@ -620,6 +642,7 @@ public final class EventPlay {
                 b.holdHit = null;
             }
         }
+        spring(e);
         e.xxa = 0;
         e.zza = 0;
         // in water a player holds the jump key to keep the head above it
@@ -649,6 +672,16 @@ public final class EventPlay {
             dist = Math.hypot(dx, dz);
         }
         int feet = (int) Math.floor(e.getY() + 0.01);
+        if (b.hands && b.ticks - b.opened > 12) {
+            for (int k = Math.max(0, b.step - 1); k < Math.min(b.step + 2, b.path.size()); k++) {
+                int[] q = b.path.get(k);
+                BlockPos door = new BlockPos(q[0], q[1], q[2]);
+                if (Math.hypot(q[0] + 0.5 - e.getX(), q[2] + 0.5 - e.getZ()) > 2.2 || !PlayView.opens(e.serverLevel().getBlockState(door))) continue;
+                b.opened = b.ticks;
+                use(b, e, door);
+                break;
+            }
+        }
         boolean up = !b.straight && w[1] > feet, down = !b.straight && w[1] < feet;
         float yaw = (float) (Math.atan2(-dx, dz) * Mth.RAD_TO_DEG);
         if (e.onClimbable() && dist < 0.6 && (up || down)) {
@@ -659,7 +692,7 @@ public final class EventPlay {
             e.setJumping(false);
         } else {
             e.zza = last && dist < 0.8 ? (float) Math.max(0.3, dist) : 1f;
-            e.setJumping(swim || (e.onGround() && ((up && dist < 1.6) || (e.horizontalCollision && b.stall > 4))));
+            e.setJumping(swim || (e.onGround() && ((up && dist < 1.6) || (e.horizontalCollision && b.stall > 4 && !(b.straight && b.hands)))));
         }
         e.setYRot(yaw);
         e.setYHeadRot(yaw);
@@ -681,6 +714,23 @@ public final class EventPlay {
         if (e.tickCount % 5 == 0) e.serverLevel().getChunkSource().move(e);
     }
 
+    /**
+     * A slime block pushed up by a piston throws whoever stands on it. The server leaves that to
+     * a player's own game (PistonMovingBlockEntity skips players), so without one it is done here.
+     */
+    private static void spring(LoadBot e) {
+        for (int d = 0; d <= 1; d++) {
+            BlockPos under = e.blockPosition().below(d);
+            if (e.serverLevel().getBlockEntity(under) instanceof net.minecraft.world.level.block.piston.PistonMovingBlockEntity m && m.isExtending()
+                    && m.getMovementDirection() == Direction.UP && m.getMovedState().is(net.minecraft.world.level.block.Blocks.SLIME_BLOCK)) {
+                Vec3 v = e.getDeltaMovement();
+                e.setDeltaMovement(v.x, 1, v.z);
+                e.setOnGround(false);
+                return;
+            }
+        }
+    }
+
     /** The ways one can look or step, as the compass names them: north, north east, ... */
     private static final Map<String, int[]> DIRECTIONS = new LinkedHashMap<>();
 
@@ -700,14 +750,15 @@ public final class EventPlay {
         int[] d = DIRECTIONS.get(dir.toLowerCase(java.util.Locale.ROOT));
         if (d == null) return "Welche Richtung? n, no, o, so, s, sw, w oder nw.";
         int tx = p.getBlockX() + d[0] * blocks, tz = p.getBlockZ() + d[1] * blocks;
-        b.path = new ArrayList<>(List.<int[]>of(new int[] {tx, (int) Math.floor(p.getY() + 0.01), tz}));
-        b.straight = true;
-        b.step = 0;
-        b.stall = 0;
-        b.ticks = 0;
-        b.best = Double.MAX_VALUE;
-        b.limit = blocks * 12 + 40;
+        straight(b, p, tx, tz);
         return "Du gehst " + blocks + (blocks == 1 ? " Block" : " Blöcke") + " nach " + PlayView.facing((float) (Math.atan2(-d[0], d[1]) * Mth.RAD_TO_DEG)) + ", bis " + tx + " " + tz + ".";
+    }
+
+    /** Straight to that column, whatever lies between. */
+    static void straight(Bot b, ServerPlayer p, int tx, int tz) {
+        follow(b, new ArrayList<>(List.<int[]>of(new int[] {tx, (int) Math.floor(p.getY() + 0.01), tz})));
+        b.straight = true;
+        b.limit = (int) Math.hypot(tx - p.getX(), tz - p.getZ()) * 12 + 40;
     }
 
     private static String turn(ServerPlayer p, float yaw, float pitch) {
@@ -732,12 +783,15 @@ public final class EventPlay {
      * The aim stops at what the game's own aim stops at (glass too: one clicks the glass).
      */
     private static Object aim(ServerPlayer p, BlockPos pos) {
+        return aim(p, p.getEyePosition(), pos);
+    }
+
+    static Object aim(ServerPlayer p, Vec3 eye, BlockPos pos) {
         ServerLevel level = p.serverLevel();
         if (!level.isLoaded(pos)) return "Das ist zu weit weg.";
         VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
         AABB box = shape.isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
         Vec3 c = box.getCenter();
-        Vec3 eye = p.getEyePosition();
         BlockHitResult first = null;
         String far = null;
         for (int k = -1; k < 8; k++) {
@@ -770,7 +824,7 @@ public final class EventPlay {
         return far != null ? far : "Das triffst du von hier nicht.";
     }
 
-    private static String use(Bot b, ServerPlayer p, BlockPos pos) {
+    static String use(Bot b, ServerPlayer p, BlockPos pos) {
         return use(b, p, pos, false);
     }
 
@@ -788,7 +842,7 @@ public final class EventPlay {
     }
 
     /** The right mouse button held down on a block for some seconds (a crank turned); what it did is told when it is let go. */
-    private static String hold(Bot b, ServerPlayer p, BlockPos pos, int seconds) {
+    static String hold(Bot b, ServerPlayer p, BlockPos pos, int seconds) {
         Object a = aim(p, pos);
         if (a instanceof String why) return why;
         BlockHitResult hit = (BlockHitResult) a;
@@ -857,7 +911,7 @@ public final class EventPlay {
      * higher the farther the target, so the arc ends there (the game adds its own small
      * scatter). Only at a block in sight.
      */
-    private static String throwAt(Bot b, ServerPlayer p, BlockPos pos) {
+    static String throwAt(Bot b, ServerPlayer p, BlockPos pos) {
         ItemStack hand = p.getInventory().getSelected();
         if (hand.isEmpty()) return "Deine Hand ist leer.";
         ServerLevel level = p.serverLevel();
@@ -907,7 +961,17 @@ public final class EventPlay {
         return parts.isEmpty() ? "" : PlayView.name(s) + ", " + String.join(", ", parts);
     }
 
-    private static String take(ServerPlayer p, int slot, int count) {
+    /** The place of the open container that holds this thing; a place that does not exist when none does. */
+    static int slotOf(ServerPlayer p, String item) {
+        List<Slot> slots = PlayView.containerSlots(p);
+        for (int i = 0; i < slots.size(); i++) {
+            ItemStack s = slots.get(i).getItem();
+            if (!s.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(item)) return i + 1;
+        }
+        return slots.size() + 1;
+    }
+
+    static String take(ServerPlayer p, int slot, int count) {
         List<Slot> slots = PlayView.containerSlots(p);
         if (slots.isEmpty()) return "Nichts ist offen. Öffne erst eine Truhe mit use.";
         if (slot > slots.size()) return "Diesen Platz gibt es nicht (1 bis " + slots.size() + ").";
@@ -932,7 +996,7 @@ public final class EventPlay {
     }
 
     /** Into the open container: anywhere it fits, or into the one place a player drags it to (a pot's third field). */
-    private static String put(ServerPlayer p, int slot, int count, int into) {
+    static String put(ServerPlayer p, int slot, int count, int into) {
         List<Slot> theirs = PlayView.containerSlots(p);
         if (into > 0) {
             if (into > theirs.size()) return "Das Offene hat nur " + theirs.size() + " Plätze.";
@@ -959,14 +1023,28 @@ public final class EventPlay {
         return "Hineingelegt: " + what + ".\n" + PlayView.container(p) + "\n" + PlayView.inventory(p);
     }
 
-    private static String close(Bot b, ServerPlayer p) {
+    static String close(Bot b, ServerPlayer p) {
         if (p.containerMenu == p.inventoryMenu) return "Nichts ist offen.";
         p.connection.handleContainerClose(new ServerboundContainerClosePacket(p.containerMenu.containerId));
         b.openAt = null;
         return "Geschlossen.";
     }
 
-    private static String frame(Bot b, ServerPlayer p, BlockPos pos, boolean punch) {
+    /** A right click on the cart or boat there: one gets in. */
+    static String mount(Bot b, ServerPlayer p, BlockPos pos) {
+        net.minecraft.world.entity.Entity best = null;
+        for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.vehicle.VehicleEntity.class, new AABB(pos).inflate(2))) {
+            if (best == null || p.distanceToSqr(e) < p.distanceToSqr(best)) best = e;
+        }
+        if (best == null) return "Dort steht kein Wagen.";
+        Vec3 c = best.getBoundingBox().getCenter();
+        if (p.getEyePosition().distanceTo(c) > REACH_ENTITY + 0.5) return "Zu weit weg vom Wagen.";
+        face(p, c);
+        p.connection.handleInteract(ServerboundInteractPacket.createInteractionPacket(best, false, InteractionHand.MAIN_HAND));
+        return p.getVehicle() == best ? "Aufgestiegen." : "Du kommst nicht in den Wagen.";
+    }
+
+    static String frame(Bot b, ServerPlayer p, BlockPos pos, boolean punch) {
         ServerLevel level = p.serverLevel();
         Vec3 eye = p.getEyePosition();
         ItemFrame best = null;
@@ -991,7 +1069,7 @@ public final class EventPlay {
                 + "\n" + PlayView.inventory(p);
     }
 
-    private static String hold(ServerPlayer p, int slot) {
+    static String hold(ServerPlayer p, int slot) {
         p.connection.handleSetCarriedItem(new ServerboundSetCarriedItemPacket(slot - 1));
         return PlayView.inventory(p);
     }
@@ -1035,7 +1113,7 @@ public final class EventPlay {
         return "Du gehst zu " + items.size() + " Sachen am Boden und hebst sie auf (was dir gehört, landet im Inventar).";
     }
 
-    private static String command(ServerPlayer p, String line, String done) {
+    static String command(ServerPlayer p, String line, String done) {
         p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), line);
         return done;
     }

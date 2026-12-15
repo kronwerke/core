@@ -78,6 +78,8 @@ public final class EventPuzzles {
             Hunt.Meeting m = p.meeting();
             boolean playing = m != null && m.together();
             Integer was = setUp.get(id);
+            // solved, but they are still in there: the box stays as it is (open gates, let down bridges) until they left
+            if (was != null && !playing && somebody(hunt, p)) continue;
             if (was != null && (!playing || m.number != was)) end(server, p);
             // from the moment somebody is sent here the box is there as it is round a player, its entities too
             if (m != null) hold(server, p.def);
@@ -85,6 +87,15 @@ public final class EventPuzzles {
             if (playing && setUp.containsKey(id)) look(server, hunt, p, m, clock);
             if (m == null && !setUp.containsKey(id) && !EventProof.at(id)) release(server, p.def);
         }
+    }
+
+    /** Whether somebody is at the station, or on the way to its train and not gone with it yet. */
+    private static boolean somebody(Hunt hunt, Hunt.Place p) {
+        for (Hunt.Runner r : hunt.runners()) {
+            if (!r.online()) continue;
+            if (r.at() == p || r.ride() != null && r.ride().boarding() && r.ride().fromId().equals(p.def.id())) return true;
+        }
+        return false;
     }
 
     // ---- the box held loaded ----

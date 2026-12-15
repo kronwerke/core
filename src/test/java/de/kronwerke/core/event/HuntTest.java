@@ -513,13 +513,18 @@ class HuntTest {
         Map<String, String> pack = Map.of(
                 "stations/a.json", "{\"name\": \"pack\", \"pos\": [0, 64, 0], \"riddles\": [{\"pieces\": [\"x\", \"y\"], \"answers\": [\"z\"]}]}",
                 "stations/b.json", "{\"name\": \"pack b\", \"pos\": [500, 64, 0], \"riddles\": [{\"pieces\": [\"x\", \"y\"], \"answers\": [\"z\"]}]}",
-                "treasure.json", "{\"pos\": [0, 80, 6]}");
+                "treasure.json", "{\"pos\": [0, 80, 6]}",
+                "lobby.json", "{\"area\": [[[10, 60, 10], [-10, 90, -10]]]}");
         EventData d = EventData.read(root, pack);
         assertEquals(2, d.stations().size());
         assertEquals("folder", d.station("a").name().getAsString());
         assertEquals("pack b", d.station("b").name().getAsString());
         assertEquals("kronwerke:testworld", d.station("b").pos().dim());
         assertNotNull(d.treasure().pos());
+        // where the players may walk: the corners in any order; a station without an area holds nobody
+        assertTrue(EventData.holds(d.lobby().area(), 0, 65, -9));
+        assertFalse(EventData.holds(d.lobby().area(), 0, 65, -11));
+        assertTrue(EventData.holds(d.station("b").meta().area(), 900, 0, 900));
         // without the folder's event.json nothing runs, whatever the packs carry
         assertTrue(EventData.read(root.resolve("nothing"), pack).stations().isEmpty());
     }

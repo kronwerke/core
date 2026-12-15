@@ -24,7 +24,53 @@ import com.google.gson.JsonPrimitive;
  * and swapped as a whole; a file that does not read is left out and named, the rest goes on.
  * Nothing here touches the game, so it is tested without one.
  */
-public record EventData(Rules rules, List<Station> stations, Trains trains, Treasure treasure, List<String> problems) {
+public record EventData(Rules rules, List<Station> stations, Trains trains, Treasure treasure, List<String> problems, Lobby lobby) {
+    public EventData(Rules rules, List<Station> stations, Trains trains, Treasure treasure, List<String> problems) {
+        this(rules, stations, trains, treasure, problems, Lobby.NONE);
+    }
+
+    /**
+     * The lobby's building (lobby.json): the function that places it and from where, and the area
+     * the players may walk in before the finale, as boxes (two corners each); none: everywhere.
+     */
+    public record Lobby(String build, Pos origin, List<double[]> area) {
+        public static final Lobby NONE = new Lobby("", null, List.of());
+
+        static Lobby parse(JsonObject o, String dim) {
+            Pos origin = o.has("origin") ? Pos.parse(o.get("origin"), dim) : null;
+            return new Lobby(origin != null && o.has("build") ? o.get("build").getAsString() : "", origin, boxes(o.get("area")));
+        }
+
+        /** Whether a place belongs to the lobby's scene at all (the area there holds only who is in it). */
+        public boolean scene(Pos spawn, Pos at) {
+            return !area.isEmpty() && spawn != null && at.dim().equals(spawn.dim()) && Math.abs(at.x() - spawn.x()) < 200 && Math.abs(at.z() - spawn.z()) < 260;
+        }
+    }
+
+    /** Boxes, two corners each: [[[x, y, z], [x, y, z]], ...]. */
+    static List<double[]> boxes(JsonElement o) {
+        List<double[]> out = new ArrayList<>();
+        if (o instanceof JsonArray a) {
+            for (JsonElement e : a) {
+                JsonArray p = e.getAsJsonArray().get(0).getAsJsonArray(), q = e.getAsJsonArray().get(1).getAsJsonArray();
+                double[] b = new double[6];
+                for (int i = 0; i < 3; i++) {
+                    b[i] = Math.min(p.get(i).getAsDouble(), q.get(i).getAsDouble());
+                    b[i + 3] = Math.max(p.get(i).getAsDouble(), q.get(i).getAsDouble());
+                }
+                out.add(b);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** Whether a place is in one of the boxes; no boxes: everywhere. */
+    public static boolean holds(List<double[]> area, double x, double y, double z) {
+        if (area.isEmpty()) return true;
+        for (double[] b : area) if (x >= b[0] && y >= b[1] && z >= b[2] && x <= b[3] && y <= b[4] && z <= b[5]) return true;
+        return false;
+    }
+
     /** The dimension of the event world, where every position is unless it names another (the pack's void world). */
     public static final String DEFAULT_DIM = "kronwerke:testworld";
     public static final EventData EMPTY = new EventData(Rules.DEFAULT, List.of(), Trains.NONE, Treasure.NONE, List.of());
@@ -273,14 +319,15 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * family (talk, look, move, ear, try), difficulty (1 to 5) and minutes for the pairing's
      * preferences; spawns per role ("A", "B", "C"; a third without one goes with A); items
      * taken from the players when they leave the box; the times of the two hints and of the
-     * solution where they differ from event.json (-1: as there).
+     * solution where they differ from event.json (-1: as there); area: the boxes, from the
+     * origin, the players may walk in (none: everywhere).
      */
     public record Meta(String family, int difficulty, int minutes, Map<String, Spawn> spawns, List<String> takeBack, int hint1After, int hint2After,
-            int solutionAfter, String build) {
-        public static final Meta NONE = new Meta("", 2, 5, Map.of(), List.of(), -1, -1, -1, "");
+            int solutionAfter, String build, List<double[]> area) {
+        public static final Meta NONE = new Meta("", 2, 5, Map.of(), List.of(), -1, -1, -1, "", List.of());
 
         public Meta(String family, int difficulty, int minutes, Map<String, Spawn> spawns, List<String> takeBack, int hint1After, int hint2After, int solutionAfter) {
-            this(family, difficulty, minutes, spawns, takeBack, hint1After, hint2After, solutionAfter, "");
+            this(family, difficulty, minutes, spawns, takeBack, hint1After, hint2After, solutionAfter, "", List.of());
         }
     }
 
@@ -385,7 +432,16 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         } else {
             problems.add("treasure.json is missing: there is no finale");
         }
-        return new EventData(rules, List.copyOf(stations), trains, treasure, List.copyOf(problems));
+        Lobby lobby = Lobby.NONE;
+        JsonObject lo = object(root, "lobby.json", pack, problems);
+        if (lo != null) {
+            try {
+                lobby = Lobby.parse(lo, dim);
+            } catch (RuntimeException e) {
+                problems.add("lobby.json is left out: " + e.getMessage());
+            }
+        }
+        return new EventData(rules, List.copyOf(stations), trains, treasure, List.copyOf(problems), lobby);
     }
 
     static Trains trains(JsonObject o, String dim, List<String> problems) {
@@ -452,7 +508,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         Meta meta = new Meta(o.has("family") ? o.get("family").getAsString().toLowerCase(Locale.ROOT) : "", o.has("difficulty") ? o.get("difficulty").getAsInt() : 2,
                 o.has("minutes") ? o.get("minutes").getAsInt() : 5, Map.copyOf(spawns), strings(o.get("take_back")), o.has("hint1_after") ? o.get("hint1_after").getAsInt() : -1,
                 o.has("hint2_after") ? o.get("hint2_after").getAsInt() : -1, o.has("solution_after") ? o.get("solution_after").getAsInt() : -1,
-                o.has("build") ? o.get("build").getAsString() : "");
+                o.has("build") ? o.get("build").getAsString() : "", boxes(o.get("area")));
         return new Station(id, o.has("name") ? o.get("name") : new JsonPrimitive(id), pos, origin, box, car, List.copyOf(doors), Map.copyOf(anchors), List.copyOf(riddles), meta);
     }
 

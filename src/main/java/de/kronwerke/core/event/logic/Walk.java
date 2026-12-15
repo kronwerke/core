@@ -32,6 +32,11 @@ public final class Walk {
             return false;
         }
 
+        /** How far down one dares to walk off an edge (the event world has no fall damage). */
+        default int drop() {
+            return 3;
+        }
+
         /** Water: one swims in it. */
         default boolean water(int x, int y, int z) {
             return false;
@@ -99,7 +104,7 @@ public final class Walk {
                 }
                 // down: walk off the edge and fall up to three blocks
                 if (!g.free(nx, n.y, nz) || !g.free(nx, n.y + 1, nz)) continue;
-                for (int k = 1; k <= 3; k++) {
+                for (int k = 1; k <= g.drop(); k++) {
                     if (!g.free(nx, n.y - k, nz)) break;
                     if (g.floor(nx, n.y - k - 1, nz) || g.climb(nx, n.y - k, nz)) {
                         step(open, cost, from, n, new Node(nx, n.y - k, nz), c + 1 + k * 0.5, tx, ty, tz, hasY);

@@ -185,6 +185,30 @@ public final class EventTrains {
         }
     }
 
+    /** How many closed doors of the car a body could walk through. */
+    static int hollow(MinecraftServer server, Car c, CarShape shape) {
+        ServerLevel level = level(server, c.anchor().dim());
+        if (level == null) return 0;
+        int n = 0;
+        for (BlockPos b : shell(c, shape)) {
+            BlockState s = level.getBlockState(b);
+            if (!(s.getBlock() instanceof DoorBlock) || s.getValue(BlockStateProperties.OPEN) || s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER) continue;
+            Direction d = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            // a narrow body going straight through the middle of the doorway
+            AABB body = new AABB(b.getX() + 0.45, b.getY() + 0.1, b.getZ() + 0.45, b.getX() + 0.55, b.getY() + 1.7, b.getZ() + 0.55)
+                    .inflate(d.getStepX() == 0 ? 0 : 0.6, 0, d.getStepZ() == 0 ? 0 : 0.6);
+            if (level.noCollision(body)) n++;
+        }
+        return n;
+    }
+
+    /** A car was placed anew: its doors are looked up and set again. */
+    static void forgetDoors() {
+        doors.clear();
+        leaves.clear();
+        ajar.clear();
+    }
+
     static boolean moving(UUID id) {
         for (Pending p : pending) if (p.player.equals(id)) return true;
         return false;
@@ -193,6 +217,8 @@ public final class EventTrains {
     static void clear() {
         pending.clear();
         doors.clear();
+        leaves.clear();
+        ajar.clear();
     }
 
     // ---- doors ----
@@ -217,7 +243,9 @@ public final class EventTrains {
             BlockState closed = parse(level, d.block());
             if (now.getBlock() instanceof DoorBlock && now.hasProperty(BlockStateProperties.OPEN)) {
                 // set without the door's own sound (full volume for every door); one quieter sound for all of them below
-                if (now.getValue(BlockStateProperties.OPEN) != open) level.setBlock(pos, now.setValue(BlockStateProperties.OPEN, open), 10);
+                swing(level, pos, now, open);
+                BlockPos twin = twin(level, pos, now);
+                if (twin != null) swing(level, twin, level.getBlockState(twin), open);
             } else if (now.hasProperty(BlockStateProperties.OPEN) && (closed == null || closed.getBlock() == now.getBlock())) {
                 level.setBlock(pos, now.setValue(BlockStateProperties.OPEN, open), 3);
             } else if (open) {
@@ -235,6 +263,83 @@ public final class EventTrains {
 
     static boolean open(String key) {
         return Boolean.TRUE.equals(doors.get(key));
+    }
+
+    /**
+     * Opens or closes one door. A sliding door (Create, Steam 'n' Rails) has a second property,
+     * "visible": without it a closed door is drawn by its block entity while it slides, and has
+     * the collision of an open one. So an opening door loses it, as by hand, and a closed one
+     * must get it back ({@link #seal}).
+     */
+    private static void swing(ServerLevel level, BlockPos pos, BlockState now, boolean open) {
+        if (now.getValue(BlockStateProperties.OPEN) == open) return;
+        BlockState to = now.setValue(BlockStateProperties.OPEN, open);
+        var visible = visible(to);
+        if (visible != null && open) to = to.setValue(visible, false);
+        level.setBlock(pos, to, 10);
+    }
+
+    private static net.minecraft.world.level.block.state.properties.BooleanProperty visible(BlockState s) {
+        if (!(s.getBlock() instanceof DoorBlock)) return null;
+        for (var p : s.getProperties()) if (p instanceof net.minecraft.world.level.block.state.properties.BooleanProperty b && p.getName().equals("visible")) return b;
+        return null;
+    }
+
+    /** The other leaf of a double door, unless it is a door of its own in the car (an exit beside the entry); null for a single one. */
+    private static BlockPos twin(ServerLevel level, BlockPos pos, BlockState s) {
+        Direction facing = s.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        var hinge = s.getValue(BlockStateProperties.DOOR_HINGE);
+        BlockPos other = pos.relative(hinge == net.minecraft.world.level.block.state.properties.DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise());
+        BlockState o = level.getBlockState(other);
+        if (!(o.getBlock() instanceof DoorBlock) || o.getValue(BlockStateProperties.HORIZONTAL_FACING) != facing || o.getValue(BlockStateProperties.DOOR_HINGE) == hinge) return null;
+        return own.contains(other) ? null : other;
+    }
+
+    /** The doors the cars' shape names, each opened for itself. */
+    private static final java.util.Set<BlockPos> own = new java.util.HashSet<>();
+    /** Every door of a car (also those nobody uses), found once its chunks are loaded. */
+    private static final Map<Car, List<BlockPos>> leaves = new HashMap<>();
+    /** Closed doors that had no collision a second ago: those still sliding shut get their time. */
+    private static final java.util.Set<BlockPos> ajar = new java.util.HashSet<>();
+
+    /**
+     * Makes every closed door of every car solid, once a second. A door that was placed from a
+     * structure, or whose chunk was unloaded while it slid, stays closed to the eye and open to
+     * the body for good: its block entity only makes it solid again when it sees it slide shut.
+     */
+    static void seal(MinecraftServer server, EventData d) {
+        CarShape shape = d.rules().car();
+        List<Car> cars = new ArrayList<>(d.trains().lobbyCars());
+        cars.addAll(d.trains().cars());
+        for (EventData.Station s : d.stations()) if (s.car() != null) cars.add(s.car());
+        java.util.Set<BlockPos> sliding = new java.util.HashSet<>();
+        own.clear();
+        for (Car c : cars) {
+            own.add(doorBlock(c, shape, shape.entry()));
+            for (int a : shape.exits()) own.add(doorBlock(c, shape, a));
+            ServerLevel level = level(server, c.anchor().dim());
+            if (level == null) continue;
+            List<BlockPos> at = leaves.get(c);
+            if (at == null) {
+                List<BlockPos> shell = shell(c, shape);
+                boolean loaded = true;
+                for (BlockPos b : shell) loaded &= level.isLoaded(b);
+                if (!loaded) continue;
+                at = new ArrayList<>();
+                for (BlockPos b : shell) if (level.getBlockState(b).getBlock() instanceof DoorBlock) at.add(b.immutable());
+                leaves.put(c, at);
+            }
+            for (BlockPos b : at) {
+                if (!level.isLoaded(b)) continue;
+                BlockState s = level.getBlockState(b);
+                var visible = visible(s);
+                if (visible == null || s.getValue(BlockStateProperties.OPEN) || s.getValue(visible)) continue;
+                if (ajar.contains(b)) level.setBlock(b, s.setValue(visible, true), 2 | 16);
+                else sliding.add(b);
+            }
+        }
+        ajar.clear();
+        ajar.addAll(sliding);
     }
 
     static BlockState parse(ServerLevel level, String s) {
