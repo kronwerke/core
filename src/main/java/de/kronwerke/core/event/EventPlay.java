@@ -242,6 +242,8 @@ public final class EventPlay {
                         }, true)))
                         .then(Commands.literal("answer").then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(c -> act(c, (b, p) -> command(p, "jagd antwort " + StringArgumentType.getString(c, "text"), "Antwort gegeben."), true))))
+                        .then(Commands.literal("done").executes(c -> act(c, (b, p) -> command(p, "jagd fertig", "Fertig gemeldet."), true)))
+                        .then(Commands.literal("skip").executes(c -> act(c, (b, p) -> command(p, "jagd weiter", "Weiterfahren gewünscht."), true)))
                         .then(Commands.literal("hint").executes(c -> act(c, (b, p) -> command(p, "jagd tipp", "Tipp angefragt."), true)))
                         .then(Commands.literal("say").then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(c -> act(c, (b, p) -> say(b, p, StringArgumentType.getString(c, "text")), true)))));

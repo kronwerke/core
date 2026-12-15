@@ -48,14 +48,15 @@ public final class LockedItems {
     private static final Map<UUID, Long> lastMessage = new ConcurrentHashMap<>();
 
     public static boolean isLocked(ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty()) return false;
+        if (stack.isEmpty() || !on()) return false;
         if (CHAPTERS && LockResolver.isLocked(player, stack)) return true;
         // beside the stage for all: what this player has not unlocked for themselves (village/Unlocks)
         return Unlocks.locking(player, stack) != null;
     }
 
-    /** Whether anything can be locked at all: a stage (Chapters) or one of the village's locks. */
+    /** Whether anything can be locked at all: a stage (Chapters) or one of the village's locks; never on the event's server. */
     public static boolean on() {
+        if (de.kronwerke.core.event.EventMode.here()) return false;
         return CHAPTERS || Unlocks.active();
     }
 

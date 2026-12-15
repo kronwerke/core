@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.17
+
+- Every station is held loaded from the moment its pair is formed, and its setup waits until the box and its entities are there. Before, the setup ran a moment before the players stood in the box: markers came twice or without their values, and a puzzle done right was not seen.
+- `/kw event station prove <id|all>`: the server plays every variant of a station by itself and says whether it can be solved. The same check on paper runs at every load and in the tests.
+- Placeholders are filled from a variant's `texts` too: the answer of station 06 was compared with the word "{answer}" and no answer was right.
+- Presents of Supplementaries in a station unpack by one right click; the screen for packing and naming no longer opens there. `deposit`: a right click with the wanted item in hand posts it, a wrong one is refused and said so.
+- No stage lock applies while the hunt is on: every item of a station can be held and used. The main server is not touched by it.
+- The corner of the screen shows the one thing to do (`goal`) and how much of it is done (`progress`).
+- The book has "Prüfen" (`/jagd fertig`), which looks at the puzzle at once and says what is missing, and after `skip_after` seconds (150) "Weiterfahren" (`/jagd weiter`): when every member presses it, the group rides on.
+- `/kw event solve <station|player>` lets a group through; `/kw event pair <a> <b> <station>` tries out one station.
+- When one of three leaves, the other two take over the roles A and B; a puzzle for A and B could not be solved by B and C.
+- Commentator: spectator mode always begins with the free camera, any key to walk, jump or sneak lets go of the followed player, and the mouse wheel no longer sets the fly speed to zero (no key moved the commentator after that).
+- The scoreboard switch of the stations' datapack is set when the hunt starts; it had to be set by hand.
+- Shorter lines in the chat.
+
 ## 1.0.16
 
 - A player sitting on a seat (stairs, a bench, a cart) is stood up before every teleport of the hunt: before, the game put them back onto the seat, and they stayed at the old station for the rest of the evening.

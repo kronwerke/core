@@ -48,6 +48,11 @@ public final class Puzzle {
     private final int roles;
 
     public Puzzle(Station station, Riddle riddle, int roles, Random random) {
+        this(station, riddle, roles, random, riddle.variants().isEmpty() ? EventData.Variant.NONE : riddle.variants().get(random.nextInt(riddle.variants().size())));
+    }
+
+    /** The puzzle with a variant that is named, not drawn (the proof of a station plays every one). */
+    public Puzzle(Station station, Riddle riddle, int roles, Random random, EventData.Variant variant) {
         this.station = station;
         this.riddle = riddle;
         this.roles = Math.max(1, roles);
@@ -66,12 +71,16 @@ public final class Puzzle {
             for (int i = 0; i < chosen.size(); i++) mine.computeIfAbsent(i % this.roles, k -> new ArrayList<>()).add(chosen.get(i));
         }
         this.hidden = riddle.type() == Type.ITEM ? riddle.hide().get(random.nextInt(riddle.hide().size())) : "";
-        this.variant = riddle.variants().isEmpty() ? EventData.Variant.NONE : riddle.variants().get(random.nextInt(riddle.variants().size()));
+        this.variant = variant;
     }
 
-    /** What to fill in for {name}: the variant's words, then the code. */
+    /**
+     * What to fill in for {name}: the variant's words, then its texts that are the same in every
+     * language (a time, a number: a station may keep its answer there), then the code.
+     */
     public String fill(String s) {
         for (var e : variant.vars().entrySet()) s = s.replace("{" + e.getKey() + "}", e.getValue());
+        for (var e : variant.texts().entrySet()) if (e.getValue().isJsonPrimitive()) s = s.replace("{" + e.getKey() + "}", e.getValue().getAsString());
         s = s.replace("{code}", code);
         for (int i = 0; i < 9; i++) s = s.replace("{c" + (i + 1) + "}", i < code.length() ? String.valueOf(code.charAt(i)) : "");
         return s;
@@ -184,10 +193,36 @@ public final class Puzzle {
         if (riddle.type() != Type.ANSWER) return false;
         String a = EventData.normalize(text);
         if (a.isEmpty()) return false;
-        // the variant's words count in the answers too ("{word}")
-        for (String ok : riddle.answers()) if (EventData.normalize(fill(ok)).equals(a)) return true;
+        for (String ok : accepted()) if (EventData.normalize(ok).equals(a)) return true;
         return false;
     }
+
+    /**
+     * Every answer that counts in this visit, with the variant's words filled in; one that holds
+     * a text of the variant in several languages counts in each of them. One with a word nobody
+     * fills in ("{answer}") is no answer and left out.
+     */
+    public List<String> accepted() {
+        List<String> out = new ArrayList<>();
+        for (String raw : riddle.answers()) {
+            List<String> open = new ArrayList<>(List.of(raw));
+            for (var e : variant.texts().entrySet()) {
+                String key = "{" + e.getKey() + "}";
+                if (!raw.contains(key) || !(e.getValue() instanceof JsonObject langs)) continue;
+                List<String> next = new ArrayList<>();
+                for (String s : open) for (var l : langs.entrySet()) next.add(s.replace(key, l.getValue().getAsString()));
+                open = next;
+            }
+            for (String s : open) {
+                String f = fill(s);
+                if (!LEFT_OPEN.matcher(f).find() && !out.contains(f)) out.add(f);
+            }
+        }
+        return out;
+    }
+
+    /** A word in braces that nothing filled in: "{answer}", not the braces of a command's data. */
+    static final java.util.regex.Pattern LEFT_OPEN = java.util.regex.Pattern.compile("\\{[A-Za-z][A-Za-z0-9_]*}");
 
     /** A button or lever was used; true when every member's own button was pressed within the window. */
     public boolean press(String anchor, long now) {

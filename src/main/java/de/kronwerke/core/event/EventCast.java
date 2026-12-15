@@ -187,7 +187,10 @@ public final class EventCast {
         }
     }
 
-    /** Into the commentator mode (spectator mode came): the camera goes back to whom it followed last, if they are here. */
+    /**
+     * Into the commentator mode (spectator mode came): always with the own, free camera. It used
+     * to go straight back onto whom it followed last, and who only wanted to fly was held fast.
+     */
     private static void enter(ServerPlayer p, Cast c) {
         c.on = true;
         c.hidden = KronwerkeConfig.CASTER_HIDDEN.get();
@@ -196,9 +199,7 @@ public final class EventCast {
         c.lastOverview = "";
         c.followed = null;
         c.attached = null;
-        ServerPlayer last = c.last == null ? null : p.server.getPlayerList().getPlayer(c.last);
-        if (last != null && followable(last)) follow(p, c, last);
-        else send(p, c);
+        send(p, c);
         overview(p, c);
     }
 
@@ -307,6 +308,7 @@ public final class EventCast {
     /** The game put the camera on a player by a click of spectator mode: followed as by the keys, the camera stays as the game set it. */
     private static void clicked(ServerPlayer p, Cast c, ServerPlayer t) {
         boolean fromFree = c.followed == null;
+        if (fromFree) howToLeave(p, t);
         c.followed = t.getUUID();
         c.last = c.followed;
         c.attached = t;
@@ -319,9 +321,15 @@ public final class EventCast {
         overview(p, c);
     }
 
+    /** Said once when the camera goes onto somebody: how it comes off again. */
+    private static void howToLeave(ServerPlayer p, ServerPlayer t) {
+        p.displayClientMessage(Text.t("event.cast.leave", "Die Kamera folgt %s. Eine Lauftaste oder Schleichen macht dich wieder frei.", t.getGameProfile().getName()), true);
+    }
+
     /** Follows this player from now on. */
     private static void follow(ServerPlayer p, Cast c, ServerPlayer t) {
         boolean fromFree = c.followed == null;
+        if (fromFree) howToLeave(p, t);
         c.followed = t.getUUID();
         c.last = c.followed;
         c.attached = null;
@@ -573,7 +581,7 @@ public final class EventCast {
             case EventNet.CastKey.NEXT -> step(p, c, 1);
             case EventNet.CastKey.PREV -> step(p, c, -1);
             case EventNet.CastKey.FREE -> {
-                if (c.followed != null) free(p, c);
+                if (c.followed != null || p.getCamera() != p) free(p, c);
             }
             case EventNet.CastKey.LISTEN -> {
                 setListen(p, c, !c.listen);

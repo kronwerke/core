@@ -108,6 +108,7 @@ public final class EventMode {
             if (hunt == null) return;
             EventTrains.tick(e.getServer());
             EventCast.tick(e.getServer());
+            EventProof.tick(e.getServer());
             int t = e.getServer().getTickCount();
             if (t % 20 == 0) second();
             else if (t % 5 == 0 && !stopped && !paused) {
@@ -135,6 +136,33 @@ public final class EventMode {
 
     public static boolean on() {
         return hunt != null;
+    }
+
+    /** Whether the stations' own logic runs: the pack's tick function asks for this score, so it rests on every other server. */
+    static boolean logicOn() {
+        var sb = server.getScoreboard();
+        var o = sb.getObjective("kw.t");
+        if (o == null) return false;
+        var s = sb.getPlayerScoreInfo(net.minecraft.world.scores.ScoreHolder.forNameOnly("#on"), o);
+        return s != null && s.value() == 1;
+    }
+
+    /** Set at every start of the event's server: it used to be set by hand, once, and five stations are dead without it. */
+    private static void switchLogicOn() {
+        if (server.getScoreboard().getObjective("kw.t") != null && !logicOn()) {
+            command("scoreboard players set #on kw.t 1");
+            KronwerkeCore.LOGGER.info("event: the stations' logic is switched on");
+        }
+    }
+
+    private static final boolean HERE = Files.isRegularFile(DIR.resolve("event.json"));
+
+    /**
+     * Whether this server is the event's (it has the hunt's event.json), also before the world is
+     * up. The season's locks do not count here: whatever a station hands out may be held and used.
+     */
+    public static boolean here() {
+        return HERE || hunt != null;
     }
 
     public static Hunt hunt() {
@@ -283,6 +311,7 @@ public final class EventMode {
                 KronwerkeCore.LOGGER.warn("event: state.json does not read, the hunt begins anew: {}", e.toString());
             }
         }
+        switchLogicOn();
         EventScenery.fromWorld(s, false);
         sceneries = EventScenery.ids();
         EventTrains.hold(s, data);
@@ -301,6 +330,7 @@ public final class EventMode {
         EventPuzzles.endAll(server, hunt);
         EventVoice.clear();
         EventCast.clear();
+        EventProof.clear();
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
         bars.clear();
         EventTrains.release(server);
@@ -338,6 +368,7 @@ public final class EventMode {
         clock = 0;
         lastReal = System.currentTimeMillis();
         hunt.start(clock);
+        switchLogicOn();
         for (String c : hunt.rules().onStart()) command(c);
         EventBench.phase("spread");
         everybody(p -> title(p, Text.t("event.title.start", "Los geht's!"), Text.t("event.title.start.sub", "Steig in den Zug")));
@@ -795,12 +826,12 @@ public final class EventMode {
                 // a subtitle wider than the screen is cut at both sides: a trio's two names go to the chat line below instead
                 List<Runner> ps = hunt.partners(r);
                 title(p, Text.t("event.title.together", "Gefunden!"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
-                p.sendSystemMessage(line(Text.t("event.together", "Ihr seid vollzählig. Nur du siehst deinen Teil des Rätsels, erzählt euch, was ihr habt:")));
+                p.sendSystemMessage(line(Text.t("event.together", "Nur du siehst das, erzähl es deinem Partner:")));
                 p.sendSystemMessage(Component.literal("  " + piece(r, lang)).withStyle(ChatFormatting.WHITE));
                 if (m != null && m.riddle().type() == EventData.Type.ANSWER) {
                     p.sendSystemMessage(Text.t("event.answer.how", "Eure Antwort: %s oder im Buch.", command("/jagd antwort ", "/jagd antwort ...")).withStyle(ChatFormatting.GRAY));
                 } else {
-                    p.sendSystemMessage(Text.t("event.solve.here", "Löst es hier in der Station. Dann geht die Tür zum Zug auf.").withStyle(ChatFormatting.GRAY));
+                    p.sendSystemMessage(Text.t("event.solve.here", "Geschafft, aber nichts passiert? %s", button("/jagd fertig", Text.t("event.done.button", "[Prüfen]"))).withStyle(ChatFormatting.GRAY));
                 }
                 sound(p, SoundEvents.PLAYER_LEVELUP, 0.4f, 1.4f);
             }
@@ -817,7 +848,14 @@ public final class EventMode {
                 p.sendSystemMessage(Text.t("event.wrong", "%s, leider nicht. Versucht es weiter!", Component.literal(n.text()).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY));
                 sound(p, SoundEvents.NOTE_BLOCK_BASS.value(), 0.8f);
             }
-            case SOLVED, SOLUTION -> {
+            case SKIP_READY -> p.sendSystemMessage(line(Text.t("event.skip.ready", "Hängt ihr fest? Ihr könnt auch ohne Lösung weiterfahren: %s",
+                    button("/jagd weiter", Text.t("event.skip.button", "[Weiterfahren]")))));
+            case SKIP_WISH -> {
+                p.sendSystemMessage(line(Text.t("event.skip.wish", "%s möchte weiterfahren. Du auch? %s", gold(n.text()),
+                        button("/jagd weiter", Text.t("event.skip.button", "[Weiterfahren]")))));
+                sound(p, SoundEvents.NOTE_BLOCK_CHIME.value(), 1.0f);
+            }
+            case SOLVED, SOLUTION, SKIPPED -> {
                 EventPuzzles.solved(server, n.text().substring(0, n.text().lastIndexOf('#')));
                 takeBack(p, false);
                 t.lastKind = n.kind() == Kind.SOLVED ? "solved" : "solution";
@@ -826,6 +864,9 @@ public final class EventMode {
                 if (n.kind() == Kind.SOLVED) {
                     title(p, Text.t("event.title.solved", "Gelöst!"), Text.t("event.contacts", "Kontakte: %s", r.contacts()));
                     sound(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.35f, 1.0f);
+                } else if (n.kind() == Kind.SKIPPED) {
+                    p.sendSystemMessage(line(t.last.isEmpty() ? Text.t("event.skip.done.none", "Weiter geht's! Das zählt trotzdem.")
+                            : Text.t("event.skip.done", "Weiter geht's! Die Lösung war: %s. Das zählt trotzdem.", gold(t.last.replaceAll("[.!]+$", "")))));
                 } else {
                     p.sendSystemMessage(line(t.last.isEmpty() ? Text.t("event.solution.none", "Die Zeit ist um. Das zählt trotzdem!")
                             : Text.t("event.solution", "Die Zeit ist um. Die Lösung war: %s. Das zählt trotzdem!", gold(t.last.replaceAll("[.!]+$", "")))));
@@ -1038,6 +1079,14 @@ public final class EventMode {
 
     // ---- what the game shows ----
 
+    /** The group's corner and book are drawn anew within the second. */
+    static void dirty(Hunt.Meeting m) {
+        for (Runner r : m.members()) {
+            Track t = tracks.get(UUID.fromString(r.id));
+            if (t != null) t.dirty = true;
+        }
+    }
+
     private static void dirtyAll() {
         tracks.values().forEach(t -> t.dirty = true);
     }
@@ -1109,6 +1158,18 @@ public final class EventMode {
             o.addProperty("piece", piece(r, lang));
             EventData.Piece pd = m.together() ? pieceDef(r) : null;
             if (pd != null && !pd.give().isEmpty()) o.addProperty("piece_item", pd.give());
+            if (m.together()) {
+                EventData.Extra ex = m.riddle().extra();
+                if (ex.goal() != null) o.addProperty("goal", fill(m, r, ex.goal(), lang));
+                int[] pr = ex.progress() ? EventPuzzles.progress(m.place().def.id()) : null;
+                if (pr != null) {
+                    o.addProperty("right", pr[0]);
+                    o.addProperty("right_of", pr[1]);
+                }
+                long skip = hunt.skipIn(m, clock);
+                if (skip >= 0) o.addProperty("skip_in", skip);
+                o.addProperty("skip_wish", m.wantsSkip(r.id));
+            }
             o.addProperty("hint_ready", m.hintReady());
             JsonArray hints = new JsonArray();
             for (int i = 0; i < m.hintsTaken() && i < m.riddle().hints().size(); i++) hints.add(fill(m, r, m.riddle().hints().get(i), lang));
@@ -1240,6 +1301,83 @@ public final class EventMode {
         if (hunt == null || stopped) return;
         if (a.what() == EventNet.Act.ANSWER) answer(p, a.text());
         else if (a.what() == EventNet.Act.HINT) hint(p);
+        else if (a.what() == EventNet.Act.CHECK) check(p);
+        else if (a.what() == EventNet.Act.SKIP) skip(p);
+    }
+
+    /** Who is at a riddle right now: the stations and the players, for the command that ends one. */
+    static List<String> atRiddles() {
+        List<String> out = new ArrayList<>();
+        if (hunt != null) for (Hunt.Place p : hunt.places()) {
+            if (hunt.playing(p.def.id()) == null) continue;
+            out.add(p.def.id());
+            for (Runner r : p.meeting().members()) out.add(r.name);
+        }
+        return out;
+    }
+
+    /** An admin ends the riddle at a station, or the one a player is at, as solved; returns why not, or null. */
+    static String solveNow(String who) {
+        Runner r = hunt.byName(who);
+        String station = r != null && r.meeting() != null ? r.meeting().place().def.id() : who;
+        if (!hunt.solveNow(station, clock)) return "Bei " + who + " wird gerade kein Rätsel gespielt. Am Rätsel: " + String.join(", ", atRiddles());
+        notesNow();
+        return null;
+    }
+
+    /** When a station's group last asked whether it is right: not a way to try everything through. */
+    private static final Map<String, Long> checked = new HashMap<>();
+
+    /** "Fertig": the box is looked at right now, and the player hears what is missing. */
+    public static void check(ServerPlayer p) {
+        if (hunt == null || stopped || paused) return;
+        Runner r = hunt.runner(p.getUUID().toString());
+        Hunt.Meeting m = r == null ? null : r.meeting();
+        if (m == null || !m.together()) {
+            p.sendSystemMessage(Text.t("event.answer.none", "Gerade gibt es nichts zu lösen.").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (m.riddle().type() == EventData.Type.ANSWER) {
+            p.sendSystemMessage(Text.t("event.answer.how", "Eure Antwort: %s oder im Buch.", command("/jagd antwort ", "/jagd antwort ...")).withStyle(ChatFormatting.GRAY));
+        } else if (m.riddle().type() == EventData.Type.CONDITIONS) {
+            Long last = checked.get(m.place().def.id());
+            long now = System.currentTimeMillis();
+            if (last != null && now - last < 5000) {
+                p.sendSystemMessage(Text.t("event.check.wait", "Einen Moment, gleich kannst du wieder prüfen lassen.").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            checked.put(m.place().def.id(), now);
+            int[] n = EventPuzzles.checkNow(server, hunt, m, clock);
+            if (n[0] < n[1]) {
+                p.sendSystemMessage(line(m.riddle().extra().progress() ? Text.t("event.check.part", "Noch nicht ganz: %s von %s sind geschafft.", n[0], n[1])
+                        : Text.t("event.check.no", "Noch nicht ganz. Vergleicht noch einmal genau.")));
+            }
+        } else {
+            p.sendSystemMessage(line(Text.t("event.check.no", "Noch nicht ganz. Vergleicht noch einmal genau.")));
+        }
+        long skip = r.meeting() == m ? hunt.skipIn(m, clock) : -1;
+        if (skip == 0) p.sendSystemMessage(line(Text.t("event.skip.ready", "Hängt ihr fest? Ihr könnt auch ohne Lösung weiterfahren: %s",
+                button("/jagd weiter", Text.t("event.skip.button", "[Weiterfahren]")))));
+        notesNow();
+    }
+
+    /** "Weiterfahren": on without the solution, once everybody of the group says so. */
+    public static void skip(ServerPlayer p) {
+        if (hunt == null || stopped || paused) return;
+        Runner r = hunt.runner(p.getUUID().toString());
+        Hunt.Meeting m = r == null ? null : r.meeting();
+        switch (hunt.skip(p.getUUID().toString(), clock)) {
+            case NO_STATION -> p.sendSystemMessage(Text.t("event.answer.none", "Gerade gibt es nichts zu lösen.").withStyle(ChatFormatting.GRAY));
+            case TOO_EARLY -> {
+                long in = hunt.skipIn(m, clock);
+                p.sendSystemMessage((in < 0 ? Text.t("event.skip.never", "Ohne Lösung geht es heute nicht weiter.")
+                        : Text.t("event.skip.early", "Weiterfahren ohne Lösung geht in %s.", in / 60 + ":" + String.format(Locale.ROOT, "%02d", in % 60))).withStyle(ChatFormatting.GRAY));
+            }
+            case WAITING -> p.sendSystemMessage(line(Text.t("event.skip.waiting", "Verstanden. Sobald %s auch weiterfahren möchte, geht die Tür auf.", names(hunt.partners(r)))));
+            case DONE -> {
+            }
+        }
+        notesNow();
     }
 
     public static void answer(ServerPlayer p, String text) {

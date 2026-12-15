@@ -92,6 +92,7 @@ All from where the admin stands or looks; each command writes the files and read
 | `/kw event station anchor <id> <name>` | looking at a block: a named spot of a puzzle (button, plate, chest, target) |
 | `/kw event station door <id>` (`clear`) | looking at a block: an extra door block (a gate) that opens with the entry |
 | `/kw event station check <id>` (or `all`) | what is registered, whether the car is built like the first one, the puzzles, whether every function it calls is loaded, whether the blocks its conditions look at stand, and which conditions hold right now |
+| `/kw event station prove <id>` (or `all`) | plays every variant of the station by itself: checks on paper that every placeholder is filled, then loads the box, runs the setup, makes every condition true with the real blocks and waits for "solved", for two and for three players. Run it after every change and before the evening (not while the hunt runs). `prove result` shows the last result again |
 | `/kw event station build <id>` (or `all`) | loads the box, runs its `build` function from its origin, then puts `car_template` where its car stands |
 | `/kw event station place <id>` (or `all`) | only the car: `car_template` where the station's car stands, turned to its front |
 | `/kw event scenery refresh` | reads every strip of scenery.json from the world again |
@@ -154,6 +155,7 @@ All keys are optional; these are the defaults (seconds unless named otherwise).
 | `arrive_timeout` | 90 | a partner not there this long after the other is let go; the other rides on |
 | `travel_timeout` | 360 | nobody of a pair arrived in this time: both get somebody else |
 | `hint1_after` / `hint2_after` / `solution_after` | 240 / 360 / 480 | the first and the second hint are offered; then the solution is shown and the station counts as solved with help |
+| `skip_after` | 150 | this long at a station a group may ride on without the solution ("Weiterfahren" in the book, `/jagd weiter`; every member has to press it). It counts as solved with help. 0: never |
 | `repeat_after` | 180 | two who met before are paired again only after both waited this long |
 | `revisit_after` | 90 | a station somebody saw before only after this long, with another riddle |
 | `afk_after` | 120 | a player who did not move or look around this long is not paired |
@@ -234,6 +236,23 @@ commands run with full rights, positioned at `origin` in the station's dimension
 datapack of the event world works from them (`function kwevent:...`, `place template
 kronwerke:...`), and every placeholder is filled in commands as in texts.
 
+What makes a puzzle easy to follow, on the riddle and all optional:
+
+| Key | Meaning |
+| --- | --- |
+| `goal` | one line that says what to do ("Vier Wünsche in den Briefkasten"), in the corner of the screen the whole visit |
+| `progress` | `true`: the corner counts the conditions that hold ("Geschafft: 2 von 4") |
+| `deposit` | blocks (from `origin`) that take a wanted item by a right click with it in hand and put it into the container the conditions look into; anything else is refused and said so |
+
+A piece is short: where, then what to do, at most 480 letters (a test holds the stations of the
+pack to it). A present of Supplementaries in a box unpacks by a right click into the hand; its
+screen for packing and naming never opens there.
+
+A group is at its station only when the box is ready: it is held loaded from the moment the pair
+is formed until the visit ends, the setup waits until its entities are there too, and markers an
+earlier visit left twice are removed. The scoreboard switch of the datapack (`#on kw.t`) is set
+when the hunt starts. When one of three leaves, the others take over the roles A and B.
+
 Typed answers are compared without case, spaces and punctuation (so 19:52 is 1952), umlauts
 written out ("Schlüssel" is "schluessel"); after a wrong answer the next one counts only five
 seconds later.
@@ -292,9 +311,17 @@ game runs from the sources). A button in the way pushes it up.
 | `/kw event start`, `pause`, `resume`, `finale`, `stop`, `reset`, `reload` | as before |
 | `/kw event players` | every player: state, where, partner, contacts, rides |
 | `/kw event pair`, `pair <a> <b>`, `never <a> <b> [off]` | as before |
+| `/kw event pair <a> <b> <station>` | pairs the two at this station: how a station is tried out with a friend |
+| `/kw event solve <station or player>` | the safety net: the puzzle there counts as solved now, the doors open |
 | `/kw event test bots <n>`, `test clear` | stand-in players who solve after a minute (only with `testing.testCommands`) |
 
-The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tipp`.
+The players have `/jagd` (`/hunt`): the book, `/jagd antwort <text>`, `/jagd tipp`, `/jagd
+fertig` (looks at the puzzle now and says what is missing; the button "Prüfen" in the book) and
+`/jagd weiter` (rides on without the solution, see `skip_after`).
+
+While the hunt is on (`EventMode.here()`), no stage lock applies on this server: the stations hand
+out what they need. Nothing of it reaches the main server. `/kw admin bypass` is not needed here
+and does reach the main server.
 
 ## Players played through text (/kw play)
 
@@ -326,7 +353,7 @@ standalone server), op level 2. Every command counts as the player being there (
 | `take <slot> [count]`, `put <slot> [count]`, `close` | with a container open: take out of its slot, put in from the inventory's slot (1 to 9 the hotbar), close it |
 | `frame <x> <y> <z>`, `frame-take <x> <y> <z>` | right click on the item frame there (put the held item in, or turn it), punch the item out |
 | `hold <1-9>`, `drop [count]`, `pickup`, `stand`, `jump` | the hotbar slot in hand; drop from it; walk over what lies within 2 blocks; stop; jump |
-| `answer <text>`, `hint` | `/jagd antwort <text>`, `/jagd tipp` |
+| `answer <text>`, `hint`, `done`, `skip` | `/jagd antwort <text>`, `/jagd tipp`, `/jagd fertig`, `/jagd weiter` |
 | `say <text>` | speech as the voice chat carries it: in a box or a train to the own group, in the lobby to everybody within 24 blocks; lands in the listeners' next answer |
 
 Every action answers with what happened, where the player is now and what is new since the last
@@ -349,8 +376,8 @@ the server's language (English).
 For whoever comments the evening on a stream (`event/EventCast.java`, `client/event/Caster.java`).
 A player on the event server who is in spectator mode and is an operator or a name in `exclude`
 is a commentator. Leaving spectator mode (creative, survival) ends it at once: the own camera,
-no overview, nobody's voice; going back to spectator starts it again, following the player
-followed last if they are still there. A commentator never plays: the hunt, the trains, the
+no overview, nobody's voice; going back to spectator starts it again, always with the own, free
+camera. A commentator never plays: the hunt, the trains, the
 doors (a spectator in a door does not keep it from closing), the treasure and the voice groups
 count only its players, and a name in `exclude` stays out of it in every game mode. An operator
 who is not in `exclude` plays again once out of spectator mode, as before.
@@ -366,7 +393,9 @@ open; with `event.casterOutToLobby` they go to the lobby's spawn instead.
   an Station X seit m:ss, Rätsel gelöst, im Zug und sucht Partner, Finale. Groups are sorted by
   the first name in them; the followed one is marked. The server sends it once a second.
 - **Following**: the camera sits on a player as with `/spectate` and goes after them when the
-  train takes them into another dimension. While following a rider the game shows the travel
+  train takes them into another dimension. Any key to walk, jump or sneak lets go of them again.
+  The mouse wheel sets how fast a spectator flies, also while following; it can no longer be
+  turned down to a standstill. While following a rider the game shows the travel
   car as the rider sees it (snowstorm, snow, landscape, wheels, tunnel), and the line at the
   bottom says "Folgt: Anna (Partner: Ben)". The rider's piece of the riddle, hints and answers
   never reach the commentator's game; the corner of the hunt and its book are not shown. What

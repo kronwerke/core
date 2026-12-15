@@ -65,12 +65,15 @@ final class HuntHud {
                 showPartners = true;
             }
             case "together" -> {
-                status = tr("event.hud.together", "Löst das Rätsel zusammen");
+                // what to do in one line, where the station says it
+                status = ClientHunt.str("goal").isEmpty() ? tr("event.hud.together", "Löst das Rätsel zusammen") : ClientHunt.str("goal");
+                if (ClientHunt.num("right_of") > 0) lines.add(Component.literal(tr("event.hud.right", "Geschafft: %s von %s", ClientHunt.num("right"), ClientHunt.num("right_of"))));
                 lines.add(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch (Taste %s)", Component.keybind("key.kronwerke.journal")));
                 long hint = ClientHunt.left("hint_in");
                 if (ClientHunt.has("hint")) lines.add(Component.literal(tr("event.hud.hint_taken", "Der Tipp steht im Buch")));
                 else if (ClientHunt.bool("hint_ready")) lines.add(Component.literal(tr("event.hud.hint_ready", "Ein Tipp liegt bereit")));
                 else if (hint > 0) lines.add(Component.literal(tr("event.hud.hint_in", "Tipp in %s", ClientHunt.clock(hint))));
+                if (ClientHunt.left("skip_in") == 0) lines.add(Component.literal(tr("event.hud.skip", "Hängt ihr fest? Im Buch: Weiterfahren")));
                 showPartners = true;
             }
             case "free" -> status = tr("event.hud.free", "Ich suche dir einen Partner");

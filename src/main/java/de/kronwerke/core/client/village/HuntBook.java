@@ -29,7 +29,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class HuntBook extends Screen {
     private JournalBook book;
     private EditBox answer;
-    private int[] send, hint, leftArea, rightArea;
+    private int[] send, hint, go, leftArea, rightArea;
+    private boolean goSkip;
     private int leftScroll, rightScroll, leftMax, rightMax;
 
     public HuntBook() {
@@ -176,6 +177,7 @@ public final class HuntBook extends Screen {
         String state = ClientHunt.str("state");
         send = null;
         hint = null;
+        go = null;
         answer.visible = false;
         boolean finale = state.equals("finale") || state.equals("delivered") || ClientHunt.bool("open");
         String piece = ClientHunt.str("piece");
@@ -207,6 +209,13 @@ public final class HuntBook extends Screen {
             send = plate(g, label, right - bw, answer.getY() - 4, mx, my, true);
             foot = answer.getY() - 8;
         }
+        // the way out is always in sight: "Prüfen" looks at the box at once, later "Weiterfahren" goes on without the solution
+        goSkip = together && ClientHunt.left("skip_in") == 0;
+        if (together && (goSkip || !station)) {
+            String label = goSkip ? ClientHunt.bool("skip_wish") ? tr("event.book.skip_wait", "Wartet auf deinen Partner") : tr("event.book.skip", "Weiterfahren") : tr("event.book.done", "Prüfen");
+            go = plate(g, Ui.fit(font, label, w - 16), x, foot - 19, mx, my, true);
+            foot -= 24;
+        }
         int top = y, bottom = foot;
         rightArea = new int[] {x, top, right, bottom};
         int h = column(g, x, top, right, bottom, rightScroll, yy -> {
@@ -231,7 +240,6 @@ public final class HuntBook extends Screen {
                 }
                 yy = wrap(g, piece, x, yy, w, JournalPages.INK) + 4;
                 yy = wrap(g, tr("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt."), x, yy, w, JournalPages.INK_FADE) + 4;
-                if (!station) yy = wrap(g, tr("event.book.in_box", "Dieses Rätsel löst ihr in der Station. Gelöst, geht die Tür zum Zug auf."), x, yy, w, JournalPages.INK_FADE) + 4;
                 for (String tip : ClientHunt.list("hints")) yy = wrap(g, tr("event.book.hint", "Tipp: %s", tip), x, yy, w, JournalPages.INK_GREEN) + 4;
                 if (ClientHunt.bool("hint_ready")) {
                     int[] at = plate(g, Ui.fit(font, tr("event.book.hint_button", "Tipp zeigen"), w - 16), x, yy, mx, my, false);
@@ -296,6 +304,11 @@ public final class HuntBook extends Screen {
         }
         if (button == 0 && in(send, mx, my)) {
             submit();
+            return true;
+        }
+        if (button == 0 && in(go, mx, my)) {
+            PacketDistributor.sendToServer(new EventNet.Act(goSkip ? EventNet.Act.SKIP : EventNet.Act.CHECK, ""));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
             return true;
         }
         if (button == 0 && in(hint, mx, my)) {

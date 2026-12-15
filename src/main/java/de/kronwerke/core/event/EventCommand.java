@@ -75,7 +75,14 @@ public final class EventCommand {
                         })
                         .then(Commands.argument("a", StringArgumentType.word()).then(Commands.argument("b", StringArgumentType.word()).executes(c -> run(c, () ->
                                 EventMode.hunt().force(StringArgumentType.getString(c, "a"), StringArgumentType.getString(c, "b"), EventMode.clock()),
-                                "Gepaart.")))))
+                                "Gepaart."))
+                                // at a station of one's choice: how a station is tried out with a friend
+                                .then(Commands.argument("station", StringArgumentType.word()).executes(c -> run(c, () ->
+                                        EventMode.hunt().force(StringArgumentType.getString(c, "a"), StringArgumentType.getString(c, "b"),
+                                                StringArgumentType.getString(c, "station"), EventMode.clock()), "Gepaart, an der gewünschten Station."))))))
+                .then(Commands.literal("solve").then(Commands.argument("who", StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(EventMode.atRiddles(), b))
+                        .executes(c -> run(c, () -> EventMode.solveNow(StringArgumentType.getString(c, "who")), "Gilt als gelöst, die Tür geht auf."))))
                 .then(Commands.literal("never")
                         .executes(EventCommand::neverList)
                         .then(Commands.argument("a", StringArgumentType.word()).then(Commands.argument("b", StringArgumentType.word())
@@ -90,6 +97,7 @@ public final class EventCommand {
                         .then(Commands.literal("anchor").then(Commands.argument("id", StringArgumentType.word()).then(Commands.argument("name", StringArgumentType.word())
                                 .executes(c -> EventSetup.stationAnchor(c)))))
                         .then(Commands.literal("check").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationCheck(c))))
+                        .then(Commands.literal("prove").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventProof.run(c))))
                         .then(Commands.literal("walls").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationWalls(c))))
                         .then(Commands.literal("place").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationPlace(c))))
                         .then(Commands.literal("build").then(Commands.argument("id", StringArgumentType.word()).executes(c -> EventSetup.stationBuild(c)))))
@@ -129,10 +137,18 @@ public final class EventCommand {
 
     /** /jagd for the players, and /hunt with English words. */
     public static void registerPlayers(CommandDispatcher<CommandSourceStack> d) {
-        for (String[] w : new String[][] {{"jagd", "antwort", "tipp", "buch"}, {"hunt", "answer", "hint", "book"}}) {
+        for (String[] w : new String[][] {{"jagd", "antwort", "tipp", "buch", "fertig", "weiter"}, {"hunt", "answer", "hint", "book", "done", "skip"}}) {
             d.register(Commands.literal(w[0])
                     .executes(EventCommand::book)
                     .then(Commands.literal(w[3]).executes(EventCommand::book))
+                    .then(Commands.literal(w[4]).executes(c -> {
+                        EventMode.check(c.getSource().getPlayerOrException());
+                        return 1;
+                    }))
+                    .then(Commands.literal(w[5]).executes(c -> {
+                        EventMode.skip(c.getSource().getPlayerOrException());
+                        return 1;
+                    }))
                     .then(Commands.literal(w[2]).executes(c -> {
                         EventMode.hint(c.getSource().getPlayerOrException());
                         return 1;

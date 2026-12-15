@@ -41,9 +41,9 @@ public final class EventNet {
         }
     }
 
-    /** From the game: an answer, the hint asked for. */
+    /** From the game: an answer, the hint asked for, "are we done", on without the solution. */
     public record Act(int what, String text) implements CustomPacketPayload {
-        public static final int ANSWER = 0, HINT = 1;
+        public static final int ANSWER = 0, HINT = 1, CHECK = 2, SKIP = 3;
         public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(KronwerkeCore.MOD_ID, "hunt_act"));
         public static final StreamCodec<ByteBuf, Act> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Act::what, ByteBufCodecs.stringUtf8(120), Act::text, Act::new);
 

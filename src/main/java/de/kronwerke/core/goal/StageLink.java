@@ -159,6 +159,12 @@ public final class StageLink {
 
     /** Side world: the player is in. They get what they came with, and what everybody has by now. */
     public static void onLogin(ServerPlayer p) {
+        // at the event every stage is open, so Chapters refuses nothing and the game veils no item; only here, main hears nothing of it
+        if (de.kronwerke.core.event.EventMode.here()) {
+            arriving.remove(p.getUUID());
+            set(p, all(), all());
+            return;
+        }
         if (Role.main()) return;
         Set<String> came = arriving.remove(p.getUUID());
         if (came != null) {

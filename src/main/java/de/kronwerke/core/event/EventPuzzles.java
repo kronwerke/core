@@ -11,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
 import de.kronwerke.core.KronwerkeCore;
+import de.kronwerke.core.Text;
 import de.kronwerke.core.event.logic.EventData;
 import de.kronwerke.core.event.logic.EventData.Anchor;
 import de.kronwerke.core.event.logic.EventData.Pos;
@@ -26,6 +27,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -65,6 +67,8 @@ public final class EventPuzzles {
         listening = true;
         NeoForge.EVENT_BUS.addListener(EventPuzzles::used);
         NeoForge.EVENT_BUS.addListener(EventPuzzles::carDoor);
+        NeoForge.EVENT_BUS.addListener(EventPuzzles::present);
+        NeoForge.EVENT_BUS.addListener(EventPuzzles::deposit);
     }
 
     /** Every five ticks: visits that began are set up, visits that ended are put back, the boxes are looked at. */
@@ -75,9 +79,74 @@ public final class EventPuzzles {
             boolean playing = m != null && m.together();
             Integer was = setUp.get(id);
             if (was != null && (!playing || m.number != was)) end(server, p);
-            if (playing && !setUp.containsKey(id)) begin(server, p, m);
-            if (playing) look(server, hunt, p, m, clock);
+            // from the moment somebody is sent here the box is there as it is round a player, its entities too
+            if (m != null) hold(server, p.def);
+            if (playing && !setUp.containsKey(id) && ready(server, p.def)) begin(server, p, m);
+            if (playing && setUp.containsKey(id)) look(server, hunt, p, m, clock);
+            if (m == null && !setUp.containsKey(id) && !EventProof.at(id)) release(server, p.def);
         }
+    }
+
+    // ---- the box held loaded ----
+
+    private static final net.minecraft.server.level.TicketType<ChunkPos> BOX = net.minecraft.server.level.TicketType.create("kronwerke_station", java.util.Comparator.comparingLong(ChunkPos::toLong));
+    /** Since which tick each station's box is held. */
+    private static final Map<String, Integer> boxes = new HashMap<>();
+    /** The box's entities are there within a second or two; after this many ticks it is set up without them rather than never. */
+    private static final int PATIENCE = 400;
+
+    private static List<ChunkPos> chunks(EventData.Station s) {
+        List<ChunkPos> out = new java.util.ArrayList<>();
+        int x0 = (int) Math.floor(Math.min(s.pos().x() - s.box(), s.origin().x())) >> 4, x1 = (int) Math.floor(s.pos().x() + s.box()) >> 4;
+        int z0 = (int) Math.floor(Math.min(s.pos().z() - s.box(), s.origin().z())) >> 4, z1 = (int) Math.floor(s.pos().z() + s.box()) >> 4;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) out.add(new ChunkPos(x, z));
+        return out;
+    }
+
+    /**
+     * Keeps a station's box loaded and ticking. A group counts as together in the moment its train
+     * arrives, before its players stand in the box: commands that look for an entity (the marker a
+     * station's redstone logic runs at, the pictures over its levers) found none then. The marker
+     * was summoned a second time, its values never set, and the riddle could not be won.
+     */
+    static void hold(MinecraftServer server, EventData.Station s) {
+        if (boxes.containsKey(s.id())) return;
+        ServerLevel level = EventTrains.level(server, s.origin().dim());
+        if (level == null) return;
+        boxes.put(s.id(), server.getTickCount());
+        for (ChunkPos c : chunks(s)) level.getChunkSource().addRegionTicket(BOX, c, 2, c);
+    }
+
+    static void release(MinecraftServer server, EventData.Station s) {
+        if (boxes.remove(s.id()) == null) return;
+        ServerLevel level = EventTrains.level(server, s.origin().dim());
+        if (level != null) for (ChunkPos c : chunks(s)) level.getChunkSource().removeRegionTicket(BOX, c, 2, c);
+    }
+
+    /** Whether the held box is there with its entities; says so once when it took too long. */
+    static boolean ready(MinecraftServer server, EventData.Station s) {
+        ServerLevel level = EventTrains.level(server, s.origin().dim());
+        if (level == null) return true;
+        boolean all = true;
+        for (ChunkPos c : chunks(s)) all &= level.areEntitiesLoaded(c.toLong());
+        if (!all && server.getTickCount() - boxes.getOrDefault(s.id(), server.getTickCount()) < PATIENCE) return false;
+        if (!all) KronwerkeCore.LOGGER.warn("event: the box of station {} is not loaded after {} s, it is set up as it is", s.id(), PATIENCE / 20);
+        single(level, s);
+        return true;
+    }
+
+    /** Markers that were summoned twice (same place, same tags): one stays, or the station's logic runs twice a tick and undoes itself. */
+    private static void single(ServerLevel level, EventData.Station s) {
+        AABB box = new AABB(s.pos().x() - s.box(), s.pos().y() - s.box(), s.pos().z() - s.box(), s.pos().x() + s.box(), s.pos().y() + s.box(), s.pos().z() + s.box())
+                .minmax(new AABB(BlockPos.containing(s.origin().x(), s.origin().y(), s.origin().z())));
+        Set<String> there = new HashSet<>();
+        int gone = 0;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Marker.class, box.inflate(2))) {
+            if (e.getTags().isEmpty() || there.add(e.blockPosition().toShortString() + new java.util.TreeSet<>(e.getTags()))) continue;
+            e.discard();
+            gone++;
+        }
+        if (gone > 0) KronwerkeCore.LOGGER.info("event: station {} had {} markers too many, they are gone", s.id(), gone);
     }
 
     /** The puzzle of the station was solved: its celebration (on_solve), once. */
@@ -91,13 +160,27 @@ public final class EventPuzzles {
     }
 
     private static final Set<String> celebrated = new HashSet<>();
+    /** How many of a station's conditions hold right now, of how many (only riddles that show it). */
+    private static final Map<String, int[]> progress = new HashMap<>();
+    /** Conditions that could not be read, named once each: such a riddle is never won by itself. */
+    private static final Set<String> unreadable = new HashSet<>();
+
+    /** {how many hold, of how many} for the corner of the screen, or null. */
+    static int[] progress(String station) {
+        return progress.get(station);
+    }
 
     /** Ends every visit (the evening stops or is reset). */
     static void endAll(MinecraftServer server, Hunt hunt) {
-        if (hunt != null) for (Hunt.Place p : hunt.places()) if (setUp.containsKey(p.def.id())) end(server, p);
+        if (hunt != null) for (Hunt.Place p : hunt.places()) {
+            if (setUp.containsKey(p.def.id())) end(server, p);
+            release(server, p.def);
+        }
+        boxes.clear();
         setUp.clear();
         puzzles.clear();
         holding.clear();
+        progress.clear();
     }
 
     private static void begin(MinecraftServer server, Hunt.Place p, Hunt.Meeting m) {
@@ -105,6 +188,7 @@ public final class EventPuzzles {
         setUp.put(id, m.number);
         puzzles.put(id, m.puzzle());
         holding.remove(id);
+        progress.remove(id);
         run(server, p.def, m.puzzle().setup());
         if (m.riddle().type() == Type.ITEM) hide(server, p.def, m.puzzle());
     }
@@ -113,6 +197,7 @@ public final class EventPuzzles {
         String id = p.def.id();
         setUp.remove(id);
         holding.remove(id);
+        progress.remove(id);
         Puzzle pz = puzzles.remove(id);
         if (pz == null) return;
         run(server, p.def, pz.reset());
@@ -209,13 +294,9 @@ public final class EventPuzzles {
                 }
             }
             case CONDITIONS -> {
-                boolean all = true;
-                for (JsonObject c : pz.conditions()) {
-                    if (!holds(level, s, m, c)) {
-                        all = false;
-                        break;
-                    }
-                }
+                int[] n = count(level, s, m);
+                boolean all = n[0] == n[1];
+                if (pz.riddle.extra().progress() && !java.util.Arrays.equals(n, progress.put(s.id(), n))) EventMode.dirty(m);
                 long now = server.getTickCount();
                 if (!all) {
                     holding.remove(s.id());
@@ -227,6 +308,26 @@ public final class EventPuzzles {
             default -> {
             }
         }
+    }
+
+    /** How many of the visit's conditions hold right now, and how many there are. */
+    private static int[] count(ServerLevel level, EventData.Station s, Hunt.Meeting m) {
+        int n = 0, all = 0;
+        for (JsonObject c : m.puzzle().conditions()) {
+            all++;
+            if (holds(level, s, m, c)) n++;
+        }
+        return new int[] {n, all};
+    }
+
+    /** A player says they are done: looked at on the spot. Solves the riddle when everything holds; else how much does. */
+    static int[] checkNow(MinecraftServer server, Hunt hunt, Hunt.Meeting m, long clock) {
+        EventData.Station s = m.place().def;
+        ServerLevel level = EventTrains.level(server, s.origin().dim());
+        if (level == null) return new int[] {0, 1};
+        int[] n = count(level, s, m);
+        if (n[0] == n[1]) hunt.held(s.id(), clock);
+        return n;
     }
 
     private static boolean powered(BlockState st) {
@@ -261,7 +362,8 @@ public final class EventPuzzles {
                         c.has("component") ? c.get("component").getAsString() : null);
             }
             if (c.has("player")) {
-                AABB area = area(s, c.getAsJsonArray("area"));
+                // a little wider than the blocks named: who stands on the rim or on a step stands there
+                AABB area = area(s, c.getAsJsonArray("area")).inflate(0.3, 0.6, 0.3);
                 // "B", "B|C" (a third counts as B), "any"
                 String role = c.get("player").getAsString().toUpperCase(java.util.Locale.ROOT);
                 for (Hunt.Runner r : m.members()) {
@@ -279,7 +381,7 @@ public final class EventPuzzles {
                 return n >= need;
             }
         } catch (RuntimeException e) {
-            KronwerkeCore.LOGGER.debug("event: a condition of {} does not read: {}", s.id(), e.toString());
+            if (unreadable.add(s.id() + c)) KronwerkeCore.LOGGER.warn("event: a condition of station {} does not read, it never holds: {} ({})", s.id(), c, e.toString());
         }
         return false;
     }
@@ -399,11 +501,11 @@ public final class EventPuzzles {
         return component == null || st.getComponentsPatch().toString().contains(component) || st.getHoverName().getString().equals(component);
     }
 
-    private static BlockPos rel(EventData.Station s, JsonArray a) {
+    static BlockPos rel(EventData.Station s, JsonArray a) {
         return BlockPos.containing(s.origin().x() + a.get(0).getAsDouble(), s.origin().y() + a.get(1).getAsDouble(), s.origin().z() + a.get(2).getAsDouble());
     }
 
-    private static AABB area(EventData.Station s, JsonArray a) {
+    static AABB area(EventData.Station s, JsonArray a) {
         BlockPos p = rel(s, a.get(0).getAsJsonArray()), q = rel(s, a.get(1).getAsJsonArray());
         return new AABB(Math.min(p.getX(), q.getX()), Math.min(p.getY(), q.getY()), Math.min(p.getZ(), q.getZ()), Math.max(p.getX(), q.getX()) + 1,
                 Math.max(p.getY(), q.getY()) + 1, Math.max(p.getZ(), q.getZ()) + 1);
@@ -438,6 +540,79 @@ public final class EventPuzzles {
                 if (hunt.delivered(s.id(), EventMode.clock())) EventMode.notesNow();
             }
         }
+    }
+
+    /** The meeting whose riddle the player is at right now, or null. */
+    private static Hunt.Meeting playing(ServerPlayer p) {
+        Hunt hunt = EventMode.hunt();
+        if (hunt == null || EventMode.stopped() || EventMode.paused()) return null;
+        Hunt.Runner r = hunt.runner(p.getUUID().toString());
+        return r == null || r.meeting() == null || !r.meeting().together() ? null : r.meeting();
+    }
+
+    /**
+     * A present is unpacked by one right click: what is in it goes into the player's hands. Its
+     * own screen (a slot, a button to wrap it up, a name, a note) stays shut at the hunt: it
+     * looks as if the names were the riddle, and a present with a name on it opens for nobody else.
+     */
+    private static void present(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !EventMode.on() || EventMode.stopped() || !EventMode.participant(p)) return;
+        BlockState st = p.level().getBlockState(e.getPos());
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(st.getBlock());
+        if (!id.getNamespace().equals("supplementaries") || !(id.getPath().startsWith("present") || id.getPath().startsWith("trapped_present"))) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (e.getHand() != InteractionHand.MAIN_HAND || !(p.level().getBlockEntity(e.getPos()) instanceof Container box)) return;
+        // only the presents of the player's own riddle are theirs to unpack, not the ones that decorate
+        ItemStack inside = playing(p) == null ? ItemStack.EMPTY : box.removeItemNoUpdate(0);
+        if (inside.isEmpty()) {
+            p.displayClientMessage(Text.t("event.present.empty", "Dieses Geschenk ist leer."), true);
+            return;
+        }
+        box.setChanged();
+        for (Property<?> prop : st.getProperties()) if (prop.getName().equals("packed")) p.level().setBlock(e.getPos(), with(st, prop, "false"), 3);
+        p.displayClientMessage(Text.t("event.present", "Ausgepackt: %s", inside.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.GOLD)), true);
+        p.playNotifySound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
+        if (!p.getInventory().add(inside)) p.drop(inside, false);
+    }
+
+    /** A wanted item in hand and a right click on one of the riddle's blocks: it lies in the container, no screen opened. */
+    private static void deposit(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        Hunt.Meeting m = playing(p);
+        if (m == null || m.riddle().extra().deposit().isEmpty()) return;
+        EventData.Station s = m.place().def;
+        if (!p.level().dimension().location().toString().equals(s.origin().dim())) return;
+        boolean here = false;
+        for (JsonArray a : m.riddle().extra().deposit()) here |= rel(s, a).equals(e.getPos());
+        if (!here) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (e.getHand() != InteractionHand.MAIN_HAND) return;
+        ServerLevel level = p.serverLevel();
+        ItemStack hand = p.getMainHandItem();
+        boolean put = false, known = false;
+        for (JsonObject c : m.puzzle().conditions()) {
+            if (put || !c.has("container") || !matches(hand, c.get("item").getAsString(), null)) continue;
+            known = true;
+            if (holds(level, s, m, c)) continue;
+            put = insert(level, rel(s, c.getAsJsonArray("container")), hand);
+        }
+        int[] n = count(level, s, m);
+        if (put) p.playNotifySound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 0.8f);
+        p.displayClientMessage(put ? Text.t("event.deposit", "Richtig! %s von %s liegen drin.", n[0], n[1])
+                : hand.isEmpty() ? Text.t("event.deposit.look", "%s von %s liegen drin. Nimm ein Geschenk in die Hand und klick noch einmal.", n[0], n[1])
+                : known ? Text.t("event.deposit.twice", "Das liegt schon drin.")
+                : Text.t("event.deposit.wrong", "%s hat sich niemand gewünscht.", hand.getHoverName()), true);
+    }
+
+    /** One of the stack into the container; false when it is full. */
+    static boolean insert(ServerLevel level, BlockPos pos, ItemStack hand) {
+        ItemStack one = hand.copyWithCount(1);
+        IItemHandler h = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+        if (h == null || !net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(h, one, false).isEmpty()) return false;
+        hand.shrink(1);
+        return true;
     }
 
     /** The doors of the cars are the hunt's: a player opens none by hand (into the void of a ride, or out of a car before the riddle is solved). */

@@ -61,6 +61,9 @@ public final class Caster {
     /** Whether the overview is shown; null until the key is pressed the first time (the setting decides until then). */
     private static Boolean panel;
     private static boolean following, thirdPerson;
+    /** Whether a key to walk was down last tick, and how long the camera is on somebody: only a key pressed since then frees it. */
+    private static boolean walking;
+    private static int followedTicks;
 
     private Caster() {
     }
@@ -119,6 +122,16 @@ public final class Caster {
             if (t != null && !t.isRemoved()) mc.setCameraEntity(cam = t);
         }
         boolean now = cam != null && cam != mc.player;
+        // a key to walk, jump or sneak means "I want to move": the camera lets go of whom it follows
+        boolean walk = mc.screen == null && (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
+                || mc.options.keyJump.isDown() || mc.options.keyShift.isDown());
+        followedTicks = now ? followedTicks + 1 : 0;
+        if (now && walk && !walking && followedTicks > 5) key(EventNet.CastKey.FREE);
+        walking = walk;
+        // the mouse wheel sets how fast a spectator flies, down to not at all, also while the camera follows and
+        // nothing shows it: no key moved the commentator any more. So never down to a standstill, and the usual speed after following
+        float slowest = !now && following ? 0.05f : 0.015f;
+        if (mc.player.getAbilities().getFlyingSpeed() < slowest) mc.player.getAbilities().setFlyingSpeed(slowest);
         if (now && !following && KronwerkeClientConfig.casterThirdPerson() && mc.options.getCameraType().isFirstPerson()) {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             thirdPerson = true;

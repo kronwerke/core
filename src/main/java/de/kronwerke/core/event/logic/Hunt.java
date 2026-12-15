@@ -66,6 +66,12 @@ public final class Hunt {
         SOLVED,
         /** the time ran out: the solution is shown and the station counts as solved with help */
         SOLUTION,
+        /** the group goes on without the solution: everybody in it said so */
+        SKIPPED,
+        /** from now on the group can go on without the solution */
+        SKIP_READY,
+        /** a partner wants to go on: text is their name */
+        SKIP_WISH,
         /** the partner did not come or left; the player rides on and gets somebody else */
         PARTNER_LOST,
         /** the player did not get there in time and gets somebody else */
@@ -213,6 +219,9 @@ public final class Hunt {
         /** How many hints are there to take, how many were taken; when the last wrong answer came. */
         int hintsReady, hintsTaken;
         long lastWrong = Long.MIN_VALUE / 2;
+        /** Who wants to go on without the solution; whether the group was told that it can. */
+        final Set<String> skip = new HashSet<>();
+        boolean skipTold;
 
         Meeting(int number, Place place, long created, int riddle, Puzzle puzzle) {
             this.number = number;
@@ -279,6 +288,11 @@ public final class Hunt {
 
         public boolean hintTaken() {
             return hintsTaken > 0;
+        }
+
+        /** Whether the player said they want to go on without the solution. */
+        public boolean wantsSkip(String id) {
+            return skip.contains(id);
         }
     }
 
@@ -708,6 +722,42 @@ public final class Hunt {
         return true;
     }
 
+    public enum Skip { NO_STATION, TOO_EARLY, WAITING, DONE }
+
+    /** Seconds until the group may go on without the solution: 0 when it may, -1 when it never may (skip_after 0). */
+    public long skipIn(Meeting m, long now) {
+        if (rules.skipAfter() <= 0) return -1;
+        return Math.max(0, (rules.skipAfter() * 1000L - (now - m.together) + 999) / 1000);
+    }
+
+    /**
+     * The way out of every riddle: a player wants to go on, whatever the box thinks of what they
+     * did. It happens once everybody of the group who is at the keyboard wants it, and counts as
+     * solved with help, so no riddle that does not see it was solved can hold anybody.
+     */
+    public Skip skip(String id, long now) {
+        Runner r = runners.get(id);
+        if (r == null || r.meeting == null || !r.meeting.together()) return Skip.NO_STATION;
+        Meeting m = r.meeting;
+        if (skipIn(m, now) != 0) return Skip.TOO_EARLY;
+        boolean first = m.skip.add(id);
+        for (Runner x : m.members) {
+            if (m.skip.contains(x.id) || !x.online || !x.active) continue;
+            if (first) for (Runner y : m.members) if (y != r && !m.skip.contains(y.id)) note(Kind.SKIP_WISH, y, r.name);
+            return Skip.WAITING;
+        }
+        finish(m, now, true, Kind.SKIPPED);
+        return Skip.DONE;
+    }
+
+    /** An admin ends the puzzle of a station as solved; false when none is played there. */
+    public boolean solveNow(String station, long now) {
+        Meeting m = playing(station);
+        if (m == null) return false;
+        solve(m, now, false);
+        return true;
+    }
+
     /** The meeting at the station whose puzzle is being played, or null. */
     public Meeting playing(String station) {
         Place p = place(station);
@@ -731,6 +781,14 @@ public final class Hunt {
      * to a station even if they met before. Returns null when it worked, else why not.
      */
     public String force(String a, String b, long now) {
+        return force(a, b, null, now);
+    }
+
+    /** The same, at a station that is named (null: the one that fits best); for trying one out. */
+    public String force(String a, String b, String station, long now) {
+        Place named = station == null ? null : place(station);
+        if (station != null && named == null) return "no station " + station;
+        if (named != null && (named.meeting != null || occupied(named))) return "station " + station + " is in use";
         Runner x = byName(a), y = byName(b);
         if (x == null || y == null) return "unknown player";
         if (x == y) return "the same player twice";
@@ -741,7 +799,7 @@ public final class Hunt {
             r.meeting = null;
             free(r, now);
         }
-        Place p = choosePlace(List.of(x, y), now, true);
+        Place p = named != null ? named : choosePlace(List.of(x, y), now, true);
         if (p == null) return "no station is free";
         form(p, List.of(x, y), now);
         return null;
@@ -999,6 +1057,10 @@ public final class Hunt {
             m.hintsReady++;
             for (Runner r : m.members) note(Kind.HINT_READY, r, String.valueOf(m.hintsReady - 1));
         }
+        if (!m.skipTold && skipIn(m, now) == 0) {
+            m.skipTold = true;
+            for (Runner r : m.members) note(Kind.SKIP_READY, r, "");
+        }
         if (now - m.together >= solutionAt(m.place) * 1000L) solve(m, now, true);
     }
 
@@ -1013,13 +1075,30 @@ public final class Hunt {
                 note(Kind.TOO_LATE, r, "");
             }
         }
-        if (m.members.size() >= 2) return;
+        if (m.members.size() >= 2) {
+            fillRoles(m);
+            return;
+        }
         for (Runner r : List.copyOf(m.members)) {
             note(Kind.PARTNER_LOST, r, "");
             r.meeting = null;
             if (r.online) free(r, now);
         }
         release(m);
+    }
+
+    /** One of three left: the third takes the piece that is missing, or a riddle that wants an A and a B could never be solved again. */
+    private static void fillRoles(Meeting m) {
+        for (int want = 0; want < 2; want++) {
+            Runner third = null;
+            boolean there = false;
+            for (Runner r : m.members) {
+                int role = m.role(r.id);
+                if (role == want) there = true;
+                if (role >= 2) third = r;
+            }
+            if (!there && third != null) m.roles.put(third.id, want);
+        }
     }
 
     /** The station is free again; whoever is still in the meeting leaves it. */
@@ -1030,6 +1109,10 @@ public final class Hunt {
     }
 
     private void solve(Meeting m, long now, boolean helped) {
+        finish(m, now, helped, helped ? Kind.SOLUTION : Kind.SOLVED);
+    }
+
+    private void finish(Meeting m, long now, boolean helped, Kind kind) {
         Place p = m.place;
         p.meeting = null;
         for (Runner r : m.members) {
@@ -1041,7 +1124,7 @@ public final class Hunt {
             lastPuzzle.put(r.id, m.puzzle());
             lastRole.put(r.id, m.role(r.id));
             r.meeting = null;
-            note(helped ? Kind.SOLUTION : Kind.SOLVED, r, p.def.id() + "#" + m.riddle);
+            note(kind, r, p.def.id() + "#" + m.riddle);
             if (phase == Phase.FINALE) toFinale(r, now);
             else free(r, now);
         }

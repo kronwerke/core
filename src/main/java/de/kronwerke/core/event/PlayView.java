@@ -132,6 +132,7 @@ final class PlayView {
         if (ce != null && (ce.getAction() == ClickEvent.Action.RUN_COMMAND || ce.getAction() == ClickEvent.Action.SUGGEST_COMMAND)) {
             String cmd = ce.getValue().toLowerCase(Locale.ROOT);
             if (cmd.startsWith("/jagd tipp") || cmd.startsWith("/hunt hint")) b.append(" (Aktion: hint)");
+            else if (cmd.startsWith("/jagd weiter") || cmd.startsWith("/hunt skip")) b.append(" (Aktion: skip)");
             else if (cmd.startsWith("/jagd antwort") || cmd.startsWith("/hunt answer")) b.append(" (Aktion: answer <text>)");
             else if (cmd.startsWith("/jagd") || cmd.startsWith("/hunt")) b.append(" (Aktion: book)");
         }
@@ -217,12 +218,14 @@ final class PlayView {
                 showPartners = true;
             }
             case "together" -> {
-                status = t("event.hud.together", "Löst das Rätsel zusammen");
+                status = str(v, "goal").isEmpty() ? t("event.hud.together", "Löst das Rätsel zusammen") : str(v, "goal");
+                if (num(v, "right_of") > 0) extra.add(t("event.hud.right", "Geschafft: %s von %s", num(v, "right"), num(v, "right_of")));
                 extra.add(de(Component.translatableWithFallback("kronwerke.event.hud.book", "Dein Teil steht im Buch (Taste %s)", Component.keybind("key.kronwerke.journal"))));
                 long hint = num(v, "hint_in");
                 if (v.has("hint")) extra.add(t("event.hud.hint_taken", "Der Tipp steht im Buch"));
                 else if (bool(v, "hint_ready")) extra.add(t("event.hud.hint_ready", "Ein Tipp liegt bereit") + " (hint)");
                 else if (hint > 0) extra.add(t("event.hud.hint_in", "Tipp in %s", clock(hint)));
+                if (num(v, "skip_in") == 0) extra.add(t("event.hud.skip", "Hängt ihr fest? Im Buch: Weiterfahren"));
                 showPartners = true;
             }
             case "free" -> status = t("event.hud.free", "Ich suche dir einen Partner");
@@ -313,7 +316,6 @@ final class PlayView {
             if (!item.isEmpty()) b.append(t("event.book.item", "Das hast du dafür bekommen.")).append(' ').append(de(de.kronwerke.core.Text.item(item))).append('\n');
             b.append(piece).append('\n');
             b.append(t("event.book.only_you", "Nur du siehst das. Erzählt euch, was ihr habt.")).append('\n');
-            if (!answerField) b.append(t("event.book.in_box", "Dieses Rätsel löst ihr in der Station. Gelöst, geht die Tür zum Zug auf.")).append('\n');
             for (String tip : list(v, "hints")) b.append(t("event.book.hint", "Tipp: %s", tip)).append('\n');
             if (bool(v, "hint_ready")) b.append("[").append(t("event.book.hint_button", "Tipp zeigen")).append("] (Aktion: hint)\n");
             else if (num(v, "hint_in") > 0) b.append(t("event.book.hint_in", "Ein Tipp kommt in %s.", clock(num(v, "hint_in")))).append('\n');

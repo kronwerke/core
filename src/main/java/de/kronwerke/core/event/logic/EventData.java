@@ -67,9 +67,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
             int hint2After, int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
             String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car,
-            String carTemplate, String lobbyTemplate) {
+            String carTemplate, String lobbyTemplate, int skipAfter) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 360, 480, 180, 90, 120, 30, 120, 90, 60, 120,
-                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT, "kwevent:car", "kwevent:lobby");
+                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT, "kwevent:car", "kwevent:lobby", 150);
 
         public static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -94,7 +94,8 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                     !o.has("bench") || o.get("bench").getAsBoolean(), num(o, "stations_planned", d.planned, 1, 200),
                     !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(),
                     o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car,
-                    o.has("car_template") ? o.get("car_template").getAsString() : d.carTemplate, o.has("lobby_template") ? o.get("lobby_template").getAsString() : d.lobbyTemplate);
+                    o.has("car_template") ? o.get("car_template").getAsString() : d.carTemplate, o.has("lobby_template") ? o.get("lobby_template").getAsString() : d.lobbyTemplate,
+                    num(o, "skip_after", d.skipAfter, 0, 7200));
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {
@@ -191,13 +192,23 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     }
 
     /**
+     * What makes a riddle easier to play: goal, the one line that says what to do (shown in the
+     * corner of the screen); progress, whether the corner counts the conditions that hold ("2 von
+     * 4"); deposit, blocks (from the origin) that take a wanted item by a right click with it in
+     * hand and put it into the container the conditions look into, so no screen has to be opened.
+     */
+    public record Extra(JsonElement goal, boolean progress, List<JsonArray> deposit) {
+        public static final Extra NONE = new Extra(null, false, List.of());
+    }
+
+    /**
      * A riddle of a station: one piece per role, what counts as the answer, a hint and the
      * solution, and for the puzzles in the box which anchors play a part. code is the number of
      * digits of a code made anew for every visit ({code} in the texts and answers).
      */
     public record Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
             List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count, List<Variant> variants,
-            List<String> setup, List<String> reset, List<JsonObject> conditions, int hold, List<JsonElement> hints, List<String> onSolve) {
+            List<String> setup, List<String> reset, List<JsonObject> conditions, int hold, List<JsonElement> hints, List<String> onSolve, Extra extra) {
         /** A riddle answered in the book, as before the trains. */
         public Riddle(List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution) {
             this(Type.ANSWER, pieces, answers, hint, solution, 0, 5, List.of(), "", List.of(), "", List.of(), 0);
@@ -207,7 +218,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         public Riddle(Type type, List<Piece> pieces, List<String> answers, JsonElement hint, JsonElement solution, int code, int window,
                 List<String> buttons, String item, List<String> hide, String target, List<String> plates, int count) {
             this(type, pieces, answers, hint, solution, code, window, buttons, item, hide, target, plates, count, List.of(), List.of(), List.of(), List.of(), 0,
-                    hint == null ? List.of() : List.of(hint), List.of());
+                    hint == null ? List.of() : List.of(hint), List.of(), Extra.NONE);
         }
 
         /** Whether the answer is right, with {code} standing for this visit's code. */
@@ -344,7 +355,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             String id = n.substring(0, n.length() - 5);
             try {
                 if (draft(o)) o = draft(id, o, dim, rules.car());
-                stations.add(station(id, o, dim, problems));
+                Station st = station(id, o, dim, problems);
+                stations.add(st);
+                problems.addAll(Proof.check(st));
             } catch (RuntimeException e) {
                 problems.add("stations/" + n + " is left out: " + e.getMessage());
             }
@@ -670,9 +683,12 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             }
         }
         for (String n : needed) if (!anchors.containsKey(n)) throw new IllegalArgumentException("the anchor " + n + " is not there (/kw event station anchor)");
+        List<JsonArray> deposit = new ArrayList<>();
+        if (r.get("deposit") instanceof JsonArray ds) for (JsonElement d : ds) deposit.add(d.getAsJsonArray());
         List<JsonElement> hints = r.has("hints") ? texts(r.get("hints")) : texts(r.get("hint"));
         return new Riddle(type, List.copyOf(pieces), answers, hints.isEmpty() ? null : hints.get(0), r.get("solution"), code, window, buttons, item, hide, target, plates,
-                count, List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold, hints, strings(r.get("on_solve")));
+                count, List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold, hints, strings(r.get("on_solve")),
+                new Extra(r.get("goal"), r.has("progress") && r.get("progress").getAsBoolean(), List.copyOf(deposit)));
     }
 
     private static List<JsonElement> texts(JsonElement e) {
