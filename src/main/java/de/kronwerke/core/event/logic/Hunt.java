@@ -782,7 +782,8 @@ public final class Hunt {
                     note(Kind.DELIVERED, r, "");
                 }
             }
-            if (everybodyDelivered()) open(now);
+            // the evening's end opens it anyway: somebody stuck or gone does not keep it shut for everybody
+            if (everybodyDelivered() || (rules.minutes() > rules.finaleAt() && now >= rules.minutes() * 60_000L)) open(now);
         }
     }
 
@@ -1103,7 +1104,11 @@ public final class Hunt {
         return pool;
     }
 
+    /** No new meeting this shortly before the finale: it would only be cut off by it. */
+    static final long QUIET_BEFORE_FINALE = 180_000L;
+
     private void pair(long now, boolean force) {
+        if (!force && rules.finaleAt() > 0 && now >= rules.finaleAt() * 60_000L - QUIET_BEFORE_FINALE) return;
         List<Runner> pool = pool();
         Set<Runner> taken = new HashSet<>();
         // pairs: the one free longest first, with the partner not met who is free longest; not two of the same train, they just met

@@ -47,7 +47,11 @@ z 1000..1300.
    taken along. A partner who leaves the game: the other rides on and gets somebody else.
 5. **Finale** (`finale_at`, or `/kw event finale`): pairs at a puzzle finish it, everybody
    else rides to the lobby (one of its cars) with their last piece. The treasure chest appears
-   (`chest` in treasure.json); it opens when everybody stood within `radius` of the treasure.
+   (`chest` in treasure.json); it opens when everybody stood within `radius` of the treasure,
+   or at the end of the evening (`minutes`) whoever is still missing. A piece brought stays
+   counted when its player leaves. `where` (a text) tells the players where the treasure
+   stands, in the finale message and in the book. Five minutes before the finale everybody is
+   told; in the last three minutes before it no new meeting is formed.
 
 Voice chat (Simple Voice Chat, optional): everybody in a station's box or a train hears only
 their own group (a hidden, isolated group of the voice chat). In the lobby everybody talks as

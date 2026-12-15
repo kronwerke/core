@@ -207,7 +207,8 @@ final class PlayView {
                 showPartners = true;
             }
             case "ride" -> {
-                status = partners.isEmpty() ? t("event.hud.ride_looking", "Im Zug. Ich suche dir einen Partner") : t("event.hud.ride", "Im Zug");
+                status = str(v, "phase").equals("finale") ? t("event.hud.ride_finale", "Im Zug zur Lobby")
+                        : partners.isEmpty() ? t("event.hud.ride_looking", "Im Zug. Ich suche dir einen Partner") : t("event.hud.ride", "Im Zug");
                 if (!station.isEmpty()) extra.add(t("event.hud.next", "Nächster Halt: %s", station));
                 showPartners = true;
             }
@@ -272,7 +273,8 @@ final class PlayView {
         } else {
             String s = switch (phase.equals("arrive") ? "arrive" : state) {
                 case "board" -> t("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
-                case "ride" -> list(v, "partners").isEmpty() ? t("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
+                case "ride" -> str(v, "phase").equals("finale") ? t("event.book.ride_finale", "Du sitzt im Zug zur Lobby. Dort bringst du dein Stück zum Schatz.")
+                        : list(v, "partners").isEmpty() ? t("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
                         : t("event.book.ride", "Du sitzt mit deinem Partner im Zug. Er bringt euch zu eurer Station, dort steigt ihr aus.");
                 case "wait" -> t("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
                 case "together" -> t("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
@@ -304,6 +306,7 @@ final class PlayView {
             if (!bool(v, "open")) {
                 b.append(state.equals("delivered") ? t("event.book.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", num(v, "missing"))
                         : t("event.book.bring", "Bring es zum Schatz. Er öffnet sich erst, wenn alle ihr Stück gebracht haben. Es fehlen noch %s.", num(v, "missing"))).append('\n');
+                if (!state.equals("delivered") && !str(v, "where").isEmpty()) b.append(str(v, "where")).append('\n');
             }
         } else if (together) {
             String item = str(v, "piece_item");
@@ -406,7 +409,36 @@ final class PlayView {
 
     static String name(ItemStack s) {
         String n = de(s.getHoverName());
+        // dyed leather (boots, a cap) looks its colour, which the name does not say
+        var dyed = s.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+        if (dyed != null) n += " (" + colour(dyed.rgb()) + ")";
         return s.getCount() > 1 ? n + " x" + s.getCount() : n;
+    }
+
+    private static final String[] DYES = {"weiß", "orange", "magenta", "hellblau", "gelb", "hellgrün", "rosa", "grau", "hellgrau", "türkis", "lila", "blau", "braun", "grün",
+            "rot", "schwarz"};
+
+    /** The dye colour nearest to a colour, as a player would name it. */
+    static String colour(int rgb) {
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (net.minecraft.world.item.DyeColor d : net.minecraft.world.item.DyeColor.values()) {
+            int c = d.getTextureDiffuseColor();
+            double dr = ((c >> 16) & 255) - ((rgb >> 16) & 255), dg = ((c >> 8) & 255) - ((rgb >> 8) & 255), db = (c & 255) - (rgb & 255);
+            double dist = dr * dr + dg * dg + db * db;
+            if (dist < bestD) {
+                bestD = dist;
+                best = d.getId();
+            }
+        }
+        return DYES[best];
+    }
+
+    /** How a block looks to a player now, for telling what a click changed (also a tube's text, which is no block state). */
+    static String looks(ServerLevel level, BlockPos pos, ServerPlayer p) {
+        BlockState s = level.getBlockState(pos);
+        String d = describe(level, pos, s, p, null);
+        return d == null ? name(s) : d;
     }
 
     /** A body fits into the block: air, a carpet, a plate, an open door; lava never. */
@@ -791,6 +823,7 @@ final class PlayView {
             return n + (pos.equals(openAt) ? ", offen (von dir)" : ", zu");
         }
         if (b instanceof RedstoneLampBlock || b instanceof net.minecraft.world.level.block.CopperBulbBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", leuchtet" : ", aus");
+        if (b instanceof AbstractBannerBlock && be instanceof net.minecraft.world.level.block.entity.BannerBlockEntity banner) return n + banner(banner);
         if (b instanceof AbstractBannerBlock || b instanceof NoteBlock || b instanceof TargetBlock || b instanceof BellBlock) return n;
         if (b instanceof FlowerPotBlock pot && pot.getPotted() != net.minecraft.world.level.block.Blocks.AIR) return n;
         if (s.getBlock() instanceof net.minecraft.world.level.block.LadderBlock) {
@@ -800,10 +833,70 @@ final class PlayView {
             while (top < pos.getY() + 64 && level.getBlockState(new BlockPos(pos.getX(), top + 1, pos.getZ())).getBlock() instanceof net.minecraft.world.level.block.LadderBlock) top++;
             return n + ", " + (top - pos.getY() + 1) + " hoch bis y=" + top;
         }
+        // what a player sees at a glance and riddles count or compare: lanterns, candles, heads, pots, the glowing text of a nixie tube
+        String path = BuiltInRegistries.BLOCK.getKey(b).getPath();
+        if (path.contains("nixie_tube") && be != null) return n + ": " + nixie(level, be);
+        if (b instanceof net.minecraft.world.level.block.LanternBlock) return n + (s.getValue(BlockStateProperties.HANGING) ? ", hängt" : "") + (path.contains("soul") ? "" : "");
+        if (b instanceof net.minecraft.world.level.block.CandleBlock) return s.getValue(BlockStateProperties.CANDLES) + " " + n + (s.getValue(BlockStateProperties.LIT) ? ", brennt" : ", aus");
+        if (b instanceof net.minecraft.world.level.block.CandleCakeBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", brennt" : ", aus");
+        if (b instanceof net.minecraft.world.level.block.AbstractSkullBlock || b instanceof net.minecraft.world.level.block.DecoratedPotBlock
+                || b instanceof net.minecraft.world.level.block.CarvedPumpkinBlock || b instanceof net.minecraft.world.level.block.CakeBlock) return n;
+        if (b instanceof net.minecraft.world.level.block.CampfireBlock) return n + (s.getValue(BlockStateProperties.LIT) ? ", brennt" : ", aus");
         if (s.hasProperty(BlockStateProperties.LIT) && s.getValue(BlockStateProperties.LIT) && !(b instanceof net.minecraft.world.level.block.AbstractFurnaceBlock)) return n + ", leuchtet";
         // a mod's block with something inside it (a clock, a board, a display): named, for the player to try
         if (be != null && !BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) return n;
         return null;
+    }
+
+    private static final Map<String, String> PATTERNS = Map.ofEntries(Map.entry("cross", "Kreuz (X)"), Map.entry("straight_cross", "Plus"),
+            Map.entry("stripe_center", "senkrechter Strich"), Map.entry("stripe_middle", "waagrechter Strich"), Map.entry("stripe_left", "Strich links"),
+            Map.entry("stripe_right", "Strich rechts"), Map.entry("stripe_top", "Streifen oben"), Map.entry("stripe_bottom", "Streifen unten"),
+            Map.entry("stripe_downright", "Schrägstrich"), Map.entry("stripe_downleft", "Schrägstrich"), Map.entry("flower", "Blume"), Map.entry("circle", "Kreis"),
+            Map.entry("rhombus", "Raute"), Map.entry("border", "Rand"), Map.entry("creeper", "Creeper"), Map.entry("skull", "Schädel"), Map.entry("triangle_top", "Dreieck oben"),
+            Map.entry("triangle_bottom", "Dreieck unten"), Map.entry("half_horizontal", "obere Hälfte"), Map.entry("half_horizontal_bottom", "untere Hälfte"),
+            Map.entry("half_vertical", "linke Hälfte"), Map.entry("half_vertical_right", "rechte Hälfte"), Map.entry("small_stripes", "Streifen"), Map.entry("bricks", "Mauer"),
+            Map.entry("gradient", "Verlauf"), Map.entry("globe", "Globus"), Map.entry("mojang", "Logo"), Map.entry("piglin", "Schnauze"), Map.entry("curly_border", "Zackenrand"));
+
+    /** The marks on a banner as a player sees them: ", mit rotem Kreuz (X)" (colour and figure of every layer). */
+    private static String banner(net.minecraft.world.level.block.entity.BannerBlockEntity banner) {
+        var layers = banner.getPatterns().layers();
+        if (layers.isEmpty()) return ", ohne Zeichen";
+        List<String> out = new ArrayList<>();
+        for (var l : layers) {
+            String key = l.pattern().unwrapKey().map(k -> k.location().getPath()).orElse("");
+            out.add(PATTERNS.getOrDefault(key, key.replace('_', ' ')) + " in " + DYES[l.color().getId()]);
+        }
+        return ", Zeichen: " + String.join(", ", out);
+    }
+
+    /** What a nixie tube (Create) shows: its own text, or the redstone strength as a number. */
+    private static String nixie(ServerLevel level, net.minecraft.world.level.block.entity.BlockEntity be) {
+        try {
+            // the two characters this tube shows (a long text runs over several tubes), as Create draws them
+            Object c = be.getClass().getMethod("getDisplayedStrings").invoke(be);
+            Object a = c.getClass().getMethod("getFirst").invoke(c), b = c.getClass().getMethod("getSecond").invoke(c);
+            String shown = (a == null ? "" : a.toString()) + (b == null ? "" : b.toString());
+            if (!shown.isBlank()) return "zeigt \"" + shown.strip() + "\"";
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // another version: from its data below
+        }
+        try {
+            net.minecraft.nbt.CompoundTag t = be.saveWithoutMetadata(level.registryAccess());
+            for (String k : new String[] {"RawCustomText", "CustomText"}) {
+                if (!t.contains(k)) continue;
+                String raw = t.getString(k);
+                if (raw.isEmpty() && t.get(k) != null) raw = t.get(k).getAsString();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"text\"\\s*:\\s*\"([^\"]*)\"").matcher(raw);
+                StringBuilder out = new StringBuilder();
+                while (m.find()) out.append(m.group(1));
+                String txt = out.length() > 0 ? out.toString() : raw.replace("\"", "");
+                if (!txt.isBlank()) return "zeigt \"" + txt.strip() + "\"";
+            }
+            if (t.contains("RedstoneStrength")) return "zeigt \"" + t.getInt("RedstoneStrength") + "\"";
+        } catch (RuntimeException e) {
+            // a tube of another version: only named
+        }
+        return "leuchtet";
     }
 
     /** A notable entity in a few words, or null. */

@@ -64,6 +64,7 @@ public final class EventPuzzles {
         if (listening) return;
         listening = true;
         NeoForge.EVENT_BUS.addListener(EventPuzzles::used);
+        NeoForge.EVENT_BUS.addListener(EventPuzzles::carDoor);
     }
 
     /** Every five ticks: visits that began are set up, visits that ended are put back, the boxes are looked at. */
@@ -343,6 +344,7 @@ public final class EventPuzzles {
                         ServerPlayer p = level.getServer().getPlayerList().getPlayer(UUID.fromString(r.id));
                         if (p == null) continue;
                         Vec3 at = area.getCenter();
+                        if (p.isPassenger()) p.stopRiding();
                         p.teleportTo(level, at.x, area.minY, at.z, p.getYRot(), p.getXRot());
                         moved = true;
                         break;
@@ -434,6 +436,30 @@ public final class EventPuzzles {
                 e.setCanceled(true);
                 p.displayClientMessage(Component.literal("✔"), true);
                 if (hunt.delivered(s.id(), EventMode.clock())) EventMode.notesNow();
+            }
+        }
+    }
+
+    /** The doors of the cars are the hunt's: a player opens none by hand (into the void of a ride, or out of a car before the riddle is solved). */
+    private static void carDoor(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !EventMode.on() || !EventMode.participant(p)) return;
+        Hunt hunt = EventMode.hunt();
+        if (hunt == null) return;
+        net.minecraft.world.level.block.state.BlockState st = p.level().getBlockState(e.getPos());
+        String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath();
+        if (!(st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) && !id.contains("door")) return;
+        String dim = p.level().dimension().location().toString();
+        Vec3 at = Vec3.atCenterOf(e.getPos());
+        EventData.CarShape shape = hunt.rules().car();
+        List<EventData.Car> cars = new java.util.ArrayList<>(hunt.data().trains().cars());
+        cars.addAll(hunt.data().trains().lobbyCars());
+        for (EventData.Station s : hunt.data().stations()) if (s.car() != null) cars.add(s.car());
+        for (EventData.Car c : cars) {
+            if (c == null || !c.anchor().dim().equals(dim)) continue;
+            double[] l = EventTrains.local(c, at);
+            if (Math.abs(l[0]) <= shape.halfWidth() + 1.5 && Math.abs(l[2]) <= shape.halfLength() + 1.5 && l[1] >= -0.5 && l[1] < shape.height() + 2) {
+                e.setCanceled(true);
+                return;
             }
         }
     }

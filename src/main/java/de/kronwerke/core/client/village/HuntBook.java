@@ -134,7 +134,8 @@ public final class HuntBook extends Screen {
             } else {
                 String t = switch (ClientHunt.str("phase").equals("arrive") ? "arrive" : state) {
                     case "board" -> tr("event.book.board", "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.");
-                    case "ride" -> ClientHunt.list("partners").isEmpty() ? tr("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
+                    case "ride" -> ClientHunt.str("phase").equals("finale") ? tr("event.book.ride_finale", "Du sitzt im Zug zur Lobby. Dort bringst du dein Stück zum Schatz.")
+                            : ClientHunt.list("partners").isEmpty() ? tr("event.book.ride_looking", "Du sitzt im Zug. Sobald jemand frei ist, bekommst du einen Partner, wenn es geht jemanden, den du noch nicht kennst.")
                             : tr("event.book.ride", "Du sitzt mit deinem Partner im Zug. Er bringt euch zu eurer Station, dort steigt ihr aus.");
                     case "wait" -> tr("event.book.wait", "Du bist angekommen. Die Tür geht auf, sobald dein Partner da ist.");
                     case "together" -> tr("event.book.together", "Ihr seid an der Station. Jeder sieht nur seinen Teil des Rätsels: erzählt euch, was ihr habt.");
@@ -216,6 +217,8 @@ public final class HuntBook extends Screen {
                     String t = state.equals("delivered") ? tr("event.book.delivered", "Dein Stück liegt beim Schatz. Es fehlen noch %s.", ClientHunt.num("missing"))
                             : tr("event.book.bring", "Bring es zum Schatz. Er öffnet sich erst, wenn alle ihr Stück gebracht haben. Es fehlen noch %s.", ClientHunt.num("missing"));
                     yy = wrap(g, t, x, yy, w, JournalPages.INK2);
+                    String where = ClientHunt.str("where");
+                    if (!where.isEmpty() && !state.equals("delivered")) yy = wrap(g, where, x, yy + 4, w, JournalPages.INK2);
                 }
                 return yy;
             }

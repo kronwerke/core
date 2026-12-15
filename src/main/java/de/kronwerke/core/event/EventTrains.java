@@ -155,6 +155,8 @@ public final class EventTrains {
         ServerLevel level = level(p.server, dim);
         if (level == null) return;
         p.fallDistance = 0;
+        // whoever sits (a bench, a chair, a sledge) stays with the seat otherwise: the game puts a rider back onto it every tick
+        if (p.isPassenger()) p.stopRiding();
         if (p.level() == level && p.connection != null) {
             if (seamless) {
                 p.connection.teleport(to.x, to.y, to.z, yaw, pitch, EnumSet.of(RelativeMovement.X, RelativeMovement.Y, RelativeMovement.Z, RelativeMovement.Y_ROT,

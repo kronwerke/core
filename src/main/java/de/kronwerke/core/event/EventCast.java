@@ -500,7 +500,8 @@ public final class EventCast {
         if (h.phase() == Hunt.Phase.FINALE) {
             int all = 0, there = 0;
             for (Runner r : h.runners()) {
-                if (!r.online()) continue;
+                // a piece at the treasure stays there when its player leaves
+                if (!r.online() && !r.delivered()) continue;
                 all++;
                 if (r.delivered()) there++;
             }

@@ -274,11 +274,15 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     }
 
     /** The place where every trail ends (in the lobby). pieces are the words the players carry, one each, in order; chest is where the engine puts the treasure chest when the finale begins. */
-    public record Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward, Pos chest) {
-        public static final Treasure NONE = new Treasure(null, 8, List.of(), null, List.of(), "", null);
+    public record Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward, Pos chest, JsonElement where) {
+        public static final Treasure NONE = new Treasure(null, 8, List.of(), null, List.of(), "", null, null);
 
         public Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward) {
-            this(pos, radius, pieces, opened, onOpen, reward, null);
+            this(pos, radius, pieces, opened, onOpen, reward, null, null);
+        }
+
+        public Treasure(Pos pos, double radius, List<JsonElement> pieces, JsonElement opened, List<String> onOpen, String reward, Pos chest) {
+            this(pos, radius, pieces, opened, onOpen, reward, chest, null);
         }
     }
 
@@ -361,7 +365,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         if (t != null) {
             try {
                 treasure = new Treasure(Pos.parse(t.get("pos"), dim), t.has("radius") ? t.get("radius").getAsDouble() : 8, texts(t.get("pieces")), t.get("opened"),
-                        strings(t.get("on_open")), t.has("reward") ? t.get("reward").getAsString() : "", t.has("chest") ? Pos.parse(t.get("chest"), dim) : null);
+                        strings(t.get("on_open")), t.has("reward") ? t.get("reward").getAsString() : "", t.has("chest") ? Pos.parse(t.get("chest"), dim) : null, t.get("where"));
             } catch (RuntimeException e) {
                 problems.add("treasure.json is left out: " + e.getMessage());
             }

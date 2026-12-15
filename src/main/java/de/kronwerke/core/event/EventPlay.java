@@ -39,6 +39,8 @@ import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
@@ -109,6 +111,10 @@ public final class EventPlay {
         boolean straight;
         /** The container opened with use, while it is open. */
         BlockPos openAt;
+        /** A right click held on a block (a crank turned): where, the hit, and how many ticks still. */
+        BlockPos holdAt;
+        BlockHitResult holdHit;
+        int holdTicks;
 
         Bot(UUID id, String name) {
             this.id = id;
@@ -182,7 +188,8 @@ public final class EventPlay {
                         .then(Commands.literal("look").executes(c -> look(c, ""))
                                 .then(Commands.literal("map").executes(c -> look(c, "map")))
                                 .then(Commands.literal("all").executes(c -> look(c, "all")))
-                                .then(Commands.literal("front").executes(c -> look(c, "front"))))
+                                .then(Commands.literal("front").executes(c -> look(c, "front")))
+                                .then(Commands.literal("at").then(xyz(c -> act(c, (b, p) -> lookAt(p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z"))), false)))))
                         .then(Commands.literal("book").executes(c -> act(c, (b, p) -> PlayView.book(EventMode.view(p)), false)))
                         .then(Commands.literal("walk")
                                 // walk x z, or walk x y z
@@ -200,14 +207,19 @@ public final class EventPlay {
                                         .executes(c -> act(c, (b, p) -> turn(p, FloatArgumentType.getFloat(c, "yaw"), FloatArgumentType.getFloat(c, "pitch")), true)))))
                         .then(Commands.literal("face").then(xyz(c -> act(c, (b, p) -> face(p, new Vec3(i(c, "x") + 0.5, i(c, "y") + 0.5, i(c, "z") + 0.5)), true))))
                         .then(Commands.literal("use").executes(c -> act(c, EventPlay::useItem, true))
-                                .then(xyz(c -> act(c, (b, p) -> use(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z"))), true))))
+                                .then(xyz(c -> act(c, (b, p) -> use(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z"))), true)))
+                                .then(Commands.literal("sneak").then(xyz(c -> act(c, (b, p) -> use(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z")), true), true))))
+                                .then(Commands.literal("hold").then(Commands.argument("seconds", IntegerArgumentType.integer(1, 30))
+                                        .then(xyz(c -> act(c, (b, p) -> hold(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z")), i(c, "seconds")), true))))))
                         .then(Commands.literal("throw").then(xyz(c -> act(c, (b, p) -> throwAt(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z"))), true))))
                         .then(Commands.literal("take").then(Commands.argument("slot", IntegerArgumentType.integer(1, 200))
                                 .executes(c -> act(c, (b, p) -> take(p, i(c, "slot"), -1), true))
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> act(c, (b, p) -> take(p, i(c, "slot"), i(c, "count")), true)))))
                         .then(Commands.literal("put").then(Commands.argument("slot", IntegerArgumentType.integer(1, 36))
                                 .executes(c -> act(c, (b, p) -> put(p, i(c, "slot"), -1), true))
-                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> act(c, (b, p) -> put(p, i(c, "slot"), i(c, "count")), true)))))
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> act(c, (b, p) -> put(p, i(c, "slot"), i(c, "count")), true))
+                                        .then(Commands.argument("into", IntegerArgumentType.integer(1, 200))
+                                                .executes(c -> act(c, (b, p) -> put(p, i(c, "slot"), i(c, "count"), i(c, "into")), true))))))
                         .then(Commands.literal("close").executes(c -> act(c, (b, p) -> close(b, p), true)))
                         .then(Commands.literal("frame").then(xyz(c -> act(c, (b, p) -> frame(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z")), false), true))))
                         .then(Commands.literal("frame-take").then(xyz(c -> act(c, (b, p) -> frame(b, p, new BlockPos(i(c, "x"), i(c, "y"), i(c, "z")), true), true))))
@@ -217,6 +229,11 @@ public final class EventPlay {
                         .then(Commands.literal("pickup").executes(c -> act(c, EventPlay::pickup, true)))
                         .then(Commands.literal("stand").executes(c -> act(c, (b, p) -> {
                             b.path = null;
+                            // sitting (a bench, a chair): up, as sneaking does
+                            if (p.isPassenger()) {
+                                p.stopRiding();
+                                return "Du stehst auf.";
+                            }
                             return "Du stehst still.";
                         }, true)))
                         .then(Commands.literal("jump").executes(c -> act(c, (b, p) -> {
@@ -368,6 +385,12 @@ public final class EventPlay {
                 b.note("Chat", "<" + (from == null ? "?" : from.getGameProfile().getName()) + "> " + PlayView.de(text));
             } else if (packet instanceof ClientboundDisguisedChatPacket dc) {
                 b.note("Chat", "<" + PlayView.de(dc.chatType().name()) + "> " + PlayView.de(dc.message()));
+            } else if (packet instanceof ClientboundSoundPacket sp) {
+                sound(b, sp.getSound().value().getLocation().getPath(), sp.getSource(), sp.getX(), sp.getY(), sp.getZ(), sp.getPitch());
+            } else if (packet instanceof ClientboundSoundEntityPacket se) {
+                LoadBot e = b.entity;
+                net.minecraft.world.entity.Entity src = e == null ? null : e.level().getEntity(se.getId());
+                if (src != null) sound(b, se.getSound().value().getLocation().getPath(), se.getSource(), src.getX(), src.getY(), src.getZ(), se.getPitch());
             } else if (packet instanceof ClientboundPlayerPositionPacket pp) {
                 b.teleport = pp.getId();
                 // the server puts the player somewhere else (a train, a station): the screen shows it at once
@@ -379,6 +402,34 @@ public final class EventPlay {
         } catch (RuntimeException e) {
             de.kronwerke.core.KronwerkeCore.LOGGER.debug("play: a packet for {} did not read: {}", b.name, e.toString());
         }
+    }
+
+    private static final String[] NOTES = {"Fis", "G", "Gis", "A", "B", "H", "C", "Cis", "D", "Dis", "E", "F"};
+
+    /**
+     * A sound as a player hears it, with the subtitles on: what, from where, and for a note its
+     * pitch. Footsteps, the weather, the wind and the train's own rattle are left out.
+     */
+    private static void sound(Bot b, String path, net.minecraft.sounds.SoundSource source, double x, double y, double z, float pitch) {
+        switch (source) {
+            case AMBIENT, WEATHER, MUSIC, HOSTILE -> {
+                return;
+            }
+            default -> {
+            }
+        }
+        if (path.contains(".step") || path.contains(".fall") || path.contains("minecart") || path.contains("ambient") || path.contains(".swim") || path.contains("item.pickup")
+                || path.contains(".hurt") || path.contains("attack")) return;
+        LoadBot e = b.entity;
+        if (e == null) return;
+        double d = Math.sqrt(e.distanceToSqr(x, y, z));
+        if (d > 32) return;
+        String what = path.replace('_', ' ').replace('.', ' ');
+        if (path.startsWith("block.note_block.")) {
+            int n = Math.round((float) (12 * Math.log(pitch) / Math.log(2))) + 12;
+            what = "Ton (" + path.substring("block.note_block.".length()).replace('_', ' ') + "), Höhe " + (n >= 0 && n <= 24 ? NOTES[n % 12] + (n >= 12 ? " hoch" : "") : String.valueOf(pitch));
+        }
+        b.note("Geräusch", what + ", " + (d < 2 ? "direkt bei dir" : Math.round(d) + " Blöcke entfernt, bei " + PlayView.at(Mth.floor(x), Mth.floor(y), Mth.floor(z))));
     }
 
     /**
@@ -500,6 +551,8 @@ public final class EventPlay {
     }
 
     private static String walk(Bot b, ServerPlayer p, double x, double y, double z) {
+        // whoever sits gets up first, as a player sneaks off a seat
+        if (p.isPassenger()) p.stopRiding();
         boolean hasY = !Double.isNaN(y);
         int sx = p.getBlockX(), sy = (int) Math.floor(p.getY() + 0.01), sz = p.getBlockZ();
         int tx = Mth.floor(x), tz = Mth.floor(z), ty = hasY ? Mth.floor(y) : sy;
@@ -549,6 +602,22 @@ public final class EventPlay {
         b.lastLevel = e.level();
         if (moved && b.path != null) b.stop("Du wurdest woanders hingebracht, der Gang ist abgebrochen.");
         if (b.openAt != null && e.containerMenu == e.inventoryMenu) b.openAt = null;
+        if (b.holdTicks > 0) {
+            // a held mouse button: the game sends the click again every four ticks while it is down
+            b.holdTicks--;
+            if (b.holdTicks % 4 == 0 && b.holdHit != null && e.connection != null) {
+                try {
+                    e.connection.handleUseItemOn(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, b.holdHit, ++b.sequence));
+                } catch (RuntimeException ex) {
+                    b.holdTicks = 0;
+                }
+            }
+            if (b.holdTicks == 0 && b.holdAt != null) {
+                b.note("Hand", "Losgelassen bei " + PlayView.at(b.holdAt.getX(), b.holdAt.getY(), b.holdAt.getZ()) + ". Jetzt: " + PlayView.looks(e.serverLevel(), b.holdAt, e) + ".");
+                b.holdAt = null;
+                b.holdHit = null;
+            }
+        }
         e.xxa = 0;
         e.zza = 0;
         // in water a player holds the jump key to keep the head above it
@@ -625,6 +694,7 @@ public final class EventPlay {
      * whatever holds (also what nobody sees), into the water or down where nothing does.
      */
     private static String go(Bot b, ServerPlayer p, String dir, int blocks) {
+        if (p.isPassenger()) p.stopRiding();
         int[] d = DIRECTIONS.get(dir.toLowerCase(java.util.Locale.ROOT));
         if (d == null) return "Welche Richtung? n, no, o, so, s, sw, w oder nw.";
         int tx = p.getBlockX() + d[0] * blocks, tz = p.getBlockZ() + d[1] * blocks;
@@ -699,6 +769,38 @@ public final class EventPlay {
     }
 
     private static String use(Bot b, ServerPlayer p, BlockPos pos) {
+        return use(b, p, pos, false);
+    }
+
+    /** One block looked at closely, as a player looks at it (within 12 blocks, in sight): what it is and how it looks. */
+    private static String lookAt(ServerPlayer p, BlockPos pos) {
+        Vec3 eye = p.getEyePosition(), c = Vec3.atCenterOf(pos);
+        if (eye.distanceTo(c) > 12) return "Zu weit weg, um es genau zu sehen (höchstens 12 Blöcke).";
+        var hit = p.level().clip(new ClipContext(eye, c, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && !hit.getBlockPos().equals(pos)
+                && hit.getLocation().distanceTo(c) > 0.9) return "Davor ist " + PlayView.name(p.level().getBlockState(hit.getBlockPos())) + ", du siehst es nicht.";
+        StringBuilder out = new StringBuilder("Bei " + PlayView.at(pos.getX(), pos.getY(), pos.getZ()) + ": " + PlayView.looks(p.serverLevel(), pos, p) + ".");
+        for (ItemFrame f : p.level().getEntitiesOfClass(ItemFrame.class, new net.minecraft.world.phys.AABB(pos).inflate(0.6)))
+            out.append(" Rahmen mit ").append(f.getItem().isEmpty() ? "nichts" : PlayView.name(f.getItem())).append('.');
+        return out.toString();
+    }
+
+    /** The right mouse button held down on a block for some seconds (a crank turned); what it did is told when it is let go. */
+    private static String hold(Bot b, ServerPlayer p, BlockPos pos, int seconds) {
+        Object a = aim(p, pos);
+        if (a instanceof String why) return why;
+        BlockHitResult hit = (BlockHitResult) a;
+        face(p, hit.getLocation());
+        b.holdAt = pos;
+        b.holdHit = hit;
+        b.holdTicks = seconds * 20;
+        p.connection.handleUseItemOn(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, ++b.sequence));
+        return "Du hältst die rechte Maustaste auf " + PlayView.name(p.serverLevel().getBlockState(pos)) + " bei " + PlayView.at(pos.getX(), pos.getY(), pos.getZ()) + " gedrückt, "
+                + seconds + " Sekunden. Bleib dabei stehen; beim nächsten look siehst du, was passiert ist.";
+    }
+
+    /** A right click on a block, sneaking if asked (a player's shift click: turning a dial back). */
+    private static String use(Bot b, ServerPlayer p, BlockPos pos, boolean sneak) {
         Object a = aim(p, pos);
         if (a instanceof String why) return why;
         BlockHitResult hit = (BlockHitResult) a;
@@ -707,8 +809,15 @@ public final class EventPlay {
         BlockState before = level.getBlockState(pos);
         String was = PlayView.name(before);
         var menuBefore = p.containerMenu;
-        p.connection.handleUseItemOn(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, ++b.sequence));
+        String looked = PlayView.looks(level, pos, p);
+        if (sneak) p.setShiftKeyDown(true);
+        try {
+            p.connection.handleUseItemOn(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hit, ++b.sequence));
+        } finally {
+            if (sneak) p.setShiftKeyDown(false);
+        }
         BlockState after = level.getBlockState(pos);
+        String looksNow = PlayView.looks(level, pos, p);
         StringBuilder out = new StringBuilder("Benutzt: ").append(was).append(" bei ").append(PlayView.at(pos.getX(), pos.getY(), pos.getZ())).append('.');
         if (!after.equals(before)) {
             String now = describeState(after);
@@ -721,6 +830,8 @@ public final class EventPlay {
             } else {
                 out.append('\n').append(PlayView.container(p)).append("\n(take <platz> [anzahl], put <inventarplatz> [anzahl], close)");
             }
+        } else if (after.equals(before) && !looksNow.equals(looked)) {
+            out.append(" Jetzt: ").append(looksNow).append('.');
         } else if (after.equals(before)) {
             out.append(" Nichts sichtbar passiert.");
         }
@@ -815,16 +926,26 @@ public final class EventPlay {
     }
 
     private static String put(ServerPlayer p, int slot, int count) {
+        return put(p, slot, count, -1);
+    }
+
+    /** Into the open container: anywhere it fits, or into the one place a player drags it to (a pot's third field). */
+    private static String put(ServerPlayer p, int slot, int count, int into) {
         List<Slot> theirs = PlayView.containerSlots(p);
+        if (into > 0) {
+            if (into > theirs.size()) return "Das Offene hat nur " + theirs.size() + " Plätze.";
+            theirs = List.of(theirs.get(into - 1));
+            if (count < 0) count = 64;
+        }
         if (theirs.isEmpty()) return "Nichts ist offen. Öffne erst eine Truhe mit use.";
         Slot mine = null;
         for (Slot s : p.containerMenu.slots) if (s.container instanceof Inventory && s.getContainerSlot() == slot - 1) mine = s;
         if (mine == null || !mine.hasItem()) return "In deinem Inventar ist Platz " + slot + " leer.";
         String what = PlayView.name(mine.getItem());
-        if (count < 0 || count >= mine.getItem().getCount()) {
+        if (into < 0 && (count < 0 || count >= mine.getItem().getCount())) {
             p.containerMenu.clicked(mine.index, 0, ClickType.QUICK_MOVE, p);
         } else {
-            ItemStack moving = mine.getItem().split(count);
+            ItemStack moving = mine.getItem().split(Math.min(count, mine.getItem().getCount()));
             mine.setChanged();
             for (Slot s : theirs) {
                 if (moving.isEmpty()) break;

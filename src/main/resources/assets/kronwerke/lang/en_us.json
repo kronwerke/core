@@ -506,6 +506,7 @@
   "kronwerke.event.partner.lost": "Your partner cannot make it right now. You ride on and get somebody new.",
   "kronwerke.event.partner.new": "%s is on the way to you.",
   "kronwerke.event.piece.name": "Last piece",
+  "kronwerke.event.piece.word": "Last piece: \"%s\" (word %s of %s)",
   "kronwerke.event.solution": "Time is up. The solution was: %s. It counts anyway!",
   "kronwerke.event.title.finale": "Finale",
   "kronwerke.event.title.finale.sub": "Every train goes to the treasure",
@@ -573,7 +574,7 @@
   "kronwerke.event.answer.cooldown": "Take a breath: after a wrong answer the next one counts only after a few seconds.",
   "kronwerke.event.answer.here": "You solve this riddle in the station, not in the book.",
   "kronwerke.event.board": "The door is open. Get on the train!",
-  "kronwerke.event.board.lobby": "Your train is waiting at the platform. Get on!",
+  "kronwerke.event.board.lobby": "Your train is waiting at the platform. Get into any car with an open door, each one is fine.",
   "kronwerke.event.book.board": "Your train is waiting with its door open. Get on, it leaves as soon as all of you are inside.",
   "kronwerke.event.book.finale": "Every train goes to the lobby. Bring your piece to the treasure.",
   "kronwerke.event.book.in_box": "You solve this riddle in the station. Once it is solved, the door to the train opens.",
@@ -594,5 +595,12 @@
   "kronwerke.event.title.board": "All aboard!",
   "kronwerke.event.title.board.lobby": "Your train waits at the platform",
   "kronwerke.event.title.board.sub": "The door is open",
-  "kronwerke.event.title.paired": "New partner"
+  "kronwerke.event.title.paired": "New partner",
+  "kronwerke.event.bar.spread1": "on the way, finale in 1 minute",
+  "kronwerke.event.bar.finale.left": ", %s minutes left",
+  "kronwerke.event.bar.finale.left1": ", 1 minute left",
+  "kronwerke.event.arrived.more": "Arrived! %s are almost here, then the door opens.",
+  "kronwerke.event.hud.ride_finale": "On the train to the lobby",
+  "kronwerke.event.book.ride_finale": "You are on the train to the lobby. There you bring your piece to the treasure.",
+  "kronwerke.event.finale.soon": "The finale begins in 5 minutes. Whoever is at a station finishes it, then every train goes to the lobby."
 }

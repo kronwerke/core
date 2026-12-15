@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.16
+
+- A player sitting on a seat (stairs, a bench, a cart) is stood up before every teleport of the hunt: before, the game put them back onto the seat, and they stayed at the old station for the rest of the evening.
+- The doors of the travel, lobby and station cars no longer open by a right click of a player before the puzzle is solved.
+- The treasure chest appears also when nobody is near the lobby as the finale begins (its chunk is loaded first).
+- The treasure opens by itself at the end of the evening (`minutes`), also when somebody is stuck or gone; until then the bar shows how many minutes are left.
+- A piece already at the treasure stays counted when its player leaves.
+- New optional `where` in treasure.json: where the treasure stands, in the finale message and in the book.
+- Five minutes before the finale everybody is told; in the last three minutes before it no new meeting is formed.
+- In the finale the train's line says "Im Zug zur Lobby" instead of looking for a partner.
+- Voice in a train: each group hears only the people it travels with (a train can carry more than one group).
+- The last piece is named with its word in quotes and its place in the sentence.
+- Lobby text: any car with an open door is fine.
+- Grammar: "%s sind gleich da" for more than one partner; "Finale in 1 Minute".
+- Play interface (`/kw play`): sounds are heard, `look at`, `use sneak`, `use hold`, `put ... <slot>`, banner patterns, dyed leather colours, nixie tube text, lanterns, candles (with their count), cakes, campfires; a click that changes only what a block shows (a tube's text) is told.
+
 ## 1.0.15
 
 - A station's setup that sets a block with data (a present with its contents, a banner with its pattern, a lever's state) clears the block first: the game ignores a setblock of the block already there, so presents stayed empty and banners kept their old pattern.

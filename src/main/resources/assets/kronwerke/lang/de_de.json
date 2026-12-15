@@ -497,6 +497,7 @@
   "kronwerke.event.title.open": "Geschafft!",
   "kronwerke.event.open.contacts": "Du hast heute %s Leute getroffen. Danke fürs Mitspielen!",
   "kronwerke.event.piece.name": "Letztes Stück",
+  "kronwerke.event.piece.word": "Letztes Stück: „%s“ (Wort %s von %s)",
   "kronwerke.event.bar.pause": "kurze Pause",
   "kronwerke.event.bar.arrive": "gleich geht es los",
   "kronwerke.event.bar.spread": "unterwegs, Finale in %s Minuten",
@@ -566,7 +567,7 @@
   "kronwerke.event.answer.cooldown": "Kurz durchatmen: nach einer falschen Antwort zählt die nächste erst nach ein paar Sekunden.",
   "kronwerke.event.answer.here": "Dieses Rätsel löst ihr in der Station, nicht im Buch.",
   "kronwerke.event.hint2.notyet": "Der nächste Tipp kommt etwas später.",
-  "kronwerke.event.board.lobby": "Dein Zug wartet am Bahnsteig. Steig ein!",
+  "kronwerke.event.board.lobby": "Dein Zug wartet am Bahnsteig. Steig in einen der Wagen mit offener Tür, jeder davon passt.",
   "kronwerke.event.board": "Die Tür ist offen. Steig in den Zug!",
   "kronwerke.event.hint2.ready": "Ein zweiter Tipp liegt bereit: %s",
   "kronwerke.event.book.board": "Dein Zug wartet mit offener Tür. Steig ein, er fährt los, sobald ihr alle drin seid.",
@@ -581,5 +582,12 @@
   "kronwerke.event.hud.next": "Nächster Halt: %s",
   "kronwerke.event.hud.ride_looking": "Im Zug. Ich suche dir einen Partner",
   "kronwerke.event.hud.ride": "Im Zug",
-  "kronwerke.event.hud.there": "ist da"
+  "kronwerke.event.hud.there": "ist da",
+  "kronwerke.event.bar.spread1": "unterwegs, Finale in 1 Minute",
+  "kronwerke.event.bar.finale.left": ", noch %s Minuten",
+  "kronwerke.event.bar.finale.left1": ", noch 1 Minute",
+  "kronwerke.event.arrived.more": "Angekommen! %s sind gleich da, dann geht die Tür auf.",
+  "kronwerke.event.hud.ride_finale": "Im Zug zur Lobby",
+  "kronwerke.event.book.ride_finale": "Du sitzt im Zug zur Lobby. Dort bringst du dein Stück zum Schatz.",
+  "kronwerke.event.finale.soon": "In 5 Minuten beginnt das Finale. Wer gerade an einer Station ist, löst sie noch zu Ende, dann fahren alle Züge zur Lobby."
 }

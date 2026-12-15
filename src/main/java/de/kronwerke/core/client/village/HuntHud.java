@@ -54,7 +54,9 @@ final class HuntHud {
                 showPartners = true;
             }
             case "ride" -> {
-                status = partners.isEmpty() ? tr("event.hud.ride_looking", "Im Zug. Ich suche dir einen Partner") : tr("event.hud.ride", "Im Zug");
+                // in the finale every train goes to the lobby: nobody is looked for any more
+                status = ClientHunt.str("phase").equals("finale") ? tr("event.hud.ride_finale", "Im Zug zur Lobby")
+                        : partners.isEmpty() ? tr("event.hud.ride_looking", "Im Zug. Ich suche dir einen Partner") : tr("event.hud.ride", "Im Zug");
                 if (!station.isEmpty()) lines.add(Component.literal(tr("event.hud.next", "Nächster Halt: %s", station)));
                 showPartners = true;
             }

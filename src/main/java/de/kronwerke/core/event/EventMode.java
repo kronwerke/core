@@ -385,7 +385,10 @@ public final class EventMode {
         if (c == null) return;
         var level = EventTrains.level(server, c.dim());
         var pos = net.minecraft.core.BlockPos.containing(c.x(), c.y(), c.z());
-        if (level == null || !level.isLoaded(pos) || !level.getBlockState(pos).isAir()) return;
+        if (level == null) return;
+        // nobody may be near the lobby when the finale begins: the chunk is loaded for the chest, or it never appears
+        level.getChunk(pos);
+        if (!level.getBlockState(pos).isAir()) return;
         level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.NORTH), 3);
         level.playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.6f, 0.8f);
     }
@@ -689,7 +692,8 @@ public final class EventMode {
     /** The group the player talks in: their train, the box of their meeting or station; null for the open air (the lobby). */
     static String voiceKey(Runner r) {
         Hunt.Ride ride = r.ride();
-        if (ride != null && !ride.boarding()) return "zug" + ride.number;
+        // a train can carry more than one group: each hears only the people it travels to meet
+        if (ride != null && !ride.boarding()) return "zug" + ride.number + (r.meeting() != null ? "_treffen" + r.meeting().number : "_frei");
         if (ride != null && ride.from != null) return "station_" + ride.fromId();
         if (r.at() != null) return r.meeting() != null && r.meeting().place() == r.at() ? "treffen" + r.meeting().number : "station_" + r.at().def.id();
         return null;
@@ -773,7 +777,10 @@ public final class EventMode {
                 if (parts[1].equals("lobby") && !lobby.isEmpty()) to = lobby.get(Math.floorMod(travel < 0 ? r.id.hashCode() : travel, lobby.size()));
                 EventTrains.move(p, from, to, shape, fallback(parts[1]));
                 if (m != null && !m.together() && !parts[1].equals("lobby")) {
-                    p.sendSystemMessage(line(Text.t("event.arrived", "Angekommen! %s ist gleich da, dann geht die Tür auf.", names(hunt.partners(r)))));
+                    var partners = hunt.partners(r);
+                    p.sendSystemMessage(line(partners.size() > 1
+                            ? Text.t("event.arrived.more", "Angekommen! %s sind gleich da, dann geht die Tür auf.", names(partners))
+                            : Text.t("event.arrived", "Angekommen! %s ist gleich da, dann geht die Tür auf.", names(partners))));
                 }
                 sound(p, SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f);
             }
@@ -834,6 +841,8 @@ public final class EventMode {
                 givePiece(p, r, lang);
                 title(p, Text.t("event.title.finale", "Finale"), Text.t("event.title.finale.sub", "Alle Züge fahren zum Schatz"));
                 p.sendSystemMessage(line(Text.t("event.finale", "Alle Züge fahren jetzt zurück zur Lobby. Dein letztes Stück: %s. Bring es zum Schatz!", gold(word(r, lang).replaceAll("[.,;:!?]+$", "")))));
+                String where = Texts.pick(hunt.data().treasure().where(), lang);
+                if (!where.isEmpty()) p.sendSystemMessage(line(Component.literal(where)));
                 sound(p, SoundEvents.BEACON_ACTIVATE, 0.4f, 1.0f);
             }
             case DELIVERED -> {
@@ -959,7 +968,10 @@ public final class EventMode {
         ItemStack s = ItemSpecs.stack(item);
         if (s == null) return;
         String w = word(r, lang);
-        marked(s, w.isEmpty() ? Text.t("event.piece.name", "Letztes Stück") : Text.t("event.piece.name", "Letztes Stück").append(": " + w));
+        // the word alone ("einen") reads like a cut-off name: in quotes, with its place in the sentence
+        int all = hunt.data().treasure().pieces().size();
+        marked(s, w.isEmpty() ? Text.t("event.piece.name", "Letztes Stück")
+                : Text.t("event.piece.word", "Letztes Stück: \u201E%s\u201C (Wort %s von %s)", w.replaceAll("[.,;:!?]+$", ""), r.piece() % all + 1, all));
         CustomData.update(DataComponents.CUSTOM_DATA, s, tag -> tag.putBoolean(MARK + "_piece", true));
         if (!p.getInventory().add(s)) p.drop(s, false);
     }
@@ -1118,6 +1130,9 @@ public final class EventMode {
         if (r.finale()) {
             o.addProperty("word", word(r, lang));
             o.addProperty("missing", hunt.missing().size());
+            // where the treasure stands, in the players' words: nobody is meant to search the lobby for it
+            String where = Texts.pick(hunt.data().treasure().where(), lang);
+            if (!where.isEmpty()) o.addProperty("where", where);
         }
         if (hunt.phase() == Hunt.Phase.DONE) {
             o.addProperty("open", true);
@@ -1161,7 +1176,18 @@ public final class EventMode {
         return null;
     }
 
+    private static boolean finaleWarned;
+
     private static void bars() {
+        // five minutes before the finale everybody hears it, also those deep in a puzzle
+        if (hunt.phase() == Hunt.Phase.SPREAD && hunt.rules().finaleAt() > 0 && !paused) {
+            long left = hunt.rules().finaleAt() * 60_000L - clock;
+            if (left > 5 * 60_000L) finaleWarned = false;
+            else if (!finaleWarned && left > 0) {
+                finaleWarned = true;
+                everybody(p -> p.sendSystemMessage(line(Text.t("event.finale.soon", "In 5 Minuten beginnt das Finale. Wer gerade an einer Station ist, löst sie noch zu Ende, dann fahren alle Züge zur Lobby."))));
+            }
+        }
         for (var e : bars.entrySet()) {
             String lang = e.getKey();
             ServerBossEvent b = e.getValue();
@@ -1175,17 +1201,26 @@ public final class EventMode {
                 case ARRIVE -> name.append(Text.t("event.bar.arrive", "gleich geht es los").withStyle(ChatFormatting.WHITE));
                 case SPREAD -> {
                     long left = Math.max(0, finaleAt - minutes);
-                    name.append(Text.t("event.bar.spread", "unterwegs, Finale in %s Minuten", left).withStyle(ChatFormatting.WHITE));
+                    name.append((left == 1 ? Text.t("event.bar.spread1", "unterwegs, Finale in 1 Minute") : Text.t("event.bar.spread", "unterwegs, Finale in %s Minuten", left))
+                            .withStyle(ChatFormatting.WHITE));
                     progress = Math.min(1f, clock / (finaleAt * 60_000f));
                 }
                 case FINALE -> {
                     int all = 0, there = 0;
                     for (Runner r : hunt.runners()) {
-                        if (!r.online()) continue;
+                        // a piece at the treasure stays there when its player leaves
+                        if (!r.online() && !r.delivered()) continue;
                         all++;
                         if (r.delivered()) there++;
                     }
                     name.append(Text.t("event.bar.finale", "Finale, %s von %s Stücken beim Schatz", there, all).withStyle(ChatFormatting.WHITE));
+                    // the evening's end opens it anyway (Hunt.tick): how long still
+                    int end = hunt.rules().minutes();
+                    if (end > hunt.rules().finaleAt()) {
+                        long left = Math.max(0, end - minutes);
+                        name.append(Text.t(left == 1 ? "event.bar.finale.left1" : "event.bar.finale.left", left == 1 ? ", noch 1 Minute" : ", noch %s Minuten", left)
+                                .withStyle(ChatFormatting.WHITE));
+                    }
                     progress = all == 0 ? 0 : there / (float) all;
                 }
                 case DONE -> {
