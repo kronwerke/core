@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.19
+
+- After `/kw event reset` a station whose visit had the same number as one solved before did not run its `on_solve`: the gates of station 05 stayed shut behind the players. The list of solved visits is cleared with the reset.
+- `/kw event station build <id|lobby|all>` builds piece by piece over the ticks, loads the chunks of every piece first (the game refuses a piece in chunks that are not loaded, without a word), says which pieces were not placed, and builds the lobby too.
+- `/kw event station compare` reads the structure files itself instead of through the game (it ran a server out of memory), names blocks and properties the game does not know, and writes every difference into `kronwerke/event/compare-<id>.csv`.
+
 ## 1.0.18
 
 - Closed train doors are solid. The sliding doors of the cars stood in the world closed but without collision until they had been opened and closed once; every car's doors are now set right once a second, and opening one leaf opens its twin.

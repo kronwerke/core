@@ -189,6 +189,8 @@ public final class EventPuzzles {
         }
         boxes.clear();
         setUp.clear();
+        // the meetings are counted from the start again: without this a station solved before is not opened the next time
+        celebrated.clear();
         puzzles.clear();
         holding.clear();
         progress.clear();
@@ -197,6 +199,7 @@ public final class EventPuzzles {
     private static void begin(MinecraftServer server, Hunt.Place p, Hunt.Meeting m) {
         String id = p.def.id();
         setUp.put(id, m.number);
+        celebrated.remove(id + "#" + m.number);
         puzzles.put(id, m.puzzle());
         holding.remove(id);
         progress.remove(id);

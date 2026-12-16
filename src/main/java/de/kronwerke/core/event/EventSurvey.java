@@ -22,11 +22,17 @@ import com.mojang.brigadier.context.CommandContext;
 import de.kronwerke.core.KronwerkeCore;
 import de.kronwerke.core.event.logic.EventData;
 import de.kronwerke.core.event.logic.EventData.Pos;
-import de.kronwerke.core.mixin.StructureTemplateAccessor;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -41,16 +47,23 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Two surveys of what was built for the hunt, spread over the ticks:
  * <ul>
  * <li>compare: every block of a station (or the lobby) against the structures its build function
- * places. What is missing, left over or changed is named by kind and place.</li>
+ * places. What is missing, left over or changed is named by kind and place, every single one in
+ * kronwerke/event/compare-&lt;id&gt;.csv.</li>
  * <li>reach: every place a player's body gets to on foot (steps, jumps, gaps, ladders, falls of
  * any depth), from where the players are set down. It tells how far that goes beyond the box,
  * and the places one gets into and not out of again. The places go into
  * kronwerke/event/reach-&lt;id&gt;.csv for a map.</li>
  * </ul>
+ * And the building itself, the same way: piece by piece, so the server neither stands still nor
+ * runs out of memory over it.
  */
 public final class EventSurvey {
     private static final Deque<Job> jobs = new ArrayDeque<>();
     private static CommandSourceStack asked;
+    /** The free memory a step wants, and the ticks it has waited for it. */
+    private static final long ROOM = 1_200L << 20;
+    private static int waited;
+    private static boolean tight;
 
     private interface Job {
         /** Some of the work; true when there is no more. */
@@ -63,11 +76,26 @@ public final class EventSurvey {
     static void clear() {
         jobs.clear();
         asked = null;
+        waited = 0;
     }
 
     static void tick(MinecraftServer server) {
         Job j = jobs.peek();
         if (j == null) return;
+        // the hunt goes first: a step needs room in the memory, and the chunks it loaded have to leave again
+        int t = server.getTickCount();
+        if (t % 20 == 0) tight = tight();
+        if (tight) {
+            // an idle server collects nothing by itself, and the number stays as it is
+            if (++waited == 100) System.gc();
+            if (waited > 1200) {
+                say("abgebrochen: zu wenig freier Speicher auf dem Server.");
+                clear();
+            }
+            return;
+        }
+        if (!(j instanceof Reach) && t % 20 != 0) return;
+        waited = 0;
         boolean end;
         try {
             end = j.step(server);
@@ -76,6 +104,28 @@ public final class EventSurvey {
             end = true;
         }
         if (end) jobs.poll();
+    }
+
+    /** Whether little is free after the last collection; what merely waits to be collected does not count. */
+    private static boolean tight() {
+        long kept = 0;
+        for (var pool : java.lang.management.ManagementFactory.getMemoryPoolMXBeans()) {
+            if (pool.getType() != java.lang.management.MemoryType.HEAP) continue;
+            var u = pool.getCollectionUsage();
+            if (u != null) kept += u.getUsed();
+        }
+        long most = Runtime.getRuntime().maxMemory();
+        return most - kept < Math.min(ROOM, most / 5);
+    }
+
+    private static void write(String file, CharSequence text) {
+        try {
+            Path dir = Path.of("kronwerke", "event");
+            Files.createDirectories(dir);
+            Files.writeString(dir.resolve(file), text, StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            KronwerkeCore.LOGGER.warn("event: {} was not written: {}", file, e.toString());
+        }
     }
 
     private static void say(String line) {
@@ -112,6 +162,120 @@ public final class EventSurvey {
         return 1;
     }
 
+    // ---- build ----
+
+    /** /kw event station build: the buildings again from their files, piece by piece over the ticks. */
+    static int build(CommandContext<CommandSourceStack> c, String id) {
+        CommandSourceStack s = c.getSource();
+        EventData d = EventMode.hunt().data();
+        int n = 0;
+        for (EventData.Station st : d.stations()) {
+            if (!id.equals("all") && !id.equals(st.id())) continue;
+            if (st.meta().build().isEmpty()) {
+                s.sendSuccess(() -> Component.literal("Station " + st.id() + " hat keine build-Funktion."), false);
+                continue;
+            }
+            jobs.add(new Build(st.id(), st.meta().build(), st.origin(), st.car() == null ? List.of() : List.of(st.car())));
+            n++;
+        }
+        if ((id.equals("all") || id.equals("lobby")) && !d.lobby().build().isEmpty()) {
+            jobs.add(new Build("lobby", d.lobby().build(), d.lobby().origin(), d.trains().lobbyCars()));
+            n++;
+        }
+        if (n == 0) {
+            s.sendFailure(Component.literal("Station " + id + " gibt es nicht."));
+            return 0;
+        }
+        asked = s;
+        int all = n;
+        s.sendSuccess(() -> Component.literal("Bau von " + all + " Orten läuft, das Ergebnis kommt hier und im Log."), false);
+        return 1;
+    }
+
+    private static final class Build implements Job {
+        final String id, build;
+        final Pos origin;
+        final List<EventData.Car> cars;
+        Deque<String> lines;
+        int pieces, failed;
+        final List<String> why = new ArrayList<>();
+
+        Build(String id, String build, Pos origin, List<EventData.Car> cars) {
+            this.id = id;
+            this.build = build;
+            this.origin = origin;
+            this.cars = cars;
+        }
+
+        @Override
+        public boolean step(MinecraftServer server) {
+            ServerLevel level = EventTrains.level(server, origin.dim());
+            if (lines == null) {
+                List<String> l = level == null ? null : function(server, build);
+                if (l == null) {
+                    say(id + ": die Baufunktion " + build + " ist nicht da.");
+                    return true;
+                }
+                lines = new ArrayDeque<>(l);
+                return false;
+            }
+            BlockPos o = BlockPos.containing(origin.x(), origin.y(), origin.z());
+            for (int i = 0; i < 40; i++) {
+                String line = lines.poll();
+                if (line == null) {
+                    for (EventData.Car car : cars) {
+                        String err = EventSetup.placeCar(server, EventMode.hunt().data(), car);
+                        if (err != null) why.add(err);
+                    }
+                    EventTrains.forgetDoors();
+                    level.getEntities(net.minecraft.world.entity.EntityType.SNOW_GOLEM, e -> Math.abs(e.getX() - o.getX()) < 260 && Math.abs(e.getZ() - o.getZ()) < 260).forEach(net.minecraft.world.entity.Entity::discard);
+                    say(id + ": gebaut aus " + pieces + " Stücken, " + cars.size() + " Wagen" + (failed == 0 && why.isEmpty() ? "" : ", NICHT gesetzt: " + failed + " " + why));
+                    return true;
+                }
+                Matcher m = PLACE.matcher(line);
+                boolean piece = m.matches();
+                String name = piece ? m.group(1) : null;
+                if (piece) {
+                    CompoundTag t = Compare.file(server, name);
+                    ListTag size = t == null ? new ListTag() : t.getList("size", Tag.TAG_INT);
+                    int x = o.getX() + Compare.n(m.group(2)), z = o.getZ() + Compare.n(m.group(4));
+                    // the game refuses to place into chunks that are not loaded
+                    for (int cx = x >> 4; cx <= x + size.getInt(0) >> 4; cx++) for (int cz = z >> 4; cz <= z + size.getInt(2) >> 4; cz++) level.getChunk(cx, cz);
+                    pieces++;
+                }
+                boolean[] ok = {false};
+                var src = server.createCommandSourceStack().withLevel(level).withPosition(net.minecraft.world.phys.Vec3.atLowerCornerOf(o)).withSuppressedOutput().withPermission(4)
+                        .withCallback((success, result) -> ok[0] |= success);
+                server.getCommands().performPrefixedCommand(src, line);
+                if (piece) {
+                    // a structure is large and kept by the game until the server stops
+                    level.getStructureManager().remove(ResourceLocation.parse(name));
+                    if (!ok[0]) {
+                        failed++;
+                        if (why.size() < 5) why.add(name);
+                    }
+                    return false;
+                }
+            }
+            return false;
+        }
+    }
+
+    /** The commands of a function of the datapacks, without its comments; null when there is none. */
+    private static List<String> function(MinecraftServer server, String name) {
+        ResourceLocation f = ResourceLocation.tryParse(name);
+        var res = f == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty()
+                : server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(f.getNamespace(), "function/" + f.getPath() + ".mcfunction"));
+        if (res.isEmpty()) return null;
+        List<String> out = new ArrayList<>();
+        try (var r = res.get().openAsReader()) {
+            for (String l; (l = r.readLine()) != null; ) if (!l.isBlank() && !l.startsWith("#")) out.add(l.trim());
+        } catch (java.io.IOException e) {
+            return null;
+        }
+        return out;
+    }
+
     // ---- compare ----
 
     private record Piece(String template, int x, int y, int z) {
@@ -128,6 +292,9 @@ public final class EventSurvey {
         final Map<String, List<BlockPos>> where = new HashMap<>();
         final List<String> worst = new ArrayList<>();
         final Set<BlockPos> car;
+        final Map<String, Integer> unknown = new java.util.TreeMap<>();
+        /** Every difference, for the file. */
+        final StringBuilder csv = new StringBuilder("x,y,z,build,world\n");
 
         Compare(String id, String build, Pos origin, List<EventData.Car> cars) {
             this.id = id;
@@ -141,21 +308,14 @@ public final class EventSurvey {
         public boolean step(MinecraftServer server) {
             if (pieces == null) {
                 pieces = new ArrayDeque<>();
-                ResourceLocation f = ResourceLocation.tryParse(build);
-                var res = f == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty()
-                        : server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(f.getNamespace(), "function/" + f.getPath() + ".mcfunction"));
-                if (res.isEmpty()) {
+                List<String> lines = function(server, build);
+                if (lines == null) {
                     say(id + ": die Baufunktion " + build + " ist nicht da.");
                     return true;
                 }
-                try (var r = res.get().openAsReader()) {
-                    for (String l; (l = r.readLine()) != null; ) {
-                        Matcher m = PLACE.matcher(l.trim());
-                        if (m.matches()) pieces.add(new Piece(m.group(1), n(m.group(2)), n(m.group(3)), n(m.group(4))));
-                    }
-                } catch (java.io.IOException e) {
-                    say(id + ": " + e);
-                    return true;
+                for (String l : lines) {
+                    Matcher m = PLACE.matcher(l);
+                    if (m.matches()) pieces.add(new Piece(m.group(1), n(m.group(2)), n(m.group(3)), n(m.group(4))));
                 }
                 return pieces.isEmpty();
             }
@@ -163,45 +323,85 @@ public final class EventSurvey {
             if (p == null) {
                 StringBuilder b = new StringBuilder(id + ": " + wrong + " von " + blocks + " Blöcken anders als im Bau");
                 for (String w : worst) b.append("\n  Stück ").append(w);
+                unknown.forEach((k, n) -> b.append("\n  kennt das Spiel nicht: ").append(n).append("x ").append(k));
                 kinds.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(14).forEach(e -> {
                     b.append("\n  ").append(e.getValue()).append("x ").append(e.getKey()).append(", bei");
                     for (BlockPos q : where.get(e.getKey())) b.append(' ').append(q.getX()).append(' ').append(q.getY()).append(' ').append(q.getZ()).append(';');
                 });
+                write("compare-" + id + ".csv", csv);
                 say(b.toString());
                 return true;
             }
             ServerLevel level = EventTrains.level(server, origin.dim());
-            var t = level == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty()
-                    : level.getStructureManager().get(ResourceLocation.parse(p.template));
-            if (t.isEmpty()) {
+            if (level == null) return true;
+            // the file itself, not through the game's structure manager: that one converts the whole
+            // structure first and keeps it, which takes gigabytes over an evening's worth of buildings
+            CompoundTag t = file(server, p.template);
+            if (t == null) {
                 worst.add(p.template + " fehlt");
                 return false;
             }
+            List<BlockState> palette = new ArrayList<>();
+            for (Tag e : t.contains("palettes", Tag.TAG_LIST) ? t.getList("palettes", Tag.TAG_LIST).getList(0) : t.getList("palette", Tag.TAG_COMPOUND))
+                palette.add(NbtUtils.readBlockState(level.holderLookup(Registries.BLOCK), (CompoundTag) e));
+            // a block or a property the game does not know: it places air or the plain state and says nothing
+            Map<Integer, String> odd = new HashMap<>();
+            ListTag names = t.contains("palettes", Tag.TAG_LIST) ? t.getList("palettes", Tag.TAG_LIST).getList(0) : t.getList("palette", Tag.TAG_COMPOUND);
+            for (int i = 0; i < names.size(); i++) {
+                String o2 = odd(names.getCompound(i));
+                if (o2 != null) odd.put(i, o2);
+            }
             BlockPos o = BlockPos.containing(origin.x() + p.x, origin.y() + p.y, origin.z() + p.z);
             long bad = 0, all = 0;
-            for (var pal : ((StructureTemplateAccessor) t.get()).kronwerke$palettes()) {
-                for (var b : pal.blocks()) {
-                    if (b.state().is(Blocks.STRUCTURE_VOID)) continue;
-                    all++;
-                    BlockPos at = o.offset(b.pos());
-                    BlockState is = level.getBlockState(at);
-                    if (is.getBlock() == b.state().getBlock()) continue;
-                    // the weather's and the grass's own doing, and the train standing at the platform
-                    if (weather(is) && weather(b.state()) || car.contains(at)) continue;
-                    bad++;
-                    String kind = name(b.state()) + " -> " + name(is);
-                    kinds.merge(kind, 1, Integer::sum);
-                    List<BlockPos> at3 = where.computeIfAbsent(kind, k -> new ArrayList<>());
-                    if (at3.size() < 3) at3.add(at.subtract(BlockPos.containing(origin.x(), origin.y(), origin.z())));
-                }
-                break;
+            for (Tag e : t.getList("blocks", Tag.TAG_COMPOUND)) {
+                CompoundTag b = (CompoundTag) e;
+                BlockState was = palette.get(b.getInt("state"));
+                String o2 = odd.get(b.getInt("state"));
+                if (o2 != null) unknown.merge(o2, 1, Integer::sum);
+                if (was.is(Blocks.STRUCTURE_VOID)) continue;
+                all++;
+                ListTag q = b.getList("pos", Tag.TAG_INT);
+                BlockPos at = o.offset(q.getInt(0), q.getInt(1), q.getInt(2));
+                BlockState is = level.getBlockState(at);
+                if (is.getBlock() == was.getBlock()) continue;
+                // the weather's and the grass's own doing, and the train standing at the platform
+                if (weather(is) && weather(was) || car.contains(at)) continue;
+                bad++;
+                String kind = name(was) + " -> " + name(is);
+                kinds.merge(kind, 1, Integer::sum);
+                if (bad <= 5000) csv.append((int) (at.getX() - Math.floor(origin.x()))).append(',').append((int) (at.getY() - Math.floor(origin.y()))).append(',')
+                        .append((int) (at.getZ() - Math.floor(origin.z()))).append(',').append(name(was)).append(',').append(name(is)).append('\n');
+                List<BlockPos> at3 = where.computeIfAbsent(kind, k -> new ArrayList<>());
+                if (at3.size() < 3) at3.add(at.subtract(BlockPos.containing(origin.x(), origin.y(), origin.z())));
             }
-            // the structures are large: not kept for the rest of the evening
-            level.getStructureManager().remove(ResourceLocation.parse(p.template));
             blocks += all;
             wrong += bad;
             if (bad * 50 > all) worst.add(p.template + ": " + bad + " von " + all);
             return false;
+        }
+
+        private static String odd(CompoundTag e) {
+            String name = e.getString("Name");
+            ResourceLocation id = ResourceLocation.tryParse(name);
+            if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) return name;
+            var def = BuiltInRegistries.BLOCK.get(id).getStateDefinition();
+            CompoundTag props = e.getCompound("Properties");
+            for (String k : props.getAllKeys()) {
+                var p = def.getProperty(k);
+                if (p == null || p.getValue(props.getString(k)).isEmpty()) return name + "[" + k + "=" + props.getString(k) + "]";
+            }
+            return null;
+        }
+
+        private static CompoundTag file(MinecraftServer server, String template) {
+            ResourceLocation id = ResourceLocation.parse(template);
+            var res = server.getResourceManager().getResource(ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "structure/" + id.getPath() + ".nbt"));
+            if (res.isEmpty()) return null;
+            try (var in = res.get().open()) {
+                return NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            } catch (java.io.IOException e) {
+                return null;
+            }
         }
 
         private static int n(String s) {
@@ -425,13 +625,7 @@ public final class EventSurvey {
                     traps.computeIfAbsent((s.x >> 3) + " " + (s.z >> 3) + " " + (s.feet >> 6), k -> new int[] {s.x, (int) s.y(), s.z, 0})[3]++;
                 }
             }
-            try {
-                Path dir = Path.of("kronwerke", "event");
-                Files.createDirectories(dir);
-                Files.writeString(dir.resolve("reach-" + id + ".csv"), csv, StandardCharsets.UTF_8);
-            } catch (java.io.IOException e) {
-                out.add(e.toString());
-            }
+            write("reach-" + id + ".csv", csv);
             StringBuilder b = new StringBuilder(id + ": " + spots.size() + " Plätze, x " + x0 + " bis " + x1 + ", z " + z0 + " bis " + z1 + "; " + far + " außerhalb der Box; " + lost + " ohne Rückweg");
             for (String o : out) b.append("\n  ").append(o);
             traps.values().stream().sorted((p, r) -> r[3] - p[3]).limit(6).forEach(t -> b.append("\n  ohne Rückweg: ").append(t[3]).append(" Plätze um ").append(t[0]).append(' ').append(t[1]).append(' ').append(t[2]));

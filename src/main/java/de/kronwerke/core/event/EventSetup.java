@@ -175,7 +175,7 @@ final class EventSetup {
      * for one station or all: what the puzzle drafts leave to the engine.
      */
     static int stationPlace(CommandContext<CommandSourceStack> c) {
-        return stations(c, false);
+        return stations(c);
     }
 
     /**
@@ -183,10 +183,17 @@ final class EventSetup {
      * station's file) from the box's origin, then puts its car there.
      */
     static int stationBuild(CommandContext<CommandSourceStack> c) {
-        return stations(c, true);
+        if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
+        String id;
+        try {
+            id = id(c);
+        } catch (IllegalStateException e) {
+            return fail(c, e.getMessage());
+        }
+        return EventSurvey.build(c, id);
     }
 
-    private static int stations(CommandContext<CommandSourceStack> c, boolean build) {
+    private static int stations(CommandContext<CommandSourceStack> c) {
         if (!EventMode.on()) return fail(c, "Keine Jagd auf diesem Server.");
         String id;
         try {
@@ -199,7 +206,7 @@ final class EventSetup {
         int done = 0;
         // the cars that belong to no station, where they are registered
         List<Car> others = id.equals("lobby") ? d.trains().lobbyCars() : id.equals("cars") ? d.trains().cars() : null;
-        if (others != null && !build) {
+        if (others != null) {
             for (Car car : others) {
                 String err = placeCar(server, d, car);
                 if (err != null) return fail(c, err);
@@ -210,33 +217,13 @@ final class EventSetup {
         }
         for (EventData.Station s : d.stations()) {
             if (!id.equals("all") && !s.id().equals(id)) continue;
-            if (build) {
-                String fn = s.meta().build();
-                ServerLevel level = EventTrains.level(server, s.origin().dim());
-                if (level == null) return fail(c, "Die Dimension " + s.origin().dim() + " gibt es nicht.");
-                if (fn.isEmpty()) {
-                    line(c, "Station " + s.id() + " hat keine build-Funktion.");
-                } else {
-                    var rl = net.minecraft.resources.ResourceLocation.tryParse(fn);
-                    if (rl == null || server.getFunctions().get(rl).isEmpty()) {
-                        line(c, "Station " + s.id() + ": die Funktion " + fn + " gibt es nicht (nicht geladen?).");
-                    } else {
-                        BlockPos o = BlockPos.containing(s.origin().x(), s.origin().y(), s.origin().z());
-                        int r = (int) Math.ceil(s.box() * 2) + 8;
-                        for (int x = o.getX() - 8; x <= o.getX() + r; x += 16) for (int z = o.getZ() - 8; z <= o.getZ() + r; z += 16) level.getChunk(x >> 4, z >> 4);
-                        var src = server.createCommandSourceStack().withLevel(level).withPosition(new Vec3(o.getX(), o.getY(), o.getZ())).withSuppressedOutput()
-                                .withPermission(4);
-                        server.getCommands().performPrefixedCommand(src, "function " + fn);
-                    }
-                }
-            }
             String err = placeCar(server, d, s);
             if (err != null) line(c, "Station " + s.id() + ": " + err);
             else done++;
         }
         EventTrains.forgetDoors();
         if (done == 0 && !id.equals("all")) return fail(c, "Station " + id + " gibt es nicht oder ihr Wagen fehlt.");
-        return ok(c, (build ? "Gebaut, " : "") + done + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
+        return ok(c, done + " Stationswagen (" + d.rules().carTemplate() + ") gesetzt.");
     }
 
     /** The car structure at a station's car; null when it stands, else what is missing. */
@@ -244,7 +231,7 @@ final class EventSetup {
         return s.car() == null ? "kein Wagen eingetragen" : placeCar(server, d, s.car());
     }
 
-    private static String placeCar(net.minecraft.server.MinecraftServer server, EventData d, Car car) {
+    static String placeCar(net.minecraft.server.MinecraftServer server, EventData d, Car car) {
         ServerLevel level = EventTrains.level(server, car.anchor().dim());
         var rl = net.minecraft.resources.ResourceLocation.tryParse(d.rules().carTemplate());
         var t = level == null || rl == null ? java.util.Optional.<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate>empty() : level.getStructureManager().get(rl);
