@@ -69,6 +69,8 @@ public final class EventPuzzles {
         NeoForge.EVENT_BUS.addListener(EventPuzzles::carDoor);
         NeoForge.EVENT_BUS.addListener(EventPuzzles::present);
         NeoForge.EVENT_BUS.addListener(EventPuzzles::deposit);
+        NeoForge.EVENT_BUS.addListener(EventPuzzles::dig);
+        NeoForge.EVENT_BUS.addListener(EventPuzzles::keep);
     }
 
     /** Every five ticks: visits that began are set up, visits that ended are put back, the boxes are looked at. */
@@ -189,6 +191,8 @@ public final class EventPuzzles {
         }
         boxes.clear();
         setUp.clear();
+        dug.clear();
+        dugAt.clear();
         // the meetings are counted from the start again: without this a station solved before is not opened the next time
         celebrated.clear();
         puzzles.clear();
@@ -203,6 +207,7 @@ public final class EventPuzzles {
         puzzles.put(id, m.puzzle());
         holding.remove(id);
         progress.remove(id);
+        forget(id);
         run(server, p.def, m.puzzle().setup());
         if (m.riddle().type() == Type.ITEM) hide(server, p.def, m.puzzle());
     }
@@ -215,6 +220,7 @@ public final class EventPuzzles {
         Puzzle pz = puzzles.remove(id);
         if (pz == null) return;
         run(server, p.def, pz.reset());
+        forget(id);
         if (pz.riddle.type() == Type.ITEM) clean(server, p.def, pz);
         floor(server, p.def);
     }
@@ -225,6 +231,20 @@ public final class EventPuzzles {
         if (level == null) return;
         AABB box = new AABB(s.pos().x() - s.box(), s.pos().y() - s.box(), s.pos().z() - s.box(), s.pos().x() + s.box(), s.pos().y() + s.box(), s.pos().z() + s.box());
         for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box.inflate(8))) e.discard();
+    }
+
+    /** Stations whose treasure was dug up in this visit. */
+    private static final Set<String> dug = new HashSet<>();
+
+    /** The presents of the station's riddle: the conditions do not name them themselves. */
+    private static EventData.Gifts gifts(EventData.Station s) {
+        for (EventData.Riddle r : s.riddles()) if (r.extra().gifts() != null) return r.extra().gifts();
+        throw new IllegalStateException("no gifts");
+    }
+
+    static void forget(String station) {
+        dug.remove(station);
+        EventGifts.forget(station);
     }
 
     /** Runs commands from the box's origin: ~ ~ ~ is its origin block. */
@@ -317,6 +337,7 @@ public final class EventPuzzles {
                 }
             }
             case CONDITIONS -> {
+                EventGifts.look(level, s, m);
                 int[] n = count(level, s, m);
                 boolean all = n[0] == n[1];
                 if (pz.riddle.extra().progress() && !java.util.Arrays.equals(n, progress.put(s.id(), n))) EventMode.dirty(m);
@@ -396,6 +417,8 @@ public final class EventPuzzles {
                 }
                 return false;
             }
+            if (c.has("gift")) return EventGifts.holds(level, s, gifts(s), c);
+            if (c.has("dug")) return dug.contains(s.id());
             if (c.has("entity_item")) {
                 AABB area = area(s, c.getAsJsonArray("area"));
                 String id = c.get("entity_item").getAsString();
@@ -448,6 +471,10 @@ public final class EventPuzzles {
                         }
                     }
                     if (!stack.isEmpty()) left++;
+                } else if (c.has("gift")) {
+                    if (!EventGifts.fulfil(level, s, gifts(s), conditions, c)) left++;
+                } else if (c.has("dug")) {
+                    dug.add(s.id());
                 } else if (c.has("entity_item")) {
                     Vec3 at = area(s, c.getAsJsonArray("area")).getCenter();
                     // a bot does not load the chunks round it the way a player does: kept loaded for a while (as a portal does)
@@ -575,14 +602,26 @@ public final class EventPuzzles {
 
     /**
      * A present is unpacked by one right click: what is in it goes into the player's hands. Its
-     * own screen (a slot, a button to wrap it up, a name, a note) stays shut at the hunt: it
-     * looks as if the names were the riddle, and a present with a name on it opens for nobody else.
+     * own screen (a slot, a button to wrap it up, a name, a note) opens only where packing is the
+     * riddle (EventGifts); elsewhere it would look as if the names were one.
      */
     private static void present(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !EventMode.on() || EventMode.stopped() || !EventMode.participant(p)) return;
         BlockState st = p.level().getBlockState(e.getPos());
         ResourceLocation id = BuiltInRegistries.BLOCK.getKey(st.getBlock());
         if (!id.getNamespace().equals("supplementaries") || !(id.getPath().startsWith("present") || id.getPath().startsWith("trapped_present"))) return;
+        Hunt.Meeting gm = playing(p);
+        if (gm != null && gm.riddle().extra().gifts() != null && EventGifts.has(gm.riddle().extra().gifts(), gm.place().def, e.getPos())) {
+            if (e.getHand() != InteractionHand.MAIN_HAND || EventGifts.click(p, gm.place().def, gm, e.getPos())) {
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            } else {
+                // an open one: its own screen, also with something in the hand
+                e.setUseBlock(net.neoforged.neoforge.common.util.TriState.TRUE);
+                e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+            }
+            return;
+        }
         e.setCanceled(true);
         e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
         if (e.getHand() != InteractionHand.MAIN_HAND || !(p.level().getBlockEntity(e.getPos()) instanceof Container box)) return;
@@ -597,6 +636,68 @@ public final class EventPuzzles {
         p.displayClientMessage(Text.t("event.present", "Ausgepackt: %s", inside.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.GOLD)), true);
         p.playNotifySound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.2f);
         if (!p.getInventory().add(inside)) p.drop(inside, false);
+    }
+
+    /** Ground a shovel goes into: snow, grass, earth, no rock and no wood. */
+    private static boolean soft(ServerLevel level, BlockPos pos) {
+        float hard = level.getBlockState(pos).getDestroySpeed(level, pos);
+        return hard >= 0 && hard <= 1.2f && !level.getBlockState(pos).isAir();
+    }
+
+    /** Whether there is ground to dig everywhere the condition's treasure may be found. */
+    static boolean diggable(ServerLevel level, EventData.Station s, JsonObject c) {
+        AABB a = area(s, c.getAsJsonArray("dug"));
+        for (int x = (int) a.minX; x < a.maxX; x++) {
+            for (int z = (int) a.minZ; z < a.maxZ; z++) if (!soft(level, new BlockPos(x, (int) a.minY, z))) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Where presents are packed, the things are only handed on: a snowball thrown or a milk bucket
+     * drunk by accident would be missing for good. The hunt's own book stays usable.
+     */
+    private static void keep(PlayerInteractEvent.RightClickItem e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || EventMode.isMarked(e.getItemStack())) return;
+        Hunt.Meeting m = playing(p);
+        if (m == null || m.riddle().extra().gifts() == null) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        // the player's own game has already thrown or opened it
+        p.containerMenu.sendAllDataToRemote();
+    }
+
+    /** Who dug last, and when they may again (server ticks): the whole clearing is not simply dug up. */
+    private static final Map<UUID, Integer> dugAt = new HashMap<>();
+
+    /** A right click on the ground with the riddle's shovel: the treasure is where its condition says, everywhere else there is nothing. */
+    private static void dig(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        Hunt.Meeting m = playing(p);
+        if (m == null || m.riddle().extra().dig().isEmpty() || !matches(e.getItemStack(), m.riddle().extra().dig(), null)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (e.getHand() != InteractionHand.MAIN_HAND) return;
+        EventData.Station s = m.place().def;
+        ServerLevel level = p.serverLevel();
+        int now = level.getServer().getTickCount();
+        if (now < dugAt.getOrDefault(p.getUUID(), 0)) return;
+        BlockPos pos = e.getPos();
+        if (!soft(level, pos) || dug.contains(s.id())) return;
+        p.swing(InteractionHand.MAIN_HAND, true);
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.SHOVEL_FLATTEN, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 0.8f);
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()),
+                pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 30, 0.3, 0.2, 0.3, 0.1);
+        for (JsonObject c : m.puzzle().conditions()) {
+            if (!c.has("dug")) continue;
+            AABB area = area(s, c.getAsJsonArray("dug")).inflate(0.3, 2, 0.3);
+            if (area.contains(Vec3.atCenterOf(pos))) {
+                dug.add(s.id());
+                return;
+            }
+        }
+        dugAt.put(p.getUUID(), now + 60);
+        p.displayClientMessage(Text.t("event.dig.nothing", "Hier ist nichts vergraben."), true);
     }
 
     /** A wanted item in hand and a right click on one of the riddle's blocks: it lies in the container, no screen opened. */

@@ -241,10 +241,16 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
      * What makes a riddle easier to play: goal, the one line that says what to do (shown in the
      * corner of the screen); progress, whether the corner counts the conditions that hold ("2 von
      * 4"); deposit, blocks (from the origin) that take a wanted item by a right click with it in
-     * hand and put it into the container the conditions look into, so no screen has to be opened.
+     * hand and put it into the container the conditions look into, so no screen has to be opened;
+     * gifts, the presents the players pack and the people they are for; dig, the item that digs
+     * for what a condition "dug" looks for.
      */
-    public record Extra(JsonElement goal, boolean progress, List<JsonArray> deposit) {
-        public static final Extra NONE = new Extra(null, false, List.of());
+    public record Extra(JsonElement goal, boolean progress, List<JsonArray> deposit, Gifts gifts, String dig) {
+        public static final Extra NONE = new Extra(null, false, List.of(), null, "");
+    }
+
+    /** places: the presents (from the origin); names: per person all that counts as their name; shown: the name the texts use, per language. */
+    public record Gifts(List<JsonArray> places, Map<String, List<String>> names, Map<String, JsonElement> shown) {
     }
 
     /**
@@ -715,9 +721,10 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
             case CONDITIONS -> {
                 if (conditions.isEmpty()) throw new IllegalArgumentException("a riddle of conditions needs \"conditions\"");
                 for (JsonObject c : conditions) {
-                    if (!(c.has("block") || c.has("signal") || c.has("container") || c.has("player") || c.has("entity_item"))) {
-                        throw new IllegalArgumentException("a condition is block, signal, container, player or entity_item: " + c);
+                    if (!(c.has("block") || c.has("signal") || c.has("container") || c.has("player") || c.has("entity_item") || c.has("gift") || c.has("dug"))) {
+                        throw new IllegalArgumentException("a condition is block, signal, container, player, entity_item, gift or dug: " + c);
                     }
+                    if (c.has("gift") && !(r.get("gifts") instanceof JsonObject)) throw new IllegalArgumentException("a condition \"gift\" needs \"gifts\": {\"places\": [...], \"names\": {...}}");
                 }
             }
             case ANSWER -> {
@@ -741,10 +748,22 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
         for (String n : needed) if (!anchors.containsKey(n)) throw new IllegalArgumentException("the anchor " + n + " is not there (/kw event station anchor)");
         List<JsonArray> deposit = new ArrayList<>();
         if (r.get("deposit") instanceof JsonArray ds) for (JsonElement d : ds) deposit.add(d.getAsJsonArray());
+        Gifts gifts = null;
+        if (r.get("gifts") instanceof JsonObject go) {
+            List<JsonArray> places = new ArrayList<>();
+            go.getAsJsonArray("places").forEach(p -> places.add(p.getAsJsonArray()));
+            Map<String, List<String>> names = new LinkedHashMap<>();
+            Map<String, JsonElement> shown = new LinkedHashMap<>();
+            for (var e : go.getAsJsonObject("names").entrySet()) {
+                names.put(e.getKey(), strings(e.getValue().getAsJsonObject().get("also")));
+                shown.put(e.getKey(), e.getValue());
+            }
+            gifts = new Gifts(List.copyOf(places), names, shown);
+        }
         List<JsonElement> hints = r.has("hints") ? texts(r.get("hints")) : texts(r.get("hint"));
         return new Riddle(type, List.copyOf(pieces), answers, hints.isEmpty() ? null : hints.get(0), r.get("solution"), code, window, buttons, item, hide, target, plates,
                 count, List.copyOf(variants), strings(r.get("setup")), strings(r.get("reset")), List.copyOf(conditions), hold, hints, strings(r.get("on_solve")),
-                new Extra(r.get("goal"), r.has("progress") && r.get("progress").getAsBoolean(), List.copyOf(deposit)));
+                new Extra(r.get("goal"), r.has("progress") && r.get("progress").getAsBoolean(), List.copyOf(deposit), gifts, r.has("dig") ? r.get("dig").getAsString() : ""));
     }
 
     private static List<JsonElement> texts(JsonElement e) {

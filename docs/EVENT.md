@@ -230,7 +230,7 @@ solved with help), `on_solve` (commands run once when it is solved, a celebratio
 Conditions of `all` (positions from `origin`): `{"block": [x,y,z], "is": "minecraft:lever",
 "state": {"powered": "true"}}`, `{"signal": [x,y,z], "min": 8}`, `{"container": [x,y,z], "item":
 "minecraft:apple", "count": 2, "component": "..."}`, `{"player": "A", "area": [[x,y,z],[x,y,z]]}`
-(A, B, C, "B|C" for B or a third, or any), `{"entity_item": "minecraft:apple", "area": [...], "count": 1}`.
+(A, B, C, "B|C" for B or a third, or any), `{"entity_item": "minecraft:apple", "area": [...], "count": 1}`, `{"gift": "lotte", "item": "minecraft:cookie"}` (one of the presents of `gifts` is packed, holds that and has that person's name on it), `{"dug": [[x,y,z],[x,y,z]]}` (somebody dug there with the item of `dig`).
 
 Drawn anew for every visit and usable in pieces, hints, answers and conditions: `"code": 4`
 gives `{code}` and its digits `{c1}` to `{c9}`; `{mine}` and `{partner}` are the anchors given
@@ -247,13 +247,15 @@ What makes a puzzle easy to follow, on the riddle and all optional:
 
 | Key | Meaning |
 | --- | --- |
-| `goal` | one line that says what to do ("Vier Wünsche in den Briefkasten"), in the corner of the screen the whole visit |
+| `goal` | one line that says what to do ("Sechs Geschenke richtig packen"), in the corner of the screen the whole visit |
 | `progress` | `true`: the corner counts the conditions that hold ("Geschafft: 2 von 4") |
 | `deposit` | blocks (from `origin`) that take a wanted item by a right click with it in hand and put it into the container the conditions look into; anything else is refused and said so |
+| `gifts` | `{"places": [[x,y,z], ...], "names": {"lotte": {"de": "Lotte", "en": "Lotte", "also": ["Lotte"]}}}`: presents the players unpack (a right click, by anybody) and pack again with the present's own screen. Every packing is answered at once: right, wrong thing, unknown name, no name. A right one stays closed. Upper and lower case, words around the name ("for little Lotte") and small typos do not matter (one slip in a short name, two from six letters on); `also` lists everything that counts as the name. While such a riddle runs nobody can throw, drink or use up the things in hand |
+| `dig` | an item: a right click on soft ground with it in hand digs. Wrong places answer "nothing here" and make the digger wait three seconds |
 
 A piece is short: where, then what to do, at most 480 letters (a test holds the stations of the
 pack to it). A present of Supplementaries in a box unpacks by a right click into the hand; its
-screen for packing and naming never opens there.
+screen for packing and naming opens only for the presents of a riddle with `gifts`.
 
 A group is at its station only when the box is ready: it is held loaded from the moment the pair
 is formed until the visit ends, the setup waits until its entities are there too, and markers an

@@ -219,6 +219,8 @@ public final class Hunt {
         /** How many hints are there to take, how many were taken; when the last wrong answer came. */
         int hintsReady, hintsTaken;
         long lastWrong = Long.MIN_VALUE / 2;
+        /** Wrong answers so far: from the third on the wait is longer. */
+        int wrong;
         /** Who wants to go on without the solution; whether the group was told that it can. */
         final Set<String> skip = new HashSet<>();
         boolean skipTold;
@@ -670,7 +672,7 @@ public final class Hunt {
 
     public enum Answer { RIGHT, WRONG, NOT_TOGETHER, NO_STATION, NOT_IN_BOOK, COOLDOWN }
 
-    /** Milliseconds after a wrong answer before the next one counts. */
+    /** Milliseconds after a wrong answer before the next one counts; four times that after the third. */
     public static final long COOLDOWN = 5000;
 
     public Answer answer(String id, String text, long now) {
@@ -680,12 +682,13 @@ public final class Hunt {
         if (!m.together()) return Answer.NOT_TOGETHER;
         if (m.riddle().type() != EventData.Type.ANSWER) return Answer.NOT_IN_BOOK;
         // after a wrong answer the group waits a moment, so a small answer space is not simply tried through
-        if (now - m.lastWrong < COOLDOWN) return Answer.COOLDOWN;
+        if (now - m.lastWrong < (m.wrong < 3 ? COOLDOWN : COOLDOWN * 4)) return Answer.COOLDOWN;
         if (m.puzzle.answer(text)) {
             solve(m, now, false);
             return Answer.RIGHT;
         }
         m.lastWrong = now;
+        m.wrong++;
         for (Runner x : m.members) notes.add(new Note(Kind.WRONG, x.id, r.name + ": " + text));
         return Answer.WRONG;
     }

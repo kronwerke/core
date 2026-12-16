@@ -451,6 +451,22 @@ public final class EventTour {
         return out;
     }
 
+    /** What the present's own screen does on the server when its button is pressed (ServerBoundSetPresentPacket). */
+    private static String packScreen(ServerPlayer p, BlockPos pos, String name) {
+        var be = p.serverLevel().getBlockEntity(pos);
+        try {
+            for (var m : be.getClass().getMethods()) {
+                if (!m.getName().equals("updateState") || m.getParameterCount() != 5) continue;
+                m.invoke(be, true, name, p.getGameProfile().getName(), "", p);
+                p.doCloseContainer();
+                return null;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "das Geschenk lässt sich nicht packen: " + e;
+        }
+        return "das ist kein Geschenk";
+    }
+
     private static int[] ints(JsonArray a) {
         return new int[] {(int) Math.floor(Double.parseDouble(a.get(0).getAsString())), (int) Math.floor(Double.parseDouble(a.get(1).getAsString())), (int) Math.floor(Double.parseDouble(a.get(2).getAsString()))};
     }
@@ -530,6 +546,13 @@ public final class EventTour {
                 s.wait = 8;
                 int times = List.of("use", "frame").contains(w[1]) && w.length > 5 ? num(w[5]) : 1;
                 return ++s.count >= times ? "" : null;
+            }
+            case "pack" -> {
+                // "A pack 4 1 22 Lotte": its screen is open, the name written, the button pressed
+                if (!p.containerMenu.getClass().getSimpleName().equals("PresentContainerMenu")) return "das Geschenk ist nicht offen";
+                String why = packScreen(p, pos, line.trim().split("\\s+", 6)[5]);
+                s.wait = 10;
+                return why == null ? "" : why;
             }
             case "item" -> {
                 for (int i = 0; i < 9; i++) {

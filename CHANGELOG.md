@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.21
+
+- Winter hunt, a riddle with presents (`gifts`): the players unpack, sort, pack and name them in the present's own screen, and every packed one is answered with a sound and a line, right or wrong. Names may have typos and words around them.
+- A riddle with a shovel (`dig`): the treasure is dug up where the condition `dug` says.
+- After the third wrong typed answer the group waits 20 seconds instead of 5 before the next one counts.
+- The self-playing test packs presents (`pack`), and `/kw event station prove` checks that every wanted thing lies in the station and that the treasure's ground can be dug.
+
 ## 1.0.20
 
 - `/kw event try <station> <player> [<player>]`: two people at one station, at once and without the evening. With one name whoever gives the command plays with them. It works for everybody, also for who is on the `exclude` list, in creative or watching. `09.3` is the third variant, the first one named gets part A. When it is solved, skipped or ended with `/kw event try stop`, both are back where they were with their own inventory and game mode, with a line that says so, and station and hunt are as before. Who leaves in the middle gets their things at the next join.

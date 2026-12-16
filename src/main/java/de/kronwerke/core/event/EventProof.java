@@ -141,6 +141,7 @@ final class EventProof {
                         step = 0;
                         return;
                     }
+                    EventPuzzles.forget(p.station.id());
                     EventPuzzles.run(server, p.station, p.puzzle.setup());
                 }
                 case 1 -> {
@@ -150,6 +151,7 @@ final class EventProof {
                 case 2 -> {
                     after(level, p, f);
                     EventPuzzles.run(server, p.station, p.puzzle.reset());
+                    EventPuzzles.forget(p.station.id());
                 }
                 default -> {
                     step = 0;
@@ -209,8 +211,21 @@ final class EventProof {
 
     /** What players do about it: pull the levers, carry the items that lie in the station. */
     private static void act(ServerLevel level, Play p, Found f) {
-        for (JsonObject cond : things(p)) {
+        List<JsonObject> all = things(p), gifts = all.stream().filter(c -> c.has("gift")).toList();
+        // all of them out of the presents first, then packed for whoever they are for
+        for (JsonObject cond : gifts) {
+            String item = cond.get("item").getAsString();
+            if (take(level, p.station, item).isEmpty()) f.wrong.add(p.where + item + " liegt nirgends in der Station");
+        }
+        if (!gifts.isEmpty() && EventPuzzles.fulfil(level, p.station, null, gifts, u -> false) > 0) f.wrong.add(p.where + "nicht genug Geschenke für alle");
+        for (JsonObject cond : all) {
             if (EventPuzzles.holds(level, p.station, null, cond)) continue;
+            if (cond.has("gift")) continue;
+            if (cond.has("dug")) {
+                if (!EventPuzzles.diggable(level, p.station, cond)) f.wrong.add(p.where + "am Schatz ist kein Boden zum Graben");
+                EventPuzzles.fulfil(level, p.station, null, List.of(cond), u -> false);
+                continue;
+            }
             if (cond.has("block") && level.getBlockState(at(p, cond)).getBlock() instanceof LeverBlock lever) {
                 lever.pull(level.getBlockState(at(p, cond)), level, at(p, cond), null);
             } else if (cond.has("container")) {
@@ -231,7 +246,7 @@ final class EventProof {
         for (JsonObject cond : things(p)) {
             boolean lever = cond.has("block") && level.getBlockState(at(p, cond)).getBlock() instanceof LeverBlock;
             boolean carried = cond.has("container") && !p.puzzle.riddle.extra().deposit().isEmpty();
-            if ((lever || carried) && !EventPuzzles.holds(level, p.station, null, cond)) f.wrong.add(p.where + "gilt nicht, obwohl es getan ist: " + cond);
+            if ((lever || carried || cond.has("gift") || cond.has("dug")) && !EventPuzzles.holds(level, p.station, null, cond)) f.wrong.add(p.where + "gilt nicht, obwohl es getan ist: " + cond);
         }
     }
 
