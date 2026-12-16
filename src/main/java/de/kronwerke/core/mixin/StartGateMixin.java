@@ -30,6 +30,7 @@ public abstract class StartGateMixin {
         if (cir.getReturnValue() != null) return;
         Component reason = de.kronwerke.core.link.NetworkSync.refuseLogin(server, profile);
         if (reason == null) reason = StartGate.refuse(server, profile);
+        if (reason == null) reason = de.kronwerke.core.event.EventMode.refuse(server, profile);
         if (reason != null) cir.setReturnValue(reason);
     }
 }

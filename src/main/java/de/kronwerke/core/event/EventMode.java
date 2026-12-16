@@ -520,6 +520,23 @@ public final class EventMode {
         return !excluded(p);
     }
 
+    /**
+     * The evening's door: until the time in event.json ("opens", like 2026-12-18T19:30) only
+     * operators and the names in exclude get in, everybody else on the whitelist reads when.
+     */
+    public static Component refuse(MinecraftServer s, com.mojang.authlib.GameProfile who) {
+        String opens = hunt == null ? "" : hunt.rules().opens();
+        if (opens.isEmpty() || s.getPlayerList().isOp(who) || de.kronwerke.core.season.StartGate.passed(opens)) return null;
+        for (String n : hunt.rules().exclude()) if (n.equalsIgnoreCase(who.getName())) return null;
+        String[] when = de.kronwerke.core.season.StartGate.when(opens);
+        return Component.empty()
+                .append(Component.literal(title("de").equals(title("en")) ? title("de") : title("de") + " / " + title("en")).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
+                .append("\n\n")
+                .append(Text.t("event.opens", "Die Tür geht auf " + when[0] + ".", when[0], when[1]).withStyle(ChatFormatting.WHITE))
+                .append("\n")
+                .append(Text.t("event.opens.listed", "Du stehst auf der Liste, bis dann!").withStyle(ChatFormatting.GRAY));
+    }
+
     /** A name on the list of those who run the evening (exclude in event.json): never in the hunt, in whatever mode. */
     static boolean excluded(ServerPlayer p) {
         if (hunt != null) for (String n : hunt.rules().exclude()) if (n.equalsIgnoreCase(p.getGameProfile().getName())) return true;
@@ -1248,6 +1265,22 @@ public final class EventMode {
             o.addProperty("piece", piece(r, lang));
             EventData.Piece pd = m.together() ? pieceDef(r) : null;
             if (pd != null && !pd.give().isEmpty()) o.addProperty("piece_item", pd.give());
+            if (pd != null) {
+                // the lines of the piece that stand for a condition: boxes in the book, ticked when it holds
+                String text = piece(r, lang);
+                JsonArray tasks = new JsonArray(), done = new JsonArray();
+                for (JsonObject c : m.puzzle().conditions()) {
+                    if (!c.has("line")) continue;
+                    String line = fill(m, r, new com.google.gson.JsonPrimitive("{" + c.get("line").getAsString() + "}"), lang);
+                    if (!text.contains("- " + line)) continue;
+                    tasks.add(line);
+                    if (EventPuzzles.doneLines(m.place().def.id()).contains(c.get("line").getAsString())) done.add(line);
+                }
+                if (!tasks.isEmpty()) {
+                    o.add("tasks", tasks);
+                    o.add("done", done);
+                }
+            }
             if (m.together()) {
                 EventData.Extra ex = m.riddle().extra();
                 if (ex.goal() != null) o.addProperty("goal", fill(m, r, ex.goal(), lang));

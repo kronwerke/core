@@ -158,6 +158,7 @@
     "ClientReadTimeoutMixin",
     "CreativeTabsAccessor",
     "JourneyMapListenerMixin",
+    "JourneyMapMinimapMixin",
     "OreVeinsOverlayMixin",
     "GuiTitleAccessor",
     "VersionLabelLoadingMixin"

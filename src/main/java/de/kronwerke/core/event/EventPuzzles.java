@@ -179,6 +179,19 @@ public final class EventPuzzles {
     private static final Set<String> unreadable = new HashSet<>();
 
     /** {how many hold, of how many} for the corner of the screen, or null. */
+    /** Per station the lines of the riddle's texts whose condition holds ("line" of a condition): the book strikes them through. */
+    private static final Map<String, Set<String>> doneLines = new HashMap<>();
+
+    static Set<String> doneLines(String station) {
+        return doneLines.getOrDefault(station, Set.of());
+    }
+
+    private static Set<String> linesDone(ServerLevel level, EventData.Station s, Hunt.Meeting m) {
+        Set<String> out = new HashSet<>();
+        for (JsonObject c : m.puzzle().conditions()) if (c.has("line") && holds(level, s, m, c)) out.add(c.get("line").getAsString());
+        return out;
+    }
+
     static int[] progress(String station) {
         return progress.get(station);
     }
@@ -193,6 +206,7 @@ public final class EventPuzzles {
         setUp.clear();
         dug.clear();
         dugAt.clear();
+        doneLines.clear();
         // the meetings are counted from the start again: without this a station solved before is not opened the next time
         celebrated.clear();
         puzzles.clear();
@@ -244,6 +258,7 @@ public final class EventPuzzles {
 
     static void forget(String station) {
         dug.remove(station);
+        doneLines.remove(station);
         EventGifts.forget(station);
     }
 
@@ -341,6 +356,11 @@ public final class EventPuzzles {
                 int[] n = count(level, s, m);
                 boolean all = n[0] == n[1];
                 if (pz.riddle.extra().progress() && !java.util.Arrays.equals(n, progress.put(s.id(), n))) EventMode.dirty(m);
+                Set<String> lines = linesDone(level, s, m);
+                if (!lines.equals(doneLines(s.id()))) {
+                    doneLines.put(s.id(), lines);
+                    EventMode.dirty(m);
+                }
                 long now = server.getTickCount();
                 if (!all) {
                     holding.remove(s.id());

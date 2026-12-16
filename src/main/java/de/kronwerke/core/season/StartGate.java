@@ -51,7 +51,7 @@ public final class StartGate {
                 .append(Text.t("gate.listed", "Du stehst auf der Whitelist, bis dann!").withStyle(ChatFormatting.GRAY));
     }
 
-    static boolean passed(String iso) {
+    public static boolean passed(String iso) {
         try {
             return !LocalDateTime.parse(iso).atZone(KronwerkeConfig.zone()).toInstant().isAfter(java.time.Instant.now());
         } catch (DateTimeParseException e) {
@@ -63,13 +63,19 @@ public final class StartGate {
     private static final DateTimeFormatter EN = DateTimeFormatter.ofPattern("'on' EEEE, d MMMM yyyy, 'at' h a", Locale.ENGLISH);
 
     /** The start in German and in English, for the two lang files; English with the zone's short name of that day (CET or CEST). */
-    static String[] when(String iso) {
+    public static String[] when(String iso) {
+        return when(iso, KronwerkeConfig::zone);
+    }
+
+    static String[] when(String iso, java.util.function.Supplier<java.time.ZoneId> in) {
         try {
             LocalDateTime t = LocalDateTime.parse(iso);
             String de = DE.format(t);
             if (t.getMinute() != 0) de = de.replace(" Uhr", ":" + String.format("%02d", t.getMinute()) + " Uhr");
-            String zone = DateTimeFormatter.ofPattern("zzz", Locale.ENGLISH).format(t.atZone(KronwerkeConfig.zone()));
-            return new String[]{de, EN.format(t).replace("AM", "am").replace("PM", "pm") + " " + zone};
+            String zone = DateTimeFormatter.ofPattern("zzz", Locale.ENGLISH).format(t.atZone(in.get()));
+            String en = EN.format(t);
+            if (t.getMinute() != 0) en = en.replaceFirst(" (AM|PM)$", ":" + String.format("%02d", t.getMinute()) + " $1");
+            return new String[]{de, en.replace("AM", "am").replace("PM", "pm") + " " + zone};
         } catch (DateTimeParseException e) {
             // no date set: say so instead of guessing one
             return new String[]{"bald", "soon"};

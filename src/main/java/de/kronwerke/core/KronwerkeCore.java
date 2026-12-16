@@ -188,6 +188,7 @@ public class KronwerkeCore {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
+        de.kronwerke.core.command.ClearPlayerCommand.register(event);
         if (Role.main()) KwCommand.register(event.getDispatcher());
         else KwCommand.registerSide(event.getDispatcher());
         de.kronwerke.core.tab.TagCommand.register(event.getDispatcher());

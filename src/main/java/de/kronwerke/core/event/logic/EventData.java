@@ -113,9 +113,9 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
     public record Rules(JsonElement title, int minutes, int finaleAt, int trioAfter, int trioWindow, int arriveTimeout, int travelTimeout, int hintAfter,
             int hint2After, int solutionAfter, int repeatAfter, int revisitAfter, int afkAfter, int minRide, int rideMax, int holdMax, int boardTimeout, int lobbyBoardTimeout,
             String pieceItem, List<String> onStart, Pos lobby, List<String> exclude, boolean bench, int planned, boolean voice, boolean scenery, double sceneSpeed, CarShape car,
-            String carTemplate, String lobbyTemplate, int skipAfter) {
+            String carTemplate, String lobbyTemplate, int skipAfter, String opens) {
         public static final Rules DEFAULT = new Rules(new JsonPrimitive("Winterjagd"), 90, 75, 20, 60, 90, 360, 240, 360, 480, 180, 90, 120, 30, 120, 90, 60, 120,
-                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT, "kwevent:car", "kwevent:lobby", 150);
+                "minecraft:amethyst_shard", List.of(), null, List.of(), true, 16, true, true, 12, CarShape.DEFAULT, "kwevent:car", "kwevent:lobby", 150, "");
 
         public static Rules parse(JsonObject o) {
             Rules d = DEFAULT;
@@ -141,7 +141,7 @@ public record EventData(Rules rules, List<Station> stations, Trains trains, Trea
                     !o.has("voice") || o.get("voice").getAsBoolean(), !o.has("scenery") || o.get("scenery").getAsBoolean(),
                     o.has("scenery_speed") ? Math.max(1, Math.min(60, o.get("scenery_speed").getAsDouble())) : d.sceneSpeed, car,
                     o.has("car_template") ? o.get("car_template").getAsString() : d.carTemplate, o.has("lobby_template") ? o.get("lobby_template").getAsString() : d.lobbyTemplate,
-                    num(o, "skip_after", d.skipAfter, 0, 7200));
+                    num(o, "skip_after", d.skipAfter, 0, 7200), o.has("opens") ? o.get("opens").getAsString().trim() : d.opens);
         }
 
         private static int num(JsonObject o, String key, int def, int min, int max) {

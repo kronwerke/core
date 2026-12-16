@@ -46,6 +46,24 @@ final class EventGifts {
     private EventGifts() {
     }
 
+    /** Presents packed a moment ago, and how many looks from now their picture is sent once more. */
+    private static final Map<BlockPos, Integer> again = new HashMap<>();
+
+    /**
+     * A packed present kept its open look in some players' games although the server had closed
+     * it. Its state is sent again: the other one first and then the true one, in one go, so the
+     * player's game draws that part of the world anew whatever it believed before.
+     */
+    private static void show(ServerLevel level, BlockPos pos) {
+        BlockState st = level.getBlockState(pos);
+        var other = new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, packed(st, !packed(st)));
+        var real = new net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket(pos, st);
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) > 64 * 64) continue;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundBundlePacket(List.of(other, real)));
+        }
+    }
+
     static void forget(String station) {
         seen.keySet().removeIf(k -> k.startsWith(station + "|"));
     }
@@ -151,6 +169,11 @@ final class EventGifts {
         List<JsonObject> all = m.puzzle().conditions();
         for (JsonArray a : g.places()) {
             BlockPos pos = EventPuzzles.rel(s, a);
+            Integer left = again.remove(pos);
+            if (left != null) {
+                show(level, pos);
+                if (left > 1) again.put(pos, left - 1);
+            }
             String key = s.id() + "|" + pos.toShortString();
             boolean closed = packed(level.getBlockState(pos));
             String name = closed ? recipient(level, pos) : "";
@@ -159,6 +182,7 @@ final class EventGifts {
             String was = seen.put(key, now);
             // as they lay there when the visit began: nobody packed those
             if (was == null || was.equals(now) || !closed) continue;
+            again.put(pos, 4);
             String who = Names.match(name, g.names());
             boolean right = false, done = false;
             int n = 0, of = 0;

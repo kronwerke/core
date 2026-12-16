@@ -170,7 +170,7 @@ final class JournalPages {
     }
 
     /** An ink frame with a wash in it, filled as far as frac. */
-    private void bar(GuiGraphics g, int x0, int y, int x1, double frac, boolean done) {
+    static void bar(GuiGraphics g, int x0, int y, int x1, double frac, boolean done) {
         g.blitSprite(JournalBook.sprite("bar_frame"), x0, y, x1 - x0, 7);
         int inner = x1 - x0 - 2;
         int fill = (int) Math.round(inner * Math.max(0, Math.min(1, frac)));

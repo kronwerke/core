@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.22
+
+- Winter hunt, the book set anew: the place on a marked strip, numbered steps, lists with their keywords in blue, boxes that are ticked and struck through once done (a condition's `line`). What to do, how much is done, the partner, the hints and the faces of everybody met stand on the left page.
+- No minimap during the hunt: it lay over the corner with the task and showed the stations from above. JourneyMap itself stays as it is.
+- `opens` in event.json: until that time only the team gets onto the event server, everybody else on the whitelist reads when the door opens. The English time of a closed door names its minutes.
+- A present the players packed is shown closed again in every player's game, whatever it believed before.
+- `/kw admin clear <player>` (operators of level 3): a player who is not online begins anew on this server. Inventory, place, advancements, statistics, quests and the villagers' book are set aside in `kronwerke/cleared`, nothing is deleted.
+
 ## 1.0.21
 
 - Winter hunt, a riddle with presents (`gifts`): the players unpack, sort, pack and name them in the present's own screen, and every packed one is answered with a sound and a line, right or wrong. Names may have typos and words around them.

@@ -171,6 +171,7 @@ All keys are optional; these are the defaults (seconds unless named otherwise).
 | `car_template` / `lobby_template` | kwevent:car / kwevent:lobby | the structures `car place` and `lobby place` build |
 | `lobby` | none | the lobby spawn; its `dim` is the default dimension of every position |
 | `exclude`, `bench`, `on_start`, `stations_planned` | | as before |
+| `opens` | | when the door opens, like `2026-12-18T19:30` (Berlin time): until then only operators and the names in `exclude` get in, everybody else on the whitelist reads when. Empty: open at once |
 
 For a test with four to six players, `"repeat_after": 60` keeps the rides short (with five or
 six everybody has met everybody after half an hour).
@@ -249,6 +250,7 @@ What makes a puzzle easy to follow, on the riddle and all optional:
 | --- | --- |
 | `goal` | one line that says what to do ("Sechs Geschenke richtig packen"), in the corner of the screen the whole visit |
 | `progress` | `true`: the corner counts the conditions that hold ("Geschafft: 2 von 4") |
+| `line` (on a condition) | the name of one of the variant's `texts`: where that text stands in a piece as a line of its own (`- {r1}`), the book shows a box before it, ticks it and strikes the line through once the condition holds |
 | `deposit` | blocks (from `origin`) that take a wanted item by a right click with it in hand and put it into the container the conditions look into; anything else is refused and said so |
 | `gifts` | `{"places": [[x,y,z], ...], "names": {"lotte": {"de": "Lotte", "en": "Lotte", "also": ["Lotte"]}}}`: presents the players unpack (a right click, by anybody) and pack again with the present's own screen. Every packing is answered at once: right, wrong thing, unknown name, no name. A right one stays closed. Upper and lower case, words around the name ("for little Lotte") and small typos do not matter (one slip in a short name, two from six letters on); `also` lists everything that counts as the name. While such a riddle runs nobody can throw, drink or use up the things in hand |
 | `dig` | an item: a right click on soft ground with it in hand digs. Wrong places answer "nothing here" and make the digger wait three seconds |
