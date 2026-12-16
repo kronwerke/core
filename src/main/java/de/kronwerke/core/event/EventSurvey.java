@@ -74,6 +74,10 @@ public final class EventSurvey {
     }
 
     static void clear() {
+        for (Job j : jobs) {
+            Scene s = j instanceof Build b ? b.scene : j instanceof Compare k ? k.scene : null;
+            if (s != null) s.release();
+        }
         jobs.clear();
         asked = null;
         waited = 0;
@@ -197,7 +201,8 @@ public final class EventSurvey {
         final Pos origin;
         final List<EventData.Car> cars;
         Deque<String> lines;
-        int pieces, failed;
+        Scene scene;
+        int pieces, failed, gone;
         final List<String> why = new ArrayList<>();
 
         Build(String id, String build, Pos origin, List<EventData.Car> cars) {
@@ -217,6 +222,18 @@ public final class EventSurvey {
                     return true;
                 }
                 lines = new ArrayDeque<>(l);
+                scene = new Scene(level, server, origin, l);
+                return false;
+            }
+            // the old pictures, figures and markers go first, whoever set them and wherever: a function's own kill
+            // finds nothing in chunks that are not loaded yet, and every build put another set over the last one
+            if (gone == 0) {
+                if (!scene.ready()) return false;
+                for (var e : scene.deco()) {
+                    e.discard();
+                    gone++;
+                }
+                gone++;
                 return false;
             }
             BlockPos o = BlockPos.containing(origin.x(), origin.y(), origin.z());
@@ -228,8 +245,8 @@ public final class EventSurvey {
                         if (err != null) why.add(err);
                     }
                     EventTrains.forgetDoors();
-                    level.getEntities(net.minecraft.world.entity.EntityType.SNOW_GOLEM, e -> Math.abs(e.getX() - o.getX()) < 260 && Math.abs(e.getZ() - o.getZ()) < 260).forEach(net.minecraft.world.entity.Entity::discard);
-                    say(id + ": gebaut aus " + pieces + " Stücken, " + cars.size() + " Wagen" + (failed == 0 && why.isEmpty() ? "" : ", NICHT gesetzt: " + failed + " " + why));
+                    scene.release();
+                    say(id + ": gebaut aus " + pieces + " Stücken, " + cars.size() + " Wagen, vorher " + (gone - 1) + " Bilder und Figuren entfernt" + (failed == 0 && why.isEmpty() ? "" : ", NICHT gesetzt: " + failed + " " + why));
                     return true;
                 }
                 Matcher m = PLACE.matcher(line);
@@ -261,6 +278,53 @@ public final class EventSurvey {
         }
     }
 
+    /** The chunks a build function fills, held with their entities while somebody works on them. */
+    private static final class Scene {
+        private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> HELD =
+                net.minecraft.server.level.TicketType.create("kronwerke_scene", java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong));
+        final ServerLevel level;
+        final net.minecraft.world.phys.AABB box;
+        final List<net.minecraft.world.level.ChunkPos> chunks = new ArrayList<>();
+        int asked;
+
+        Scene(ServerLevel level, MinecraftServer server, Pos origin, List<String> lines) {
+            this.level = level;
+            BlockPos o = BlockPos.containing(origin.x(), origin.y(), origin.z());
+            net.minecraft.world.phys.AABB b = new net.minecraft.world.phys.AABB(o);
+            for (String l : lines) {
+                Matcher m = PLACE.matcher(l);
+                if (!m.matches()) continue;
+                CompoundTag t = Compare.file(server, m.group(1));
+                if (t == null) continue;
+                ListTag size = t.getList("size", Tag.TAG_INT);
+                BlockPos at = o.offset(Compare.n(m.group(2)), Compare.n(m.group(3)), Compare.n(m.group(4)));
+                b = b.minmax(new net.minecraft.world.phys.AABB(at.getX(), at.getY(), at.getZ(), at.getX() + size.getInt(0), at.getY() + size.getInt(1), at.getZ() + size.getInt(2)));
+            }
+            box = b;
+            for (int x = (int) b.minX >> 4; x <= (int) b.maxX >> 4; x++) for (int z = (int) b.minZ >> 4; z <= (int) b.maxZ >> 4; z++) chunks.add(new net.minecraft.world.level.ChunkPos(x, z));
+            for (var c : chunks) level.getChunkSource().addRegionTicket(HELD, c, 1, c);
+        }
+
+        /** Whether all entities are there; after half a minute it is as good as it gets. */
+        boolean ready() {
+            if (++asked > 30) return true;
+            for (var c : chunks) if (!level.areEntitiesLoaded(c.toLong())) return false;
+            return true;
+        }
+
+        /** What a build sets besides blocks: pictures, frames, figures, markers, and what lies about. */
+        List<net.minecraft.world.entity.Entity> deco() {
+            return level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box.inflate(1), e -> e instanceof net.minecraft.world.entity.decoration.HangingEntity
+                    || e instanceof net.minecraft.world.entity.decoration.ArmorStand || e instanceof net.minecraft.world.entity.Display || e instanceof net.minecraft.world.entity.Marker
+                    || e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart
+                    || e instanceof net.minecraft.world.entity.animal.SnowGolem);
+        }
+
+        void release() {
+            for (var c : chunks) level.getChunkSource().removeRegionTicket(HELD, c, 1, c);
+        }
+    }
+
     /** The commands of a function of the datapacks, without its comments; null when there is none. */
     private static List<String> function(MinecraftServer server, String name) {
         ResourceLocation f = ResourceLocation.tryParse(name);
@@ -287,6 +351,7 @@ public final class EventSurvey {
         final String id, build;
         final Pos origin;
         Deque<Piece> pieces;
+        Scene scene;
         long blocks, wrong;
         final Map<String, Integer> kinds = new HashMap<>();
         final Map<String, List<BlockPos>> where = new HashMap<>();
@@ -317,12 +382,18 @@ public final class EventSurvey {
                     Matcher m = PLACE.matcher(l);
                     if (m.matches()) pieces.add(new Piece(m.group(1), n(m.group(2)), n(m.group(3)), n(m.group(4))));
                 }
+                ServerLevel level = EventTrains.level(server, origin.dim());
+                if (level != null) scene = new Scene(level, server, origin, lines);
                 return pieces.isEmpty();
             }
             Piece p = pieces.poll();
             if (p == null) {
+                if (scene != null && !scene.ready()) return false;
+                List<String> hung = scene == null ? List.of() : hangings(scene, BlockPos.containing(origin.x(), origin.y(), origin.z()));
+                if (scene != null) scene.release();
                 StringBuilder b = new StringBuilder(id + ": " + wrong + " von " + blocks + " Blöcken anders als im Bau");
                 for (String w : worst) b.append("\n  Stück ").append(w);
+                hung.forEach(l -> b.append("\n  ").append(l));
                 unknown.forEach((k, n) -> b.append("\n  kennt das Spiel nicht: ").append(n).append("x ").append(k));
                 kinds.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(14).forEach(e -> {
                     b.append("\n  ").append(e.getValue()).append("x ").append(e.getKey()).append(", bei");
@@ -391,6 +462,30 @@ public final class EventSurvey {
                 if (p == null || p.getValue(props.getString(k)).isEmpty()) return name + "[" + k + "=" + props.getString(k) + "]";
             }
             return null;
+        }
+
+        /** Frames and pictures: how many, and which hang twice, in a block or on nothing (theirs are fixed, so the game leaves them floating). */
+        private static List<String> hangings(Scene s, BlockPos o) {
+            List<String> out = new ArrayList<>();
+            Set<String> there = new HashSet<>();
+            int n = 0;
+            for (var e : s.deco()) {
+                if (!(e instanceof net.minecraft.world.entity.decoration.HangingEntity h)) continue;
+                n++;
+                BlockPos at = h.getPos(), q = at.subtract(o);
+                String where = "Rahmen bei " + q.getX() + " " + q.getY() + " " + q.getZ();
+                if (!there.add(at.toShortString() + h.getDirection())) out.add(where + ": doppelt");
+                BlockPos wall = at.relative(h.getDirection().getOpposite());
+                if (s.level.getBlockState(at).isCollisionShapeFullBlock(s.level, at)) out.add(where + ": steckt in " + name(s.level.getBlockState(at)));
+                else if (!s.level.getBlockState(wall).isFaceSturdy(s.level, wall, h.getDirection(), net.minecraft.world.level.block.SupportType.CENTER)) out.add(where + ": hängt in der Luft, dahinter " + name(s.level.getBlockState(wall)));
+            }
+            int bad = out.size();
+            if (bad > 12) {
+                out.subList(12, bad).clear();
+                out.add("und " + (bad - 12) + " weitere");
+            }
+            out.add(0, n + " Rahmen, " + bad + " davon falsch");
+            return out;
         }
 
         private static CompoundTag file(MinecraftServer server, String template) {

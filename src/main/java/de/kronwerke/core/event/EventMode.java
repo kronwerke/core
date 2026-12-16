@@ -110,6 +110,7 @@ public final class EventMode {
             EventCast.tick(e.getServer());
             EventProof.tick(e.getServer());
             EventTour.tick(e.getServer());
+            EventTry.tick(e.getServer());
             EventSurvey.tick(e.getServer());
             int t = e.getServer().getTickCount();
             if (t % 20 == 0) second();
@@ -119,7 +120,10 @@ public final class EventMode {
             if (t % 5 == 1 && !stopped) EventFence.tick(e.getServer(), hunt);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) joined(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                joined(p);
+                EventTry.giveBack(p);
+            }
         });
         // /reload: the datapacks' stations, scenery and treasure are read again
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) -> {
@@ -335,6 +339,7 @@ public final class EventMode {
         EventCast.clear();
         EventProof.clear();
         EventTour.clear();
+        EventTry.clear();
         EventSurvey.clear();
         EventFence.clear();
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
@@ -446,6 +451,9 @@ public final class EventMode {
         stopped = true;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             takeBack(p, true);
+            Runner r = hunt.runner(p.getUUID().toString());
+            // the treasure's present stays with them, the evening was over
+            if (r != null && r.online() && hunt.phase() != Hunt.Phase.DONE) strip(p, false);
             if (adventure.remove(p.getUUID()) && p.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.ADVENTURE) p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         }
         for (ServerBossEvent b : bars.values()) b.removeAllPlayers();
@@ -463,6 +471,7 @@ public final class EventMode {
         EventPlay.reset();
         EventPuzzles.endAll(server, hunt);
         EventVoice.clear();
+        hunt.manual = false;
         hunt.reset(clock);
         clock = 0;
         paused = false;
@@ -471,6 +480,8 @@ public final class EventMode {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             takeBack(p, true);
             tracks.remove(p.getUUID());
+            Runner r = hunt.runner(p.getUUID().toString());
+            if (r != null && r.online()) strip(p, false);
             if (participant(p)) joined(p);
         }
         if (wasStopped && hunt.rules().bench()) EventBench.start(server, phaseName());
@@ -479,7 +490,8 @@ public final class EventMode {
     }
 
     public static void save() {
-        if (hunt == null) return;
+        // a test and a try are nobody's evening: after a restart the hunt is as it was before them
+        if (hunt == null || EventTour.running() || EventTry.on()) return;
         JsonObject o = new JsonObject();
         o.add("hunt", hunt.save(clock));
         o.addProperty("clock", clock);
@@ -500,6 +512,8 @@ public final class EventMode {
     /** A player with a game who plays: not a camera, not a machine, not watching, not on the list of those who run the evening. */
     static boolean participant(ServerPlayer p) {
         if (p instanceof net.neoforged.neoforge.common.util.FakePlayer || p.connection == null) return false;
+        // two people try a station out: they play, whoever they are, and nobody else
+        if (EventTry.on()) return EventTry.in(p);
         // the test's bots: the stand-ins that solve by themselves, and the ones played through /kw play like anybody
         if (p instanceof de.kronwerke.core.loadtest.LoadBot) return EventBots.is(p) || EventPlay.is(p);
         if (de.kronwerke.core.camera.Camera.is(p) || p.isSpectator()) return false;
@@ -528,6 +542,7 @@ public final class EventMode {
         t.lastView = "";
         bar(p);
         // whoever comes (back) during the evening starts in the lobby
+        if (EventTry.on()) return;
         Pos lobby = hunt.rules().lobby();
         // players come into the server's own world: whoever plays is taken to the lobby of the event world, also when they come back
         if (lobby != null && r.inLobby() && !pos(p).within(lobby, 48)) {
@@ -540,13 +555,15 @@ public final class EventMode {
         notes();
     }
 
-    private static void left(ServerPlayer p) {
+    static void left(ServerPlayer p) {
         if (hunt == null) return;
         Runner r = hunt.runner(p.getUUID().toString());
         EventVoice.forget(p.getUUID());
         if (r == null) return;
+        boolean was = r.online();
         hunt.leave(r.id, clock);
         takeBack(p, true);
+        if (was && hunt.phase() != Hunt.Phase.DONE) strip(p, false);
         for (ServerBossEvent b : bars.values()) b.removePlayer(p);
         tracks.remove(p.getUUID());
         notes();
@@ -791,6 +808,7 @@ public final class EventMode {
                 MutableComponent who = names(hunt.partners(r));
                 String station = m == null ? "" : Texts.pick(m.place().def.name(), lang);
                 List<Runner> ps = hunt.partners(r);
+                if (EventTry.on()) break;
                 title(p, Text.t("event.title.paired", "Neuer Partner"), ps.size() == 1 ? gold(ps.get(0).name) : Text.t("event.title.trio", "Ihr seid zu dritt"));
                 t.titled = System.currentTimeMillis();
                 p.sendSystemMessage(line(Text.t(n.kind() == Kind.TRIO ? "event.trio" : "event.paired",
@@ -800,6 +818,8 @@ public final class EventMode {
             }
             case TRIO_JOINED -> p.sendSystemMessage(line(Text.t("event.trio.joined", "%s kommt dazu, ihr seid zu dritt.", gold(n.text()))));
             case BOARD -> {
+                // tried out alone: no train waits, they are brought back in a moment
+                if (EventTry.on()) break;
                 boolean lobby = n.text().equals("lobby");
                 p.sendSystemMessage(line(Text.t(lobby ? "event.board.lobby" : "event.board", lobby ? "Dein Zug wartet am Bahnsteig. Steig ein!" : "Die Tür ist offen. Steig in den Zug!")));
                 if (System.currentTimeMillis() - t.titled > 3000) {
@@ -813,6 +833,7 @@ public final class EventMode {
                 EventData.Station left = hunt.data().station(parts[0]);
                 if (left != null) takeItems(p, left.meta().takeBack());
                 takeBack(p, false);
+                strip(p, true);
                 Car from = parts[0].equals("lobby") ? lobbyCarOf(p) : car(parts[0]);
                 Car to = travelCar(Integer.parseInt(parts[1]));
                 EventTrains.move(p, from, to, shape, null);
@@ -835,6 +856,8 @@ public final class EventMode {
                 sound(p, SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f);
             }
             case TOGETHER -> {
+                // nothing from the station before helps at this one
+                strip(p, true);
                 give(p, r);
                 // a box split in halves: each steps out on their own side
                 EventData.Spawn sp = m == null ? null : spawn(m, r);
@@ -1078,9 +1101,57 @@ public final class EventMode {
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Runner r = hunt.runner(e.getKey().toString());
             if (p == null || r == null || !r.inLobby()) continue;
+            strip(p, true);
             var inv = p.getInventory();
             for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty() && !isMarked(inv.getItem(i))) inv.setItem(i, ItemStack.EMPTY);
         }
+    }
+
+    /** No open screen, nothing in the crafting grid or on the mouse: it goes back into the inventory, where it is seen. */
+    static void closeAll(ServerPlayer p) {
+        if (p.containerMenu != p.inventoryMenu) p.closeContainer();
+        p.inventoryMenu.removed(p);
+    }
+
+    /**
+     * Empty hands: everything goes that the hunt did not mark, whatever station it came from, also
+     * what was crafted from it, lay in the crafting grid or in a pot that was still open. On a
+     * server that has the hunt beside a world of its own only what is listed (take_back) goes.
+     */
+    static void strip(ServerPlayer p, boolean keepMarked) {
+        if (!de.kronwerke.core.link.Role.standalone() || EventBots.is(p)) return;
+        closeAll(p);
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty() && !(keepMarked && isMarked(inv.getItem(i)))) inv.setItem(i, ItemStack.EMPTY);
+        p.inventoryMenu.broadcastChanges();
+    }
+
+    /** What somebody has now is theirs, the emptying after a join passes them by. */
+    static void keepHands(ServerPlayer p) {
+        emptyAt.remove(p.getUUID());
+        adventure.remove(p.getUUID());
+    }
+
+    /** The mode a player chose: the adventure the hunt put them into is not theirs. */
+    static net.minecraft.world.level.GameType ownMode(ServerPlayer p) {
+        var now = p.gameMode.getGameModeForPlayer();
+        return now == net.minecraft.world.level.GameType.ADVENTURE && adventure.contains(p.getUUID()) ? net.minecraft.world.level.GameType.SURVIVAL : now;
+    }
+
+    /** EventTry: these players at that station now, without the evening and its trains; null when it worked, else why not. */
+    static String tryOut(List<String> ids, String station) {
+        paused = false;
+        stopped = false;
+        clock = 0;
+        lastReal = System.currentTimeMillis();
+        hunt.manual = true;
+        hunt.start(clock);
+        seen = hunt.phase();
+        switchLogicOn();
+        String why = hunt.visit(ids, station, clock);
+        notes();
+        dirtyAll();
+        return why;
     }
 
     /** Takes back what the hunt handed out for a station; with all, the last piece too. */

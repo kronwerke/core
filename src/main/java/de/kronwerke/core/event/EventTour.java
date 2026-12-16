@@ -121,6 +121,7 @@ public final class EventTour {
             finish("abgebrochen");
             return 1;
         }
+        if (EventTry.on()) return fail(s, "Es wird gerade eine Station ausprobiert. Beenden: /kw event try stop");
         if (running) return fail(s, "Es läuft schon ein Testlauf (" + done.size() + " fertig, " + (todo.size() + now.size()) + " stehen aus).");
         Hunt h = EventMode.hunt();
         for (Runner r : h.runners()) {
@@ -145,9 +146,9 @@ public final class EventTour {
         todo.clear();
         todo.addAll(all);
         EventMode.reset();
+        running = true;
         EventMode.begin();
         h.manual = true;
-        running = true;
         asked = s;
         s.sendSuccess(() -> Component.literal("Testlauf: " + todo.size() + " Besuche, immer ein Paar zu Fuß und mit der Maus. Das Ergebnis kommt von selbst, zwischendurch mit /kw event test run result."), false);
         return 1;

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.20
+
+- `/kw event try <station> <player> [<player>]`: two people at one station, at once and without the evening. With one name whoever gives the command plays with them. It works for everybody, also for who is on the `exclude` list, in creative or watching. `09.3` is the third variant, the first one named gets part A. When it is solved, skipped or ended with `/kw event try stop`, both are back where they were with their own inventory and game mode, with a line that says so, and station and hunt are as before. Who leaves in the middle gets their things at the next join.
+- Empty hands between stations: at every departure, arrival, reset and leave the whole inventory goes, also what lay in the crafting grid, on the mouse or in an open pot, and not only what a station lists. What a pair dropped is gone with them.
+- `/kw event station build` takes the old frames, pictures, figures and markers away before it builds, in loaded chunks. Every build had hung another set of item frames over the last one, and an older one a block beside it, in the air or in the wall.
+- `/kw event station compare` looks at the frames too: how many, and which hang twice, in a block or on nothing.
+- A test run or a try is not written into the state of the evening: after a restart in the middle the hunt is as it was before.
+
 ## 1.0.19
 
 - After `/kw event reset` a station whose visit had the same number as one solved before did not run its `on_solve`: the gates of station 05 stayed shut behind the players. The list of solved visits is cleared with the reset.

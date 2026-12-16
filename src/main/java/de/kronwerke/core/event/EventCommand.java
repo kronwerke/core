@@ -128,6 +128,17 @@ public final class EventCommand {
                                                         IntegerArgumentType.getInteger(c, "height"), IntegerArgumentType.getInteger(c, "depth"))))))))))
                 .then(Commands.literal("tp").then(Commands.argument("where", StringArgumentType.word()).executes(c -> EventSetup.tp(c))))
                 .then(Commands.literal("treasure").then(Commands.literal("here").executes(EventCommand::treasureHere)))
+                // two people at a station, without the evening: also those who run it (exclude) and in creative
+                .then(Commands.literal("try")
+                        .then(Commands.literal("stop").executes(EventTry::stop))
+                        .then(Commands.argument("station", StringArgumentType.word())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(EventMode.on() ? EventMode.hunt().data().stations().stream().map(x -> x.id()).toList() : List.of(), b))
+                                .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                        .executes(c -> EventTry.start(c, StringArgumentType.getString(c, "station"), c.getSource().getPlayerOrException(),
+                                                net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player")))
+                                        .then(Commands.argument("other", net.minecraft.commands.arguments.EntityArgument.player())
+                                                .executes(c -> EventTry.start(c, StringArgumentType.getString(c, "station"), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player"),
+                                                        net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "other")))))))
                 .then(Commands.literal("test").requires(s -> KronwerkeConfig.TEST_COMMANDS.get() || de.kronwerke.core.link.Role.standalone())
                         .then(Commands.literal("run").then(Commands.argument("stations", StringArgumentType.word())
                                 .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("all", "result", "stop"), b))

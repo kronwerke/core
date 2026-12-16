@@ -805,6 +805,34 @@ public final class Hunt {
         return null;
     }
 
+    /** These players together at the station at once, without a train: somebody tries it out. Returns null when it worked, else why not. */
+    public String visit(List<String> ids, String station, long now) {
+        Place p = place(station);
+        if (p == null) return "no station " + station;
+        if (p.meeting != null || occupied(p)) return "station " + station + " is in use";
+        if (phase != Phase.SPREAD) return "the hunt is not running";
+        List<Runner> who = new ArrayList<>();
+        for (String id : ids) {
+            Runner r = runners.get(id);
+            if (r == null || !r.online) return "not online";
+            if (r.meeting != null) return r.name + " is at a station already";
+            who.add(r);
+        }
+        // the first one named gets the first part, the second the second
+        for (int i = 0; i < who.size(); i++) who.get(i).firstRole = i;
+        form(p, who, now);
+        for (Runner r : who) {
+            leaveRide(r);
+            r.lobby = false;
+            r.inCar = false;
+            r.at = p;
+            r.atSince = now;
+            p.meeting.arrived.put(r.id, now);
+            note(Kind.ARRIVE, r, "-1|" + station);
+        }
+        return null;
+    }
+
     /** Nobody is paired by the hunt itself, only by force (the server's own test run). */
     public boolean manual;
 

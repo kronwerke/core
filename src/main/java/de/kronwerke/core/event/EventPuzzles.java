@@ -216,6 +216,15 @@ public final class EventPuzzles {
         if (pz == null) return;
         run(server, p.def, pz.reset());
         if (pz.riddle.type() == Type.ITEM) clean(server, p.def, pz);
+        floor(server, p.def);
+    }
+
+    /** What the pair dropped does not lie there for the next one. */
+    private static void floor(MinecraftServer server, EventData.Station s) {
+        ServerLevel level = EventTrains.level(server, s.pos().dim());
+        if (level == null) return;
+        AABB box = new AABB(s.pos().x() - s.box(), s.pos().y() - s.box(), s.pos().z() - s.box(), s.pos().x() + s.box(), s.pos().y() + s.box(), s.pos().z() + s.box());
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, box.inflate(8))) e.discard();
     }
 
     /** Runs commands from the box's origin: ~ ~ ~ is its origin block. */
