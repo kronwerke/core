@@ -9,9 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.Locale;
 
 /**
  * Keeps the server closed until the season starts. Streamers link their names and give out
@@ -59,26 +57,8 @@ public final class StartGate {
         }
     }
 
-    private static final DateTimeFormatter DE = DateTimeFormatter.ofPattern("'am' EEEE, d. MMMM yyyy, 'um' H 'Uhr'", Locale.GERMAN);
-    private static final DateTimeFormatter EN = DateTimeFormatter.ofPattern("'on' EEEE, d MMMM yyyy, 'at' h a", Locale.ENGLISH);
-
-    /** The start in German and in English, for the two lang files; English with the zone's short name of that day (CET or CEST). */
+    /** The start in German and in English, for the two lang files. */
     public static String[] when(String iso) {
-        return when(iso, KronwerkeConfig::zone);
-    }
-
-    static String[] when(String iso, java.util.function.Supplier<java.time.ZoneId> in) {
-        try {
-            LocalDateTime t = LocalDateTime.parse(iso);
-            String de = DE.format(t);
-            if (t.getMinute() != 0) de = de.replace(" Uhr", ":" + String.format("%02d", t.getMinute()) + " Uhr");
-            String zone = DateTimeFormatter.ofPattern("zzz", Locale.ENGLISH).format(t.atZone(in.get()));
-            String en = EN.format(t);
-            if (t.getMinute() != 0) en = en.replaceFirst(" (AM|PM)$", ":" + String.format("%02d", t.getMinute()) + " $1");
-            return new String[]{de, en.replace("AM", "am").replace("PM", "pm") + " " + zone};
-        } catch (DateTimeParseException e) {
-            // no date set: say so instead of guessing one
-            return new String[]{"bald", "soon"};
-        }
+        return When.words(iso, KronwerkeConfig.zone());
     }
 }
