@@ -765,12 +765,23 @@ public final class EventMode {
     private static void voice() {
         if (!hunt.rules().voice() || !EventVoice.there()) return;
         Map<UUID, String> wanted = new HashMap<>();
+        Map<String, String> names = new HashMap<>();
         for (Runner r : hunt.runners()) {
             if (!r.online()) continue;
             String key = voiceKey(r);
-            if (key != null) wanted.put(UUID.fromString(r.id), key);
+            if (key == null) continue;
+            wanted.put(UUID.fromString(r.id), key);
+            names.putIfAbsent(key, voiceName(r));
         }
-        EventVoice.update(wanted);
+        EventVoice.update(wanted, k -> names.getOrDefault(k, k));
+    }
+
+    /** What that group is called in the voice chat's panel, which cuts after 16 letters: "Station 09", "Zug 3 nach 09". */
+    private static String voiceName(Runner r) {
+        Hunt.Ride ride = r.ride();
+        String to = r.meeting() == null ? "" : r.meeting().place().def.id();
+        if (ride != null && !ride.boarding()) return "Zug " + ride.number + (to.isEmpty() ? "" : " nach " + to);
+        return r.at() != null ? "Station " + r.at().def.id() : to.isEmpty() ? "Zug" : "Station " + to;
     }
 
     /** The group the player talks in: their train, the box of their meeting or station; null for the open air (the lobby). */

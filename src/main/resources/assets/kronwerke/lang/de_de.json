@@ -572,6 +572,8 @@
   "kronwerke.event.fence.station": "Dort geht es nicht weiter: Das Rätsel ist hier an der Station.",
   "kronwerke.event.fence.early": "Dort geht es erst zum Finale hin. Es beginnt hier im Bahnhof.",
   "kronwerke.event.fence.lobby": "Dort geht es erst zum Finale hin. Dein Zug wartet am Bahnsteig.",
+  "kronwerke.event.voice.stay": "Du bleibst bei deinem Partner im Sprachchat, bis ihr fertig seid.",
+  "kronwerke.event.voice.theirs": "In die Gruppen der Jagd kommst du nur mit deinem Partner.",
   "kronwerke.event.book.count": "%s von %s",
   "kronwerke.event.opens": "Die Tür geht auf %1$s.",
   "kronwerke.event.opens.listed": "Du stehst auf der Liste, bis dann!",

@@ -17,7 +17,7 @@ public final class EventVoice {
     /** What the voice chat does for the hunt; set by its plugin once the voice chat's server runs. */
     public interface Groups {
         /** Puts the player into the group of that key (made when needed), or out of the hunt's groups for null. */
-        void put(UUID player, String key);
+        void put(UUID player, String key, String name);
 
         /** Groups nobody is meant to be in any more are removed. */
         void tidy(java.util.Set<String> used);
@@ -47,18 +47,18 @@ public final class EventVoice {
     }
 
     /** Where everybody is meant to talk now: player to group key, absent for the open air. */
-    static void update(Map<UUID, String> wanted) {
+    static void update(Map<UUID, String> wanted, java.util.function.Function<String, String> names) {
         Groups g = groups;
         if (g == null) return;
         try {
             for (var e : wanted.entrySet()) {
                 if (e.getValue().equals(current.get(e.getKey()))) continue;
-                g.put(e.getKey(), e.getValue());
+                g.put(e.getKey(), e.getValue(), names.apply(e.getValue()));
                 current.put(e.getKey(), e.getValue());
             }
             for (UUID id : java.util.List.copyOf(current.keySet())) {
                 if (wanted.containsKey(id)) continue;
-                g.put(id, null);
+                g.put(id, null, null);
                 current.remove(id);
             }
             g.tidy(new java.util.HashSet<>(wanted.values()));
@@ -69,7 +69,7 @@ public final class EventVoice {
     }
 
     /** The group a player talks in now (its key), or null for the open air. */
-    static String groupOf(UUID player) {
+    public static String groupOf(UUID player) {
         return current.get(player);
     }
 

@@ -55,7 +55,9 @@ z 1000..1300.
    told; in the last three minutes before it no new meeting is formed.
 
 Voice chat (Simple Voice Chat, optional): everybody in a station's box or a train hears only
-their own group (a hidden, isolated group of the voice chat). In the lobby everybody talks as
+their own group (an isolated group of the voice chat, "Station 09" or "Zug 3 nach 09" in its
+panel). Players neither leave it nor get into another one; operators go in and out of all of them
+and travel along with the group they are in. In the lobby everybody talks as
 usual. `"voice": false` in event.json turns this off. A commentator can listen to a group
 (see "The commentator mode").
 

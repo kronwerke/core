@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.23
+
+- Winter hunt, voice chat: players can no longer leave the group of their station or train, nor get into somebody else's. All groups stand in the voice chat's panel; operators go in and out as they like and travel along with the group they are in.
+
 ## 1.0.22
 
 - Winter hunt, the book set anew: the place on a marked strip, numbered steps, lists with their keywords in blue, boxes that are ticked and struck through once done (a condition's `line`). What to do, how much is done, the partner, the hints and the faces of everybody met stand on the left page.

@@ -577,6 +577,8 @@
   "kronwerke.event.fence.station": "No way on there: the puzzle is here at the station.",
   "kronwerke.event.fence.early": "That way opens with the finale. It starts here in the station.",
   "kronwerke.event.fence.lobby": "That way opens with the finale. Your train waits at the platform.",
+  "kronwerke.event.voice.stay": "You stay with your partner in the voice chat until you are done.",
+  "kronwerke.event.voice.theirs": "You only get into the hunt's groups with your partner.",
   "kronwerke.event.book.count": "%s of %s",
   "kronwerke.event.opens": "The doors open %2$s.",
   "kronwerke.event.opens.listed": "You are on the list, see you then!",
